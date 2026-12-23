@@ -88,7 +88,10 @@ class DeliveryDispatcher {
 	void process(Delivery d) {
 		try {
 			Optional<Notification> found = notifications.find(d.notificationId());
-			boolean accountNotice = found.map(n -> NotificationType.ACCOUNT_SUSPENDED.name().equals(n.type())).orElse(false);
+			boolean accountNotice = found
+				.map(n -> NotificationType.ACCOUNT_SUSPENDED.name().equals(n.type())
+						|| NotificationType.ACCOUNT_CHANGED.name().equals(n.type()))
+				.orElse(false);
 			Optional<Contact> contact = accountNotice ? contacts.accountContact(d.recipientId())
 					: contacts.contact(d.recipientId());
 			if (found.isEmpty() || contact.isEmpty()) {

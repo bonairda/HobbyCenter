@@ -88,20 +88,6 @@
   }
 }
 
-.rotating {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
-
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-  }
-}
-
 .scope {
   width: 200px;
 }

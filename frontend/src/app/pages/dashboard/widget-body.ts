@@ -233,7 +233,7 @@ import { QuickAdd } from '../../shared/quick-add';
             @if ((d.news ?? []).length === 0) {
               <p class="muted">{{ t('dashboard.widget.noNews') }}</p>
             } @else {
-              <ul class="items">
+              <ul class="news">
                 @for (n of d.news; track n.id) {
                   <li>
                     <a [href]="n.url" target="_blank" rel="noopener noreferrer">
@@ -245,10 +245,12 @@ import { QuickAdd } from '../../shared/quick-add';
                           referrerpolicy="no-referrer"
                         />
                       } @else {
-                        <span class="cover"><mat-icon>newspaper</mat-icon></span>
+                        <span class="blank"><mat-icon aria-hidden="true">newspaper</mat-icon></span>
                       }
-                      <span class="title">{{ n.title }}</span>
-                      <span class="meta">{{ n.source }}</span>
+                      <span class="text">
+                        <strong>{{ n.title }}</strong>
+                        <small>{{ n.source }}</small>
+                      </span>
                     </a>
                   </li>
                 }
@@ -580,6 +582,73 @@ import { QuickAdd } from '../../shared/quick-add';
       .meta {
         font: var(--mat-sys-label-small);
         color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    /* Noticias en bloques, con el título siempre entero (ADR-268) */
+    .news {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+      gap: 10px;
+      a {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+        color: inherit;
+        text-decoration: none;
+        border: 1px solid var(--mat-sys-outline-variant);
+        border-radius: var(--hc-radius-sm);
+        background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 40%, transparent);
+      }
+      a:hover {
+        background: var(--mat-sys-surface-container-high);
+      }
+      img,
+      .blank {
+        flex: none;
+        width: 100%;
+        height: 92px;
+        object-fit: cover;
+        display: grid;
+        place-items: center;
+        background: var(--mat-sys-surface-container-highest);
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 10px 10px;
+      }
+      strong {
+        font: var(--mat-sys-title-small);
+        overflow-wrap: anywhere;
+      }
+      small {
+        margin-top: auto;
+        font: var(--mat-sys-label-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    /* En una fila no hay alto para la imagen encima: a un lado */
+    :host(.low) .news {
+      grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+      a {
+        flex-direction: row;
+      }
+      img,
+      .blank {
+        width: 72px;
+        height: auto;
+        min-height: 64px;
+      }
+      .text {
+        flex: 1;
+        min-width: 0;
       }
     }
     /* Estantería: la portada manda y el título va debajo */

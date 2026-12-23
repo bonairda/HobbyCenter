@@ -52,7 +52,7 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 **plans** [F2] — `id`, `code` único (`FREE, PREMIUM, PREMIUM_PLUS`), `name_i18n`, `price_monthly_cents int`, `price_yearly_cents int`, `currency char(3)`, `active bool`.
 
-**features** [F2] — `id`, `key varchar(100)` único (p.ej. `collection.max_items`, `dashboard.max_dashboards`, `marketplace.sell`), `type` (`BOOLEAN, LIMIT`), `description`.
+**features** [F2] — `id`, `key varchar(100)` único (p.ej. `collection.max_items`, `dashboard.max_dashboards`, `marketplace.sell`), `type` (`BOOLEAN, LIMIT`), `description`, `name_i18n jsonb` (V130).
 
 **plan_features** [F2] — PK (`plan_id`, `feature_id`), `enabled bool`, `limit_value bigint null` (null = ilimitado).
 
@@ -625,3 +625,8 @@ Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo
 
 - `backup_runs` (`kind` `DATABASE` o `FILES`, `finished_at`, `late_checks`): la última copia buena, que escribe `home-backup.sh` ([ADR-252](08-registro-decisiones.md#adr-252)).
 - `widget_definitions.min_h` pasa a 1 en todos ([ADR-253](08-registro-decisiones.md#adr-253)).
+
+## 0.28.19 (V130)
+
+- `features.name_i18n`: nombre de cada función en los dos idiomas ([ADR-266](08-registro-decisiones.md#adr-266)). Plantilla `ACCOUNT_CHANGED` y aviso en la bandeja a quien ya tenía un plan dado a mano.
+- «Importar» pasa de `USER` a `MAIN` en `menu_items` ([ADR-267](08-registro-decisiones.md#adr-267)).

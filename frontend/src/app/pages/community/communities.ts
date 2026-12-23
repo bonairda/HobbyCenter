@@ -28,7 +28,7 @@ const PAGE = 48;
 
 /**
  * Comunidades (/communities y /h/:hobby/community): las mías, el resto, de qué se está hablando y
- * los hobbies que aún no tienen ninguna (ADR-047, ADR-176). El alta se abre con un botón.
+ * una tarjeta para abrir otra (ADR-047, ADR-176, ADR-271). El alta se abre con un botón.
  */
 @Component({
   selector: 'hc-communities',
@@ -132,36 +132,18 @@ const PAGE = 48;
 
       <div class="layout" [class.with-talk]="recent().length && !q()">
         <div class="main">
-          <!-- Todo en una rejilla: las mías, el resto y lo que falta por abrir, sin huecos -->
+          <!-- Las mías, el resto y una sola tarjeta para abrir otra (ADR-271) -->
           <div class="grid">
             @for (c of shown(); track c.id) {
               <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
             }
-            @for (p of missing(); track p.id) {
-              <button
-                type="button"
-                class="card starter hc-rise"
-                [style.--hobby-color]="p.color"
-                (click)="open(p.id)"
-              >
-                <span class="band"
-                  ><mat-icon aria-hidden="true">{{ p.icon || 'interests' }}</mat-icon></span
-                >
-                <span class="face"><mat-icon aria-hidden="true">add</mat-icon></span>
-                <span class="body">
-                  <strong class="name">{{ p.label }}</strong>
-                  <span class="desc">{{ t('community.missing') }}</span>
-                  <span class="go">{{ t('community.openFirst') }}</span>
-                </span>
-              </button>
-            }
-            @if (missing().length) {
+            @if (canOpen()) {
               <button type="button" class="card starter hc-rise" (click)="open()">
                 <span class="band"><mat-icon aria-hidden="true">interests</mat-icon></span>
                 <span class="face"><mat-icon aria-hidden="true">add</mat-icon></span>
                 <span class="body">
-                  <strong class="name">{{ t('community.ideas.other.title') }}</strong>
-                  <span class="desc">{{ t('community.ideas.other.text') }}</span>
+                  <strong class="name">{{ t('community.openYours') }}</strong>
+                  <span class="desc">{{ t('community.openYoursText') }}</span>
                   <span class="go">{{ t('community.openOne') }}</span>
                 </span>
               </button>
@@ -195,7 +177,7 @@ const PAGE = 48;
           @if (loaded() && !shown().length) {
             @if (q()) {
               <p class="muted">{{ t('community.noResults') }}</p>
-            } @else if (!hobby() && !missing().length) {
+            } @else if (!hobby() && !canOpen()) {
               <p class="muted">{{ t('community.none') }}</p>
             }
           }
@@ -308,7 +290,6 @@ export class Communities {
 
   protected readonly q = signal('');
   protected readonly results = signal<CommunitySummaryView[]>([]);
-  private readonly total = signal(0);
   protected readonly loaded = signal(false);
   protected readonly mine = signal<CommunitySummaryView[]>([]);
   protected readonly recent = signal<RecentTopicView[]>([]);
@@ -376,23 +357,10 @@ export class Communities {
       }),
   );
 
-  /** Los que aún no tienen ninguna; solo cuando se ven todas las que hay. */
-  protected readonly missing = computed(() => {
-    if (
-      this.hobby() ||
-      this.q() ||
-      !this.loaded() ||
-      this.total() > PAGE ||
-      !this.auth.hasFeature('community.create')
-    )
-      return [];
-    const taken = new Set(
-      [...this.results(), ...this.mine()].map((c) =>
-        c.section ? `${c.hobby}:${c.section}` : c.hobby,
-      ),
-    );
-    return this.places().filter((p) => !taken.has(p.id));
-  });
+  /** En todas, la tarjeta para abrir otra; dentro de un hobby están las ideas. */
+  protected readonly canOpen = computed(
+    () => !this.hobby() && !this.q() && this.loaded() && this.auth.hasFeature('community.create'),
+  );
 
   constructor() {
     keepSignals('communities', { q: this.q });
@@ -446,7 +414,6 @@ export class Communities {
       })
       .then((p) => {
         this.results.set(p.content);
-        this.total.set(p.totalElements);
         this.loaded.set(true);
       });
   }

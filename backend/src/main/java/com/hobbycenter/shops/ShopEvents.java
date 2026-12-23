@@ -12,6 +12,13 @@ public final class ShopEvents {
 	public record ShopCreated(UUID shopId, UUID ownerId, String name) {
 	}
 
+	/**
+	 * El equipo de HobbyCenter ha revisado la tienda (ADR-266).
+	 * @param change VERIFIED, UNVERIFIED, SUSPENDED o REACTIVATED
+	 */
+	public record ShopReviewed(UUID shopId, java.util.List<UUID> ownerIds, String name, String change) {
+	}
+
 	/** Invitación al equipo de una tienda (hay que aceptarla). */
 	public record ShopTeamInvited(UUID shopId, UUID userId, UUID ownerId, String shopName, String role) {
 	}

@@ -33,6 +33,11 @@ public class Role {
 
 	private String code;
 
+	/** Nombre en cada idioma ({@code es}, {@code en}); lo cambia {@code RoleAdminService}. */
+	@org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+	@jakarta.persistence.Column(name = "name_i18n", insertable = false, updatable = false)
+	private java.util.Map<String, String> nameI18n;
+
 	@ManyToMany(fetch = FetchType.EAGER)
 	@JoinTable(name = "role_permissions", joinColumns = @JoinColumn(name = "role_id"),
 			inverseJoinColumns = @JoinColumn(name = "permission_id"))
@@ -47,6 +52,10 @@ public class Role {
 
 	public String getCode() {
 		return code;
+	}
+
+	public java.util.Map<String, String> getNameI18n() {
+		return nameI18n;
 	}
 
 	public Set<Permission> getPermissions() {

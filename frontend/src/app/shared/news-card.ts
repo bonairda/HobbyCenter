@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,7 +21,7 @@ import { LanguageService } from '../core/i18n/language.service';
   imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
-      <article class="news" [class.compact]="compact()">
+      <article class="news" [class.compact]="compact()" [class.hidable]="canHide()">
         @if (news().imageUrl && !compact()) {
           <a
             class="thumb"
@@ -87,20 +87,31 @@ import { LanguageService } from '../core/i18n/language.service';
           }
           @if ((news().items.length || canHide()) && !compact()) {
             <p class="items">
-              @for (i of news().items; track i.id) {
-                <a class="chip" [routerLink]="['/h', i.hobby, 'items', i.id]"
-                  ><mat-icon inline>sell</mat-icon>{{ i.title }}</a
-                >
-                @if (canHide()) {
-                  <button
-                    mat-icon-button
-                    class="unlink"
-                    (click)="unlink.emit({ news: news(), itemId: i.id })"
-                    [attr.aria-label]="t('news.unlink')"
-                  >
-                    <mat-icon>close</mat-icon>
-                  </button>
-                }
+              @for (g of tags(); track g.title) {
+                <span class="tag">
+                  @if (g.ids.length === 1) {
+                    <a [routerLink]="['/h', g.hobby, 'items', g.ids[0]]"
+                      ><mat-icon inline>sell</mat-icon>{{ g.title }}</a
+                    >
+                  } @else {
+                    <!-- Varias cartas o ediciones con el mismo nombre: una etiqueta que lleva a todas -->
+                    <a
+                      [routerLink]="['/h', g.hobby, 'catalog']"
+                      [queryParams]="{ q: g.title }"
+                      [attr.aria-label]="t('news.allNamed', { title: g.title })"
+                      ><mat-icon inline>sell</mat-icon>{{ g.title }}</a
+                    >
+                  }
+                  @if (canHide()) {
+                    <button
+                      type="button"
+                      (click)="unlink.emit({ news: news(), itemIds: g.ids })"
+                      [attr.aria-label]="t('news.unlink') + ': ' + g.title"
+                    >
+                      <mat-icon inline>close</mat-icon>
+                    </button>
+                  }
+                </span>
               }
               @if (canHide()) {
                 <button mat-button class="link" (click)="link.emit(news())">
@@ -145,30 +156,50 @@ import { LanguageService } from '../core/i18n/language.service';
     .summarize {
       margin: 4px 0;
     }
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    /* Un bloque por noticia (ADR-268): la imagen arriba y el título siempre entero */
     .news {
+      position: relative;
+      height: 100%;
+      box-sizing: border-box;
       display: flex;
-      gap: 16px;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
-      align-items: flex-start;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
     }
     .news.compact {
-      padding: 8px 0;
-    }
-    .thumb {
-      flex: 0 0 auto;
-      img {
-        width: 160px;
-        height: 100px;
-        object-fit: cover;
-        border-radius: var(--hc-radius);
-        display: block;
-        background: var(--mat-sys-surface-container);
+      height: auto;
+      border: 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 0;
+      background: none;
+      .body {
+        padding: 8px 0;
       }
+    }
+    .thumb img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: var(--mat-sys-surface-container);
     }
     .body {
       flex: 1;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 14px 16px 16px;
+    }
+    /* Sin imagen, el botón de ocultar no puede tapar el título */
+    .hidable:not(:has(.thumb)) .body {
+      padding-right: 60px;
     }
     .title {
       font: var(--mat-sys-title-medium);
@@ -209,25 +240,43 @@ import { LanguageService } from '../core/i18n/language.service';
     .items {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 6px;
-      margin: 8px 0 0;
+      margin: auto 0 0;
+      padding-top: 10px;
     }
-    .chip {
+    .tag {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 10px;
       border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-medium);
-      text-decoration: none;
-    }
-    @media (max-width: 600px) {
-      .thumb img {
-        width: 96px;
-        height: 72px;
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 10px;
+        color: inherit;
+        text-decoration: none;
       }
+      button {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+      }
+    }
+    .hide {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: color-mix(in srgb, var(--mat-sys-surface) 82%, transparent);
     }
   `,
 })
@@ -259,10 +308,20 @@ export class NewsCard {
   readonly hide = output<NewsView>();
   /** Gestión (news.manage): relacionar a mano con un item o quitar una relación. */
   readonly link = output<NewsView>();
-  readonly unlink = output<{ news: NewsView; itemId: string }>();
+  readonly unlink = output<{ news: NewsView; itemIds: string[] }>();
+  /** Una etiqueta por nombre: «Charizard» son muchas cartas, pero se lee una vez. */
+  protected readonly tags = computed(() => {
+    const out = new Map<string, { title: string; hobby: string; ids: string[] }>();
+    for (const i of this.news().items) {
+      const seen = out.get(i.title);
+      if (seen) seen.ids.push(i.id);
+      else out.set(i.title, { title: i.title, hobby: i.hobby, ids: [i.id] });
+    }
+    return [...out.values()];
+  });
 
   /** Imagen rota en la fuente: se quita la miniatura en vez de mostrar el icono roto. */
   protected hideImage(event: Event): void {
-    ((event.target as HTMLElement).parentElement as HTMLElement).style.display = 'none';
+    (event.target as HTMLElement).parentElement?.remove();
   }
 }

@@ -96,7 +96,18 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) Map<String, Long> types,
 			@Schema(requiredMode = REQUIRED) Map<String, Long> shipping,
 			@Schema(requiredMode = REQUIRED, description = "Nombre de cada hobby (slug → nombre)") Map<String, String> hobbyNames,
-			@Schema(requiredMode = REQUIRED, description = "Nombre de cada tipo (código → nombre)") Map<String, String> contentTypeNames) {
+			@Schema(requiredMode = REQUIRED, description = "Nombre de cada tipo (código → nombre)") Map<String, String> contentTypeNames,
+			@Schema(requiredMode = REQUIRED,
+					description = "Anuncios de cada parte de un hobby, sin los filtros de hobby, sección ni tipo") List<MarketPartView> parts) {
+	}
+
+	/**
+	 * Una parte de un hobby con anuncios (ADR-270): su sección (el juego de las cartas) o, si no va por
+	 * secciones, el tipo de contenido.
+	 */
+	record MarketPartView(@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String code,
+			@Schema(requiredMode = REQUIRED) String name, @Schema(requiredMode = REQUIRED) boolean section,
+			@Schema(requiredMode = REQUIRED) long count) {
 	}
 
 	/** @param editionId edición que se vende (ADR-099), de las del item */

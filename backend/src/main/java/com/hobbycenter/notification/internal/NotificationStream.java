@@ -35,10 +35,15 @@ class NotificationStream {
 
 	private static final String CHAT = "chat";
 
+	private static final String UNREAD = "unread";
+
 	private final ClusterEvents cluster;
 
-	NotificationStream(ClusterEvents cluster, io.micrometer.core.instrument.MeterRegistry meters) {
+	private final NotificationStore store;
+
+	NotificationStream(ClusterEvents cluster, NotificationStore store, io.micrometer.core.instrument.MeterRegistry meters) {
 		this.cluster = cluster;
+		this.store = store;
 		meters.gauge("hobbycenter.live.connections", this, NotificationStream::connections);
 		cluster.subscribe(CHANNEL, payload -> {
 			int sep = payload.indexOf(':');
@@ -49,13 +54,13 @@ class NotificationStream {
 					deliverChat(userId);
 				}
 				else {
-					deliver(userId, Long.parseLong(what));
+					deliver(userId);
 				}
 			}
 		});
 	}
 
-	SseEmitter subscribe(UUID userId, long unread) {
+	SseEmitter subscribe(UUID userId) {
 		SseEmitter emitter = new SseEmitter(TIMEOUT.toMillis());
 		Set<SseEmitter> mine = emitters.computeIfAbsent(userId, k -> new CopyOnWriteArraySet<>());
 		while (mine.size() >= MAX_PER_USER) {
@@ -68,13 +73,18 @@ class NotificationStream {
 		emitter.onCompletion(remove);
 		emitter.onTimeout(remove);
 		emitter.onError(e -> remove.run());
-		send(userId, emitter, unread);
+		// Se cuenta ya apuntado: lo que llegue entre medias no se pierde
+		send(userId, emitter, store.unreadCount(userId));
 		return emitter;
 	}
 
-	/** Publica el nuevo contador para todas las instancias (al confirmar la transacción). */
-	void push(UUID userId, long unread) {
-		cluster.publish(CHANNEL, userId + ":" + unread);
+	/**
+	 * Su contador ha cambiado: se avisa a todas las instancias al confirmar la transacción. Se cuenta al
+	 * entregarlo, no aquí: dos avisos a la vez no se verían el uno al otro y la burbuja se quedaría corta
+	 * (ADR-273).
+	 */
+	void push(UUID userId) {
+		cluster.publish(CHANNEL, userId + ":" + UNREAD);
 	}
 
 	/**
@@ -93,9 +103,10 @@ class NotificationStream {
 	}
 
 	/** Envía el contador a las pestañas del usuario conectadas a esta instancia. */
-	void deliver(UUID userId, long unread) {
+	private void deliver(UUID userId) {
 		Set<SseEmitter> mine = emitters.get(userId);
 		if (mine != null) {
+			long unread = store.unreadCount(userId);
 			mine.forEach(e -> send(userId, e, unread));
 		}
 	}

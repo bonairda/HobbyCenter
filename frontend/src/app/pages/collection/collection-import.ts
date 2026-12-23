@@ -24,6 +24,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { applyCollectionImport } from '../../api/fn/collection-controller/apply-collection-import';
 import { listImportSources } from '../../api/fn/collection-controller/list-import-sources';
+import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { previewListImport } from '../../api/fn/collection-controller/preview-list-import';
 import { previewCollectionImport } from '../../api/fn/collection-controller/preview-collection-import';
 import { CollectionImportResultView } from '../../api/models/collection-import-result-view';
@@ -174,6 +175,12 @@ const RETRIES = 10;
                       target="_blank"
                       >{{ t('collectionImport.propose') }}</a
                     >
+                  </span>
+                }
+                @if (!row.error && stateOf(row); as state) {
+                  <span class="why">
+                    <mat-icon aria-hidden="true">flag</mat-icon
+                    >{{ t('collectionImport.state', { state }) }}
                   </span>
                 }
               </div>
@@ -471,6 +478,8 @@ export class CollectionImport {
   protected readonly waiting = signal(false);
   /** Ya guardadas de esta revisión, si se cortó a medias. */
   protected readonly saved = signal(0);
+  /** Nombre de cada estado de seguimiento en este hobby. */
+  private readonly states = signal<Record<string, string>>({});
   private rowErrors: CollectionImportResultView['errors'] = [];
   private destroyed = false;
 
@@ -485,6 +494,10 @@ export class CollectionImport {
       untracked(() => {
         this.sources.set([]);
         this.api
+          .invoke(listTrackingStates, { slug: hobby })
+          .then((list) => this.states.set(Object.fromEntries(list.map((s) => [s.code, s.label]))))
+          .catch(() => undefined);
+        this.api
           .invoke(listImportSources, { hobby })
           .then((list) => {
             if (this.hobby() !== hobby) return;
@@ -496,6 +509,12 @@ export class CollectionImport {
           .catch(() => undefined);
       });
     });
+  }
+
+  /** Con qué estado se va a guardar una fila, para verlo antes de importar. */
+  protected stateOf(r: ImportPreviewRowView): string | null {
+    const code = r.data?.trackingStatus;
+    return code ? (this.states()[code] ?? null) : null;
   }
 
   protected importable(r: ImportPreviewRowView): boolean {

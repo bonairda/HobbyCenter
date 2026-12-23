@@ -45,7 +45,11 @@ public class InboxService {
 
 	private final Clock clock;
 
-	InboxService(List<InboxSource> sources, JdbcClient jdbc, UserDirectory users, Clock clock) {
+	private final org.springframework.context.ApplicationEventPublisher events;
+
+	InboxService(List<InboxSource> sources, JdbcClient jdbc, UserDirectory users, Clock clock,
+			org.springframework.context.ApplicationEventPublisher events) {
+		this.events = events;
 		this.sources = sources;
 		this.jdbc = jdbc;
 		this.users = users;
@@ -86,6 +90,7 @@ public class InboxService {
 			throw ApiException.badRequest("validation", "Unknown source");
 		}
 		markRead(jdbc, userId, source, threadId, clock.instant());
+		events.publishEvent(new com.hobbycenter.shared.inbox.InboxThreadRead(userId, source, threadId));
 	}
 
 	private static boolean unread(InboxThread t, UUID userId, Map<String, Instant> reads) {

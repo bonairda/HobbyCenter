@@ -67,9 +67,11 @@ $hc-accents: (
     mat.$chartreuse-palette,
   ),
 );
+// Con :where() pesa lo mismo que el tema base: el tema elegido, el contraste y el daltonismo mandan
+// sobre el color principal (si no, Retro y Pastel solo se veían con el azul, ADR-269).
 @each $name, $palettes in $hc-accents {
   @if $name != 'azure' {
-    html.accent-#{$name} {
+    html:where(.accent-#{$name}) {
       @include mat.theme(
         (
           color: (

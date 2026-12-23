@@ -44,7 +44,8 @@ class UserModerationService implements UserModeration {
 		}
 		user.changeStatus(UserStatus.SUSPENDED);
 		refreshTokens.revokeAll(userId);
-		events.publishEvent(new UserStatusChanged(userId, UserStatus.ACTIVE.name(), UserStatus.SUSPENDED.name(), moderatorId));
+		events.publishEvent(new UserStatusChanged(userId, UserStatus.ACTIVE.name(), UserStatus.SUSPENDED.name(), moderatorId,
+				true));
 		return true;
 	}
 

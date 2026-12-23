@@ -102,7 +102,7 @@ public class AdminUserService {
 			if (newStatus == UserStatus.SUSPENDED) {
 				refreshTokens.revokeAll(id);
 			}
-			events.publishEvent(new UserStatusChanged(id, old, newStatus.name(), actor));
+			events.publishEvent(new UserStatusChanged(id, old, newStatus.name(), actor, false));
 		}
 
 		if (newRoles != null) {
@@ -134,7 +134,10 @@ public class AdminUserService {
 			if (!changed.isEmpty()) {
 				user.getRoles().clear();
 				user.getRoles().addAll(resolved);
-				events.publishEvent(new UserRolesChanged(id, old, user.roleCodes(), actor));
+				java.util.Map<String, java.util.Map<String, String>> names = new java.util.HashMap<>();
+				roles.findByCodeIn(changed)
+					.forEach(r -> names.put(r.getCode(), r.getNameI18n() == null ? java.util.Map.of() : r.getNameI18n()));
+				events.publishEvent(new UserRolesChanged(id, old, user.roleCodes(), actor, names));
 			}
 		}
 		return user;

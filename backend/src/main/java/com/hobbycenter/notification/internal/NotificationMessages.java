@@ -54,6 +54,7 @@ class NotificationMessages {
 		values.put("community", String.valueOf(n.payload().getOrDefault("communityName", "")));
 		values.put("achievement",
 				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "");
+		values.put("change", n.payload().get("change") instanceof Map<?, ?> change ? localized(change, language) : "");
 		values.put("date", n.payload().get("date") instanceof String d ? date(d, language) : "");
 		values.put("status", status(n, en));
 		String url = props.frontendUrl() + path(n, actorUsername);
@@ -166,7 +167,7 @@ class NotificationMessages {
 			case "STAFF_REVIEW" -> p.get("route") instanceof String r && r.startsWith("/admin") ? r : "/admin";
 			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/lists/" + p.get("setKey")
 					: "/notifications";
-			case "CALENDAR_NOTE", "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
+			case "ACCOUNT_CHANGED", "CALENDAR_NOTE", "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
 			case "SUPPORT_NEW", "SUPPORT_CLOSED" -> "/admin/support/" + p.get("ticketId");
 			case "SUPPORT_REPLY", "SUPPORT_STATUS" -> "/support/" + p.get("ticketId");
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"

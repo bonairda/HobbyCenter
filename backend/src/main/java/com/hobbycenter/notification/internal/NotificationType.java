@@ -53,7 +53,9 @@ enum NotificationType {
 	// ADR-193: te apuntan un préstamo, te invitan al equipo de una tienda, se cierra lo que reportaste
 	LOAN_RECEIVED(false, true), SHOP_INVITATION(true, true), REPORT_CLOSED(false, true),
 	// Para el equipo: un reporte, una propuesta o una tienda por revisar (uno por tipo sin leer)
-	STAFF_REVIEW(false, true);
+	STAFF_REVIEW(false, true),
+	// ADR-266: el equipo te da o te cambia algo (plan, permisos, funciones, seguridad, tu tienda)
+	ACCOUNT_CHANGED(true, true, true);
 
 	final boolean emailDefault;
 

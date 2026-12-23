@@ -56,3 +56,38 @@ test('apariencia: temas, botones solo con icono, letra y «Lo de siempre»', asy
   await expect(html).toHaveClass(/buttons-icon-text/);
   await expect(html).not.toHaveClass(/cards-no-price/);
 });
+
+/** ADR-269: el tema manda sobre el color principal; antes solo se veía con el azul. */
+test('apariencia: Retro y Pastel cambian los fondos con cualquier color', async ({
+  page,
+  request,
+}) => {
+  await login(page, await registerVerified(request));
+  await page.goto('/settings/appearance');
+  const surface = () =>
+    page.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.style.background = 'var(--mat-sys-surface-container)';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+  for (const accent of ['azure', 'violet', 'orange']) {
+    const seen = await page.evaluate((a) => {
+      const root = document.documentElement;
+      root.className = root.className.replace(/accent-\w+/, 'accent-' + a);
+      return root.className;
+    }, accent);
+    expect(seen).toContain('accent-' + accent);
+    const colors = new Set<string>();
+    for (const theme of ['Sobrio', 'Pastel', 'Retro']) {
+      await page.evaluate((t) => {
+        const root = document.documentElement;
+        root.className = root.className.replace(/theme-\w+/, 'theme-' + t);
+      }, { Sobrio: 'calm', Pastel: 'pastel', Retro: 'retro' }[theme]!);
+      colors.add(await surface());
+    }
+    expect(colors.size, accent).toBe(3);
+  }
+});

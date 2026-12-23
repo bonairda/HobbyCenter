@@ -508,11 +508,8 @@ class ItemService {
 				existing == null ? Set.of() : existing.getCategoryIds(),
 				existing == null ? Set.of() : existing.getTagIds(), images, descriptionI18n);
 		apply(item, type, data);
-		if (existing == null) {
-			events.publishEvent(new ItemPublished(item.getId(), item.getHobbyId(), item.getContentTypeId(),
-					r.actorId(), r.actorId()));
-		}
-		else {
+		// Lo nuevo no se anuncia: a nadie hay que avisar y la importación ya queda en su trabajo y en la auditoría (ADR-272)
+		if (existing != null) {
 			events.publishEvent(new ItemUpdated(item.getId(), r.actorId()));
 		}
 		return new ItemImporter.ImportResult(item.getId(), existing == null, List.copyOf(dropped));

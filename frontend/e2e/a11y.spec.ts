@@ -94,7 +94,8 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['ajustes de notificaciones', '/settings/notifications'],
     ['ajustes de perfil', '/settings/profile'],
     ['importar colección', '/h/gaming/collection/import'],
-    ['traer de otras webs', '/import'],
+    ['importar', '/import'],
+    ['importar, con algo elegido', '/import?hobby=gaming&from=steam'],
     ['inicio de un hobby', '/h/gaming'],
     ['mensajes', '/messages'],
     ['ayuda', '/support'],
@@ -180,20 +181,25 @@ test('accesibilidad: panel de administración', async ({ page }) => {
 });
 
 /** Fase 25 (ADR-098): cada tema de color, también con alto contraste, pasa la misma prueba. */
-for (const theme of ['VIVID', 'CALM', 'PASTEL', 'RETRO', 'DEEP']) {
-  for (const contrast of ['NORMAL', 'HIGH']) {
-    test(`accesibilidad: tema ${theme} con contraste ${contrast}`, async ({ page }) => {
-      await page.addInitScript(
-        ([t, c]) =>
-          localStorage.setItem('hc.appearance', JSON.stringify({ theme: t, contrast: c })),
-        [theme, contrast],
-      );
-      for (const url of ['/', '/h/gaming/catalog', `/h/gaming/items/${ITEM_ID}`]) {
-        await page.goto(url);
-        await expect(page.locator('main')).toBeVisible();
-        await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme.toLowerCase()}`));
-        await expectAccessible(page, `${theme}/${contrast} ${url}`);
-      }
-    });
-  }
+const LOOKS = ['VIVID', 'CALM', 'PASTEL', 'RETRO', 'DEEP'].flatMap((theme) => [
+  [theme, 'NORMAL', 'AZURE'],
+  [theme, 'HIGH', 'AZURE'],
+]);
+// Los que cambian los fondos, también con otros colores principales (ADR-269)
+for (const theme of ['PASTEL', 'RETRO', 'DEEP'])
+  LOOKS.push([theme, 'NORMAL', 'ORANGE'], [theme, 'NORMAL', 'VIOLET']);
+for (const [theme, contrast, accent] of LOOKS) {
+  test(`accesibilidad: tema ${theme}, ${accent}, con contraste ${contrast}`, async ({ page }) => {
+    await page.addInitScript(
+      ([t, c, a]) =>
+        localStorage.setItem('hc.appearance', JSON.stringify({ theme: t, contrast: c, accent: a })),
+      [theme, contrast, accent],
+    );
+    for (const url of ['/', '/h/gaming/catalog', `/h/gaming/items/${ITEM_ID}`]) {
+      await page.goto(url);
+      await expect(page.locator('main')).toBeVisible();
+      await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme.toLowerCase()}`));
+      await expectAccessible(page, `${theme}/${contrast} ${url}`);
+    }
+  });
 }

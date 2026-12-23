@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
+import { hobbyFilter } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
@@ -24,6 +24,7 @@ import { PageResponseListingSummaryView } from '../../api/models/page-response-l
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money, rating } from './market-utils';
+import { MarketMenu, MarketPlace } from './market-menu';
 import { SellPick } from './sell-pick';
 import { ShopMarket } from '../shop/shop-extras';
 
@@ -44,7 +45,7 @@ function cents(value: number | null): number | undefined {
 @Component({
   selector: 'hc-marketplace',
   imports: [
-    HobbyChips,
+    MarketMenu,
     SellPick,
     ShopMarket,
     EmptyState,
@@ -88,8 +89,15 @@ function cents(value: number | null): number | undefined {
           {{ t('market.byItem') }} · <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a>
         </p>
       }
-      @if (!place() && !item()) {
-        <hc-hobby-chips [filter]="filter" />
+      @if (!place() && !item() && filter.hobby()) {
+        <hc-market-menu
+          [hobbies]="filter.hobbies()"
+          [parts]="facets()?.parts ?? []"
+          [hobby]="filter.hobby()"
+          [section]="section()"
+          [type]="contentType"
+          (picked)="pick($event)"
+        />
       }
       <form class="filters" (submit)="$event.preventDefault(); load(0)">
         <mat-form-field subscriptSizing="dynamic" class="hc-search grow">
@@ -201,7 +209,8 @@ function cents(value: number | null): number | undefined {
 
       <!-- Filtros orgánicos: solo las categorías (y hobbies) con anuncios, con su número -->
       @if (facets(); as fc) {
-        @if (typeKeys().length > 1 || contentType) {
+        <!-- Fuera de un hobby, el tipo ya se elige en el submenú, salvo donde ese es el del juego -->
+        @if ((place() || section()) && (typeKeys().length > 1 || contentType)) {
           <mat-chip-listbox
             class="cats"
             [value]="contentType"
@@ -320,6 +329,11 @@ function cents(value: number | null): number | undefined {
       align-items: flex-start;
       gap: 12px;
       flex-wrap: wrap;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
     }
     .muted {
       color: var(--mat-sys-on-surface-variant);
@@ -442,7 +456,11 @@ export class Marketplace {
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('hobby') ?? undefined)),
   );
   /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
-  protected readonly section = computed(() => this.sections.current(this.place() ?? '')?.code);
+  protected readonly section = computed(() => {
+    const place = this.place();
+    if (place) return this.sections.current(place)?.code;
+    return this.item() ? undefined : this.filter.section();
+  });
   readonly item = input<string>();
   readonly seller = input<string>();
   protected readonly data = signal<PageResponseListingSummaryView | null>(null);
@@ -470,13 +488,26 @@ export class Marketplace {
     counts: computed(() => {
       const hobbies = this.facets()?.hobbies;
       if (!hobbies) return this.facetsFailed() ? [] : null;
-      return Object.entries(hobbies).map(([hobby, count]) => ({ hobby, count }));
+      // Los que van por secciones, contados por sección
+      const parts = (this.facets()?.parts ?? []).filter((p) => p.section);
+      return [
+        ...parts.map((p) => ({ hobby: p.hobby, section: p.code, count: p.count })),
+        ...Object.entries(hobbies)
+          .filter(([hobby]) => !this.sections.of(hobby).length)
+          .map(([hobby, count]) => ({ hobby, count })),
+      ];
     }),
     all: true,
+    sections: true,
   });
   protected readonly here = computed(
-    () => this.place() || (this.item() ? undefined : this.filter.hobby()) || undefined,
+    () =>
+      this.place() ||
+      (this.item() || !this.filter.ready() ? undefined : this.filter.hobby()) ||
+      undefined,
   );
+  /** Tipo elegido a la vez que otro hobby: se pone al llegar a él. */
+  private nextType = '';
   protected location = '';
 
   constructor() {
@@ -509,12 +540,27 @@ export class Marketplace {
       untracked(() => {
         // Aún no se sabe qué hobby: primero, en cuáles hay anuncios
         if (!here && !this.item()) return this.loadFacets();
-        if (before && before !== here) this.contentType = '';
+        if (before && before !== here) this.contentType = this.nextType;
+        this.nextType = '';
         before = here;
         this.load(page);
         page = 0;
       });
     });
+  }
+
+  /** Lo elegido en el menú: el hobby y la sección van en la dirección; el tipo, con los filtros. */
+  protected pick(to: MarketPlace): void {
+    if (to.hobby === this.filter.hobby()) {
+      if (to.section) this.filter.pickSection(to.section);
+      else if (this.contentType !== (to.type ?? '')) {
+        this.contentType = to.type ?? '';
+        this.load(0);
+      }
+      return;
+    }
+    this.nextType = to.type ?? '';
+    this.filter.pick(to.hobby, to.section);
   }
 
   protected load(page: number): void {

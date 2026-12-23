@@ -161,10 +161,6 @@ class AuditListeners {
 
 	@ApplicationModuleListener
 	void on(ItemPublished e) {
-		if (e.actorId() == null) {
-			// Lo que publica solo una importación son miles de filas que tapan lo que hacen las personas (ADR-202)
-			return;
-		}
 		writer.write(e.actorId(), "item.published", ITEM, e.itemId(), null, null,
 				Map.of("contentTypeId", e.contentTypeId().toString()));
 	}

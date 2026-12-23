@@ -53,7 +53,8 @@ export interface HobbyFilter {
   readonly sections: Signal<HobbyChoice[]>;
   /** Nombre del hobby elegido. */
   readonly name: Signal<string>;
-  pick(hobby: string): void;
+  /** @param section la suya, si se elige a la vez */
+  pick(hobby: string, section?: string): void;
   pickSection(section: string): void;
   /** Deja pasar solo lo del hobby elegido. */
   only<T>(items: readonly T[], hobbyOf: (item: T) => string | null | undefined): T[];
@@ -164,6 +165,8 @@ export function hobbyFilter(options: Options): HobbyFilter {
       if (!codes.length) return undefined;
       const has = (code: string | null | undefined) => codes.some((s) => s.code === code);
       if (url && has(url)) return url;
+      // Sin saber cuántos hay de cada una no se elige: podría tocar una vacía
+      if (tally() === null) return undefined;
       if (previous?.source.slug === slug && has(previous.value)) return previous.value;
       const last = key && read(key + '.' + slug);
       const some = codes.filter((s) => s.count !== 0);
@@ -190,12 +193,12 @@ export function hobbyFilter(options: Options): HobbyFilter {
 
   return {
     hobby,
-    ready: computed(() => !!hobby() || !waiting()),
+    ready: computed(() => (!!hobby() && (!sections().length || !!section())) || !waiting()),
     section,
     hobbies,
     sections,
     name: computed(() => hobbies().find((h) => h.code === hobby())?.label ?? ''),
-    pick: (slug) => go(slug, null),
+    pick: (slug, code) => go(slug, code ?? null),
     pickSection: (code) => go(hobby(), code),
     only: (items, hobbyOf) => {
       const slug = hobby();

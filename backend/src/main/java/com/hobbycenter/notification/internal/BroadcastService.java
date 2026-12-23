@@ -336,7 +336,7 @@ class BroadcastService {
 				deliveries.create(id, recipient, NotificationStore.MOBILE_PUSH, now);
 			}
 		}
-		stream.push(recipient, store.unreadCount(recipient));
+		stream.push(recipient);
 		return true;
 	}
 

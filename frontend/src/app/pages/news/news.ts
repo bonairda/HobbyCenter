@@ -60,7 +60,7 @@ const PAGE = 20;
               [canHide]="canHide()"
               (hide)="hide($event)"
               (link)="link($event)"
-              (unlink)="unlink($event.news, $event.itemId)"
+              (unlink)="unlink($event.news, $event.itemIds)"
             />
           } @empty {
             <hc-empty-state
@@ -105,8 +105,15 @@ const PAGE = 20;
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
+    /* A todo el ancho, tantas columnas como quepan (ADR-268) */
     .list {
-      max-width: 860px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .list hc-empty-state {
+      grid-column: 1 / -1;
     }
     .pager {
       display: flex;
@@ -189,9 +196,8 @@ export class News {
       );
   }
 
-  protected unlink(n: NewsView, itemId: string): void {
-    this.api
-      .invoke(unlinkNewsItem, { id: n.id, itemId })
+  protected unlink(n: NewsView, itemIds: string[]): void {
+    Promise.all(itemIds.map((itemId) => this.api.invoke(unlinkNewsItem, { id: n.id, itemId })))
       .then(() => this.go(this.data()?.page ?? 0))
       .catch((e) =>
         this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),

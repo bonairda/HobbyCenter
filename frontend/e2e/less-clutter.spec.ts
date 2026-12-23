@@ -59,9 +59,18 @@ test('la actividad cuenta lo que enseña y el mercado vacío propone qué vender
 
   // Elegir un hobby en el mercado no quita el selector
   await page.goto('/marketplace');
-  await page.getByRole('option', { name: /Anime y manga/ }).click();
+  const menu = page.locator('hc-market-menu button');
+  await menu.click();
+  await page.getByRole('menuitemradio', { name: /Anime y manga/ }).click();
   await expect(page).toHaveURL(/hobby=anime-manga/);
-  await expect(page.getByRole('option', { name: /Videojuegos/ })).toBeVisible();
+  await expect(menu).toContainText('Anime y manga');
+
+  // Las cartas abren un submenú con sus juegos (ADR-270)
+  await menu.click();
+  await page.getByRole('menuitem', { name: /cartas/ }).click();
+  await page.getByRole('menuitemradio', { name: /Magic/ }).click();
+  await expect(page).toHaveURL(/hobby=tcg&section=MAGIC/);
+  await expect(menu).toContainText('› Magic');
 
   // Al vender, un hobby cada vez
   await page.goto('/marketplace/sell?hobby=tcg');

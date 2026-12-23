@@ -64,12 +64,6 @@
         }
         <span class="spacer"></span>
         @if (dashboards().length > 1) {
-          @if (home().mode === 'ROTATE') {
-            <span class="rotating" [matTooltip]="t('home.rotatingHint')">
-              <mat-icon>autorenew</mat-icon
-              >{{ t('home.rotatingEvery', { seconds: home().intervalSeconds }) }}
-            </span>
-          }
           <button
             mat-icon-button
             [matMenuTriggerFor]="mode"
@@ -84,7 +78,9 @@
             </button>
             @for (s of intervals; track s) {
               <button mat-menu-item (click)="rotate(s)">
-                <mat-icon>autorenew</mat-icon>{{ t('home.rotateEvery', { seconds: s }) }}
+                <mat-icon>{{
+                  home().mode === 'ROTATE' && home().intervalSeconds === s ? 'check' : 'autorenew'
+                }}</mat-icon>{{ t('home.rotateEvery', { seconds: s }) }}
               </button>
             }
           </mat-menu>

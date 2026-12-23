@@ -145,7 +145,7 @@ class NotificationController {
 	void markNotificationsRead(@RequestBody(required = false) MarkReadRequest r) {
 		UUID me = CurrentUser.id();
 		store.markRead(me, r == null ? null : r.ids(), clock.instant());
-		stream.push(me, store.unreadCount(me));
+		stream.push(me);
 	}
 
 	/**
@@ -155,7 +155,7 @@ class NotificationController {
 	@GetMapping(value = "/me/notifications/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 	SseEmitter streamMyNotifications() {
 		UUID me = CurrentUser.id();
-		return stream.subscribe(me, store.unreadCount(me));
+		return stream.subscribe(me);
 	}
 
 	@GetMapping("/me/notification-preferences")
