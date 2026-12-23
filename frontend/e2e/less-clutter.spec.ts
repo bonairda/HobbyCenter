@@ -67,8 +67,9 @@ test('la actividad cuenta lo que enseña y el mercado vacío propone qué vender
 
   // Las cartas abren un submenú con sus juegos (ADR-270)
   await menu.click();
-  await page.getByRole('menuitem', { name: /cartas/ }).click();
-  await page.getByRole('menuitemradio', { name: /Magic/ }).click();
+  await page.getByRole('menuitem', { name: /cartas/ }).press('ArrowRight');
+  // Con el teclado: el ratón, al cruzar de un menú a otro, a veces cierra el submenú
+  await page.getByRole('menuitemradio', { name: /Magic/ }).press('Enter');
   await expect(page).toHaveURL(/hobby=tcg&section=MAGIC/);
   await expect(menu).toContainText('› Magic');
 
