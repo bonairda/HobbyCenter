@@ -2344,7 +2344,6 @@
     "newListName": "Name of the new list",
     "addedToList": "Added to “{{name}}”",
     "tracking": "Tracking",
-    "noTracking": "Not tracked",
     "progress": "Progress",
     "priority": "Priority",
     "priorities": {
@@ -2986,7 +2985,6 @@
     "title": "Reviews",
     "count": "{count, plural, one {# review} other {# reviews}}",
     "distribution": "Rating distribution",
-    "writeMine": "Write your review",
     "editMine": "Edit your review",
     "rating": "Rating from 1 to 10",
     "reviewTitle": "Title (optional)",
@@ -3008,7 +3006,9 @@
     "deleteReplyConfirm": "Delete this reply?",
     "sortRecent": "Newest",
     "sortHelpful": "Most helpful",
-    "notReleased": "It is not out yet: you can write your review once it is."
+    "notReleased": "It is not out yet: you can write your review once it is.",
+    "ask": "How would you rate it?",
+    "addTitle": "Add a title"
   },
   "stats": {
     "link": "Stats & achievements",
@@ -4020,7 +4020,13 @@
         "7": "A week before"
       },
       "notes": "Notes (optional)"
-    }
+    },
+    "awaited": "Waiting for release",
+    "daysLeft": "{count, plural, =0 {Today!} one {Tomorrow} other {In # days}}",
+    "forget": "Do not tell me about {{title}}",
+    "pending": "Pending",
+    "pendingLong": "Pending: we will tell you that day",
+    "showLess": "Show less"
   },
   "year": {
     "kicker": "Your year on HobbyCenter",
@@ -4728,9 +4734,10 @@
     "add": "Tell me when it is out",
     "active": "We will tell you",
     "for": "Tell me when \"{{title}}\" is out",
-    "on": "We will tell you the day it is out",
+    "on": "We will tell you the day it comes out. It is in your calendar now.",
     "off": "We will not tell you any more",
-    "soon": "Out on {{date}}: until then you can plan it."
+    "soon": "Out on {{date}}: until then you can plan it.",
+    "see": "See"
   },
   "hobbyDashboard": {
     "hint": "Put one of your dashboards here.",
@@ -5112,40 +5119,21 @@
     "button": "Update to the new version"
   },
   "fairSale": {
-    "title": "Fair mode: sell",
-    "turnOn": "Fair mode",
-    "turnOff": "Leave fair mode",
     "badge": "For sale",
-    "today": "{count, plural, one {Today: 1 sold} other {Today: # sold}} · {{amount}}",
-    "lead": "Tap the cards people buy and get paid. They are recorded as sold and leave your collection.",
-    "pickLead": "Tap the cards in your collection you are taking to sell.",
-    "which": "Which cards to see",
-    "taken": "The ones I'm taking",
-    "pick": "Pick from my collection",
-    "search": "Search your collection",
-    "takeOne": "Take {{title}}",
     "sellOne": "Sell {{title}}",
-    "nothing": "None with that name.",
-    "empty": "There is nothing in your collection yet.",
-    "noneTaken": "First pick the cards you are taking to sell.",
-    "selling": "You are selling",
     "less": "Remove {{title}}",
     "total": "You charge",
     "charge": "Charge",
-    "noMore": "You have no more copies",
-    "saved": "Sale recorded: {{amount}}",
-    "fromFair": "Only selling? Fair mode with your cards"
+    "saved": "Sale recorded: {{amount}}"
   },
   "fair": {
     "title": "Fair mode",
-    "lead": "For trading cards face to face: scan what you give and what you get, and see at once who comes out ahead. Your collection stays as it is until you save.",
-    "fromScan": "Trading cards? Fair mode",
+    "lead": "Add what you give, what you get, or both. Selling or buying? Leave one side empty and enter the money.",
+    "fromScan": "Trading, selling or buying? Fair mode",
     "side": "What you are scanning now",
-    "today": "{count, plural, one {Today: 1 trade} other {Today: # trades}}",
+    "today": "{count, plural, one {Today: 1 deal} other {Today: # deals}}",
     "scan": "Scan cards",
     "see": "View",
-    "start": "Scan what you give, then switch to I get",
-    "oneSide": "The other side is missing: cards or money",
     "save": "Save trade",
     "saveSale": "Save sale",
     "saveBuy": "Save purchase",
@@ -5170,6 +5158,23 @@
       "choose": "Choose",
       "unknown": "Search",
       "failed": "Retry"
+    },
+    "inHand": "{{amount}} in cash",
+    "needPay": "Enter what they pay you or add what you get",
+    "needGive": "Enter what you pay or add what you give",
+    "scanGiven": "Scan what you give",
+    "scanReceived": "Scan what you get",
+    "charge": "They pay me",
+    "pay": "I pay",
+    "mine": {
+      "open": "From my collection",
+      "title": "What I give",
+      "search": "Search your collection",
+      "add": "Add {{title}}",
+      "less": "Remove {{title}}",
+      "nothing": "Nothing with that name.",
+      "empty": "You have nothing in your collection yet.",
+      "done": "{count, plural, =0 {Close} one {Done: 1} other {Done: #}}"
     }
   },
   "outbox": {
@@ -5271,5 +5276,9 @@
       "saved": "Sold for {{amount}}, at {{percent}}%",
       "note": "It leaves your collection and is kept in buying and selling."
     }
+  },
+  "datePill": {
+    "none": "Set date",
+    "clear": "Clear the date: {{label}}"
   }
 }

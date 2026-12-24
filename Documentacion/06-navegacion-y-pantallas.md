@@ -334,7 +334,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 
 ## 0.28.11 · Filtros completos ([ADR-231](08-registro-decisiones.md#adr-231))
 - **Catálogo:** solo salen los filtros que sirven, con «N filtros más» si son muchos y el mínimo y el máximo en las cifras. En «Todos», los del tipo con más items: al usar uno se pasa a ese tipo.
-- **`/ledger`, «Modo feria»** ([ADR-232](08-registro-decisiones.md#adr-232)): «Elegir de mi colección» y «Las que llevo»; al tocar una carta se suma a la venta, y abajo quedan el total y «Cobrar». `?fair=1` lo activa (enlace desde `/h/:hobby/fair`). También se elige desde la colección, en «Cambiar».
+- *(Sustituido en la 0.30.1 por [ADR-300](08-registro-decisiones.md#adr-300))* **`/ledger`, «Modo feria»** ([ADR-232](08-registro-decisiones.md#adr-232)): «Elegir de mi colección» y «Las que llevo»; al tocar una carta se suma a la venta, y abajo quedan el total y «Cobrar». `?fair=1` lo activa (enlace desde `/h/:hobby/fair`). También se elige desde la colección, en «Cambiar».
 - **Ficha de una carta de One Piece:** «Precio de mercado (TCGplayer)».
 
 ## 0.28.10 · Modo feria ([ADR-227](08-registro-decisiones.md#adr-227))
@@ -411,3 +411,10 @@ Solo en el móvil:
 - **`/ledger`, `/ledger/trades` y el modo feria:** a qué porcentaje salió cada cosa y el total.
 - **Ficha:** copias con − y +; idioma y edición con botones ([ADR-296](08-registro-decisiones.md#adr-296)).
 - **Siempre un hobby elegido** ([ADR-297](08-registro-decisiones.md#adr-297)) en `/ledger`, `/ledger/trades`, `/money`, `/goals`, `/communities`, `/dashboards`, `/u/:username/stats` y `/u/:username/year`. Desaparecen «Todo junto», las tablas por hobby y «Todos los hobbies».
+
+## 0.30.1
+
+- **Campos** de toda la web, con su diseño propio ([ADR-298](08-registro-decisiones.md#adr-298)).
+- **Ficha:** seguimiento con botones, progreso que se arrastra, fechas de un toque y la reseña empezando por la nota ([ADR-299](08-registro-decisiones.md#adr-299)).
+- **`/h/:hobby/fair`:** una sola mesa para cambiar, vender o comprar, en cualquier hobby. Ya no hay modo feria en `/ledger`: su botón lleva aquí ([ADR-300](08-registro-decisiones.md#adr-300)).
+- **`/h/:hobby/releases`:** «Pendientes de salir» arriba, y lo que tiene campanita, marcado en su día ([ADR-301](08-registro-decisiones.md#adr-301)).

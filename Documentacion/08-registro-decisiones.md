@@ -3430,3 +3430,26 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - En `/dashboards` se elige entre Inicio y un hobby, y vale para los propios, los compartidos y el que se cree.
   - Al apuntar algo de otro hobby se pasa a ese, para que se vea.
 - **Consecuencias:** los retos nuevos son siempre de un hobby. Los logros siguen siendo de toda la cuenta. En la administración, una regla puede valer para todos los hobbies: es una configuración, no una lista.
+
+### ADR-298 · Los campos, un hueco donde se escribe <a id="adr-298"></a>
+
+- **Contexto:** los campos llevaban el mismo material que los botones secundarios (ADR-291): no se distinguían, y en el móvil la barrita de abajo se quedaba puesta en el último tocado. Además, con un botón en la misma caja perdían su margen y quedaban pegados.
+- **Decisión:** un campo es un hueco más hondo que su tarjeta (`--hc-well`, `--hc-well-edge`), con el nombre dentro, y al escribir se enciende un marco de 2 px con la chispa. El «pasar por encima» solo existe con ratón. Los textos largos crecen solos. Entre campos hay 16 px; solo un `<button>` en la misma caja la convierte en barra, no un enlace de «volver».
+- **Consecuencias:** los botones sobresalen y los campos se hunden. Una pieza nueva que se escribe usa `--hc-well`; una que se pulsa, `--hc-piece`. Una barra que se arrastra es `.hc-range`.
+
+### ADR-299 · Reseñar y seguir, de un toque <a id="adr-299"></a>
+
+- **Contexto:** la reseña abría siempre un formulario entero, aunque la mayoría solo pone nota. El seguimiento pedía abrir una lista, y las fechas eran casillas con «dd/mm/aaaa».
+- **Decisión:** primero la nota, diez casillas en una fila; al elegirla salen el texto (opcional) y «Poner un título». Sin reseñas no se enseña una media vacía, y el reparto de notas son columnas. El seguimiento son botones a la vista (tocar el puesto lo quita), el progreso se arrastra y las fechas son `hc-date-pill`.
+
+### ADR-300 · Un solo modo feria <a id="adr-300"></a>
+
+- **Contexto:** había dos: el de cambiar ([ADR-227](#adr-227)) y el de vender ([ADR-232](#adr-232)). En una feria se hacen las dos cosas y no se sabe de antemano cuál.
+- **Decisión** del propietario: una sola mesa, `/h/:hobby/fair`. Se pone lo que se da, lo que se recibe o ambas cosas; con un lado vacío, lo que falta es dinero, y así se registra una venta, una compra o un intercambio. «De mi colección» (`fair-mine.ts`) suma copias tocándolas, con lo puesto a la venta primero. En el móvil se ve un lado cada vez. Vale para cualquier hobby; escanear, solo donde hay cartas. Sustituye a ADR-232.
+- **Consecuencias:** desaparece `?fair=1` de compras y ventas; el botón de allí lleva a la feria del hobby que se mira. El dinero escrito en un lado que ya no se ve no cuenta.
+
+### ADR-301 · La campanita, también en el calendario <a id="adr-301"></a>
+
+- **Contexto:** «Avísame cuando salga» solo servía el día del aviso: hasta entonces no se veía en ningún sitio qué se estaba esperando.
+- **Decisión:** el calendario del hobby enseña arriba «Pendientes de salir», de cualquier mes, con los días que faltan y cómo quitarlo; y en su día sale marcado y el primero. Se pide aparte (`GET /me/hobbies/{hobby}/calendar/reminders`), así que no depende del límite del mes. Al poner la campanita, el aviso ofrece ir a verlo.
+- **Consecuencias:** es el calendario de HobbyCenter, no el del teléfono.

@@ -381,10 +381,10 @@ html {
   @include mat.form-field-overrides(
     (
       filled-container-shape: var(--hc-control-radius),
-      container-height: 52px,
-      container-vertical-padding: 14px,
-      filled-with-label-container-padding-top: 22px,
-      filled-with-label-container-padding-bottom: 6px,
+      container-height: 56px,
+      container-vertical-padding: 16px,
+      filled-with-label-container-padding-top: 24px,
+      filled-with-label-container-padding-bottom: 8px,
     )
   );
 }
@@ -393,11 +393,12 @@ html {
 // defecto, app.config), así que en los formularios quedaban pegados. Los de barras y filtros, que
 // van en línea, se marcan con subscriptSizing="dynamic" explícito y no lo llevan.
 .mat-mdc-form-field:not([subscriptsizing]) {
-  margin-bottom: var(--hc-field-gap, 12px);
+  margin-bottom: var(--hc-field-gap, 16px);
 }
 
-// En una barra (campos y botones en la misma fila) el margen descuadraría el botón
-:has(> .mat-mdc-button-base) > .mat-mdc-form-field:not([subscriptsizing]) {
+// En una barra (campos y botones en la misma fila) el margen descuadraría el botón;
+// un enlace de «volver» encima de un formulario no lo convierte en barra
+:has(> button.mat-mdc-button-base) > .mat-mdc-form-field:not([subscriptsizing]) {
   margin-bottom: 0;
 }
 

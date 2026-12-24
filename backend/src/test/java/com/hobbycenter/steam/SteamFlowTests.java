@@ -310,7 +310,7 @@ class SteamFlowTests {
 		String tf2 = JsonPath.read(games, "$.content[0].itemId");
 		// Sin logros, la primera sesión, que se ha visto entera
 		assertThat(JsonPath.<String>read(body(send(ana, "GET", "/api/v1/me/items/" + tf2, null)), "$.startedAt"))
-			.isEqualTo(java.time.LocalDate.now().toString());
+			.isEqualTo(java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString());
 		assertThat(send(ana, "DELETE", "/api/v1/me/items/" + tf2, null)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(ana, "POST", "/api/v1/me/steam/sync", null)).hasStatus(HttpStatus.ACCEPTED);
 		assertThat(JsonPath.<Integer>read(synced(ana), "$.stats.toAdd")).isEqualTo(1);

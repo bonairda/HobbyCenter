@@ -7,8 +7,8 @@
 //     botón principal, en la barrita bajo los títulos y en «Escanear».
 //   · Botones con cuerpo: el principal con chispa, brillo arriba y sombra teñida; el secundario,
 //     una pieza maciza con el texto normal y el icono del color; todos se hunden al pulsarlos.
-//   · Campos del mismo material que el botón secundario, con su nombre dentro. Al escribir, la
-//     barrita de los títulos recorre el campo por abajo (ADR-291).
+//   · Campos: un hueco más hondo que la tarjeta, con su nombre dentro. Al escribir, el filo se
+//     enciende con la chispa (ADR-298).
 //   · Chips de filtro en «píldora» sin borde: apagados sobre la superficie, encendidos con el color.
 //   · Barra de desplazamiento: una píldora con la chispa, sin carril ni flechas (ADR-259).
 //   · Barras de cristal: la superior y la inferior dejan ver el contenido difuminado debajo.
@@ -25,7 +25,7 @@ html {
     transparent
   );
   --hc-hairline: color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
-  // El material de campos y botones secundarios: opaco (se lee sobre cualquier fondo), con un
+  // El material de los botones secundarios: opaco (se lee sobre cualquier fondo), con un
   // filo de luz arriba que le da cuerpo
   --hc-piece: light-dark(
     color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface-container-lowest)),
@@ -39,6 +39,12 @@ html {
     inset 0 0 0 1px var(--hc-hairline),
     inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 9%)),
     0 1px 2px light-dark(rgb(0 0 0 / 7%), transparent);
+  // El hueco de los campos: más hondo que cualquier tarjeta, y con el filo a la vista
+  --hc-well: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary) 3%, #fff),
+    color-mix(in srgb, var(--mat-sys-surface-container-lowest) 82%, #000)
+  );
+  --hc-well-edge: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-on-surface) 30%, transparent);
   --hc-field-spark: var(--hc-spark);
 
   // Chips: píldora sin borde, más alta y legible
@@ -216,28 +222,33 @@ a:focus-visible {
 }
 
 // --- Campos -----------------------------------------------------------------------------------
+// Un hueco donde se escribe, no otra pieza como los botones (ADR-298): más hondo que la tarjeta en la
+// que está, con su filo fino. Al escribir, el filo se enciende con la chispa y da luz alrededor.
 .mat-mdc-form-field.mat-form-field-appearance-fill {
   // El fondo, con las variables de Material: su regla pesa más que esta
-  --mat-form-field-filled-container-color: var(--hc-piece);
-  --mat-form-field-filled-disabled-container-color: var(--hc-piece);
+  --mat-form-field-filled-container-color: var(--hc-well);
+  --mat-form-field-filled-disabled-container-color: var(--hc-well);
+  --mat-form-field-container-text-tracking: 0;
+  --mat-form-field-filled-label-text-tracking: 0;
 
   .mat-mdc-text-field-wrapper {
     border-radius: var(--hc-control-radius);
-    box-shadow: var(--hc-piece-edge);
-    transition:
-      background-color 160ms ease,
-      box-shadow 160ms ease;
+    box-shadow: var(--hc-well-edge);
+    transition: box-shadow 160ms ease;
 
-    // La barrita: asoma al pasar por encima y recorre el campo al escribir
+    // El filo encendido: un marco de 2 px con el degradado, hueco por dentro
     &::after {
       content: '';
       position: absolute;
-      inset-inline-start: 0;
-      bottom: 0;
-      width: 0;
-      height: 3px;
+      inset: 0;
+      padding: 2px;
+      border-radius: inherit;
       background: var(--hc-field-spark);
-      transition: width 260ms cubic-bezier(0.2, 0, 0, 1);
+      mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+      opacity: 0;
+      transition: opacity 180ms ease;
       pointer-events: none;
     }
   }
@@ -249,28 +260,30 @@ a:focus-visible {
 
   .mdc-floating-label--float-above {
     font-weight: 600;
-    letter-spacing: 0.02em;
+  }
+
+  .mat-mdc-input-element,
+  .mat-mdc-select-value {
+    font-weight: 500;
   }
 
   .mat-mdc-form-field-icon-prefix > .mat-icon {
     color: var(--mat-sys-primary);
   }
 
-  .mat-mdc-text-field-wrapper:hover:not(.mdc-text-field--disabled) {
-    --mat-form-field-filled-container-color: var(--hc-piece-hover);
-
-    &::after {
-      width: 32px;
-    }
+  // Crece con lo que se escribe, sin tirador en la esquina
+  textarea.mat-mdc-input-element {
+    field-sizing: content;
+    min-height: 3lh;
+    max-height: 50vh;
+    resize: none;
   }
 
   &.mat-focused .mat-mdc-text-field-wrapper {
-    box-shadow:
-      var(--hc-piece-edge),
-      0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
 
     &::after {
-      width: 100% !important;
+      opacity: 1;
     }
   }
 
@@ -278,14 +291,71 @@ a:focus-visible {
     opacity: 0.7;
   }
 
-  // Con un error, el borde y la barrita en rojo aunque no se esté escribiendo
-  .mdc-text-field--invalid {
-    box-shadow: inset 0 0 0 1px var(--mat-sys-error);
+  // Con un error, el filo en rojo aunque no se esté escribiendo
+  .mdc-text-field--invalid::after {
+    background: var(--mat-sys-error);
+    opacity: 1;
+  }
+}
 
-    &::after {
-      width: 100%;
-      background: var(--mat-sys-error);
-    }
+// Solo con ratón: en un móvil el «pasar por encima» se queda puesto en el último campo tocado
+@media (hover: hover) {
+  .mat-mdc-form-field.mat-form-field-appearance-fill:not(.mat-focused)
+    .mat-mdc-text-field-wrapper:hover:not(.mdc-text-field--disabled) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
+  }
+}
+
+// Una barra que se arrastra: el recorrido hecho, con la chispa. «--at» es por dónde va
+.hc-range {
+  --at: 0%;
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+
+  &::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: var(--hc-control-radius);
+    background:
+      var(--hc-field-spark) 0 / var(--at) 100% no-repeat,
+      var(--hc-well);
+    box-shadow: var(--hc-well-edge);
+  }
+  &::-moz-range-track {
+    height: 10px;
+    border-radius: var(--hc-control-radius);
+    background: var(--hc-well);
+    box-shadow: var(--hc-well-edge);
+  }
+  &::-moz-range-progress {
+    height: 10px;
+    border-radius: var(--hc-control-radius);
+    background: var(--hc-field-spark);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -7px;
+    border: 3px solid var(--mat-sys-primary);
+    border-radius: 50%;
+    background: var(--mat-sys-surface);
+  }
+  &::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--mat-sys-primary);
+    border-radius: 50%;
+    background: var(--mat-sys-surface);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+    border-radius: var(--hc-control-radius);
   }
 }
 
@@ -334,6 +404,8 @@ html.contrast-high {
   --hc-piece: var(--mat-sys-surface);
   --hc-piece-hover: var(--mat-sys-surface-container);
   --hc-piece-edge: inset 0 0 0 1px var(--mat-sys-outline);
+  --hc-well: var(--mat-sys-surface);
+  --hc-well-edge: inset 0 0 0 1px var(--mat-sys-outline);
   --hc-glass: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
 
   .shell__main.in-hobby .page-title::after {

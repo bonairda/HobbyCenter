@@ -13,6 +13,20 @@ Plantilla:
 
 ---
 
+## Todo más a mano (0.30.1) — 2026-12-25
+
+**Hecho:**
+- Diseño propio de los campos y su separación ([ADR-298](08-registro-decisiones.md#adr-298)). Un barrido de 45 pantallas a 448 y 360 px mide que no haya campos pegados.
+- Reseña, seguimiento, progreso y fechas, de un toque ([ADR-299](08-registro-decisiones.md#adr-299)).
+- Un solo modo feria ([ADR-300](08-registro-decisiones.md#adr-300)).
+- Lo que tiene campanita, en el calendario ([ADR-301](08-registro-decisiones.md#adr-301)).
+- «Ver como esta persona» ya no se pierde si la red se corta al recargar: solo si el servidor lo rechaza.
+- Las pruebas que comparan «hoy» usan UTC, como el servidor: fallaban de 0 a 1-2 h.
+
+**Deuda:** ninguna.
+
+---
+
 ## Vender con porcentaje y siempre un hobby (0.30.0) — 2026-12-24
 
 **Hecho**

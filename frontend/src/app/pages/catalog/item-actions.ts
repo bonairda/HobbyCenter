@@ -1,3 +1,4 @@
+import { DatePill } from '../../shared/date-pill';
 import { OutboxStatus } from '../../core/network/outbox';
 import { keepUnsent, UnsentChange } from '../../core/network/unsent';
 import { soldKey, soldParams } from '../../shared/sold';
@@ -78,6 +79,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
   selector: 'hc-item-actions',
   imports: [
     CardLanguages,
+    DatePill,
     ItemCopies,
     EditionSelect,
     WishlistAlert,
@@ -138,7 +140,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 class="hc-labelled remind"
                 [class.reminding]="on"
                 [attr.aria-pressed]="on"
-                (click)="reminders.toggle(itemId())"
+                (click)="reminders.toggle(itemId(), { hobby: hobby(), date: releaseDate() })"
               >
                 <mat-icon>{{ on ? 'notifications_active' : 'notification_add' }}</mat-icon>{{
                   t(on ? 'reminder.active' : 'reminder.add')
@@ -173,18 +175,21 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
           <div class="fields">
             @if (trackingEnabled() && states().length) {
               <div class="row">
-                <mat-form-field subscriptSizing="dynamic" class="status">
-                  <mat-label>{{ t('itemActions.tracking') }}</mat-label>
-                  <mat-select
-                    [value]="s.trackingStatus ?? ''"
-                    (selectionChange)="save({ trackingStatus: $event.value || null })"
-                  >
-                    <mat-option value="">{{ t('itemActions.noTracking') }}</mat-option>
-                    @for (st of choices(); track st.code) {
-                      <mat-option [value]="st.code">{{ st.label }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <!-- A la vista y de un toque; tocar el puesto lo quita (ADR-299) -->
+                <div class="status" role="group" [attr.aria-label]="t('itemActions.tracking')">
+                  @for (st of choices(); track st.code) {
+                    <button
+                      type="button"
+                      class="hc-pill"
+                      [attr.aria-pressed]="s.trackingStatus === st.code"
+                      (click)="
+                        save({ trackingStatus: s.trackingStatus === st.code ? null : st.code })
+                      "
+                    >
+                      {{ st.label }}
+                    </button>
+                  }
+                </div>
                 @if (upcoming()) {
                   <p class="soon">{{ t('reminder.soon', { date: releaseDay() }) }}</p>
                 }
@@ -226,37 +231,34 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 }
                 @if (s.trackingStatus && !upcoming()) {
                   @if (!s.units.length) {
-                    <mat-form-field subscriptSizing="dynamic" class="small">
-                      <mat-label>{{ t('itemActions.progress') }}</mat-label>
+                    <div class="progress">
+                      <span
+                        >{{ t('itemActions.progress') }}
+                        <output>{{ dragging() ?? s.progress['percent'] ?? 0 }} %</output></span
+                      >
                       <input
-                        matInput
-                        type="number"
+                        type="range"
+                        class="hc-range"
+                        [attr.aria-label]="t('itemActions.progress')"
                         min="0"
                         max="100"
-                        [value]="s.progress['percent'] ?? ''"
-                        (change)="saveProgress($any($event.target).value)"
+                        [value]="s.progress['percent'] ?? 0"
+                        [style.--at.%]="dragging() ?? s.progress['percent'] ?? 0"
+                        (input)="dragging.set(+$any($event.target).value)"
+                        (change)="dragging.set(null); saveProgress($any($event.target).value)"
                       />
-                      <span matTextSuffix>%</span>
-                    </mat-form-field>
+                    </div>
                   }
-                  <mat-form-field subscriptSizing="dynamic" class="date">
-                    <mat-label>{{ t('itemActions.startedAt') }}</mat-label>
-                    <input
-                      matInput
-                      type="date"
-                      [value]="s.startedAt ?? ''"
-                      (change)="save({ startedAt: $any($event.target).value || null })"
-                    />
-                  </mat-form-field>
-                  <mat-form-field subscriptSizing="dynamic" class="date">
-                    <mat-label>{{ t('itemActions.finishedAt') }}</mat-label>
-                    <input
-                      matInput
-                      type="date"
-                      [value]="s.finishedAt ?? ''"
-                      (change)="save({ finishedAt: $any($event.target).value || null })"
-                    />
-                  </mat-form-field>
+                  <hc-date-pill
+                    [label]="t('itemActions.startedAt')"
+                    [value]="s.startedAt"
+                    (changed)="save({ startedAt: $event })"
+                  />
+                  <hc-date-pill
+                    [label]="t('itemActions.finishedAt')"
+                    [value]="s.finishedAt"
+                    (changed)="save({ finishedAt: $event })"
+                  />
                 }
               </div>
             }
@@ -531,10 +533,26 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       color: var(--mat-sys-on-tertiary);
     }
     .status {
-      width: 220px;
+      display: flex;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    .date {
-      width: 160px;
+    .progress {
+      flex: 1 1 100%;
+      span {
+        display: flex;
+        justify-content: space-between;
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-label-large);
+      }
+      output {
+        color: var(--mat-sys-on-surface);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+    hc-date-pill {
+      flex: 1 1 180px;
     }
     .soon {
       flex: 1 1 220px;
@@ -638,7 +656,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
           width: auto;
           min-width: 0;
         }
-        > :is(.status, .unit, .soon, .small) {
+        > :is(.status, .unit, .soon, .small, .progress) {
           grid-column: 1 / -1;
         }
         .count {
@@ -695,6 +713,8 @@ export class ItemActions {
   protected readonly state = signal<UserItemView | null>(null);
   protected readonly states = signal<TrackingStateView[]>([]);
   protected readonly lists = signal<ListSummaryView[]>([]);
+  /** Por dónde va el progreso mientras se arrastra. */
+  protected readonly dragging = signal<number | null>(null);
   protected readonly details = signal(false);
   protected readonly locations = inject(MyLocations);
   /** Lo último que ha confirmado el servidor: a lo que se vuelve si algo falla. */

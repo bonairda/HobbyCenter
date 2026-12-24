@@ -78,8 +78,11 @@ export class AuthService {
       try {
         await this.loadMe();
         return;
-      } catch {
-        this.dropImpersonation();
+      } catch (e) {
+        // Solo se olvida si el servidor la rechaza: con un corte de red sigue al volver a cargar
+        if (denied(e)) this.dropImpersonation();
+        else this.impersonating.set(null);
+        this.accessToken.set(null);
       }
     }
     // Sin sesión conocida en este navegador no se pide /auth/refresh: evita un 401 en cada visita anónima

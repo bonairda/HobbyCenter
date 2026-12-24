@@ -753,6 +753,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/items?releasedFrom=&releasedTo=` | 🔐 | Por fecha de salida ([ADR-242](08-registro-decisiones.md#adr-242)) |
 | GET · POST | `/me/hobbies/{hobby}/calendar` (`month=yyyy-MM`, `section`) | 🔐 | Mis apuntes del calendario ([ADR-244](08-registro-decisiones.md#adr-244)) |
 | PUT · DELETE | `/me/hobbies/{hobby}/calendar/{id}` | 🔐 | Cambiar o borrar un apunte |
+| GET | `/me/hobbies/{hobby}/calendar/reminders` (`section`) | 🔐 | Lo que espero con la campanita, por fecha ([ADR-301](08-registro-decisiones.md#adr-301)) |
 | GET · POST | `/me/items/{itemId}/copies` | 🔐 | Fichas de mis copias ([ADR-248](08-registro-decisiones.md#adr-248)). 422 `not-in-collection`, `all-copies-detailed`, `invalid-photo` |
 | PUT · DELETE | `/me/items/{itemId}/copies/{id}` | 🔐 | Cambiar o borrar una ficha |
 | GET | `/me/items?location=` | 🔐 | Lo guardado en un sitio; `NONE`, sin sitio ([ADR-249](08-registro-decisiones.md#adr-249)) |

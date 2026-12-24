@@ -11,7 +11,9 @@ test('episodios: apuntar por dónde vas, votar y terminar', async ({ page, reque
   const episode = page.getByRole('spinbutton', { name: 'Episodio' });
   await page.getByRole('button', { name: 'Episodio: +1' }).click();
   await expect(episode).toHaveValue('1');
-  await expect(page.getByRole('combobox', { name: 'Seguimiento' })).toContainText('Viendo');
+  await expect(
+    page.getByRole('group', { name: 'Seguimiento' }).getByRole('button', { name: 'Viendo' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 
   // Votar el episodio por el que voy
   await page.getByRole('button', { name: 'Votar Episodio 1' }).click();

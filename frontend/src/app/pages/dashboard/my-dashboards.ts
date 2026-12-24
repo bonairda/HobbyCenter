@@ -256,10 +256,19 @@ import { Stars } from '../shop/shop-bits';
     .create {
       display: flex;
       flex-wrap: wrap;
-      gap: 0 12px;
-      align-items: baseline;
+      gap: 16px 12px;
+      align-items: flex-start;
       mat-form-field {
-        width: 240px;
+        flex: 0 1 240px;
+      }
+      button {
+        height: 56px;
+      }
+      /* En el móvil, cada cosa en su fila y a lo ancho */
+      @media (max-width: 599.98px) {
+        > :is(mat-form-field, button) {
+          flex: 1 1 100%;
+        }
       }
     }
   `,

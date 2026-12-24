@@ -533,6 +533,8 @@ export type { ListCalendarNotes$Params as ListCalendarNotes$Params } from './fn/
 export { listCalendarNotes as listCalendarNotes } from './fn/calendar-controller/list-calendar-notes';
 export type { CreateCalendarNote$Params as CreateCalendarNote$Params } from './fn/calendar-controller/create-calendar-note';
 export { createCalendarNote as createCalendarNote } from './fn/calendar-controller/create-calendar-note';
+export type { ListAwaitedReleases$Params as ListAwaitedReleases$Params } from './fn/calendar-controller/list-awaited-releases';
+export { listAwaitedReleases as listAwaitedReleases } from './fn/calendar-controller/list-awaited-releases';
 export type { FollowUser$Params as FollowUser$Params } from './fn/social-controller/follow-user';
 export { followUser as followUser } from './fn/social-controller/follow-user';
 export type { UnfollowUser$Params as UnfollowUser$Params } from './fn/social-controller/unfollow-user';

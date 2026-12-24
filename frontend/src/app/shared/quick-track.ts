@@ -37,7 +37,7 @@ import { isUpcoming } from './release';
             [attr.aria-pressed]="on"
             [attr.aria-label]="t('reminder.for', { title: title() })"
             [matTooltip]="t(on ? 'reminder.active' : 'reminder.add')"
-            (click)="reminders.toggle(itemId())"
+            (click)="reminders.toggle(itemId(), { hobby: hobby(), date: releaseDate() })"
           >
             <mat-icon>{{ on ? 'notifications_active' : 'notification_add' }}</mat-icon>
           </button>
