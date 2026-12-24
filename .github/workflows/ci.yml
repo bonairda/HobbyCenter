@@ -58,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Vulnerabilidades conocidas en las dependencias de Maven, también las transitivas (ADR-112)
-      - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.8.0
         with:
           scan-args: |-
             --lockfile=./backend/pom.xml
