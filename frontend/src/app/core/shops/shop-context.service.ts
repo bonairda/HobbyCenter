@@ -1,3 +1,4 @@
+import { SavedCopies } from '../network/saved-copies';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../../api/api';
@@ -17,6 +18,7 @@ const KEY = 'hc.activeShop';
 export class ShopContext {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  private readonly saved = inject(SavedCopies);
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationService);
 
@@ -51,7 +53,7 @@ export class ShopContext {
 
   async reload(): Promise<void> {
     try {
-      this.myShops.set(await this.api.invoke(listMyShops));
+      await this.saved.load(listMyShops, {}, (list) => this.myShops.set(list));
     } catch {
       this.myShops.set([]);
     }

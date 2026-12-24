@@ -1,3 +1,4 @@
+import { SavedCopies } from '../../core/network/saved-copies';
 import { textLanguage, translateHere, translatorUrl } from '../../shared/translate';
 import { BackService } from '../../core/navigation/back.service';
 import { BackLink } from '../../shared/back-link';
@@ -384,7 +385,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 [attr.aria-label]="t('viewer.image', { n: $index + (i.coverUrl ? 2 : 1) })"
                 (click)="selectedImage.set(img.url); brokenCover.set(false)"
               >
-                <img [src]="img.url" alt="" />
+                <img [src]="img.url + '?size=thumb'" alt="" />
               </button>
             }
           </div>
@@ -876,6 +877,7 @@ export class ItemDetail {
   protected readonly origin = signal<string | null>(null);
   private readonly back = inject(BackService);
   private readonly api = inject(Api);
+  private readonly saved = inject(SavedCopies);
   protected readonly myItems = inject(MyItems);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
@@ -1061,9 +1063,10 @@ export class ItemDetail {
     if (this.item()?.id !== id) this.reached.set(null);
     this.selectedImage.set(null);
     this.brokenCover.set(false);
-    this.api
-      .invoke(getItem, { id })
-      .then((item) => {
+    let first = true;
+    this.saved
+      .load(getItem, { id }, (item) => {
+        if (this.id() !== id) return;
         if (item.status === 'MERGED' && item.mergedIntoId) {
           this.router.navigate(['/h', item.hobby, 'items', item.mergedIntoId], {
             replaceUrl: true,
@@ -1072,6 +1075,9 @@ export class ItemDetail {
         }
         this.origin.set(this.back.origin(/\/items\//));
         this.item.set(item);
+        // La segunda vez solo se pone al día la ficha: lo demás ya se ha pedido
+        if (!first) return;
+        first = false;
         this.sections.followItem(item.hobby, item.attributes);
         this.setKeys.set({});
         this.api
@@ -1082,10 +1088,12 @@ export class ItemDetail {
           })
           .catch(() => undefined);
         this.news.set([]);
-        this.api
-          .invoke(getActiveHobby, { slug: item.hobby })
-          .then((h) => {
+        let asked = false;
+        this.saved
+          .load(getActiveHobby, { slug: item.hobby }, (h) => {
             this.hobbyInfo.set(h);
+            if (asked) return;
+            asked = true;
             if (item.status === 'PUBLISHED' && h.hobby.modules.includes('MARKETPLACE')) {
               this.api
                 .invoke(searchListings, { item: item.id, size: 1 })
@@ -1103,10 +1111,12 @@ export class ItemDetail {
             }
           })
           .catch(() => this.hobbyInfo.set(null));
-        return this.api
-          .invoke(getPublishedSchema, { slug: item.hobby, code: item.contentType })
-          .then((s) => {
+        let checked = false;
+        this.saved
+          .load(getPublishedSchema, { slug: item.hobby, code: item.contentType }, (s) => {
             this.schema.set(s.attributes);
+            if (checked) return;
+            checked = true;
             if (item.status === 'PUBLISHED' && s.attributes.some((a) => a.key === MARKET_PRICES[0]))
               void this.refreshPrice(item.id);
           })

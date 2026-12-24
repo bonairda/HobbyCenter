@@ -6,6 +6,8 @@ import { catchError, from, map } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class OutboxStatus {
   readonly waiting = signal(0);
+  /** Sube al enviar lo que faltaba: lo que se esté viendo se vuelve a pedir. */
+  readonly sent = signal(0);
 }
 
 /** Lo que envía la propia cola no vuelve a entrar en ella. */

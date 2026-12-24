@@ -579,9 +579,19 @@ li.empty-item {
   color: var(--mat-sys-on-surface-variant);
 }
 
-// Iconos Material Symbols servidos por la propia app (ADR-112); la clase la ponía antes la hoja de Google
-.material-symbols-outlined {
+// Iconos Material Symbols servidos por la propia app (ADR-112). Solo los que se usan (ADR-281): se
+// rehacen con «npm run icons»; la letra entera se carga si hace falta alguno más (icon-font.ts)
+@font-face {
+  font-family: 'HobbyCenter Icons';
+  font-display: block;
+  font-weight: 100 700;
+  src: url('styles/icons.woff2') format('woff2-variations');
+}
+html.icons-full .material-symbols-outlined {
   font-family: 'Material Symbols Outlined Variable';
+}
+.material-symbols-outlined {
+  font-family: 'HobbyCenter Icons';
   font-weight: normal;
   font-style: normal;
   font-size: 24px;

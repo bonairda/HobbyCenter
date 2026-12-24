@@ -40,7 +40,12 @@ test('listas: compartir con otra persona', async ({ page, browser, request }) =>
 
   // Con permiso para editar, la lista sale en «Listas» de la ficha de un item
   await dialog.getByRole('combobox', { name: 'Qué puede hacer ' + bob.username }).click();
+  // El desplegable cambia antes de que conteste el servidor
+  const granted = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().includes(bob.username),
+  );
   await page.getByRole('option', { name: 'Puede editarla' }).click();
+  await granted;
   await expect(
     dialog.getByRole('combobox', { name: 'Qué puede hacer ' + bob.username }),
   ).toContainText('editarla');

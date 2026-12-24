@@ -104,7 +104,7 @@ test('lo cambiado sin conexión se envía solo al volver', async ({ page, reques
   await expect(page.getByText(/1 cambio por enviar/)).toBeVisible();
   await page.screenshot({ path: 'test-results/offline-change.png' });
   await context.setOffline(false);
-  await expect(page.getByText('Enviado 1 cambio hecho sin conexión')).toBeVisible({
+  await expect(page.getByText('Enviado 1 cambio que faltaba')).toBeVisible({
     timeout: 30_000,
   });
   const mine = await (await request.get('/api/v1/me/items/' + card, { headers })).json();

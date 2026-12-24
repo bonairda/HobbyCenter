@@ -4,6 +4,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoService } from '@jsverse/transloco';
+import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { MyItems } from '../collection/my-items.service';
@@ -34,7 +35,7 @@ describe('Outbox', () => {
         { provide: ConnectionService, useValue: { offline } },
         { provide: MyItems, useValue: { reload } },
         { provide: MatSnackBar, useValue: { open: vi.fn() } },
-        { provide: TranslocoService, useValue: { translate: (k: string) => k } },
+        { provide: TranslocoService, useValue: { selectTranslate: (k: string) => of(k) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

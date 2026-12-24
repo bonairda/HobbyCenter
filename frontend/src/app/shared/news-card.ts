@@ -1,3 +1,4 @@
+import { NetworkQuality } from '../core/network/network-quality';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -30,7 +31,7 @@ import { LanguageService } from '../core/i18n/language.service';
         @if (lead()) {
           <span class="blank"><mat-icon aria-hidden="true">newspaper</mat-icon></span>
         }
-        @if (news().imageUrl && !compact()) {
+        @if (news().imageUrl && !compact() && !quality.saver()) {
           <a
             class="thumb"
             [href]="news().url"
@@ -400,6 +401,7 @@ export class NewsCard {
   protected readonly language = inject(LanguageService);
   protected readonly ai = inject(AiStatus);
   private readonly api = inject(Api);
+  protected readonly quality = inject(NetworkQuality);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   /** Resumen con IA (Premium, ADR-063), en el idioma del usuario. */

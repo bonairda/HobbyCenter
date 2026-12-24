@@ -1,3 +1,4 @@
+import { NetworkQuality } from '../network/network-quality';
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { countMyUnreadThreads } from '../../api/fn/messaging-controller/count-my-unread-threads';
@@ -16,9 +17,11 @@ const POLL_MS = 5 * 60_000;
 export class MessagesService {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  private readonly quality = inject(NetworkQuality);
   private readonly notifications = inject(NotificationService);
   readonly unread = signal(0);
   private timer: ReturnType<typeof setInterval> | undefined;
+  private soon: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     effect(() => {
@@ -28,11 +31,14 @@ export class MessagesService {
       this.notifications.chats();
       untracked(() => {
         clearInterval(this.timer);
+        clearTimeout(this.soon);
         if (!logged || this.auth.impersonating()) {
           this.unread.set(0);
           return;
         }
-        this.refresh();
+        // Varios avisos seguidos se cuentan una vez
+        clearTimeout(this.soon);
+        this.soon = setTimeout(() => this.quality.later(() => this.refresh()), 100);
         this.timer = setInterval(() => {
           if (document.visibilityState === 'visible') this.refresh();
         }, POLL_MS);

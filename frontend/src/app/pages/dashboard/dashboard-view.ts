@@ -1,3 +1,4 @@
+import { SavedCopies } from '../../core/network/saved-copies';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -223,6 +224,7 @@ export class DashboardView {
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   private readonly sections = inject(HobbySections);
+  private readonly saved = inject(SavedCopies);
   readonly dashboard = input.required<DashboardModel>();
   /** Desde dónde se mira: el hobby en el que se está y, si se divide, su juego. */
   readonly within = input<{ hobby: string; part?: string } | null>(null);
@@ -266,15 +268,18 @@ export class DashboardView {
         };
         this.data.set({});
         for (const w of d.widgets.filter((x) => x.widget !== SECTION)) {
-          this.api
-            .invoke(getWidgetData, {
-              id: d.id,
-              widgetId: w.id,
-              hobby: hobby || undefined,
-              part: part || undefined,
-              mine,
-            })
-            .then((data) => show(w.id, data))
+          this.saved
+            .load(
+              getWidgetData,
+              {
+                id: d.id,
+                widgetId: w.id,
+                hobby: hobby || undefined,
+                part: part || undefined,
+                mine,
+              },
+              (data) => show(w.id, data),
+            )
             .catch(() => show(w.id, { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView));
         }
       });

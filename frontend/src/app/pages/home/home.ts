@@ -1,3 +1,4 @@
+import { SavedCopies } from '../../core/network/saved-copies';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -53,6 +54,7 @@ const INTERVALS = [15, 30, 60, 300];
 })
 export class Home {
   private readonly api = inject(Api);
+  private readonly saved = inject(SavedCopies);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
   protected readonly intervals = INTERVALS;
@@ -87,7 +89,9 @@ export class Home {
           this.dashboards.set([]);
           return;
         }
-        void this.api.invoke(listFollowedHobbies).then((h) => this.hobbies.set(h));
+        void this.saved
+          .load(listFollowedHobbies, {}, (h) => this.hobbies.set(h))
+          .catch(() => undefined);
         void this.loadDashboards();
       });
     });
@@ -132,17 +136,23 @@ export class Home {
   }
 
   private async loadDashboards(): Promise<void> {
-    const [list, def] = await Promise.all([
-      this.api.invoke(listMyDashboards),
-      this.api.invoke(getDefaultDashboard),
-    ]);
-    this.dashboards.set(list);
+    // El que va en el inicio, a la vez que la lista: sin esperar una cosa a la otra
     const pinned = this.home().dashboardId;
-    if (pinned && list.some((d) => d.id === pinned) && pinned !== def.id) {
-      this.dashboard.set(await this.api.invoke(getDashboard, { id: pinned }));
-    } else {
-      this.dashboard.set(def);
-    }
+    const main = () =>
+      this.saved.load(getDefaultDashboard, {}, (d) => {
+        // Lo de ahora no quita el que se haya elegido mientras llegaba
+        if (!this.dashboard() || this.dashboard()?.id === d.id) this.dashboard.set(d);
+      });
+    await Promise.all([
+      this.saved.load(listMyDashboards, {}, (list) => this.dashboards.set(list)),
+      pinned
+        ? this.saved
+            .load(getDashboard, { id: pinned }, (d) => {
+              if (!this.dashboard() || this.dashboard()?.id === d.id) this.dashboard.set(d);
+            })
+            .catch(main)
+        : main(),
+    ]);
   }
 
   private schedule(h: HomeView, count: number): void {

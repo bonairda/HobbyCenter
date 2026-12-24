@@ -16,6 +16,11 @@ import { TokenResponse } from '../../api/models/token-response';
 import { LanguageService } from '../i18n/language.service';
 import { Lang } from '../i18n/transloco-loader';
 import { ThemeMode, ThemeService } from '../theme/theme.service';
+import { NetworkQuality } from '../network/network-quality';
+import { readSaved, savedFor, writeSaved } from '../network/saved-copies';
+
+/** La cuenta de la última vez, para abrir sin esperar a la sesión. */
+const SAVED_ME = 'me';
 
 /**
  * Sesión del usuario (Documentacion/05-api-rest.md#identity):
@@ -30,11 +35,15 @@ export class AuthService {
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
   private readonly appearance = inject(AppearanceService);
+  private readonly quality = inject(NetworkQuality);
 
   readonly accessToken = signal<string | null>(null);
   /** «Ver como esta persona» (ADR-089): a quién se ve y hasta cuándo (ms). */
   readonly impersonating = signal<{ username: string; until: number } | null>(null);
-  readonly me = signal<MeView | null>(null);
+  /** Volver a leerla sin que haya cambiado no recarga nada. */
+  readonly me = signal<MeView | null>(null, {
+    equal: (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b),
+  });
   readonly isAuthenticated = computed(() => this.me() !== null);
   readonly permissions = computed(() => new Set(this.me()?.permissions ?? []));
 
@@ -59,6 +68,26 @@ export class AuthService {
     }
     // Sin sesión conocida en este navegador no se pide /auth/refresh: evita un 401 en cada visita anónima
     if (!force && sessionHint() === '0') return;
+    let done = false;
+    const session = this.restore().finally(() => (done = true));
+    const saved = force || sessionHint() !== '1' ? null : await readSaved(SAVED_ME);
+    if (!saved) return session;
+    // Con mala red se entra ya con la cuenta de la última vez (ADR-282); los datos siguen
+    // necesitando la sesión, y si el servidor la rechaza se vuelve a pedir entrar
+    await Promise.race([session, new Promise((r) => setTimeout(r, this.quality.patience()))]);
+    if (done) return;
+    this.useMe(JSON.parse(saved) as MeView);
+    void session.then(() => {
+      if (!this.me()) void this.sessionExpired();
+    });
+  }
+
+  /** La renovación de la sesión en marcha, si la hay. */
+  renewing(): Promise<boolean> | null {
+    return this.refreshing;
+  }
+
+  private async restore(): Promise<void> {
     const renewed = await this.refresh();
     if (renewed) {
       await this.loadMe().catch((e) => this.clearIfDenied(e));
@@ -162,11 +191,20 @@ export class AuthService {
 
   async loadMe(): Promise<MeView> {
     const me = await this.api.invoke(meFn);
+    this.useMe(me);
+    if (!this.impersonating()) void writeSaved(SAVED_ME, JSON.stringify(me));
+    return me;
+  }
+
+  private useMe(me: MeView): void {
+    // Entrando como otra persona no se guarda nada suyo en este dispositivo
+    savedFor(this.impersonating() ? null : me.id);
+    // La misma cuenta otra vez no vuelve a poner el aspecto: se habría podido cambiar mientras
+    if (JSON.stringify(me) === JSON.stringify(this.me())) return;
     this.me.set(me);
     this.language.set(me.settings.language as Lang);
     this.theme.set(me.settings.theme as ThemeMode);
     this.appearance.apply(me.settings.appearance);
-    return me;
   }
 
   private readonly logoutHooks: (() => Promise<void>)[] = [];
@@ -246,6 +284,8 @@ export class AuthService {
     this.accessToken.set(null);
     this.me.set(null);
     setSessionHint('0');
+    savedFor(null);
+    void writeSaved(SAVED_ME, null);
   }
 
   hasPermission(code: string): boolean {

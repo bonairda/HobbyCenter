@@ -5,4 +5,7 @@ import { showIconsWhenReady } from './app/core/theme/icon-font';
 
 showIconsWhenReady();
 
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+bootstrapApplication(App, appConfig)
+  .then(() => import('./app/core/theme/unknown-icons'))
+  .then((m) => m.watchUnknownIcons())
+  .catch((err) => console.error(err));

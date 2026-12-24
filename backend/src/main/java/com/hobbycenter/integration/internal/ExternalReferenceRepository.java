@@ -44,6 +44,12 @@ interface ExternalReferenceRepository extends JpaRepository<ExternalReference, U
 	void seen(@Param("integrationId") UUID integrationId, @Param("externalIds") Collection<String> externalIds,
 			@Param("now") Instant now);
 
+	/** Borra las huellas: la próxima sincronización lo vuelve a pedir todo. */
+	@Transactional
+	@Modifying
+	@Query("update ExternalReference r set r.checksum = null where r.integrationId = :integrationId")
+	void forget(@Param("integrationId") UUID integrationId);
+
 	long countByIntegrationIdAndChecksumIsNull(UUID integrationId);
 
 	List<ExternalReference> findByItemId(UUID itemId);

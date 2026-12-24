@@ -1,3 +1,4 @@
+import { NetworkQuality } from '../../core/network/network-quality';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -239,7 +240,7 @@ import { QuickAdd } from '../../shared/quick-add';
               <div class="press">
                 @let top = d.news![0];
                 <a class="lead" [href]="top.url" target="_blank" rel="noopener noreferrer">
-                  @if (top.imageUrl && !broken().has(top.id)) {
+                  @if (top.imageUrl && !quality.saver() && !broken().has(top.id)) {
                     <img
                       [src]="top.imageUrl"
                       alt=""
@@ -263,7 +264,7 @@ import { QuickAdd } from '../../shared/quick-add';
                           <strong>{{ n.title }}</strong>
                           <small>{{ n.source }} · {{ n.publishedAt | ago }}</small>
                         </span>
-                        @if (n.imageUrl && !broken().has(n.id)) {
+                        @if (n.imageUrl && !quality.saver() && !broken().has(n.id)) {
                           <img
                             [src]="n.imageUrl"
                             alt=""
@@ -924,6 +925,8 @@ import { QuickAdd } from '../../shared/quick-add';
   `,
 })
 export class WidgetBody {
+  /** Ahorrando datos, las noticias van sin foto (ADR-283). */
+  protected readonly quality = inject(NetworkQuality);
   private readonly language = inject(LanguageService);
   readonly data = input<WidgetDataView | null>(null);
   /** Nombra el estado que enseña: en el editor, donde el título es el del tipo de widget. */

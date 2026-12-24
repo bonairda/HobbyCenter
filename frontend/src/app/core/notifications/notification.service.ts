@@ -1,3 +1,4 @@
+import { NetworkQuality } from '../network/network-quality';
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { countMyUnreadNotifications } from '../../api/fn/notification-controller/count-my-unread-notifications';
@@ -24,6 +25,7 @@ const STREAM_URL = '/api/v1/me/notifications/stream?ngsw-bypass=true';
 export class NotificationService {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  private readonly quality = inject(NetworkQuality);
   readonly unread = signal(0);
   /** Se incrementa con cada aviso recibido (la bandeja lo usa para recargarse). */
   readonly pushes = signal(0);
@@ -33,6 +35,7 @@ export class NotificationService {
   private controller: AbortController | null = null;
   private backoff = 1000;
   private connected = false;
+  private reconnecting = false;
   private lastSignal = 0;
   private lastCount = 0;
 
@@ -45,8 +48,11 @@ export class NotificationService {
           this.unread.set(0);
           return;
         }
-        this.refresh();
-        this.connect();
+        this.quality.later(() => {
+          if (!this.auth.isAuthenticated()) return;
+          this.refresh();
+          void this.connect();
+        });
         this.timer = setInterval(() => this.check(), CHECK_MS);
       });
     });
@@ -88,6 +94,9 @@ export class NotificationService {
   private async connect(): Promise<void> {
     const controller = new AbortController();
     this.controller = controller;
+    // Al abrir con lo guardado, la sesión aún se está renovando
+    await this.auth.renewing?.();
+    if (this.controller !== controller) return;
     try {
       const response = await fetch(STREAM_URL, {
         headers: {
@@ -104,7 +113,8 @@ export class NotificationService {
       this.lastSignal = Date.now();
       this.backoff = 1000;
       // Lo que haya llegado mientras no había conexión
-      this.chats.update((n) => n + 1);
+      if (this.reconnecting) this.chats.update((n) => n + 1);
+      this.reconnecting = true;
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';
       for (;;) {

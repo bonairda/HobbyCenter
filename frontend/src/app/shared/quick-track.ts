@@ -1,3 +1,5 @@
+import { itemPatch } from '../core/network/unsent';
+import { inOrder } from '../core/collection/in-order';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -45,7 +47,6 @@ import { isUpcoming } from './release';
             mat-icon-button
             type="button"
             [class.on]="current() === s.code"
-            [disabled]="busy()"
             [attr.aria-pressed]="current() === s.code"
             [attr.aria-label]="t('quickTrack.mark', { state: s.label, title: title() })"
             [matTooltip]="s.label"
@@ -97,7 +98,6 @@ export class QuickTrack {
   private readonly tracking = inject(QuickTracking);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
-  protected readonly busy = signal(false);
 
   protected readonly upcoming = computed(
     () => this.auth.isAuthenticated() && isUpcoming(this.releaseDate()),
@@ -118,25 +118,24 @@ export class QuickTrack {
   protected async mark(s: QuickState): Promise<void> {
     const before = this.current();
     const next = before === s.code ? null : s.code;
-    this.busy.set(true);
     this.mine.setTracking(this.itemId(), next);
     try {
       // PATCH: solo cambia el estado; vacío lo quita (como las acciones en bloque)
-      await this.api.invoke(patchMyItem, {
-        itemId: this.itemId(),
-        body: { trackingStatus: next ?? '' },
-      });
+      const itemId = this.itemId();
+      const body = { trackingStatus: next ?? '' };
+      await inOrder(
+        itemId,
+        () => this.api.invoke(patchMyItem, { itemId, body }),
+        itemPatch(itemId, body),
+      );
       this.snack.open(
         this.i18n.translate(next ? 'quickTrack.done' : 'quickTrack.cleared', { state: s.label }),
         undefined,
         { duration: 2500 },
       );
-      void this.mine.reload();
     } catch (e) {
       if (!isSavedForLater(e)) this.mine.setTracking(this.itemId(), before);
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
-    } finally {
-      this.busy.set(false);
     }
   }
 }

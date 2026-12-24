@@ -402,6 +402,16 @@
     }
   },
   "settings": {
+    "saver": {
+      "title": "Data saver",
+      "hint": "On a poor connection: news without photos, no animations, and less important things last. It only changes this device.",
+      "label": "Save data",
+      "AUTO": "Automatic",
+      "ALWAYS": "Always",
+      "NEVER": "Never",
+      "on": "Saving now: the connection is slow.",
+      "off": "Not needed right now."
+    },
     "title": "Settings",
     "app": {
       "title": "App permissions",
@@ -1178,6 +1188,11 @@
       "fullLimit": "Popular items",
       "runFull": "Import popular",
       "runIncremental": "Sync now",
+      "syncAll": "Sync items",
+      "syncChanged": "Bring what has changed",
+      "runAgain": "Bring everything again",
+      "syncStarted": "{count, plural, one {# source syncing} other {# sources syncing}} in the background",
+      "againConfirm": "The data, prices and images of {count, plural, one {# item} other {# items}} will be requested again, changed or not. With many it can take hours. It runs in the background and you can stop it.",
       "noJobs": "No imports yet.",
       "status": {
         "QUEUED": "Queued",
@@ -1188,6 +1203,7 @@
       },
       "type": {
         "FULL": "Popular",
+        "AGAIN": "Everything again",
         "INCREMENTAL": "Incremental",
         "SINGLE": "Single item",
         "ALL": "Everything"
@@ -1251,6 +1267,7 @@
       "urlHint": "RSS or Atom address (http or https).",
       "suggested": "Recommended sources",
       "suggestedHint": "Checked: they publish their own RSS. We show the headline, a summary and the link to their site.",
+      "allSuggested": "See all {{count}} suggestions",
       "addAndFetch": "Add and import",
       "addSuggested": "Add and import {{name}}",
       "language": "Language",
@@ -5159,8 +5176,8 @@
   },
   "outbox": {
     "waiting": "{count, plural, one {# change to send.} other {# changes to send.}}",
-    "sent": "{count, plural, one {# offline change sent} other {# offline changes sent}}",
-    "partial": "Offline changes: {{count}} sent and {{failed}} that could no longer be applied"
+    "sent": "{count, plural, one {Sent # pending change} other {Sent # pending changes}}",
+    "partial": "Pending changes: {{count}} sent and {{failed}} that could no longer be applied"
   },
   "location": {
     "label": "Where it is",

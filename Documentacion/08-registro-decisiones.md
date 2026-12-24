@@ -3291,3 +3291,51 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** el botón no lleva nombre a la vista (sí para los lectores de pantalla: «Menú de Videojuegos»). Sus entradas salen de él en semicírculos, con lo primero en el arco más cercano al dedo. Mientras está abierto se apaga lo de detrás, y el botón sigue a la vista convertido en una cruz para cerrar. Vale igual dentro y fuera de un hobby. El reparto lo calcula `fanLayout` con el ancho de la pantalla: ninguna entrada se pisa, se sale ni toca la barra.
 
 **Consecuencias:** es un `cdkMenu`, no un `mat-menu`, que no se puede centrar en su botón; conserva las flechas y Escape. Se quita `hc-grid-menu`. Las entradas no cambian.
+
+### ADR-279 · Sincronizar los items a mano, todo otra vez si hace falta <a id="adr-279"></a>
+**Contexto:** cada fuente sincroniza a su hora ([ADR-043](#adr-043)) y se podía adelantar, pero de una en una y solo lo que la fuente decía que había cambiado. Volver a traer lo ya importado solo lo hacía una migración ([ADR-138](#adr-138)).
+
+**Decisión:** «Sincronizar items», en `/admin/integrations`, lo lanza en todas las fuentes activas del hobby que se está viendo, y ofrece traer lo que ha cambiado o volver a traer todo. Cada fuente tiene también «Volver a traer todo». Es una sincronización incremental con `all: true`: borra las huellas y la fecha, como haría una migración, y por eso un reinicio no la pierde ([ADR-174](#adr-174)). Al detenerla a mano se le devuelve la fecha de antes, para que el programador no la relance.
+
+**Consecuencias:** las fuentes que ya estaban importando siguen con lo suyo. Volver a traer todo pide confirmación con el número de items.
+
+### ADR-280 · Fuentes recomendadas para todos los hobbies <a id="adr-280"></a>
+**Contexto:** las recomendadas ([ADR-260](#adr-260)) eran ocho, de anime, videojuegos y Pokémon.
+
+**Decisión:** son 54, de todos los hobbies menos música. Solo entran las que contestan a un lector normal y han publicado en las últimas semanas; se prefieren las que están en español. Fuera las que rechazan lectores automáticos, como Warhammer Community. La lista enseña ocho y el resto al pedirlas.
+
+**Consecuencias:** siguen siendo sugerencias: no se importa nada hasta añadirlas. Sus condiciones de uso se revisan antes de abrir al público ([ADR-238](#adr-238)).
+
+### ADR-281 · Los cambios se ven al momento y se guardan por detrás <a id="adr-281"></a>
+**Contexto:** con mala red, cambiar las copias de algo de la colección apagaba todos los botones de su ficha, o de su set entero, hasta que contestaba el servidor.
+
+**Decisión:** la ficha, los sets y los botones rápidos enseñan el cambio al pulsar y no apagan nada. En la ficha, lo que se cambia mientras se está enviando otra cosa se junta y sale en un solo envío detrás. En lo demás, `inOrder` manda los cambios de un mismo item de uno en uno y en orden. Si uno falla, vuelve a lo último que confirmó el servidor y se avisa. Marcar muchas cartas de golpe sí espera.
+
+**Consecuencias:** la ficha guarda lo confirmado aparte de lo que se ve. Tras guardar ya no se vuelven a pedir las marcas de toda la colección: se ponen con `MyItems.apply`. Sin conexión sigue valiendo [ADR-251](#adr-251).
+
+### ADR-282 · Primero lo guardado, y descargar menos <a id="adr-282"></a>
+**Contexto:** cada pantalla esperaba a la sesión, a la cuenta, al menú y a sus datos, uno detrás de otro. La fuente de iconos pesaba más de 1 MB para usar unos 500. Y Caddy no guardaba el código en el navegador: su regla esperaba un punto delante de la huella del fichero, y Angular pone un guion.
+
+**Decisión:**
+- `SavedCopies` guarda en el dispositivo la última respuesta de lo que se ve al abrir: la cuenta, el menú, los dashboards, el inicio del hobby, la colección, los sets y la ficha. Si el servidor tarda más de 400 ms, o la red ya iba lenta, se enseña esa y se cambia al llegar la nueva si es distinta. Se borra al cerrar sesión. Si el servidor niega algo, no se enseña.
+- `NetworkQuality` sabe si la red va lenta por lo que tardan las propias lecturas. Entonces esperan los avisos, los anuncios y lo de otras personas.
+- Los datos de un hobby que se piden varias veces seguidas se piden una (`shareReadsInterceptor`).
+- La fuente de iconos lleva solo los que usa la web (`npm run icons`; el CI lo comprueba). Si en administración se elige otro, se descarga la completa.
+- El service worker ya no baja por adelantado el panel de administración, guarda las portadas 30 días y con mala red espera dos minutos para empezar.
+- La regla de Caddy reconoce los nombres de Angular: el código se guarda un año.
+
+**Consecuencias:** con mala red se puede ver un momento un dato anterior. Un icono nuevo en el código exige `npm run icons`.
+
+### ADR-283 · Ahorro de datos <a id="adr-283"></a>
+**Contexto:** las fotos de las noticias vienen de otras webs, a tamaño original, y las animaciones cuestan en móviles modestos.
+
+**Decisión:** Ajustes → Apariencia tiene «Ahorro de datos»: automático, siempre o nunca. En automático se enciende con la red lenta o si el navegador ya pide ahorrar. Quita las fotos de las noticias y las animaciones. Es de cada dispositivo, no de la cuenta, porque depende de la red que use.
+
+**Consecuencias:** se guarda en el navegador. Las portadas siguen saliendo: ya van en miniatura.
+
+### ADR-284 · Los sets envían el total, y cerrar la web no pierde cambios <a id="adr-284"></a>
+**Contexto:** con [ADR-281](#adr-281) cada pulsación en las copias de un set era una petición, y con mala red hacían cola. Esa cola solo estaba en memoria: al cerrar la web se perdía lo que no hubiera salido.
+
+**Decisión:** en los sets se espera medio segundo a que se deje de pulsar y se envía solo el total, como en los botones rápidos. Lo que se pulse mientras viaja un envío sale junto en el siguiente. Cada cambio se apunta en el dispositivo (`keepUnsent`) hasta que se sabe qué ha pasado con él. Al volver a abrir, la cola de [ADR-251](#adr-251) recoge lo que dejaron las pestañas que ya no están y lo envía; lo que se esté viendo se vuelve a pedir. Cada pestaña abierta tiene un cerrojo del navegador, y así ninguna toca lo de otra.
+
+**Consecuencias:** se envía como quedó, aunque mientras tanto se haya cambiado desde otro dispositivo, igual que lo hecho sin conexión. No se apunta nada viendo la web como otra persona. Marcar muchas cartas de golpe no se apunta: es una sola petición que sale al momento.

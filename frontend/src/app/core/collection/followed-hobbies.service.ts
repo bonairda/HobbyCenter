@@ -1,3 +1,4 @@
+import { SavedCopies } from '../network/saved-copies';
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { followHobby } from '../../api/fn/collection-controller/follow-hobby';
@@ -13,6 +14,7 @@ import { AuthService } from '../auth/auth.service';
 export class FollowedHobbies {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  private readonly saved = inject(SavedCopies);
   /** Slugs en el orden del usuario. */
   readonly slugs = signal<readonly string[]>([]);
   readonly loaded = signal(false);
@@ -32,8 +34,9 @@ export class FollowedHobbies {
 
   async reload(): Promise<void> {
     try {
-      const list = await this.api.invoke(listFollowedHobbies);
-      this.slugs.set(list.map((h) => h.slug));
+      await this.saved.load(listFollowedHobbies, {}, (list) =>
+        this.slugs.set(list.map((h) => h.slug)),
+      );
     } catch {
       this.slugs.set([]);
     } finally {

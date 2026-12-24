@@ -1,8 +1,21 @@
+import { isSavedForLater, OutboxStatus } from '../../core/network/outbox';
+import { itemPatch, keepUnsent } from '../../core/network/unsent';
+import { inOrder } from '../../core/collection/in-order';
+import { SavedCopies } from '../../core/network/saved-copies';
 import { onPhone } from '../../shared/screen';
 import { BackLink } from '../../shared/back-link';
 import { keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  OnDestroy,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -58,6 +71,19 @@ const MAX_MARKS = 500;
  * marca o desmarca en mi colección, y «Marcar por números» marca muchas de una vez. Se sigue como
  * objetivo con fecha y aviso cuando se vende algo que falta. En un set propio, se añaden cartas.
  */
+/** Lo que se espera a que se deje de pulsar. */
+const SETTLE_MS = 500;
+
+interface CopiesChange {
+  /** Copias que tiene el servidor, y si estaba en la lista de deseos: a lo que se vuelve si falla. */
+  saved: number;
+  wished: boolean;
+  wanted: number;
+  sending: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+  forget: () => void;
+}
+
 @Component({
   selector: 'hc-set-detail',
   imports: [
@@ -395,7 +421,6 @@ const MAX_MARKS = 500;
                         <button
                           type="button"
                           mat-icon-button
-                          [disabled]="busy()"
                           [attr.aria-label]="
                             t(m.quantity > 1 ? 'sets.copyLess' : 'sets.removeOne', {
                               title: m.item.title,
@@ -414,7 +439,7 @@ const MAX_MARKS = 500;
                         <button
                           type="button"
                           mat-icon-button
-                          [disabled]="busy() || m.quantity >= 999"
+                          [disabled]="m.quantity >= 999"
                           [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
                           (click)="copies(m, 1)"
                         >
@@ -425,7 +450,6 @@ const MAX_MARKS = 500;
                       <button
                         type="button"
                         class="own"
-                        [disabled]="busy()"
                         [attr.aria-label]="t('sets.addOneNamed', { title: m.item.title })"
                         (click)="toggle(m)"
                       >
@@ -839,7 +863,7 @@ const MAX_MARKS = 500;
     }
   `,
 })
-export class SetDetail {
+export class SetDetail implements OnDestroy {
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
@@ -855,6 +879,11 @@ export class SetDetail {
   protected readonly detail = signal<SetDetailView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
+  private readonly saved = inject(SavedCopies);
+  private asked = 0;
+  private readonly outbox = inject(OutboxStatus);
+  /** Copias cambiadas que aún no ha confirmado el servidor, por item. */
+  private readonly changing = new Map<string, CopiesChange>();
   protected readonly filter = signal<Filter>('all');
   protected readonly rarity = signal<string | null>(null);
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
@@ -926,6 +955,7 @@ export class SetDetail {
       const hobby = this.hobby();
       const key = this.key();
       this.auth.isAuthenticated();
+      this.outbox.sent();
       untracked(() => this.load(hobby, key));
     });
   }
@@ -989,7 +1019,7 @@ export class SetDetail {
 
   /** El botón de debajo de una carta: la añade a la colección o la quita (al momento; si falla, vuelve atrás). */
   protected toggle(m: SetMemberView): void {
-    this.mark([m.item.id], m.quantity === 0);
+    this.setCopies(m.item.id, m.quantity ? 0 : 1);
   }
 
   protected async markNumbers(text: string, owned: boolean): Promise<void> {
@@ -1016,7 +1046,7 @@ export class SetDetail {
       return;
     }
     if (ids.length) await this.mark(ids, owned, missed);
-    for (const m of extra) await this.setCopies(m.item.id, wanted.get(this.numberOf(m))!);
+    for (const m of extra) this.setCopies(m.item.id, wanted.get(this.numberOf(m))!);
     if (!ids.length) {
       this.say(this.transloco.translate('sets.marked', { count: extra.length }), missed);
     }
@@ -1036,9 +1066,11 @@ export class SetDetail {
   private async mark(ids: string[], owned: boolean, note = ''): Promise<void> {
     const d = this.detail();
     if (!d || !ids.length) return;
+    this.asked++;
     const batch = ids.slice(0, MAX_MARKS);
     const chosen = new Set(batch);
     const before = d;
+    const was = new Map(d.members.filter((m) => chosen.has(m.item.id)).map((m) => [m.item.id, m]));
     this.patchMembers((m) =>
       chosen.has(m.item.id)
         ? {
@@ -1048,12 +1080,15 @@ export class SetDetail {
           }
         : m,
     );
-    this.busy.set(true);
+    // Una carta no para a las demás; muchas de golpe, sí
+    const many = batch.length > 1;
+    if (many) this.busy.set(true);
+    const send = () =>
+      this.api.invoke(markSetItems, { key: this.key(), body: { itemIds: batch, owned } });
     try {
-      const set = await this.api.invoke(markSetItems, {
-        key: this.key(),
-        body: { itemIds: batch, owned },
-      });
+      const set = await (many
+        ? send()
+        : inOrder(batch[0], send, itemPatch(batch[0], { inCollection: owned })));
       this.detail.update((x) => (x ? { ...x, set: { ...x.set, ...set } } : x));
       if (batch.length > 1 || note) {
         this.say(
@@ -1067,41 +1102,103 @@ export class SetDetail {
         this.toast('sets.completedToast');
       }
     } catch (e) {
-      this.detail.set(before);
+      // Solo lo que ha fallado: mientras tanto se ha podido marcar otra cosa
+      this.patchMembers((m) => was.get(m.item.id) ?? m);
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {
-      this.busy.set(false);
+      if (many) this.busy.set(false);
     }
   }
 
   /** Una copia más o menos (las repetidas); con una sola, el botón la quita del todo. */
-  protected async copies(m: SetMemberView, delta: number): Promise<void> {
+  protected copies(m: SetMemberView, delta: number): void {
     const quantity = Math.min(999, Math.max(1, m.quantity + delta));
-    if (quantity !== m.quantity) await this.setCopies(m.item.id, quantity);
+    if (quantity !== m.quantity) this.setCopies(m.item.id, quantity);
   }
 
-  private async setCopies(itemId: string, quantity: number): Promise<void> {
-    const before = this.detail();
-    this.patchMembers((x) => (x.item.id === itemId ? { ...x, quantity } : x));
-    this.busy.set(true);
+  /** Se ve ya, y cuando se deja de pulsar se envía solo el total (ADR-284). */
+  private setCopies(itemId: string, quantity: number): void {
+    this.asked++;
+    const now = this.detail()?.members.find((m) => m.item.id === itemId);
+    if (!now) return;
+    const c: CopiesChange = this.changing.get(itemId) ?? {
+      saved: now.quantity,
+      wished: now.inWishlist,
+      wanted: 0,
+      sending: false,
+      forget: () => undefined,
+    };
+    this.changing.set(itemId, c);
+    c.wanted = quantity;
+    this.showCopies(itemId, quantity, quantity > 0 ? false : now.inWishlist);
+    c.forget();
+    c.forget = keepUnsent(
+      itemPatch(itemId, quantity ? { inCollection: true, quantity } : { inCollection: false }),
+    );
+    clearTimeout(c.timer);
+    if (!c.sending) c.timer = setTimeout(() => void this.sendCopies(itemId, c), SETTLE_MS);
+  }
+
+  private async sendCopies(itemId: string, c: CopiesChange): Promise<void> {
+    c.timer = undefined;
+    c.sending = true;
     try {
-      await this.api.invoke(patchMyItem, { itemId, body: { quantity } });
-      this.detail.update((x) =>
-        x
-          ? {
-              ...x,
-              set: {
-                ...x.set,
-                duplicates: x.members.reduce((n, y) => n + Math.max(0, y.quantity - 1), 0),
-              },
-            }
-          : x,
-      );
+      while (c.wanted !== c.saved) {
+        const { wanted } = c;
+        if (!wanted !== !c.saved) {
+          const before = this.detail()?.set;
+          const set = await inOrder(itemId, () =>
+            this.api.invoke(markSetItems, {
+              key: this.key(),
+              body: { itemIds: [itemId], owned: wanted > 0 },
+            }),
+          );
+          c.saved = Math.min(wanted, 1);
+          this.detail.update((x) => (x ? { ...x, set: { ...x.set, ...set } } : x));
+          if (set.total > 0 && set.owned === set.total && before?.owned !== set.total) {
+            this.toast('sets.completedToast');
+          }
+          continue;
+        }
+        const body = { quantity: wanted };
+        await inOrder(itemId, () => this.api.invoke(patchMyItem, { itemId, body }));
+        c.saved = wanted;
+        this.countDuplicates();
+      }
     } catch (e) {
-      this.detail.set(before);
+      // Guardado en el dispositivo (ADR-251): se queda como se ve
+      if (!isSavedForLater(e)) this.showCopies(itemId, c.saved, !c.saved && c.wished);
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {
-      this.busy.set(false);
+      c.forget();
+      this.changing.delete(itemId);
+    }
+  }
+
+  private showCopies(itemId: string, quantity: number, inWishlist: boolean): void {
+    this.patchMembers((x) => (x.item.id === itemId ? { ...x, quantity, inWishlist } : x));
+  }
+
+  private countDuplicates(): void {
+    this.detail.update((x) =>
+      x
+        ? {
+            ...x,
+            set: {
+              ...x.set,
+              duplicates: x.members.reduce((n, y) => n + Math.max(0, y.quantity - 1), 0),
+            },
+          }
+        : x,
+    );
+  }
+
+  ngOnDestroy(): void {
+    // Lo último pulsado se guarda aunque se salga del set
+    for (const [itemId, c] of this.changing) {
+      if (!c.timer) continue;
+      clearTimeout(c.timer);
+      void this.sendCopies(itemId, c);
     }
   }
 
@@ -1283,10 +1380,14 @@ export class SetDetail {
 
   private async load(hobby: string, key: string): Promise<void> {
     try {
-      const set = await this.api.invoke(getSet, { hobby, key });
-      this.detail.set(set);
-      this.sections.follow(hobby, set.set.group);
-      this.notFound.set(false);
+      const asked = ++this.asked;
+      await this.saved.load(getSet, { hobby, key }, (set) => {
+        // Otra carga, o algo marcado mientras llegaba: manda lo que se ve
+        if (asked !== this.asked || this.changing.size) return;
+        this.detail.set(set);
+        this.sections.follow(hobby, set.set.group);
+        this.notFound.set(false);
+      });
     } catch {
       this.detail.set(null);
       this.notFound.set(true);

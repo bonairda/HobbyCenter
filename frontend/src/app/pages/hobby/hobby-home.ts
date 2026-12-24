@@ -1,3 +1,4 @@
+import { SavedCopies } from '../../core/network/saved-copies';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { HobbyDashboard } from './hobby-dashboard';
@@ -285,7 +286,7 @@ import { ImportPrompt } from './import-prompt';
   `,
 })
 export class HobbyHome {
-  private readonly api = inject(Api);
+  private readonly saved = inject(SavedCopies);
   private readonly language = inject(LanguageService);
   readonly hobby = input.required<string>();
   protected readonly detail = signal<HobbyDetailView | null>(null);
@@ -329,15 +330,15 @@ export class HobbyHome {
       untracked(() => {
         this.notFound.set(false);
         this.covers.set([]);
-        this.api
-          .invoke(getActiveHobby, { slug })
-          .then((d) => this.detail.set(d))
+        this.saved
+          .load(getActiveHobby, { slug }, (d) => this.detail.set(d))
           .catch(() => this.notFound.set(true));
         this.recommendations.set([]);
         if (this.auth.isAuthenticated() && this.auth.hasFeature('recommendations')) {
-          this.api
-            .invoke(listMyRecommendations, { hobby: slug, section, limit: 8 })
-            .then((list) => this.recommendations.set(list))
+          this.saved
+            .load(listMyRecommendations, { hobby: slug, section, limit: 8 }, (list) =>
+              this.recommendations.set(list),
+            )
             .catch(() => this.recommendations.set([]));
         }
       });

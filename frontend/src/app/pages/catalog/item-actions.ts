@@ -1,3 +1,5 @@
+import { OutboxStatus } from '../../core/network/outbox';
+import { keepUnsent, UnsentChange } from '../../core/network/unsent';
 import { EditionSelect } from '../../shared/editions';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { MyItems } from '../../core/collection/my-items.service';
@@ -43,11 +45,25 @@ import { isPlanned } from '../../core/collection/quick-tracking.service';
 import { ReleaseReminders } from '../../core/collection/release-reminders.service';
 import { problemKey } from '../../core/errors/problem';
 import { isSavedForLater } from '../../core/network/outbox';
+import { SavedCopies } from '../../core/network/saved-copies';
 import { MyLocations } from '../../core/collection/my-locations.service';
 import { ItemCopies } from '../../shared/item-copies';
 import { isUpcoming } from '../../shared/release';
 import { Dialogs } from '../../shared/dialogs';
 import { CardLanguages } from './card-languages';
+
+type Changes = Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null }>;
+
+/** Un cambio por enviar. */
+interface Change {
+  itemId: string;
+  key: string;
+  /** Cómo enviarlo si la web se cierra antes (ADR-284); el del item lo calcula la cola. */
+  unsent?: UnsentChange;
+  changes?: Changes;
+  send(itemId: string, changes?: Changes): Promise<UserItemView>;
+  done(next: UserItemView, before: UserItemView | null): void;
+}
 
 const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 
@@ -91,7 +107,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 class="hc-labelled"
                 [class.on]="s.inCollection"
                 (click)="toggleCollection()"
-                [disabled]="saving()"
               >
                 <!-- Al añadir o quitar, el icono nuevo entra girando (ADR-171) -->
                 @if (s.inCollection) {
@@ -105,12 +120,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               </button>
             }
             @if (wishlistEnabled()) {
-              <button
-                mat-stroked-button
-                class="hc-labelled"
-                (click)="toggleWishlist()"
-                [disabled]="saving()"
-              >
+              <button mat-stroked-button class="hc-labelled" (click)="toggleWishlist()">
                 @if (s.inWishlist) {
                   <mat-icon animate.enter="hc-heart-in">favorite</mat-icon>
                 } @else {
@@ -181,7 +191,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                   <div class="unit">
                     <button
                       mat-icon-button
-                      [disabled]="saving() || value === 0"
+                      [disabled]="value === 0"
                       (click)="setProgress(u.key, value - 1)"
                       [attr.aria-label]="t('itemActions.unitLess', { label: u.label })"
                     >
@@ -204,7 +214,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                     </mat-form-field>
                     <button
                       mat-stroked-button
-                      [disabled]="saving() || value === (u.total ?? 20000)"
+                      [disabled]="value === (u.total ?? 20000)"
                       (click)="setProgress(u.key, value + 1)"
                       [attr.aria-label]="t('itemActions.unitMore', { label: u.label })"
                     >
@@ -273,7 +283,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               <p class="scanned">
                 <mat-icon>document_scanner</mat-icon>
                 <span>{{ t('scan.markLong') }}</span>
-                <button mat-stroked-button (click)="reviewed()" [disabled]="saving()">
+                <button mat-stroked-button (click)="reviewed()">
                   <mat-icon>check</mat-icon>{{ t('scan.review.ok') }}
                 </button>
               </p>
@@ -283,7 +293,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 [quantity]="s.quantity"
                 [value]="s.languages"
                 [options]="s.languageOptions"
-                [disabled]="saving()"
                 (changed)="save({ languages: $event })"
               />
             }
@@ -419,7 +428,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 <div class="wide">
                   <button
                     mat-flat-button
-                    [disabled]="saving()"
                     (click)="
                       save({
                         quantity: +qty.value || 1,
@@ -599,6 +607,7 @@ export class ItemActions {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  private readonly saved = inject(SavedCopies);
   protected readonly auth = inject(AuthService);
 
   readonly itemId = input.required<string>();
@@ -635,7 +644,12 @@ export class ItemActions {
   protected readonly lists = signal<ListSummaryView[]>([]);
   protected readonly details = signal(false);
   protected readonly locations = inject(MyLocations);
-  protected readonly saving = signal(false);
+  /** Lo último que ha confirmado el servidor: a lo que se vuelve si algo falla. */
+  private confirmed: UserItemView | null = null;
+  private readonly waiting: Change[] = [];
+  private sending = false;
+  private readonly unsent = new Map<string, { changes?: Changes; forget: () => void }>();
+  private readonly outbox = inject(OutboxStatus);
 
   protected readonly collectionEnabled = computed(
     () => this.modules().includes('COLLECTION') && this.collectible(),
@@ -655,11 +669,19 @@ export class ItemActions {
       const type = this.contentType() ?? undefined;
       const logged = this.auth.isAuthenticated();
       this.language.current();
+      this.outbox.sent();
       untracked(() => {
         if (!logged) return;
-        this.api.invoke(getMyItem, { itemId }).then((s) => {
-          this.show(s);
-        });
+        const mine = () => this.itemId() === itemId;
+        this.saved
+          .load(getMyItem, { itemId }, (s) => {
+            // Lo que se acaba de cambiar aquí manda sobre una respuesta de antes
+            const newer = this.confirmed?.itemId === itemId && this.confirmed.version > s.version;
+            if (!mine() || this.sending || newer) return;
+            this.confirmed = s;
+            this.show(s);
+          })
+          .catch(() => undefined);
         this.api
           .invoke(listTrackingStates, { slug: hobby, type })
           .then((s) => this.states.set(s))
@@ -669,8 +691,12 @@ export class ItemActions {
   }
 
   private show(s: UserItemView): void {
+    const before = this.state()?.customAttributes;
     this.state.set(s);
-    this.syncCustom(s.customAttributes);
+    // Sin tocar lo que se esté escribiendo si no ha cambiado
+    if (JSON.stringify(before) !== JSON.stringify(s.customAttributes)) {
+      this.syncCustom(s.customAttributes);
+    }
     this.progressed.emit(
       this.trackingEnabled() && s.units.length ? this.reached(s, s.units[0].key) : null,
     );
@@ -687,26 +713,26 @@ export class ItemActions {
   }
 
   protected setProgress(unit: string, value: number): void {
-    const before = this.state()?.trackingStatus;
-    this.saving.set(true);
-    this.api
-      .invoke(saveMyItemProgress, {
-        itemId: this.itemId(),
-        body: { unit, value: Math.max(0, Math.min(20000, Math.round(value))) },
-      })
-      .then((next) => {
-        this.show(next);
-        void this.myItems.reload();
-        if (next.trackingStatus === 'COMPLETED' && before !== 'COMPLETED') {
-          this.snack.open(this.transloco.translate('itemActions.finished'), undefined, {
-            duration: 4000,
-          });
+    const s = this.state();
+    if (!s) return;
+    const reached = Math.max(0, Math.min(20000, Math.round(value)));
+    this.preview({ ...s, progress: { ...s.progress, [unit]: reached } });
+    this.enqueue({
+      itemId: s.itemId,
+      key: 'progress ' + unit,
+      unsent: {
+        method: 'PUT',
+        url: `/api/v1/me/items/${s.itemId}/progress`,
+        body: { unit, value: reached },
+      },
+      send: (itemId) =>
+        this.api.invoke(saveMyItemProgress, { itemId, body: { unit, value: reached } }),
+      done: (next, before) => {
+        if (next.trackingStatus === 'COMPLETED' && before?.trackingStatus !== 'COMPLETED') {
+          this.say('itemActions.finished', 4000);
         }
-      })
-      .catch((e) =>
-        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
-      )
-      .finally(() => this.saving.set(false));
+      },
+    });
   }
 
   protected round(value: number): number {
@@ -766,79 +792,136 @@ export class ItemActions {
   }
 
   /** PUT con el estado actual más los cambios (los null borran el campo). */
-  protected save(
-    changes: Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null }>,
-    base: UserItemView | null = this.state(),
-  ): void {
-    const s = base;
-    if (!s) return;
+  protected save(changes: Changes, base: UserItemView | null = this.state()): void {
+    const s = this.state();
+    if (!s || !base) return;
     // Quitar de colección o wishlist borra estado, notas y nota: se ofrece deshacer
     const removed =
       (changes.inCollection === false && s.inCollection) ||
       (changes.inWishlist === false && s.inWishlist);
-    const body: UserItemRequest = {
-      inCollection: s.inCollection,
-      inWishlist: s.inWishlist,
-      wishlistPriority: s.wishlistPriority ?? undefined,
-      trackingStatus: s.trackingStatus ?? undefined,
-      progress: s.progress,
-      quantity: s.quantity,
-      condition: (s.condition ?? undefined) as UserItemRequest['condition'],
-      acquiredAt: s.acquiredAt ?? undefined,
-      purchasePriceCents: s.purchasePriceCents ?? undefined,
-      currency: s.currency ?? undefined,
-      personalRating: s.personalRating ?? undefined,
-      notes: s.notes ?? undefined,
-      visibility: (s.visibility ?? undefined) as UserItemRequest['visibility'],
-      startedAt: s.startedAt ?? undefined,
-      finishedAt: s.finishedAt ?? undefined,
-      // PUT reemplaza todo: sin esto se perderían los datos propios y la edición al guardar otra cosa
-      customAttributes: s.customAttributes,
-      editionId: s.editionId ?? undefined,
-      forTrade: s.forTrade,
-    };
-    for (const [key, value] of Object.entries(changes)) {
-      (body as Record<string, unknown>)[key] = value === null ? undefined : value;
+    // Al entrar en la colección sale sola de la lista de deseos (ADR-155)
+    const granted = !!changes.inCollection && !s.inCollection && s.inWishlist;
+    const { clearEdition, ...rest } = changes;
+    this.preview({
+      ...base,
+      ...(rest as Partial<UserItemView>),
+      ...(clearEdition ? { editionId: undefined } : {}),
+      quantity: Math.max(
+        1,
+        changes.quantity ?? base.quantity,
+        // Más idiomas que copias: hay más copias
+        Object.values(changes.languages ?? {}).reduce((n, x) => n + x, 0),
+      ),
+      ...(granted ? { inWishlist: false } : {}),
+    });
+    this.enqueue({
+      itemId: s.itemId,
+      key: 'item',
+      // Deshacer lo deja todo como estaba, no solo lo cambiado
+      changes: base === s ? changes : { ...toRequest(base), ...changes },
+      send: (itemId, all) => {
+        const now = this.confirmed?.itemId === itemId ? this.confirmed : base;
+        return this.api.invoke(saveMyItem, { itemId, body: withChanges(toRequest(now), all) });
+      },
+      done: () => {
+        if (!removed) this.say(granted ? 'itemActions.wishGranted' : 'common.saved', 2000);
+      },
+    });
+    if (removed) {
+      this.snack
+        .open(
+          this.transloco.translate(
+            changes.inCollection === false
+              ? 'itemActions.removedFromCollection'
+              : 'itemActions.removedFromWishlist',
+          ),
+          this.transloco.translate('common.undo'),
+          { duration: 8000 },
+        )
+        .onAction()
+        .subscribe(() => this.save({ location: s.location ?? null }, s));
     }
-    this.saving.set(true);
-    this.api
-      .invoke(saveMyItem, { itemId: this.itemId(), body })
-      .then((next) => {
-        this.show(next);
-        void this.myItems.reload();
-        if (removed) {
-          this.snack
-            .open(
-              this.transloco.translate(
-                changes.inCollection === false
-                  ? 'itemActions.removedFromCollection'
-                  : 'itemActions.removedFromWishlist',
-              ),
-              this.transloco.translate('common.undo'),
-              { duration: 8000 },
-            )
-            .onAction()
-            .subscribe(() => this.save({ location: s.location ?? null }, s));
-        } else {
-          // Al entrar en la colección sale sola de la lista de deseos (ADR-155)
-          const granted = !!changes.inCollection && s.inWishlist && !next.inWishlist;
-          this.snack.open(
-            this.transloco.translate(granted ? 'itemActions.wishGranted' : 'common.saved'),
-            undefined,
-            { duration: granted ? 4000 : 2000 },
-          );
+  }
+
+  /** Se ve ya como quedará, aquí y en las tarjetas; se guarda por detrás (ADR-281). */
+  private preview(next: UserItemView): void {
+    this.show({ ...next, exists: true });
+    this.myItems.apply(next);
+  }
+
+  /** De uno en uno y en orden; varios cambios seguidos de lo mismo se envían juntos. */
+  private enqueue(change: Change): void {
+    const i = this.waiting.findIndex((w) => w.key === change.key && w.itemId === change.itemId);
+    if (i >= 0) {
+      const [old] = this.waiting.splice(i, 1);
+      change.changes = merge(old.changes, change.changes);
+    }
+    this.waiting.push(change);
+    this.remember(change);
+    void this.flush();
+  }
+
+  /** Un solo apunte por cosa cambiada, con todo lo que aún no ha confirmado el servidor. */
+  private remember({ itemId, key, unsent, changes }: Change): void {
+    const id = itemId + ' ' + key;
+    const all = merge(this.unsent.get(id)?.changes, changes);
+    this.unsent.get(id)?.forget();
+    const s = this.state();
+    if (!unsent && !s) return;
+    this.unsent.set(id, {
+      changes: all,
+      forget: keepUnsent(
+        unsent ?? {
+          method: 'PUT',
+          url: `/api/v1/me/items/${itemId}`,
+          body: withChanges(toRequest(s!), all),
+        },
+      ),
+    });
+  }
+
+  private forget({ itemId, key }: Change): void {
+    if (this.waiting.some((w) => w.itemId === itemId && w.key === key)) return;
+    this.unsent.get(itemId + ' ' + key)?.forget();
+    this.unsent.delete(itemId + ' ' + key);
+  }
+
+  private async flush(): Promise<void> {
+    if (this.sending) return;
+    this.sending = true;
+    try {
+      for (let change = this.waiting.shift(); change; change = this.waiting.shift()) {
+        const itemId = change.itemId;
+        // Al cambiar de ficha se acaba de enviar, pero ya no se pinta aquí
+        const here = () => this.itemId() === itemId;
+        const before = this.confirmed?.itemId === itemId ? this.confirmed : null;
+        try {
+          const next = await change.send(itemId, change.changes);
+          if (here()) this.confirmed = next;
+          if (this.waiting.length) continue;
+          if (here()) this.show(next);
+          this.myItems.apply(next);
+          change.done(next, before);
+        } catch (e) {
+          // Guardado en el dispositivo (ADR-251): se queda como se ve
+          if (isSavedForLater(e)) {
+            if (here()) this.confirmed = this.state();
+          } else if (!this.waiting.length && before) {
+            if (here()) this.show(before);
+            this.myItems.apply(before);
+          }
+          this.say(problemKey(e), 5000);
+        } finally {
+          this.forget(change);
         }
-      })
-      .catch((e) => {
-        // Guardado en el dispositivo (ADR-251): se ve ya como quedará
-        if (isSavedForLater(e)) {
-          this.show({ ...s, ...(changes as Partial<UserItemView>), exists: true });
-          this.myItems.setQuantity(s.itemId, body.inCollection ? (body.quantity ?? 1) : 0);
-          this.myItems.setWished(s.itemId, !!body.inWishlist);
-        }
-        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
-      })
-      .finally(() => this.saving.set(false));
+      }
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  private say(key: string, duration: number): void {
+    this.snack.open(this.transloco.translate(key), undefined, { duration });
   }
 
   private syncCustom(attrs: { [key: string]: unknown } | undefined): void {
@@ -890,4 +973,44 @@ export class ItemActions {
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
       );
   }
+}
+
+/** Lo último manda, y elegir edición anula haberla quitado antes. */
+function merge(old?: Changes, next?: Changes): Changes {
+  const all = { ...old, ...next };
+  if (next?.editionId) delete all.clearEdition;
+  return all;
+}
+
+/** Los null borran el campo. */
+function withChanges(base: UserItemRequest, changes?: Changes): UserItemRequest {
+  const body = { ...base } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(changes ?? {})) {
+    body[key] = value === null ? undefined : value;
+  }
+  return body as UserItemRequest;
+}
+
+/** Todo lo apuntado: el PUT lo reemplaza entero, y lo que falte se perdería. */
+function toRequest(s: UserItemView): UserItemRequest {
+  return {
+    inCollection: s.inCollection,
+    inWishlist: s.inWishlist,
+    wishlistPriority: s.wishlistPriority ?? undefined,
+    trackingStatus: s.trackingStatus ?? undefined,
+    progress: s.progress,
+    quantity: s.quantity,
+    condition: (s.condition ?? undefined) as UserItemRequest['condition'],
+    acquiredAt: s.acquiredAt ?? undefined,
+    purchasePriceCents: s.purchasePriceCents ?? undefined,
+    currency: s.currency ?? undefined,
+    personalRating: s.personalRating ?? undefined,
+    notes: s.notes ?? undefined,
+    visibility: (s.visibility ?? undefined) as UserItemRequest['visibility'],
+    startedAt: s.startedAt ?? undefined,
+    finishedAt: s.finishedAt ?? undefined,
+    customAttributes: s.customAttributes,
+    editionId: s.editionId ?? undefined,
+    forTrade: s.forTrade,
+  };
 }

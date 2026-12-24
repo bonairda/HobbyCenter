@@ -204,7 +204,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 - **Búsqueda externa**: con varias fuentes, «Elige la fuente» primero. En `/admin/integrations`, «Añadir una fuente desde una API» y borrar las propias.
 - **Transacción en disputa**: «Lo he recibido: cerrar la disputa» (comprador) y «Acepto la devolución: anular» (vendedor).
 - **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
-- **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
+- **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad. Y «Ahorro de datos» (automático, siempre o nunca), que es de cada dispositivo (ADR-283).
 - **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
 - **Chats entre usuarios** (transacción del mercado y reservas): los mensajes seguidos de la misma persona con menos de 5 minutos entre ellos se muestran juntos, y quién y la hora solo aparecen en el último del bloque; al pasar el ratón por un mensaje se ve su hora exacta (`shared/chat-groups.ts`).
 - **Foros** ([ADR-079](08-registro-decisiones.md#adr-079)): la lista de temas muestra tarjetas con la puntuación, un extracto, el autor con avatar, la hora relativa, las respuestas y las insignias (fijado, cerrado, resuelto), y se ordena por activos, más votados, nuevos o sin respuesta. En el hilo, cada mensaje se vota (píldora ↑ puntuación ↓); el autor marca la solución, que se resalta y aparece bajo la pregunta. El cuadro de respuesta queda fijo al pie.
@@ -320,7 +320,8 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/ledger` y `/shop/:slug/ledger`:** bloque «Balance» con hoy, ayer, esta semana, este mes u otros días, sus movimientos y «Descargar».
 - **`/dashboards`:** cada panel propio se ve, se edita o se borra (con confirmación) desde su tarjeta. «De otras personas», con «Usar este panel» (o «Abrir mi copia» si ya se usa, [ADR-263](08-registro-decisiones.md#adr-263)), que también está en `/d/:id`. Se ordenan por valoración o fecha y se filtran por persona y hobby; en `/d/:id` se ve con mis datos o con los de su dueño ([ADR-264](08-registro-decisiones.md#adr-264)), se guarda y se valora ([ADR-262](08-registro-decisiones.md#adr-262)).
 - **`/contact`** (menú del avatar, `/login` y `/support`): el correo y el texto de `/admin/settings`, con «Escribir un correo» y «Copiar la dirección» ([ADR-261](08-registro-decisiones.md#adr-261)).
-- **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260)).
+- **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260), [ADR-280](08-registro-decisiones.md#adr-280)).
+- **`/admin/integrations`:** «Sincronizar items» para todas las fuentes del hobby elegido, y «Volver a traer todo» en cada una ([ADR-279](08-registro-decisiones.md#adr-279)).
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 

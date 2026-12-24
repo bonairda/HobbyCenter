@@ -18,7 +18,9 @@
     "capacitor:copy:after": "node scripts/offline-server.mjs",
     "mobile:icons": "node mobile/render-icons.mjs && capacitor-assets generate --android --assetPath mobile/assets",
     "check:radius": "node scripts/check-radius.mjs",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "icons": "node scripts/icons.mjs",
+    "check:icons": "node scripts/icons.mjs --check"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -58,9 +60,12 @@
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.66.0",
+    "fontverter": "^2.1.0",
+    "harfbuzzjs": "^1.6.4",
     "jsdom": "^31.2.0",
     "ng-openapi-gen": "^1.1.0",
     "prettier": "^3.10.2",
+    "subset-font": "^2.10.0",
     "typescript": "~6.0.2",
     "vitest": "^5.1.2"
   }

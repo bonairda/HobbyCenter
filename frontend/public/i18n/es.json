@@ -402,6 +402,16 @@
     }
   },
   "settings": {
+    "saver": {
+      "title": "Ahorro de datos",
+      "hint": "Con mala cobertura: noticias sin foto, sin animaciones y lo menos importante al final. Solo cambia en este dispositivo.",
+      "label": "Ahorrar datos",
+      "AUTO": "Automático",
+      "ALWAYS": "Siempre",
+      "NEVER": "Nunca",
+      "on": "Ahora está ahorrando: la conexión va lenta.",
+      "off": "Ahora no hace falta."
+    },
     "title": "Ajustes",
     "app": {
       "title": "Permisos de la app",
@@ -1178,6 +1188,11 @@
       "fullLimit": "Items populares",
       "runFull": "Importar populares",
       "runIncremental": "Sincronizar ahora",
+      "syncAll": "Sincronizar items",
+      "syncChanged": "Traer lo que ha cambiado",
+      "runAgain": "Volver a traer todo",
+      "syncStarted": "{count, plural, one {# fuente sincronizándose} other {# fuentes sincronizándose}} en segundo plano",
+      "againConfirm": "Se volverán a pedir los datos, precios e imágenes de {count, plural, one {# item} other {# items}}, hayan cambiado o no. Con muchos puede tardar horas. Va en segundo plano y puedes detenerlo.",
       "noJobs": "Todavía no hay importaciones.",
       "status": {
         "QUEUED": "En cola",
@@ -1188,6 +1203,7 @@
       },
       "type": {
         "FULL": "Populares",
+        "AGAIN": "Todo otra vez",
         "INCREMENTAL": "Incremental",
         "SINGLE": "Un item",
         "ALL": "Todo"
@@ -1251,6 +1267,7 @@
       "urlHint": "Dirección del RSS o Atom (http o https).",
       "suggested": "Fuentes recomendadas",
       "suggestedHint": "Comprobadas: publican su propio RSS. Se enseñan el titular, un resumen y el enlace a su web.",
+      "allSuggested": "Ver las {{count}} recomendadas",
       "addAndFetch": "Añadir e importar",
       "addSuggested": "Añadir e importar {{name}}",
       "language": "Idioma",
@@ -5159,8 +5176,8 @@
   },
   "outbox": {
     "waiting": "{count, plural, one {# cambio por enviar.} other {# cambios por enviar.}}",
-    "sent": "{count, plural, one {Enviado # cambio hecho sin conexión} other {Enviados # cambios hechos sin conexión}}",
-    "partial": "Cambios hechos sin conexión: {{count}} enviados y {{failed}} que ya no se podían aplicar"
+    "sent": "{count, plural, one {Enviado # cambio que faltaba} other {Enviados # cambios que faltaban}}",
+    "partial": "Cambios que faltaban por enviar: {{count}} enviados y {{failed}} que ya no se podían aplicar"
   },
   "location": {
     "label": "Dónde está",
