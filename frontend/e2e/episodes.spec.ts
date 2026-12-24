@@ -17,10 +17,14 @@ test('episodios: apuntar por dónde vas, votar y terminar', async ({ page, reque
 
   // Votar el episodio por el que voy
   await page.getByRole('button', { name: 'Votar Episodio 1' }).click();
-  await page.getByRole('menuitem', { name: '8/10' }).click();
-  await expect(page.getByRole('button', { name: 'Episodio 1: tu nota es 8' })).toBeVisible();
+  const stars = page.getByRole('menu').locator('hc-rating .pick');
+  // Cuatro estrellas: el lado derecho de la cuarta
+  const box = (await stars.boundingBox())!;
+  await stars.click({ position: { x: box.width * 0.78, y: box.height / 2 } });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Episodio 1: tu nota es 4' })).toBeVisible();
   await expect(
-    page.getByRole('button', { name: /^Episodio 1\. Nota media.*Tu nota: 8/ }),
+    page.getByRole('button', { name: /^Episodio 1\. Nota media.*Tu nota: 4/ }),
   ).toBeVisible();
 
   // Marcar desde la lista que voy por el segundo

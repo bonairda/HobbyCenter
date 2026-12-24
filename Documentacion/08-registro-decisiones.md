@@ -3440,7 +3440,7 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 ### ADR-299 · Reseñar y seguir, de un toque <a id="adr-299"></a>
 
 - **Contexto:** la reseña abría siempre un formulario entero, aunque la mayoría solo pone nota. El seguimiento pedía abrir una lista, y las fechas eran casillas con «dd/mm/aaaa».
-- **Decisión:** primero la nota, diez casillas en una fila; al elegirla salen el texto (opcional) y «Poner un título». Sin reseñas no se enseña una media vacía, y el reparto de notas son columnas. El seguimiento son botones a la vista (tocar el puesto lo quita), el progreso se arrastra y las fechas son `hc-date-pill`.
+- **Decisión:** primero la nota ([ADR-302](#adr-302)); al elegirla salen el texto (opcional) y «Poner un título». Sin reseñas no se enseña una media vacía,. El seguimiento son botones a la vista (tocar el puesto lo quita), el progreso se arrastra y las fechas son `hc-date-pill`.
 
 ### ADR-300 · Un solo modo feria <a id="adr-300"></a>
 
@@ -3453,3 +3453,9 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** «Avísame cuando salga» solo servía el día del aviso: hasta entonces no se veía en ningún sitio qué se estaba esperando.
 - **Decisión:** el calendario del hobby enseña arriba «Pendientes de salir», de cualquier mes, con los días que faltan y cómo quitarlo; y en su día sale marcado y el primero. Se pide aparte (`GET /me/hobbies/{hobby}/calendar/reminders`), así que no depende del límite del mes. Al poner la campanita, el aviso ofrece ir a verlo.
 - **Consecuencias:** es el calendario de HobbyCenter, no el del teléfono.
+
+### ADR-302 · Las notas, con estrellas <a id="adr-302"></a>
+
+- **Contexto:** las notas se ponían y se enseñaban con números del 1 al 10, y elegir una entre diez casillas resultaba raro.
+- **Decisión** del propietario: cinco estrellas con medias en toda la web, con `hc-rating` (`shared/star-rating.ts`): se tocan, se desliza el dedo o se usa el teclado. Vale para la reseña, la puntuación propia, los episodios, las tarjetas, el perfil, «Tu año» y la actividad (`shared.text.Stars` en el servidor).
+- **Consecuencias:** la API, la base de datos, las importaciones y las exportaciones siguen de 1 a 10 (4 estrellas = 8), así que no se pierde ninguna nota. En pantalla, un número de nota pasa siempre por `outOf5`. La nota de la fuente sigue sobre 100, para no confundirla.

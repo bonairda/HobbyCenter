@@ -2156,7 +2156,7 @@
     },
     "inCollection": "En tu colección",
     "inWishlist": "En tu wishlist",
-    "rating": "Nota {{value}} de 10 ({{count}} reseñas)",
+    "rating": "{{value}} de 5 estrellas ({{count}} reseñas)",
     "facts": {
       "episodes": "{count, plural, one {# episodio} other {# episodios}}",
       "volumes": "{count, plural, one {# tomo} other {# tomos}}",
@@ -2986,7 +2986,7 @@
     "count": "{count, plural, one {# reseña} other {# reseñas}}",
     "distribution": "Reparto de notas",
     "editMine": "Edita tu reseña",
-    "rating": "Nota de 1 a 10",
+    "rating": "Tu nota en estrellas",
     "reviewTitle": "Título (opcional)",
     "body": "Tu opinión (opcional)",
     "spoilers": "Contiene spoilers",
@@ -2997,7 +2997,6 @@
     "none": "Aún no hay reseñas. ¡Sé el primero!",
     "edited": "editada",
     "showSpoilers": "Mostrar (contiene spoilers)",
-    "ratingOf": "Nota {{rating}} de 10",
     "helpful": "Útil ({{count}})",
     "helpfulCount": "{count, plural, one {A # persona le resulta útil} other {A # personas les resulta útil}}",
     "replies": "Respuestas ({{count}})",
@@ -3007,7 +3006,7 @@
     "sortRecent": "Más recientes",
     "sortHelpful": "Más útiles",
     "notReleased": "Aún no ha salido: podrás escribir tu reseña cuando salga.",
-    "ask": "¿Qué nota le pones?",
+    "ask": "¿Cuántas estrellas le das?",
     "addTitle": "Poner un título"
   },
   "stats": {
@@ -4337,7 +4336,7 @@
   },
   "itemParts": {
     "range": "Ir a",
-    "lead": "Toca uno para votarlo del 1 al 10 o marcar que vas por ahí.",
+    "lead": "Toca uno para votarlo con estrellas o marcar que vas por ahí.",
     "login": "La nota media de la comunidad. Inicia sesión para votar.",
     "unknown": "Aún no se sabe cuántos hay. Apunta por cuál vas y podrás votarlos.",
     "rateNow": "Votar {{label}} {{number}}",
@@ -4346,7 +4345,8 @@
     "remove": "Quitar mi voto",
     "average": "Nota media {{average}} ({count, plural, one {# voto} other {# votos}})",
     "noVotes": "Sin votos",
-    "mine": "Tu nota: {{rating}}"
+    "mine": "Tu nota: {{rating}}",
+    "vote": "Tu nota en estrellas"
   },
   "contact": {
     "title": "Contacto",
@@ -5280,5 +5280,17 @@
   "datePill": {
     "none": "Poner fecha",
     "clear": "Quitar la fecha: {{label}}"
+  },
+  "stars": {
+    "value": "{{value}} de 5 estrellas",
+    "none": "Sin nota",
+    "clear": "Quitar mi nota",
+    "words": {
+      "1": "Malo",
+      "2": "Flojo",
+      "3": "Está bien",
+      "4": "Muy bueno",
+      "5": "Imprescindible"
+    }
   }
 }

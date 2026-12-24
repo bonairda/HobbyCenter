@@ -1,3 +1,4 @@
+import { OutOf5 } from '../../shared/star-rating';
 import { SmallImage } from '../../shared/small-image';
 import { KeepTab } from '../../shared/back-link';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -48,6 +49,7 @@ import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    OutOf5,
     SmallImage,
     HobbyChips,
     KeepTab,
@@ -277,7 +279,9 @@ import { EmptyState } from '../../shared/states';
                     @for (u of filter.only(shelf, itemHobby).slice(0, limit()); track u.item.id) {
                       <hc-item-card [item]="u.item">
                         @if (u.personalRating) {
-                          <span class="badge">★ {{ u.personalRating }}</span>
+                          <span class="badge"
+                            >★ {{ u.personalRating | outOf5: language.current() }}</span
+                          >
                         }
                       </hc-item-card>
                     }

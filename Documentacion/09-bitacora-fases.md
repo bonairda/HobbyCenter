@@ -18,6 +18,7 @@ Plantilla:
 **Hecho:**
 - Diseño propio de los campos y su separación ([ADR-298](08-registro-decisiones.md#adr-298)). Un barrido de 45 pantallas a 448 y 360 px mide que no haya campos pegados.
 - Reseña, seguimiento, progreso y fechas, de un toque ([ADR-299](08-registro-decisiones.md#adr-299)).
+- Las notas, con estrellas en toda la web; lo guardado no cambia ([ADR-302](08-registro-decisiones.md#adr-302)).
 - Un solo modo feria ([ADR-300](08-registro-decisiones.md#adr-300)).
 - Lo que tiene campanita, en el calendario ([ADR-301](08-registro-decisiones.md#adr-301)).
 - «Ver como esta persona» ya no se pierde si la red se corta al recargar: solo si el servidor lo rechaza.

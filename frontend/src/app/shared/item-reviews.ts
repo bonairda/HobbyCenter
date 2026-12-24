@@ -1,5 +1,6 @@
+import { byStar, OutOf5, StarRating } from './star-rating';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,9 +33,10 @@ const PAGE = 10;
 @Component({
   selector: 'hc-item-reviews',
   imports: [
+    OutOf5,
+    StarRating,
     ReviewSocial,
     DatePipe,
-    DecimalPipe,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,
@@ -54,22 +56,23 @@ const PAGE = 10;
           @if (d.summary.count) {
             <div class="summary">
               <div class="avg">
-                <span
-                  ><strong>{{ d.summary.average | number: '1.1-1' : language.current() }}</strong
-                  ><span class="muted">/10</span></span
-                >
+                <strong>{{ d.summary.average | outOf5: language.current() : 1 }}</strong>
+                <hc-rating [value]="d.summary.average" />
                 <span class="muted small">{{
                   t('reviews.count', { count: d.summary.count })
                 }}</span>
               </div>
               <ol class="bars" [attr.aria-label]="t('reviews.distribution')">
-                @for (n of d.summary.distribution; track $index) {
+                @for (n of stars(d.summary.distribution); track $index) {
                   <li>
-                    <span class="visually-hidden">{{ $index + 1 }}/10: {{ n }}</span>
-                    <span class="col" aria-hidden="true"
-                      ><span [style.height.%]="percent(n, d.summary.distribution)"></span
+                    <span class="visually-hidden">{{
+                      t('stars.value', { value: 5 - $index })
+                    }}</span>
+                    <span class="label" aria-hidden="true">{{ 5 - $index }}</span>
+                    <span class="bar" aria-hidden="true"
+                      ><span [style.width.%]="percent(n, d.summary.count)"></span
                     ></span>
-                    <span class="label" aria-hidden="true">{{ $index + 1 }}</span>
+                    <span class="muted">{{ n }}</span>
                   </li>
                 }
               </ol>
@@ -83,30 +86,18 @@ const PAGE = 10;
             @if (editing() || !d.mine) {
               <form class="write" (submit)="$event.preventDefault(); save()">
                 <!-- Primero la nota, de un toque; lo de contar algo sale después (ADR-299) -->
-                <fieldset>
-                  <legend>
-                    {{ t(d.mine ? 'reviews.editMine' : 'reviews.ask') }}
-                    @if (rating) {
-                      <output
-                        ><strong>{{ rating }}</strong
-                        >/10</output
-                      >
-                    }
-                  </legend>
-                  <div class="scale" role="radiogroup" [attr.aria-label]="t('reviews.rating')">
-                    @for (n of scale; track n) {
-                      <label [class.on]="rating && n <= rating">
-                        <input
-                          type="radio"
-                          name="rating"
-                          [value]="n"
-                          [checked]="rating === n"
-                          (change)="rating = n"
-                        />{{ n }}
-                      </label>
-                    }
-                  </div>
-                </fieldset>
+                <p class="ask">{{ t(d.mine ? 'reviews.editMine' : 'reviews.ask') }}</p>
+                <div class="pick">
+                  <hc-rating
+                    class="big"
+                    [pickable]="true"
+                    [label]="t('reviews.rating')"
+                    [(value)]="rating"
+                  />
+                  @if (rating) {
+                    <strong aria-hidden="true">{{ t('stars.words.' + word(rating)) }}</strong>
+                  }
+                </div>
                 @if (rating) {
                   <div class="more" animate.enter="hc-unfold">
                     @if (titled || title) {
@@ -214,10 +205,8 @@ const PAGE = 10;
 
         <ng-template #review let-r>
           <header class="rhead">
-            <span class="score" [attr.aria-label]="t('reviews.ratingOf', { rating: r.rating })">{{
-              r.rating
-            }}</span>
             <div>
+              <hc-rating [value]="r.rating" />
               @if (r.title) {
                 <strong class="rtitle">{{ r.title }}</strong>
               }
@@ -279,31 +268,29 @@ const PAGE = 10;
         font: var(--mat-sys-display-small);
       }
     }
-    /* Una columna por nota, de 1 a 10: ocupa lo que la media */
     .bars {
-      display: grid;
       flex: 1 1 200px;
-      grid-template-columns: repeat(10, minmax(0, 1fr));
-      gap: 3px;
       max-width: 360px;
       margin: 0;
       padding: 0;
       list-style: none;
       li {
+        display: grid;
+        grid-template-columns: 12px 1fr 28px;
+        gap: 8px;
+        align-items: center;
         font: var(--mat-sys-label-small);
-        text-align: center;
       }
     }
-    .col {
-      display: flex;
-      align-items: flex-end;
-      height: 40px;
+    .bar {
+      height: 6px;
       overflow: hidden;
       border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-surface-container-high);
       span {
-        width: 100%;
-        background: var(--mat-sys-primary);
+        display: block;
+        height: 100%;
+        background: var(--hc-star);
       }
     }
     .mine {
@@ -314,60 +301,17 @@ const PAGE = 10;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-radius);
     }
-    fieldset {
-      min-width: 0;
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-    legend {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      box-sizing: border-box;
-      width: 100%;
-      min-height: 28px;
-      margin-bottom: 8px;
-      padding: 0;
+    .ask {
+      margin: 0 0 4px;
       font: var(--mat-sys-title-small);
-      strong {
-        font: var(--mat-sys-title-large);
-        font-weight: 700;
-      }
     }
-    /* Diez toques en una sola fila, también a 320 px: se llena hasta la nota */
-    .scale {
-      display: grid;
-      grid-template-columns: repeat(10, minmax(0, 1fr));
-      gap: 3px;
-      max-width: 520px;
-      label {
-        display: grid;
-        place-items: center;
-        height: 44px;
-        border-radius: var(--hc-radius-sm);
-        background: var(--hc-piece);
-        box-shadow: var(--hc-piece-edge);
-        font: var(--mat-sys-label-large);
-        font-variant-numeric: tabular-nums;
-        cursor: pointer;
-        transition: background-color 160ms ease;
-        &.on {
-          background: var(--mat-sys-primary);
-          color: var(--mat-sys-on-primary);
-        }
-        &:has(:focus-visible) {
-          outline: 2px solid var(--mat-sys-primary);
-          outline-offset: 2px;
-        }
-      }
-      input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-      }
-      label {
-        position: relative;
+    .pick {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 16px;
+      strong {
+        font: var(--mat-sys-title-medium);
       }
     }
     .write {
@@ -407,17 +351,6 @@ const PAGE = 10;
         flex-direction: column;
       }
     }
-    .score {
-      flex: 0 0 auto;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font: var(--mat-sys-title-medium);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-    }
     .rbody {
       white-space: pre-line;
       margin: 8px 0 0;
@@ -447,9 +380,8 @@ export class ItemReviews {
   protected readonly data = signal<ItemReviewsView | null>(null);
   protected readonly editing = signal(false);
   protected readonly revealed = signal<string[]>([]);
-  protected readonly scale = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   protected readonly page = computed(() => this.data()?.page ?? 0);
-  protected rating: number | null = null;
+  protected rating: number | null | undefined = null;
   /** Se ha pedido poner un título. */
   protected titled = false;
   protected title = '';
@@ -484,9 +416,18 @@ export class ItemReviews {
     this.load(0);
   }
 
-  /** Alto de una columna: la nota más puesta, entera. */
-  protected percent(n: number, all: number[]): number {
-    return Math.round((n * 100) / Math.max(1, ...all));
+  /** De cinco estrellas a una. */
+  protected stars(distribution: number[]): number[] {
+    return byStar(distribution).reverse();
+  }
+
+  /** Lo que se está diciendo con esa nota, de 1 a 5. */
+  protected word(rating: number): number {
+    return Math.ceil(rating / 2);
+  }
+
+  protected percent(n: number, total: number): number {
+    return total ? Math.round((n * 100) / total) : 0;
   }
 
   protected reveal(id: string): void {

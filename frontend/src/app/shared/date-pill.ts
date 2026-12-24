@@ -13,7 +13,9 @@ import { LanguageService } from '../core/i18n/language.service';
   imports: [MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <span class="pill" [class.set]="value()" *transloco="let t">
-      <mat-icon aria-hidden="true">{{ value() ? 'event_available' : 'event' }}</mat-icon>
+      @if (!value()) {
+        <mat-icon aria-hidden="true">event</mat-icon>
+      }
       <span class="text" aria-hidden="true">
         <small>{{ label() }}</small>
         {{ shown() ?? t('datePill.none') }}

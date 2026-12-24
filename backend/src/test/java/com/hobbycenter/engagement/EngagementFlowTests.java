@@ -94,7 +94,7 @@ class EngagementFlowTests {
 		await(ana, "/api/v1/me/notifications",
 				b -> JsonPath.<List<String>>read(b, "$.content[*].payload.code").contains("FIRST_REVIEW"));
 		assertThat(JsonPath.<List<String>>read(body(send(null, "GET", "/api/v1/users/" + ana.username() + "/activity", null)),
-				"$.content[?(@.verb == 'REVIEWED')].statusLabel")).containsExactly("★ 8/10");
+				"$.content[?(@.verb == 'REVIEWED')].statusLabel")).containsExactly("★★★★");
 
 		// Estadísticas: el dueño ve su colección; sin sesión, solo si la muestra
 		assertThat(send(ana, "GET", "/api/v1/users/" + ana.username() + "/stats", null)).bodyJson().satisfies(json -> {

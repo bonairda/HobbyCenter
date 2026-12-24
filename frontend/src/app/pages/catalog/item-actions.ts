@@ -1,3 +1,4 @@
+import { StarRating } from '../../shared/star-rating';
 import { DatePill } from '../../shared/date-pill';
 import { OutboxStatus } from '../../core/network/outbox';
 import { keepUnsent, UnsentChange } from '../../core/network/unsent';
@@ -78,6 +79,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 @Component({
   selector: 'hc-item-actions',
   imports: [
+    StarRating,
     CardLanguages,
     DatePill,
     ItemCopies,
@@ -382,15 +384,26 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                   <mat-label>{{ t('itemActions.acquiredAt') }}</mat-label>
                   <input matInput type="date" [value]="s.acquiredAt ?? ''" #acquired />
                 </mat-form-field>
-                <mat-form-field>
-                  <mat-label>{{ t('itemActions.rating') }}</mat-label>
-                  <mat-select [value]="s.personalRating ?? null" #rating>
-                    <mat-option [value]="null">—</mat-option>
-                    @for (r of [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]; track r) {
-                      <mat-option [value]="r">{{ r }}/10</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <div class="my-rating">
+                  <span aria-hidden="true">{{ t('itemActions.rating') }}</span>
+                  <hc-rating
+                    #rating
+                    class="medium"
+                    [pickable]="true"
+                    [label]="t('itemActions.rating')"
+                    [value]="s.personalRating"
+                  />
+                  @if (rating.value()) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="rating.value.set(null)"
+                      [attr.aria-label]="t('stars.clear')"
+                    >
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  }
+                </div>
                 <mat-form-field>
                   <mat-label>{{ t('location.label') }}</mat-label>
                   <input
@@ -459,7 +472,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                         purchasePriceCents: price.value === '' ? null : round(+price.value * 100),
                         currency: currency.value || null,
                         acquiredAt: acquired.value || null,
-                        personalRating: rating.value,
+                        personalRating: rating.value() ?? null,
                         notes: notes.value,
                         location: place.value,
                         visibility: priv.checked ? 'PRIVATE' : null,
@@ -553,6 +566,16 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     }
     hc-date-pill {
       flex: 1 1 180px;
+    }
+    .my-rating {
+      display: flex;
+      grid-column: 1 / -1;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      min-height: 48px;
+      margin-bottom: 8px;
     }
     .soon {
       flex: 1 1 220px;

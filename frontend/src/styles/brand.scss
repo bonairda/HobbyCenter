@@ -46,6 +46,8 @@ html {
   );
   --hc-well-edge: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-on-surface) 30%, transparent);
   --hc-field-spark: var(--hc-spark);
+  // Las estrellas de las notas (ADR-302)
+  --hc-star: light-dark(#d98e00, #f5b301);
 
   // Chips: píldora sin borde, más alta y legible
   @include mat.chips-overrides(

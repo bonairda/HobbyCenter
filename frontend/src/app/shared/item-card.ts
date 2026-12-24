@@ -1,8 +1,8 @@
+import { OutOf5 } from './star-rating';
 import { CoverPlaceholder } from './cover-placeholder';
 import { AppearanceService } from '../core/theme/appearance.service';
 import { NavigationService } from '../core/navigation/navigation.service';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -44,10 +44,10 @@ export interface ItemCardData {
 @Component({
   selector: 'hc-item-card',
   imports: [
+    OutOf5,
     CoverPlaceholder,
     QuickAdd,
     QuickTrack,
-    DecimalPipe,
     RouterLink,
     MatCardModule,
     MatIconModule,
@@ -111,9 +111,14 @@ export interface ItemCardData {
           @if (i.ratingAvg != null && (i.ratingCount ?? 0) > 0) {
             <span
               class="rating card-rating"
-              [attr.aria-label]="t('items.rating', { value: i.ratingAvg, count: i.ratingCount })"
+              [attr.aria-label]="
+                t('items.rating', {
+                  value: i.ratingAvg | outOf5: language.current() : 1,
+                  count: i.ratingCount,
+                })
+              "
             >
-              <mat-icon>star</mat-icon>{{ i.ratingAvg | number: '1.1-1' : language.current() }}
+              <mat-icon>star</mat-icon>{{ i.ratingAvg | outOf5: language.current() : 1 }}
               <small>({{ i.ratingCount }})</small>
             </span>
           } @else if (score(); as s) {

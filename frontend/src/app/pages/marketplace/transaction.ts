@@ -1,3 +1,4 @@
+import { Stars } from '../shop/shop-bits';
 import { SmallImage } from '../../shared/small-image';
 import { BackLink } from '../../shared/back-link';
 import { ProtectedPayment } from '../../shared/protected-payment';
@@ -7,7 +8,6 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -44,6 +44,7 @@ const REFRESH_MS = 15_000;
 @Component({
   selector: 'hc-transaction',
   imports: [
+    Stars,
     SmallImage,
     BackLink,
     ProtectedPayment,
@@ -53,7 +54,6 @@ const REFRESH_MS = 15_000;
     FormsModule,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -196,15 +196,7 @@ const REFRESH_MS = 15_000;
         @if (x.canReview) {
           <form class="box" (submit)="$event.preventDefault(); rate()">
             <h2>{{ t('market.rateTitle', { username: other(x).username }) }}</h2>
-            <mat-button-toggle-group
-              name="rating"
-              [(ngModel)]="rating"
-              [attr.aria-label]="t('market.rating')"
-            >
-              @for (n of [1, 2, 3, 4, 5]; track n) {
-                <mat-button-toggle [value]="n">{{ n }} ★</mat-button-toggle>
-              }
-            </mat-button-toggle-group>
+            <hc-stars [value]="rating" [pickable]="true" (picked)="rating = $event" />
             <mat-form-field>
               <mat-label>{{ t('market.comment') }}</mat-label>
               <textarea

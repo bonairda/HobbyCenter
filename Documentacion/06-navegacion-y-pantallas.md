@@ -416,5 +416,6 @@ Solo en el móvil:
 
 - **Campos** de toda la web, con su diseño propio ([ADR-298](08-registro-decisiones.md#adr-298)).
 - **Ficha:** seguimiento con botones, progreso que se arrastra, fechas de un toque y la reseña empezando por la nota ([ADR-299](08-registro-decisiones.md#adr-299)).
+- **Notas** de toda la web, con cinco estrellas y medias ([ADR-302](08-registro-decisiones.md#adr-302)).
 - **`/h/:hobby/fair`:** una sola mesa para cambiar, vender o comprar, en cualquier hobby. Ya no hay modo feria en `/ledger`: su botón lleva aquí ([ADR-300](08-registro-decisiones.md#adr-300)).
 - **`/h/:hobby/releases`:** «Pendientes de salir» arriba, y lo que tiene campanita, marcado en su día ([ADR-301](08-registro-decisiones.md#adr-301)).

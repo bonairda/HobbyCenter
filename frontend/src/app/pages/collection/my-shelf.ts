@@ -1,3 +1,4 @@
+import { OutOf5 } from '../../shared/star-rating';
 import { SavedCopies } from '../../core/network/saved-copies';
 import { NO_LANGUAGE, cardLanguageName } from '../../shared/card-language';
 import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
@@ -49,6 +50,7 @@ type Shelf = 'collection' | 'wishlist';
 @Component({
   selector: 'hc-my-shelf',
   imports: [
+    OutOf5,
     BulkBar,
     MatCheckboxModule,
     EmptyState,
@@ -347,7 +349,7 @@ type Shelf = 'collection' | 'wishlist';
                     <span class="badge">{{ stateLabel(status) }}</span>
                   }
                   @if (u.personalRating) {
-                    <span class="badge">★ {{ u.personalRating }}</span>
+                    <span class="badge">★ {{ u.personalRating | outOf5: language.current() }}</span>
                   }
                   @if (u.location) {
                     <span class="badge" [title]="t('location.label')">{{ u.location }}</span>

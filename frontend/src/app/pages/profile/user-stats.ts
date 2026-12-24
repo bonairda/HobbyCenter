@@ -1,8 +1,9 @@
+import { byStar, OutOf5, StarRating } from '../../shared/star-rating';
 import { KeepTab } from '../../shared/back-link';
 import { BackLink } from '../../shared/back-link';
 import { UserGoals } from './goals';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,11 +30,12 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 @Component({
   selector: 'hc-user-stats',
   imports: [
+    OutOf5,
+    StarRating,
     KeepTab,
     BackLink,
     HobbyChips,
     DatePipe,
-    DecimalPipe,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -74,7 +76,7 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
           <div class="tile">
             <strong>{{
               s.reviews.average !== null && s.reviews.average !== undefined
-                ? (s.reviews.average | number: '1.1-1' : language.current())
+                ? (s.reviews.average | outOf5: language.current() : 1)
                 : '—'
             }}</strong>
             <span>{{ t('stats.' + (own() ? 'myAverage' : 'averageRating')) }}</span>
@@ -139,14 +141,14 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
                   <h2>{{ t('stats.personalRatings') }}</h2>
                   @if (sum(c.personalRatings)) {
                     <div class="chart" role="img" [attr.aria-label]="t('stats.personalRatings')">
-                      @for (n of c.personalRatings; track $index) {
+                      @for (n of byStar(c.personalRatings); track $index) {
                         <div class="col">
                           <span class="val">{{ n || '' }}</span>
                           <span
                             class="bar alt"
-                            [style.height.%]="height(n, max(c.personalRatings))"
+                            [style.height.%]="height(n, max(byStar(c.personalRatings)))"
                           ></span>
-                          <span class="lbl">{{ $index + 1 }}</span>
+                          <span class="lbl">{{ $index + 1 }} ★</span>
                         </div>
                       }
                     </div>
@@ -224,8 +226,8 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
               <ul class="reviews">
                 @for (rv of r.content; track rv.id) {
                   <li>
-                    <span class="score">{{ rv.rating }}</span>
                     <div>
+                      <hc-rating [value]="rv.rating" />
                       @if (rv.item; as i) {
                         <a
                           [routerLink]="['/h', i.hobby, 'items', i.id]"
@@ -445,16 +447,6 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
         color: inherit;
       }
     }
-    .score {
-      flex: 0 0 auto;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-    }
     .pager {
       display: flex;
       align-items: center;
@@ -488,6 +480,7 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
   `,
 })
 export class UserStats {
+  protected readonly byStar = byStar;
   private readonly api = inject(Api);
   protected readonly language = inject(LanguageService);
   readonly username = input.required<string>();

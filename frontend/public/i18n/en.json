@@ -2156,7 +2156,7 @@
     },
     "inCollection": "In your collection",
     "inWishlist": "In your wishlist",
-    "rating": "Rated {{value}} out of 10 ({{count}} reviews)",
+    "rating": "{{value}} out of 5 stars ({{count}} reviews)",
     "facts": {
       "episodes": "{count, plural, one {# episode} other {# episodes}}",
       "volumes": "{count, plural, one {# volume} other {# volumes}}",
@@ -2986,7 +2986,7 @@
     "count": "{count, plural, one {# review} other {# reviews}}",
     "distribution": "Rating distribution",
     "editMine": "Edit your review",
-    "rating": "Rating from 1 to 10",
+    "rating": "Your rating in stars",
     "reviewTitle": "Title (optional)",
     "body": "Your opinion (optional)",
     "spoilers": "Contains spoilers",
@@ -2997,7 +2997,6 @@
     "none": "No reviews yet. Be the first!",
     "edited": "edited",
     "showSpoilers": "Show (contains spoilers)",
-    "ratingOf": "Rated {{rating}} out of 10",
     "helpful": "Helpful ({{count}})",
     "helpfulCount": "{count, plural, one {# person finds it helpful} other {# people find it helpful}}",
     "replies": "Replies ({{count}})",
@@ -3007,7 +3006,7 @@
     "sortRecent": "Newest",
     "sortHelpful": "Most helpful",
     "notReleased": "It is not out yet: you can write your review once it is.",
-    "ask": "How would you rate it?",
+    "ask": "How many stars would you give it?",
     "addTitle": "Add a title"
   },
   "stats": {
@@ -4337,7 +4336,7 @@
   },
   "itemParts": {
     "range": "Go to",
-    "lead": "Tap one to rate it from 1 to 10 or to mark where you are.",
+    "lead": "Tap one to rate it with stars or mark that you are there.",
     "login": "The community average. Sign in to rate.",
     "unknown": "We do not know how many there are yet. Note which one you are on and you can rate them.",
     "rateNow": "Rate {{label}} {{number}}",
@@ -4346,7 +4345,8 @@
     "remove": "Remove my rating",
     "average": "Average {{average}} ({count, plural, one {# vote} other {# votes}})",
     "noVotes": "No votes",
-    "mine": "Your rating: {{rating}}"
+    "mine": "Your rating: {{rating}}",
+    "vote": "Your rating in stars"
   },
   "contact": {
     "title": "Contact",
@@ -5280,5 +5280,17 @@
   "datePill": {
     "none": "Set date",
     "clear": "Clear the date: {{label}}"
+  },
+  "stars": {
+    "value": "{{value}} out of 5 stars",
+    "none": "No rating",
+    "clear": "Remove my rating",
+    "words": {
+      "1": "Bad",
+      "2": "Weak",
+      "3": "It is OK",
+      "4": "Very good",
+      "5": "A must"
+    }
   }
 }
