@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { KeepTab } from '../../shared/back-link';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -21,6 +22,7 @@ import { money } from './market-utils';
 @Component({
   selector: 'hc-my-market',
   imports: [
+    SmallImage,
     HobbyChips,
     KeepTab,
     DatePipe,
@@ -49,7 +51,7 @@ import { money } from './market-utils';
               <li>
                 <a [routerLink]="['/marketplace/transactions', x.id]">
                   @if (x.item.coverUrl) {
-                    <img [src]="x.item.coverUrl" alt="" />
+                    <img [src]="x.item.coverUrl | smallImage" alt="" />
                   }
                   <div>
                     <strong>{{ x.item.title }}</strong>
@@ -89,7 +91,7 @@ import { money } from './market-utils';
                   "
                 >
                   @if (o.item.coverUrl) {
-                    <img [src]="o.item.coverUrl" alt="" />
+                    <img [src]="o.item.coverUrl | smallImage" alt="" />
                   }
                   <div>
                     <strong>{{ o.item.title }}</strong>
@@ -127,7 +129,7 @@ import { money } from './market-utils';
               <li>
                 <a [routerLink]="['/marketplace', l.id]">
                   @if (l.photoUrl) {
-                    <img [src]="l.photoUrl" alt="" />
+                    <img [src]="l.photoUrl | smallImage" alt="" />
                   }
                   <div>
                     <strong>{{ l.item.title }}</strong>

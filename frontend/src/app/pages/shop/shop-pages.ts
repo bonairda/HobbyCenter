@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ShopFollow } from './shop-follow';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -33,13 +34,13 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
 /** Cabecera común: logo, nombre, insignia y ciudad. */
 @Component({
   selector: 'hc-shop-header',
-  imports: [DecimalPipe, MatIconModule, TranslocoDirective, Stars],
+  imports: [SmallImage, DecimalPipe, MatIconModule, TranslocoDirective, Stars],
   template: `
     @let s = shop();
     <header class="head" *transloco="let t">
       <span class="logo" aria-hidden="true">
         @if (s.logoUrl) {
-          <img [src]="s.logoUrl" alt="" />
+          <img [src]="s.logoUrl | smallImage" alt="" />
         } @else {
           <mat-icon>storefront</mat-icon>
         }
@@ -412,6 +413,7 @@ export class ShopDashboard {
 @Component({
   selector: 'hc-shop-team',
   imports: [
+    SmallImage,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -456,7 +458,7 @@ export class ShopDashboard {
             <a class="person" [routerLink]="['/u', m.username]">
               <span class="avatar" aria-hidden="true">
                 @if (m.avatarUrl) {
-                  <img [src]="m.avatarUrl" alt="" />
+                  <img [src]="m.avatarUrl | smallImage" alt="" />
                 } @else {
                   {{ (m.displayName || m.username).charAt(0).toUpperCase() }}
                 }

@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { KeepTab } from '../../shared/back-link';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -47,6 +48,7 @@ import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    SmallImage,
     HobbyChips,
     KeepTab,
     MessageButton,
@@ -76,7 +78,7 @@ import { EmptyState } from '../../shared/states';
           <mat-card-content>
             <div class="head">
               @if (p.avatarUrl) {
-                <img class="avatar" [src]="p.avatarUrl" alt="" />
+                <img class="avatar" [src]="p.avatarUrl | smallImage" alt="" />
               } @else {
                 <div class="avatar" aria-hidden="true">
                   {{ (p.displayName || p.username).charAt(0).toUpperCase() }}

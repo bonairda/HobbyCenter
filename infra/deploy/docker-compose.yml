@@ -45,6 +45,10 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Con los 64 MB que da Docker, varias consultas en paralelo a la vez fallaban con error 500 (ADR-287)
+    shm_size: 512mb
+    # El catálogo cabe en memoria; de fábrica solo usaba 128 MB
+    command: postgres -c shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
     environment:
       POSTGRES_DB: hobbycenter
       POSTGRES_USER: hobbycenter

@@ -41,4 +41,13 @@ class ShortMemoryTests {
 		assertThat(memory.get("a", () -> 5)).isEqualTo(5);
 	}
 
+	/** Lo que no merece la pena se calcula cada vez, y deja de recordarse si antes sí lo merecía. */
+	@Test
+	void keepsOnlyWhatIsWorthIt() {
+		ShortMemory<String, Integer> memory = new ShortMemory<>(Duration.ofMinutes(1));
+		memory.get("a", calls::incrementAndGet, v -> v > 1);
+		assertThat(memory.get("a", calls::incrementAndGet, v -> v > 1)).isEqualTo(2);
+		assertThat(memory.get("a", calls::incrementAndGet, v -> v > 1)).isEqualTo(2);
+	}
+
 }

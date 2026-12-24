@@ -1,6 +1,7 @@
 package com.hobbycenter.content.internal;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -10,9 +11,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -35,8 +38,41 @@ class ItemSearch {
 
 	private final JdbcClient jdbc;
 
-	ItemSearch(JdbcClient jdbc) {
+	/** Con menos resultados que estos contar es barato, y una ficha más o menos se nota: no se recuerda. */
+	static final long WORTH = 1000;
+
+	/** Una búsqueda pública sin texto: su condición y sus valores. */
+	private record Key(String what, String where, Map<String, Object> params) {
+	}
+
+	private final ShortMemory<Key, Long> totals;
+
+	private final ShortMemory<Key, Map<String, Map<String, Long>>> facetMemory;
+
+	private final ShortMemory<Key, Map<String, Bounds>> boundsMemory;
+
+	ItemSearch(JdbcClient jdbc, @Value("${hobbycenter.catalog.search-memory:10m}") Duration memory) {
 		this.jdbc = jdbc;
+		this.totals = new ShortMemory<>(memory);
+		this.facetMemory = new ShortMemory<>(memory);
+		this.boundsMemory = new ShortMemory<>(memory);
+	}
+
+	/** Lo publicado, igual para todos. Con texto no: cada búsqueda es distinta (ADR-286). */
+	private static boolean shared(Criteria c) {
+		return tsQuery(c.q()) == null && c.createdBy() == null && c.statuses().equals(Set.of(Item.Status.PUBLISHED));
+	}
+
+	private long total(Criteria c) {
+		Map<String, Object> params = new LinkedHashMap<>();
+		return total(c, where(c, c.attributes(), params).toString(), params);
+	}
+
+	private long total(Criteria c, String where, Map<String, Object> params) {
+		Supplier<Long> count = () -> bind(jdbc.sql("SELECT count(*) FROM items i WHERE " + where), params)
+			.query(Long.class)
+			.single();
+		return shared(c) ? totals.get(new Key("total", where, Map.copyOf(params)), count, n -> n >= WORTH) : count.get();
 	}
 
 	enum Sort {
@@ -97,8 +133,7 @@ class ItemSearch {
 		StringBuilder where = where(c, c.attributes(), params);
 		String tsQuery = tsQuery(c.q());
 
-		long total = bind(jdbc.sql("SELECT count(*) FROM items i WHERE " + where), params).query(Long.class)
-			.single();
+		long total = total(c, where.toString(), params);
 		if (total == 0) {
 			return new Result(List.of(), 0);
 		}
@@ -148,6 +183,22 @@ class ItemSearch {
 	 * búsqueda: se cuentan todos en una pasada (ADR-231).
 	 */
 	Map<String, Map<String, Long>> facets(Criteria c, List<String> keys) {
+		// Cada item sale una vez por dato: el valor más repetido dice si la búsqueda es grande
+		return remember(facetMemory, c, keys, () -> countFacets(c, keys),
+				all -> all.values().stream().flatMap(v -> v.values().stream()).anyMatch(n -> n >= WORTH));
+	}
+
+	private <V> V remember(ShortMemory<Key, V> memory, Criteria c, List<String> keys, Supplier<V> loader,
+			java.util.function.Predicate<V> worth) {
+		if (!shared(c) || (c.contentTypeIds() != null && c.contentTypeIds().isEmpty())) {
+			return loader.get();
+		}
+		Map<String, Object> params = new LinkedHashMap<>();
+		StringBuilder where = where(c, c.attributes(), params);
+		return memory.get(new Key(String.join(",", keys), where.toString(), Map.copyOf(params)), loader, worth);
+	}
+
+	private Map<String, Map<String, Long>> countFacets(Criteria c, List<String> keys) {
 		Map<String, Map<String, Long>> out = new LinkedHashMap<>();
 		perSearch(c, keys, (where, params) -> bind(jdbc.sql("""
 				SELECT k, v, n FROM (
@@ -171,6 +222,10 @@ class ItemSearch {
 
 	/** El menor y el mayor de cada cifra según la búsqueda; las que no tiene ningún item no salen. */
 	Map<String, Bounds> bounds(Criteria c, List<String> keys) {
+		return remember(boundsMemory, c, keys, () -> findBounds(c, keys), b -> total(c) >= WORTH);
+	}
+
+	private Map<String, Bounds> findBounds(Criteria c, List<String> keys) {
 		Map<String, Bounds> out = new LinkedHashMap<>();
 		perSearch(c, keys, (where, params) -> bind(jdbc.sql("""
 				SELECT k, min(v), max(v) FROM (

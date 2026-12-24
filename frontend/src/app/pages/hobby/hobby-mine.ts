@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { SavedCopies } from '../../core/network/saved-copies';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -41,6 +42,7 @@ const QUEUE = 12;
 @Component({
   selector: 'hc-hobby-mine',
   imports: [
+    SmallImage,
     SetCard,
     ItemCard,
     QuickAdd,
@@ -141,7 +143,7 @@ const QUEUE = 12;
               <a class="picked" [routerLink]="['/h', hobby(), 'items', p.itemId]">
                 <span class="cover">
                   @if (p.item?.coverUrl) {
-                    <img [src]="p.item!.coverUrl" alt="" />
+                    <img [src]="p.item!.coverUrl | smallImage" alt="" />
                   } @else {
                     <hc-cover-placeholder [title]="p.item?.title ?? ''" [hobby]="hobby()" />
                   }
@@ -158,12 +160,18 @@ const QUEUE = 12;
             @for (u of current(); track u.itemId) {
               <article class="going">
                 @if (u.item?.coverUrl; as url) {
-                  <img class="glow" [src]="url" alt="" aria-hidden="true" loading="lazy" />
+                  <img
+                    class="glow"
+                    [src]="url | smallImage"
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                  />
                 }
                 <a class="link" [routerLink]="['/h', hobby(), 'items', u.itemId]">
                   <span class="cover">
                     @if (u.item?.coverUrl) {
-                      <img [src]="u.item!.coverUrl" alt="" loading="lazy" />
+                      <img [src]="u.item!.coverUrl | smallImage" alt="" loading="lazy" />
                     } @else {
                       <hc-cover-placeholder [title]="u.item?.title ?? ''" [hobby]="hobby()" />
                     }

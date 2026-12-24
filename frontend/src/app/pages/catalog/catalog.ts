@@ -646,6 +646,11 @@ export class Catalog {
   private readonly typeCounts = signal<Record<string, number> | null>(null);
   /** Ya se sabe qué tipos tienen items (o no se ha podido saber). */
   private readonly countsReady = signal(false);
+  /**
+   * Ya se puede buscar. Con el tipo sabido no se espera a los recuentos: si esto mirase solo si han
+   * llegado, al llegar se buscaría todo otra vez (ADR-286).
+   */
+  private readonly ready = computed(() => !!this.searchType() || this.countsReady());
   private page = 0;
   /** Lo último que puso esta pantalla en la URL: si llega otra cosa, la ha pedido el buscador de arriba. */
   private syncedQuery = '';
@@ -688,12 +693,12 @@ export class Catalog {
     effect(() => {
       const slug = this.hobby();
       const type = this.searchType();
-      const ready = this.countsReady();
+      const ready = this.ready();
       this.language.current();
       this.section();
       untracked(() => {
         // Sin saber aún si hay un solo tipo, buscar borraría de la URL los filtros de ese tipo
-        if (!type && !ready) {
+        if (!ready) {
           this.loading.set(true);
           return;
         }

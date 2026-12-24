@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -53,6 +54,7 @@ const FAIR = 'hc.ledger.fair';
 @Component({
   selector: 'hc-ledger',
   imports: [
+    SmallImage,
     FairSale,
     CoverPlaceholder,
     DatePipe,
@@ -370,7 +372,7 @@ const FAIR = 'hc.ledger.fair';
               <li animate.leave="hc-leave-row">
                 <span class="cover">
                   @if (l.coverUrl) {
-                    <img [src]="l.coverUrl" alt="" loading="lazy" />
+                    <img [src]="l.coverUrl | smallImage" alt="" loading="lazy" />
                   } @else {
                     <hc-cover-placeholder icon="sell" />
                   }

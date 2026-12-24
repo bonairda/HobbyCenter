@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,6 +42,7 @@ const PAGE = 60;
 @Component({
   selector: 'hc-card-review',
   imports: [
+    SmallImage,
     BackLink,
     RouterLink,
     MatButtonModule,
@@ -142,7 +144,7 @@ const PAGE = 60;
               />
               @if (s.item; as i) {
                 @if (i.coverUrl) {
-                  <img [src]="i.coverUrl" alt="" loading="lazy" />
+                  <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
                 } @else {
                   <span class="nocover"><mat-icon>style</mat-icon></span>
                 }
@@ -188,7 +190,7 @@ const PAGE = 60;
                         [attr.aria-label]="c.title + ' ' + (c.detail ?? '')"
                       >
                         @if (c.coverUrl) {
-                          <img [src]="c.coverUrl" alt="" loading="lazy" />
+                          <img [src]="c.coverUrl | smallImage" alt="" loading="lazy" />
                         } @else {
                           <span class="nocover">{{ c.title }}</span>
                         }

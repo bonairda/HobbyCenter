@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,7 +21,7 @@ interface Preview {
  */
 @Component({
   selector: 'hc-section-picker',
-  imports: [RouterLink, MatIconModule, TranslocoDirective],
+  imports: [SmallImage, RouterLink, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (nav(); as h) {
@@ -35,7 +36,7 @@ interface Preview {
                   @for (c of p?.covers ?? []; track c) {
                     <span class="cover"
                       ><img
-                        [src]="c"
+                        [src]="c | smallImage"
                         alt=""
                         [class.lying]="lying().has(c)"
                         (load)="measure($event, c)"

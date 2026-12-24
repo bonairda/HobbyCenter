@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import {
   afterNextRender,
   Component,
@@ -33,7 +34,7 @@ import { isSearchShortcut } from './search-shortcut';
 @Component({
   selector: 'hc-global-search',
   host: { '(document:keydown)': 'shortcut($event)' },
-  imports: [MatAutocompleteModule, MatIconModule, TranslocoDirective],
+  imports: [SmallImage, MatAutocompleteModule, MatIconModule, TranslocoDirective],
   template: `
     <form
       class="search"
@@ -74,7 +75,7 @@ import { isSearchShortcut } from './search-shortcut';
                 <span class="opt">
                   <span class="thumb" [class.round]="g.type === 'PERSON'" aria-hidden="true">
                     @if (h.imageUrl) {
-                      <img [src]="h.imageUrl" alt="" />
+                      <img [src]="h.imageUrl | smallImage" alt="" />
                     } @else {
                       <mat-icon>{{ icon(g.type) }}</mat-icon>
                     }

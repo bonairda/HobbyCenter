@@ -7,7 +7,8 @@ test('colección: importar un CSV con revisión de filas', async ({ page, reques
   const account = await registerVerified(request);
   await login(page, account);
   await page.goto('/h/gaming/collection');
-  await page.getByRole('main').getByRole('link', { name: 'Importar' }).click();
+  // Con la colección vacía sale también en el centro
+  await page.getByRole('main').getByRole('link', { name: 'Importar' }).first().click();
   await expect(page).toHaveURL(/\/h\/gaming\/collection\/import$/);
 
   const csv = `titulo;cantidad;estado;precio\n${title};2;bueno;12,50\nAlgo que no existe en ningún catálogo;1;;\n`;

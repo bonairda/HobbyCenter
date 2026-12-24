@@ -1,3 +1,4 @@
+import { SmallImage } from './small-image';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,13 +19,13 @@ export const SEARCH_ICONS: Record<SearchType, string> = {
 /** Un resultado de la búsqueda global: imagen o icono, título y detalle. */
 @Component({
   selector: 'hc-search-hit',
-  imports: [RouterLink, MatIconModule],
+  imports: [SmallImage, RouterLink, MatIconModule],
   template: `
     @let h = hit();
     <a class="hit" [routerLink]="h.route">
       <span class="thumb" [class.round]="type() === 'PERSON'" aria-hidden="true">
         @if (h.imageUrl) {
-          <img [src]="h.imageUrl" alt="" loading="lazy" />
+          <img [src]="h.imageUrl | smallImage" alt="" loading="lazy" />
           @if (type() === 'ITEM' && h.icon) {
             <!-- El tipo (juego, anime, película…) también con portada: mismo título, otra obra -->
             <mat-icon class="kind">{{ h.icon }}</mat-icon>

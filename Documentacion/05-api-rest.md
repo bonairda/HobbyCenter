@@ -367,7 +367,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/items/{id}/reviews?sort=helpful` | 🔓 | Reseñas más útiles primero |
 | GET | `/news?language=es\|en` | 🔓 | Filtro por idioma (400 con otro valor) |
 | PUT · DELETE | `/admin/news/{id}/items/{itemId}` | 🛡️ `news.manage` | Relacionar a mano una noticia con un item publicado de su hobby (422 `item-not-in-hobby`) o quitar la relación |
-| GET | `/files/{id}?size=thumb` | 🔓 | Miniatura (480 px) si existe; si no, el original. `POST /files` responde 403 `entitlement-required` al superar `files.max_storage_mb` y 429 `rate-limited` con más de 60 subidas por hora |
+| GET | `/files/{id}?size=thumb\|small` | 🔓 | Miniatura (480 px) o pequeña (320 px, [ADR-285](08-registro-decisiones.md#adr-285)); si no existe, la siguiente más grande. `POST /files` responde 403 `entitlement-required` al superar `files.max_storage_mb` y 429 `rate-limited` con más de 60 subidas por hora |
 | PUT | `/me/items/{itemId}` | 🔐 | `customAttributes` validado (20 pares) y devuelto en `UserItemView`. `languages` (`{"ES": 2}`; sin enviar no cambia, vacío los quita); la vista añade `languageOptions`, vacío si no es una carta |
 | GET | `/users/{username}` | 🔓 | Incluye `id` (para reportar el perfil) |
 | GET | `/me/notification-preferences` | 🔐 | Sin los avisos obligatorios (`MODERATION_WARNING`, `ACCOUNT_SUSPENDED`, `ACCOUNT_CHANGED`) |

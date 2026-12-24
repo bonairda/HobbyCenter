@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -24,6 +25,7 @@ import { SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-tracking-board',
   imports: [
+    SmallImage,
     SkeletonGrid,
     RouterLink,
     MatButtonModule,
@@ -62,7 +64,7 @@ import { SkeletonGrid } from '../../shared/states';
                   [routerLink]="['/h', hobby(), 'items', u.itemId]"
                 >
                   @if (u.item?.coverUrl) {
-                    <img [src]="u.item!.coverUrl" alt="" />
+                    <img [src]="u.item!.coverUrl | smallImage" alt="" />
                   } @else {
                     <mat-icon>{{ u.item?.contentTypeIcon || 'category' }}</mat-icon>
                   }

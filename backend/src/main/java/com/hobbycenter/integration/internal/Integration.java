@@ -147,8 +147,4 @@ class Integration {
 		this.credentialsEncrypted = encrypted;
 	}
 
-	void synced(Instant at) {
-		this.lastSyncAt = at;
-	}
-
 }

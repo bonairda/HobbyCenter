@@ -104,6 +104,43 @@ class FilesMaintenanceTests {
 		assertThat(send(ana, image(10, 10))).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
 	}
 
+	/** Las imágenes anteriores a ADR-285: la pequeña se hace al verlas, y la miniatura PNG pasa a JPEG en su sitio. */
+	@Test
+	void smallImagesOfOldFilesAreMadeWhenSeen() throws Exception {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		BufferedImage photo = new BufferedImage(1200, 800, BufferedImage.TYPE_INT_RGB);
+		ByteArrayOutputStream png = new ByteArrayOutputStream();
+		ImageIO.write(photo, "png", png);
+		String id = upload(ana, png.toByteArray());
+		assertThat(key(id, "thumb_key")).endsWith(".jpg");
+		assertThat(key(id, "small_key")).startsWith("small/item-image/").endsWith(".jpg");
+		assertThat(location(id, "small")).contains(key(id, "small_key"));
+
+		String old = key(id, "thumb_key").replace(".jpg", ".png");
+		storage.put("hobbycenter", old, png.toByteArray(), "image/png");
+		jdbc.sql("UPDATE files SET small_key = NULL, thumb_key = :t WHERE id = CAST(:id AS uuid)")
+			.param("t", old)
+			.param("id", id)
+			.update();
+		assertThat(location(id, "small")).contains(old);
+		org.awaitility.Awaitility.await().until(() -> key(id, "small_key") != null);
+		assertThat(location(id, "small")).contains("small/item-image/");
+		assertThat(key(id, "thumb_key")).isEqualTo(old);
+		assertThat(FileService.ImageKind.detect(storage.get("hobbycenter", old))).contains(FileService.ImageKind.JPEG);
+	}
+
+	private String location(String id, String size) {
+		return mvc.get().uri("/api/v1/files/" + id + "?size=" + size).exchange().getResponse().getHeader("Location");
+	}
+
+	private String key(String id, String column) {
+		return (String) jdbc.sql("SELECT " + column + " FROM files WHERE id = CAST(:id AS uuid)")
+			.param("id", id)
+			.query()
+			.singleRow()
+			.get(column);
+	}
+
 	private boolean deleted(String id) {
 		return jdbc.sql("SELECT deleted_at IS NOT NULL FROM files WHERE id = CAST(:id AS uuid)").param("id", id)
 			.query(Boolean.class)

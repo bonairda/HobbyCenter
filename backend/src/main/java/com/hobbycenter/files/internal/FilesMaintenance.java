@@ -1,14 +1,11 @@
 package com.hobbycenter.files.internal;
 
-import java.io.ByteArrayInputStream;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
-import javax.imageio.ImageIO;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,13 +28,13 @@ class FilesMaintenance {
 
 	private static final int BATCH = 500;
 
-	private static final int THUMBS_PER_RUN = 200;
+	private static final int THUMBS_PER_RUN = 1000;
 
 	private final JdbcClient jdbc;
 
 	private final ObjectStorage storage;
 
-	private final FileService files;
+	private final SmallImages smallImages;
 
 	private final List<FileReferences> references;
 
@@ -45,11 +42,11 @@ class FilesMaintenance {
 
 	private final Clock clock;
 
-	FilesMaintenance(JdbcClient jdbc, ObjectStorage storage, FileService files, List<FileReferences> references,
+	FilesMaintenance(JdbcClient jdbc, ObjectStorage storage, SmallImages smallImages, List<FileReferences> references,
 			FilesProperties props, Clock clock) {
 		this.jdbc = jdbc;
 		this.storage = storage;
-		this.files = files;
+		this.smallImages = smallImages;
 		this.references = references;
 		this.props = props;
 		this.clock = clock;
@@ -76,16 +73,16 @@ class FilesMaintenance {
 		int removed = 0;
 		UUID after = new UUID(0, 0);
 		while (true) {
-			record Row(UUID id, String bucket, String key, String thumb) {
+			record Row(UUID id, String bucket, String key, String thumb, String small) {
 			}
 			List<Row> batch = jdbc.sql("""
-					SELECT id, bucket, object_key, thumb_key FROM files
+					SELECT id, bucket, object_key, thumb_key, small_key FROM files
 					WHERE deleted_at IS NULL AND created_at < :before AND id > :after ORDER BY id LIMIT :limit
 					""")
 				.param("before", before)
 				.param("after", after)
 				.param("limit", BATCH)
-				.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4)))
+				.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5)))
 				.list();
 			if (batch.isEmpty()) {
 				return removed;
@@ -107,6 +104,9 @@ class FilesMaintenance {
 					if (r.thumb() != null) {
 						storage.delete(r.bucket(), r.thumb());
 					}
+					if (r.small() != null && !r.small().equals(r.thumb()) && !r.small().equals(r.key())) {
+						storage.delete(r.bucket(), r.small());
+					}
 				}
 				catch (RuntimeException ex) {
 					log.warn("Could not delete object {} of orphan file {}", r.key(), r.id(), ex);
@@ -116,40 +116,28 @@ class FilesMaintenance {
 		}
 	}
 
-	/** @return miniaturas generadas */
+	/** Las que no tienen miniatura y las PNG, que pesan mucho más (ADR-285). @return imágenes puestas al día */
 	int backfillThumbnails() {
-		record Row(UUID id, String bucket, String key, String contentType) {
-		}
-		List<Row> rows = jdbc.sql("""
-				SELECT id, bucket, object_key, content_type FROM files
-				WHERE deleted_at IS NULL AND thumb_key IS NULL AND content_type IN ('image/jpeg', 'image/png', 'image/gif')
-				  AND (width > :size OR height > :size)
+		List<UUID> ids = jdbc.sql("""
+				SELECT id FROM files
+				WHERE deleted_at IS NULL AND small_key IS NULL
+				  AND (content_type IN ('image/png', 'image/gif')
+				       OR content_type = 'image/jpeg' AND thumb_key IS NULL AND (width > :size OR height > :size))
 				ORDER BY created_at DESC LIMIT :limit
 				""")
-			.param("size", FileService.THUMB_SIZE)
+			.param("size", SmallImages.THUMB_SIZE)
 			.param("limit", THUMBS_PER_RUN)
-			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4)))
+			.query(UUID.class)
 			.list();
 		int done = 0;
-		for (Row r : rows) {
+		for (UUID id : ids) {
 			try {
-				var image = ImageIO.read(new ByteArrayInputStream(storage.get(r.bucket(), r.key())));
-				if (image == null) {
-					continue;
-				}
-				FileService.ImageKind kind = switch (r.contentType()) {
-					case "image/jpeg" -> FileService.ImageKind.JPEG;
-					case "image/png" -> FileService.ImageKind.PNG;
-					default -> FileService.ImageKind.GIF;
-				};
-				String thumb = files.storeThumbnail(r.key(), image, kind);
-				if (thumb != null) {
-					jdbc.sql("UPDATE files SET thumb_key = :t WHERE id = :id").param("t", thumb).param("id", r.id()).update();
+				if (smallImages.make(id)) {
 					done++;
 				}
 			}
-			catch (Exception ex) {
-				log.warn("Could not generate the thumbnail of file {}", r.id(), ex);
+			catch (RuntimeException ex) {
+				log.warn("Could not generate the thumbnail of file {}", id, ex);
 			}
 		}
 		return done;

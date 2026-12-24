@@ -1,10 +1,7 @@
 package com.hobbycenter.files.internal;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
@@ -37,7 +34,7 @@ import com.hobbycenter.shared.web.ApiException;
  * Subida y lectura de ficheros. Solo se aceptan imágenes (JPEG, PNG, GIF, WebP): el
  * tipo se detecta por los primeros bytes, no por lo que declara el cliente. Cada usuario
  * tiene una cuota ({@code files.max_storage_mb}) y un máximo de subidas por hora; de las
- * imágenes grandes se guarda además una miniatura de 480 px para listados.
+ * imágenes grandes se guardan además copias reducidas ({@link SmallImages}).
  */
 @Service
 class FileService implements FileCatalog, ImageStore {
@@ -52,15 +49,16 @@ class FileService implements FileCatalog, ImageStore {
 
 	private final Clock clock;
 
-	static final int THUMB_SIZE = 480;
+	private final SmallImages smallImages;
 
 	FileService(StoredFileRepository files, ObjectStorage storage, FilesProperties props,
-			EntitlementService entitlements, Clock clock) {
+			EntitlementService entitlements, Clock clock, SmallImages smallImages) {
 		this.files = files;
 		this.storage = storage;
 		this.props = props;
 		this.entitlements = entitlements;
 		this.clock = clock;
+		this.smallImages = smallImages;
 	}
 
 	@Override
@@ -115,7 +113,10 @@ class FileService implements FileCatalog, ImageStore {
 		StoredFileEntity file = new StoredFileEntity(ownerId, props.bucket(), key, trim(originalName), kind.contentType,
 				content.length, sha256(content), width, height, purpose, StoredFileEntity.Visibility.PUBLIC);
 		if (image != null) {
-			file.setThumbKey(storeThumbnail(key, image, kind));
+			SmallImages.Derived derived = smallImages.derive(props.bucket(), key, image, kind == ImageKind.JPEG,
+					content.length, null);
+			file.setThumbKey(derived.thumb());
+			file.setSmallKey(derived.small());
 		}
 		return files.save(file);
 	}
@@ -132,57 +133,32 @@ class FileService implements FileCatalog, ImageStore {
 		}
 	}
 
-	/**
-	 * Guarda una miniatura (lado mayor {@value #THUMB_SIZE} px) si la imagen es más grande.
-	 * PNG y GIF se guardan como PNG (transparencia); JPEG como JPEG.
-	 * @return clave de la miniatura o null si no hace falta o no se pudo generar
-	 */
-	String storeThumbnail(String key, BufferedImage image, ImageKind kind) {
-		int w = image.getWidth();
-		int h = image.getHeight();
-		if (Math.max(w, h) <= THUMB_SIZE) {
-			return null;
-		}
-		double scale = (double) THUMB_SIZE / Math.max(w, h);
-		int tw = Math.max(1, (int) Math.round(w * scale));
-		int th = Math.max(1, (int) Math.round(h * scale));
-		boolean png = kind != ImageKind.JPEG;
-		BufferedImage thumb = new BufferedImage(tw, th, png ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = thumb.createGraphics();
-		try {
-			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-			g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-			g.drawImage(image, 0, 0, tw, th, null);
-		}
-		finally {
-			g.dispose();
-		}
-		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		try {
-			if (!ImageIO.write(thumb, png ? "png" : "jpg", out)) {
-				return null;
-			}
-		}
-		catch (IOException ex) {
-			return null;
-		}
-		String thumbKey = "thumbs/" + key.substring(0, key.lastIndexOf('.')) + (png ? ".png" : ".jpg");
-		storage.put(props.bucket(), thumbKey, out.toByteArray(), png ? "image/png" : "image/jpeg");
-		return thumbKey;
+	/** Versión de una imagen que se pide; si no existe, la siguiente más grande. */
+	enum Size {
+
+		ORIGINAL, THUMB, SMALL
+
 	}
 
-	/**
-	 * URL firmada para descargar el fichero; los privados solo los ve su dueño.
-	 * @param thumb la miniatura si la tiene (si no, el original)
-	 */
+	/** URL firmada para descargar el fichero; los privados solo los ve su dueño. */
 	@Transactional(readOnly = true)
-	URI downloadUrl(UUID id, Optional<UUID> viewer, boolean thumb) {
+	URI downloadUrl(UUID id, Optional<UUID> viewer, Size size) {
 		StoredFileEntity file = files.findLive(id).orElseThrow(() -> ApiException.notFound("File"));
 		if (file.getVisibility() == StoredFileEntity.Visibility.PRIVATE
 				&& !viewer.map(v -> v.equals(file.getOwnerId())).orElse(false)) {
 			throw ApiException.notFound("File");
 		}
-		String key = thumb && file.getThumbKey() != null ? file.getThumbKey() : file.getObjectKey();
+		String key = file.getObjectKey();
+		if (size != Size.ORIGINAL && file.getThumbKey() != null) {
+			key = file.getThumbKey();
+		}
+		if (size == Size.SMALL && file.getSmallKey() != null) {
+			key = file.getSmallKey();
+		}
+		if (size != Size.ORIGINAL && file.getSmallKey() == null && !ImageKind.WEBP.contentType.equals(file.getContentType())
+				&& (size == Size.SMALL || !ImageKind.JPEG.contentType.equals(file.getContentType()))) {
+			smallImages.later(id);
+		}
 		return storage.presignedGet(file.getBucket(), key, props.urlValidity());
 	}
 

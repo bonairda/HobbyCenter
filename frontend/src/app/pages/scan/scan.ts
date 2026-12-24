@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { keepSignals } from '../../core/navigation/back.service';
 import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
 import { MatDialog } from '@angular/material/dialog';
@@ -86,6 +87,7 @@ function clean(text: string, max: number): string {
 @Component({
   selector: 'hc-scan',
   imports: [
+    SmallImage,
     NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
@@ -275,7 +277,7 @@ function clean(text: string, max: number): string {
       <ng-template #row let-i let-assign="assign">
         <li>
           @if (i.coverUrl) {
-            <img [src]="i.coverUrl" alt="" loading="lazy" />
+            <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
           } @else {
             <span class="nocover"
               ><mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon></span

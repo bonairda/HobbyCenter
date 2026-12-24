@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -43,6 +44,7 @@ import { QuickAdd } from '../../shared/quick-add';
 @Component({
   selector: 'hc-list-detail',
   imports: [
+    SmallImage,
     QuickAdd,
     EmptyState,
     RouterLink,
@@ -191,7 +193,7 @@ import { QuickAdd } from '../../shared/quick-add';
                 <span class="rank">{{ i + 1 }}</span>
               }
               @if (e.item.coverUrl) {
-                <img [src]="e.item.coverUrl" alt="" />
+                <img [src]="e.item.coverUrl | smallImage" alt="" />
               }
               <div class="text">
                 <a [routerLink]="['/h', e.item.hobby, 'items', e.item.id]">{{ e.item.title }}</a>

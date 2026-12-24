@@ -1,3 +1,4 @@
+import { SmallImage } from './small-image';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -19,6 +20,7 @@ import { problemKey } from '../core/errors/problem';
 @Component({
   selector: 'hc-list-add',
   imports: [
+    SmallImage,
     FormsModule,
     MatAutocompleteModule,
     MatFormFieldModule,
@@ -43,7 +45,7 @@ import { problemKey } from '../core/errors/problem';
           <mat-option [value]="s" [disabled]="has().includes(s.id)">
             <span class="option">
               @if (s.coverUrl) {
-                <img [src]="s.coverUrl" alt="" />
+                <img [src]="s.coverUrl | smallImage" alt="" />
               }
               <span
                 >{{ s.title }}

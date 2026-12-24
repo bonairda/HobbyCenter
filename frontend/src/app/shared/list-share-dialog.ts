@@ -1,3 +1,4 @@
+import { SmallImage } from './small-image';
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -34,6 +35,7 @@ export interface SharedListData {
 @Component({
   selector: 'hc-list-share-dialog',
   imports: [
+    SmallImage,
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -70,7 +72,7 @@ export interface SharedListData {
             <li>
               <span class="who">
                 @if (u.avatarUrl) {
-                  <img [src]="u.avatarUrl" alt="" />
+                  <img [src]="u.avatarUrl | smallImage" alt="" />
                 } @else {
                   <mat-icon class="avatar">person</mat-icon>
                 }
@@ -101,7 +103,7 @@ export interface SharedListData {
             <li>
               <span class="who">
                 @if (p.avatarUrl) {
-                  <img [src]="p.avatarUrl" alt="" />
+                  <img [src]="p.avatarUrl | smallImage" alt="" />
                 } @else {
                   <mat-icon class="avatar">person</mat-icon>
                 }

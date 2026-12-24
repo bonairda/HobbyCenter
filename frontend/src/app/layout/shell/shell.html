@@ -330,7 +330,7 @@
           >
             @if (shops.active(); as s) {
               @if (s.logoUrl) {
-                <img class="shell__avatar-img" [src]="s.logoUrl" alt="" />
+                <img class="shell__avatar-img" [src]="s.logoUrl | smallImage" alt="" />
               } @else {
                 <mat-icon>storefront</mat-icon>
               }

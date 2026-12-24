@@ -165,3 +165,20 @@ test('con mala red, al volver a abrir se ve lo guardado sin esperar', async ({ p
   await page.waitForTimeout(14_000);
   await expect(page).toHaveURL(/\/h\/gaming/);
 });
+
+/** ADR-286: la consulta de filtros es la más cara del catálogo; se hacía otra vez al llegar los recuentos. */
+test('el catálogo de una sección pide los filtros una sola vez', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
+  await page.goto('/h/tcg?section=MAGIC');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    if (/\/api\/v1\/items(\/facets)?\?/.test(r.url())) asked.push(new URL(r.url()).pathname);
+  });
+  const counts = page.waitForResponse((r) => r.url().includes('/items/type-counts'));
+  await page.goto('/h/tcg/catalog');
+  await counts;
+  await expect(page.locator('hc-item-card').first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked.sort()).toEqual(['/api/v1/items', '/api/v1/items/facets']);
+});

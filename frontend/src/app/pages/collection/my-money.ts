@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -41,6 +42,7 @@ interface Row {
 @Component({
   selector: 'hc-my-money',
   imports: [
+    SmallImage,
     CoverPlaceholder,
     DatePipe,
     MatButtonModule,
@@ -243,7 +245,7 @@ interface Row {
                       <a [routerLink]="['/h', r.item.hobby, 'items', r.item.id]">
                         <span class="cover">
                           @if (r.item.coverUrl) {
-                            <img [src]="r.item.coverUrl" alt="" loading="lazy" />
+                            <img [src]="r.item.coverUrl | smallImage" alt="" loading="lazy" />
                           } @else {
                             <hc-cover-placeholder [icon]="r.item.contentTypeIcon" />
                           }
