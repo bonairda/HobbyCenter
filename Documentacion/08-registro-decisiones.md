@@ -3363,3 +3363,45 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** `shm_size: 512mb` y `shared_buffers=512MB` (`POSTGRES_SHARED_BUFFERS`), también en el entorno de desarrollo para que se parezca.
 
 **Consecuencias:** comprobado con dos PostgreSQL iguales salvo en esto: con 20 consultas a la vez, el de antes falla y el nuevo no. Al actualizar, la base de datos se reinicia una vez. En un servidor con menos de 2 GB hay que bajar `POSTGRES_SHARED_BUFFERS`.
+
+### ADR-288 · En el inicio solo se ve el dashboard <a id="adr-288"></a>
+
+- **Contexto:** con varios dashboards, el inicio empezaba con un selector de hobby, una fila de pestañas, tres iconos y la categoría: en el móvil, media pantalla de controles antes del contenido.
+- **Decisión:** al lado del saludo va solo el nombre del dashboard, que abre un menú: los demás (agrupados por hobby), la categoría, qué ver en el inicio (fijar o rotar), editar y «Mis dashboards». Sustituye al filtro por hobby de ADR-183 y a las pestañas de ADR-067. En la página de un hobby, elegir y editar su dashboard van también en un solo botón.
+- **Consecuencias:** `hc-dashboard-view` acepta `[chips]="false"` y `[(picked)]` para que la categoría la lleve quien lo contiene. Rotar pasa por todos los dashboards, no solo por los de un hobby. Dentro de un hobby, el resumen de colección no cuenta hobbies, ni un seguimiento que esté a cero.
+
+### ADR-289 · Noticias en el móvil y un solo botón de opciones <a id="adr-289"></a>
+
+- **Contexto:** en el móvil el titular tapaba la foto de portada, el botón de ocultar tapaba las miniaturas y «Relacionar con un item» se repetía en cada noticia.
+- **Decisión:** en el móvil, foto entera (16:9) y debajo el titular; las demás, titular y foto cuadrada, sin resumen, y una de cada cinco vuelve a salir a lo grande. En cualquier tamaño, lo que se puede hacer con una noticia (compartir, resumir con IA, relacionar, quitar relación, ocultar) va en un menú; las etiquetas son solo enlaces. La fecha es relativa y la completa sale al pasar por encima.
+- **Consecuencias:** cambia lo decidido en ADR-275 para el móvil; en ordenador la portada sigue igual.
+
+### ADR-290 · Web comprimida al construir la imagen <a id="adr-290"></a>
+
+- **Decisión:** `scripts/compress.mjs` deja un `.br` al lado de cada fichero de texto al construir la imagen, y Caddy lo entrega con `precompressed br`. El fichero principal pasa de 259 a 204 KB. Lo demás sigue con `encode`.
+- **Además:** qué items nombra una noticia se busca por frases con el índice `items_title_words_idx`, no recorriendo el catálogo (de 49 a 6 ms por noticia, con el mismo resultado). Un título de más de 15 palabras ya no se encuentra así.
+
+### ADR-291 · Campos y botones propios, que no se aplastan <a id="adr-291"></a>
+
+- **Contexto:** en una fila apretada, Material encoge un botón hasta 64 px y el icono y el texto se salían del borde (Steam, en un Pixel 8 Pro). Además, los campos con el nombre cortando el contorno y los botones de contorno son los de cualquier web con Material.
+- **Decisión:**
+  - Un botón con texto nunca mide menos que su texto: si no cabe en la fila, baja a la siguiente, y si no cabe en una fila entera, crece de alto.
+  - Campos (`appearance: 'fill'` por defecto) y botones secundarios comparten material, `--hc-piece`: una pieza maciza y opaca. El campo lleva su nombre dentro y, al escribir, la barrita de los títulos lo recorre por abajo. En el botón, el color lo lleva el icono.
+  - En la ficha, en el móvil, el seguimiento va a lo ancho y las fechas de dos en dos.
+- **Consecuencias:** los campos miden 52 px de alto (antes 48). `e2e/mobile.spec.ts` falla si el icono o el texto de un botón se salen de él.
+
+### ADR-292 · Ver la web como un usuario <a id="adr-292"></a>
+
+- **Contexto:** quien administra ve siempre botones y avisos que los demás no tienen, y no sabe cómo queda su web para ellos.
+- **Decisión:** «Ver como usuario» en el menú del avatar, solo para el equipo. La web envía `X-View-As: user` y el servidor quita los permisos del equipo a esa petición (`ViewAsUserFilter`), así que menús, botones y respuestas son los de cualquiera. Se vuelve desde el mismo sitio. Es de cada dispositivo.
+- **Consecuencias:** la cabecera solo quita permisos: no sirve para tener más. Sigue siendo la cuenta de uno, con su plan; para ver la de otra persona está [ADR-089](#adr-089).
+
+### ADR-293 · Cuándo se empezó un juego de Steam <a id="adr-293"></a>
+
+- **Contexto:** Steam solo dice cuándo se jugó por última vez, no la primera.
+- **Decisión:** el inicio es la fecha más antigua entre el primer logro y la primera sesión apuntada aquí. La sesión solo vale si se ha visto todo lo jugado: en un juego que ya traía horas, no es la primera. El fin es el último logro, si los tiene todos. Se ponen en cada sincronización y al poner estados (`CollectionTransfers.fillDates`), solo donde no hay fecha y nunca en lo pendiente.
+- **Consecuencias:** un juego antiguo sin logros se queda sin fecha de inicio, en vez de con una inventada.
+
+### ADR-294 · Qué número de versión sube <a id="adr-294"></a>
+
+- **Decisión** del propietario: un cambio grande sube el número del medio (`0.29.0`, `0.30.0`) y uno pequeño, el último (`0.29.1`). La `1.0.0` queda para el lanzamiento público. Sustituye a «la Fase N es la 0.N.0» de [ADR-060](#adr-060).

@@ -60,6 +60,9 @@
 			not file
 		}
 		rewrite @page /index.html
-		file_server
+		# Lo ya comprimido al construir la imagen (ADR-290); lo demás, con «encode»
+		file_server {
+			precompressed br
+		}
 	}
 }

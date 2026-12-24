@@ -8,6 +8,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
+# Comprimida de antemano y al máximo: Caddy solo la entrega (ADR-290)
+RUN node scripts/compress.mjs dist/hobbycenter/browser
 
 FROM caddy:2-alpine
 COPY --from=build /src/dist/hobbycenter/browser /srv

@@ -128,14 +128,19 @@ import { QuickAdd } from '../../shared/quick-add';
                     <span>{{ t('dashboard.widget.wishlist') }}</span>
                   </div>
                 }
-                <div>
-                  <strong>{{ s.trackedCount }}</strong>
-                  <span>{{ t('dashboard.widget.tracked') }}</span>
-                </div>
-                <div>
-                  <strong>{{ s.hobbyCount }}</strong>
-                  <span>{{ t('dashboard.widget.hobbies') }}</span>
-                </div>
+                <!-- Dentro de un hobby, contar hobbies no dice nada, ni un seguimiento que no usa -->
+                @if (!hobby() || s.trackedCount) {
+                  <div>
+                    <strong>{{ s.trackedCount }}</strong>
+                    <span>{{ t('dashboard.widget.tracked') }}</span>
+                  </div>
+                }
+                @if (!hobby()) {
+                  <div>
+                    <strong>{{ s.hobbyCount }}</strong>
+                    <span>{{ t('dashboard.widget.hobbies') }}</span>
+                  </div>
+                }
               </div>
             }
           }

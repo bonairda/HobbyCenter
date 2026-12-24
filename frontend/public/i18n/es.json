@@ -33,6 +33,8 @@
     "quickOf": "Menú de {{name}}"
   },
   "shell": {
+    "viewAsUser": "Ver como usuario",
+    "viewAsStaff": "Volver a administrador",
     "menu": "Abrir menú",
     "language": "Idioma",
     "bottomNav": "Navegación principal",
@@ -66,8 +68,10 @@
     "homeMode": "Qué ver en el inicio",
     "pinThis": "Fijar este en el inicio",
     "rotateEvery": "Ir cambiando cada {{seconds}} s",
-    "byHobby": "Hobby",
-    "everyDashboard": "Todos los dashboards"
+    "dashboardMenu": "Cambiar de dashboard o editarlo",
+    "anyHobby": "De todos los hobbies",
+    "category": "Categoría",
+    "everyCategory": "Todas"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -2973,7 +2977,10 @@
     "aiSummary": "Resumen automático (IA)",
     "summarize": "Resumir con IA",
     "summarizing": "Resumiendo…",
-    "summarizePremium": "Resumir con IA (Premium)"
+    "summarizePremium": "Resumir con IA (Premium)",
+    "options": "Opciones de la noticia",
+    "share": "Compartir",
+    "copied": "Enlace copiado"
   },
   "reviews": {
     "title": "Reseñas",

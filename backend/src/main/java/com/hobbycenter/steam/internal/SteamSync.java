@@ -185,6 +185,7 @@ class SteamSync implements DisposableBean {
 			addNew(user, account.autoAddSince());
 		}
 		achievements(key, account);
+		collection.fillDates(user, store.playedDates(user, clock.getZone()));
 		if (failed != null) {
 			throw failed;
 		}

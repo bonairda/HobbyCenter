@@ -38,16 +38,28 @@ import { DashboardView } from '../dashboard/dashboard-view';
         @if (dashboard(); as d) {
           <!-- De qué se está viendo, si el panel vale para todos los juegos (ADR-256) -->
           <h2>{{ d.name }}{{ !d.part && section() ? ' · ' + section()!.label : '' }}</h2>
-          <a mat-button [routerLink]="['/dashboards', d.id]"
-            ><mat-icon>edit</mat-icon>{{ t('dashboard.edit') }}</a
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="menu"
+            (click)="loadList()"
+            [attr.aria-label]="t('hobbyDashboard.choose')"
           >
+            <mat-icon>more_vert</mat-icon>
+          </button>
         } @else {
           <p>{{ t('hobbyDashboard.hint') }}</p>
+          <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" (click)="loadList()">
+            <mat-icon>dashboard_customize</mat-icon>{{ t('hobbyDashboard.choose') }}
+          </button>
         }
-        <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" (click)="loadList()">
-          <mat-icon>dashboard_customize</mat-icon>{{ t('hobbyDashboard.choose') }}
-        </button>
+        <!-- Con uno puesto, todo lo suyo va aquí y al entrar solo se ve el dashboard (ADR-288) -->
         <mat-menu #menu="matMenu">
+          @if (dashboard(); as d) {
+            <a mat-menu-item [routerLink]="['/dashboards', d.id]">
+              <mat-icon>edit</mat-icon>{{ t('dashboard.edit') }}
+            </a>
+          }
           @for (d of options(); track d.id) {
             <button
               mat-menu-item

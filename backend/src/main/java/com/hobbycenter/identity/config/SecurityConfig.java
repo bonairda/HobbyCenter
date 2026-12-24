@@ -89,6 +89,8 @@ public class SecurityConfig {
 			.addFilterAfter(new ImpersonationReadOnlyFilter(), RequestLimitFilter.class)
 			// El panel exige la verificación en dos pasos (ADR-093)
 			.addFilterAfter(new AdminMfaFilter(mfaGuard), ImpersonationReadOnlyFilter.class)
+			// «Ver como usuario»: sin los permisos del equipo (ADR-292)
+			.addFilterAfter(new ViewAsUserFilter(), AdminMfaFilter.class)
 			.authorizeHttpRequests(auth -> auth
 				// Despachos internos de respuestas asíncronas (SSE) y de errores: la petición original ya se autorizó
 				.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)

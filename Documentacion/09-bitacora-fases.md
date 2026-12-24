@@ -13,6 +13,21 @@ Plantilla:
 
 ---
 
+## Inicio más limpio, noticias en el móvil y diseño propio (0.29.0) — 2026-12-24
+
+**Hecho**
+- El inicio enseña solo el dashboard; cambiarlo, su categoría y editarlo van en un menú ([ADR-288](08-registro-decisiones.md#adr-288)).
+- El resumen de colección no cuenta hobbies dentro de uno.
+- Noticias en el móvil con la foto entera y el titular debajo, y un solo botón de opciones, con compartir ([ADR-289](08-registro-decisiones.md#adr-289)).
+- La deuda de la 0.28.25: web comprimida de antemano y búsqueda rápida de lo que nombra una noticia ([ADR-290](08-registro-decisiones.md#adr-290)).
+- Campos y botones con diseño propio, y ninguno se aplasta en el móvil ([ADR-291](08-registro-decisiones.md#adr-291)).
+- «Ver como usuario» para el equipo ([ADR-292](08-registro-decisiones.md#adr-292)).
+- Los juegos de Steam ponen cuándo se empezaron y se completaron ([ADR-293](08-registro-decisiones.md#adr-293)).
+
+**Cambio decidido:** la versión sube según el tamaño del cambio, no por fases ([ADR-294](08-registro-decisiones.md#adr-294)).
+
+**Deuda:** ninguna.
+
 ## Imágenes, filtros y base de datos más rápidos (0.28.25) — 2026-12-24
 
 **Hecho**, tras medir el servidor en casa:
@@ -31,7 +46,7 @@ Plantilla:
 | Miniatura de una carta PNG de muestra, en pequeño | 435 KB | 20-25 KB |
 | Contar destinatarios, con 1.857 cuentas | hasta 10 s con el equipo cargado | 15 ms |
 
-**Deuda:** comprimir la web con brotli al publicarla (unos 44 KB menos la primera vez) y buscar más rápido qué items nombra cada noticia (0,3 s por noticia, en segundo plano).
+**Deuda:** comprimir la web con brotli y buscar más rápido qué items nombra cada noticia: hecho en la 0.29.0.
 
 ## La web con internet lento (0.28.24) — 2026-12-24
 

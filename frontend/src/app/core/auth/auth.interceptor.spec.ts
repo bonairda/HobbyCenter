@@ -12,6 +12,7 @@ class FakeAuth {
   /** El servidor rechaza la renovación, o no se llega a él. */
   denied = true;
   accessToken = () => this.token;
+  viewAsUser = () => false;
   isAuthenticated = () => this.refreshResult || !this.denied;
   refresh = async () => {
     if (this.refreshResult) this.token = 'new';

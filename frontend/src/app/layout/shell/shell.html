@@ -413,6 +413,13 @@
                 <mat-icon>{{ themeIcon() }}</mat-icon>{{ t('shell.theme.' + theme.mode()) }}
               </button>
             </mat-menu>
+            @if (auth.staff()) {
+              <button mat-menu-item (click)="auth.setViewAsUser(!auth.viewAsUser())">
+                <mat-icon>{{ auth.viewAsUser() ? 'shield_person' : 'person_search' }}</mat-icon>{{
+                  t(auth.viewAsUser() ? 'shell.viewAsStaff' : 'shell.viewAsUser')
+                }}
+              </button>
+            }
             <mat-divider />
             <button mat-menu-item (click)="auth.logout()">
               <mat-icon>logout</mat-icon>{{ t('nav.logout') }}

@@ -504,8 +504,7 @@ const FAIR = 'hc.ledger.fair';
         flex-wrap: nowrap;
         > .mat-mdc-unelevated-button,
         > .mat-mdc-outlined-button {
-          flex: 1 1 0;
-          min-width: 0;
+          flex: 1 1 auto;
           padding: 0 8px;
         }
       }

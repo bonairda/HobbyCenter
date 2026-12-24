@@ -581,7 +581,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
         gap: 8px;
         > .mat-mdc-button-base {
           flex-basis: 120px;
-          min-width: 0;
           height: 48px;
         }
         > .mat-mdc-unelevated-button,
@@ -589,9 +588,22 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
           flex-basis: 100%;
         }
       }
-      .status {
+      /* El estado a lo ancho y lo demás de dos en dos, sin huecos (ADR-291) */
+      .fields > .row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         flex: 1 1 100%;
-        width: auto;
+        gap: 10px;
+        > * {
+          width: auto;
+          min-width: 0;
+        }
+        > :is(.status, .unit, .soon, .small) {
+          grid-column: 1 / -1;
+        }
+        .count {
+          flex: 1;
+        }
       }
       .details {
         grid-template-columns: repeat(2, minmax(0, 1fr));
