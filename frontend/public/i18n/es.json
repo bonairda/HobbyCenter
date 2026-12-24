@@ -2381,7 +2381,8 @@
     "forTrade": "Para intercambiar",
     "unitLess": "{{label}}: uno menos",
     "unitMore": "{{label}}: +1",
-    "finished": "¡Terminado! Lo hemos pasado a tus terminados."
+    "finished": "¡Terminado! Lo hemos pasado a tus terminados.",
+    "copiesCount": "{count, plural, one {# copia} other {# copias}}"
   },
   "cardLanguage": {
     "label": "Idioma",
@@ -2509,6 +2510,7 @@
     }
   },
   "dashboard": {
+    "home": "Inicio",
     "title": "Mis dashboards",
     "lead": "Compón tu inicio con widgets de tu colección. El marcado por defecto es el que ves al entrar.",
     "none": "Aún no tienes dashboards.",
@@ -2929,8 +2931,6 @@
     "bodyPlaceholder": "Cuéntalo con detalle: qué buscas, qué has probado…",
     "allAnswered": "Todos los temas tienen respuesta",
     "startOne": "Abre el primero con «Nuevo tema».",
-    "about": "De qué va",
-    "anyHobby": "De todo un poco",
     "openYours": "Abre tu comunidad",
     "openYoursText": "De cualquier hobby o de lo que quieras. Tú eliges de qué va.",
     "recent": "De qué se habla",
@@ -3017,7 +3017,6 @@
     "inCollection": "En colección",
     "inWishlist": "En wishlist",
     "completed": "Completados",
-    "tracked": "En seguimiento",
     "reviews": "Reseñas",
     "averageRating": "Nota media de sus reseñas",
     "points": "puntos · {{count}} logros",
@@ -3031,8 +3030,6 @@
     "personalRatings": "Puntuaciones personales",
     "noRatings": "Sin puntuaciones todavía.",
     "completedPerYear": "Completados por año",
-    "byHobby": "Por hobby",
-    "hobby": "Hobby",
     "achievementsSummary": "{{unlocked}} de {{total}} logros · {{points}} puntos",
     "noAchievements": "Aún no hay logros.",
     "noReviews": "Aún no ha escrito reseñas.",
@@ -3040,7 +3037,6 @@
       "title": "Gasto y valor de tu colección",
       "total": "Pagado por lo que tienes",
       "noPrices": "Añade el precio de compra a tus items para ver estas cifras.",
-      "byHobby": "Por hobby",
       "locked": "Con Premium verás cuánto has gastado cada mes y el valor de tu colección por hobby."
     },
     "myAverage": "Nota media de tus reseñas"
@@ -3906,7 +3902,7 @@
     "title": "Ediciones",
     "edition": "Edición",
     "unspecified": "Sin especificar",
-    "addOther": "Añadir otra edición…",
+    "addOther": "Otra edición",
     "add": "Añadir edición",
     "none": "Aún no hay ediciones. Añade la tuya para poder elegirla en tu colección.",
     "label": "Nombre",
@@ -3976,11 +3972,9 @@
     "title": "Mis retos de {{year}}",
     "profileTitle": "Retos de {{year}}",
     "lead": "Ponte metas para el año. El progreso se cuenta solo con tu colección, tu seguimiento y tu diario.",
-    "new": "Nuevo reto",
+    "new": "Nuevo reto de {{hobby}}",
     "what": "Reto",
     "target": "Meta",
-    "hobby": "Hobby",
-    "allHobbies": "Todos mis hobbies",
     "create": "Ponerme el reto",
     "editTarget": "Cambiar la meta",
     "delete": "Borrar el reto",
@@ -4043,8 +4037,6 @@
     "time": "de partidas y sesiones",
     "reviews": "reseñas",
     "goals": "retos cumplidos",
-    "byHobby": "Por hobby",
-    "hobbyLine": "Añadidos: {{added}} · Terminados: {{completed}} · Diario: {{sessions}}",
     "finished": "Terminados",
     "mostLogged": "Lo más anotado",
     "times": "{count, plural, one {# vez} other {# veces}}",
@@ -4145,7 +4137,8 @@
       "REMOVE_FROM_COLLECTION": "¿Quitar de tu colección los seleccionados ({{count}})?",
       "REMOVE_FROM_WISHLIST": "¿Quitar de tu wishlist los seleccionados ({{count}})?",
       "REMOVE": "¿Quitar del todo los seleccionados ({{count}})? Se pierden sus estados, notas y valoraciones."
-    }
+    },
+    "sell": "Vender juntas"
   },
   "protectedPay": {
     "title": "Pago protegido",
@@ -4775,7 +4768,6 @@
     "lead": "Lo que gastas en tu colección, comparado con antes, y lo que vale ahora.",
     "open": "Ver por semanas, meses y años",
     "locked": "Ver lo que gastas y lo que vale tu colección por semanas, meses y años está en Premium.",
-    "everything": "Todo junto",
     "period": "Ver por",
     "periods": {
       "WEEK": "Semana",
@@ -4828,7 +4820,6 @@
     "worthBy": "Lo que vale tu colección",
     "worthSoon": "El valor se apunta cada noche: aquí saldrá su línea en cuanto haya con qué compararlo.",
     "noWorth": "Nada de lo que tienes aquí tiene todavía un valor conocido.",
-    "byHobby": "Por hobby",
     "purchases": "Las compras más caras",
     "noPurchases": "No hay compras con precio en estas fechas.",
     "up": "Han subido de precio",
@@ -4869,7 +4860,7 @@
     "wishAnother": "Quiero otra copia",
     "moreOf": "Más opciones de {{title}}",
     "noStatus": "Quitar el estado",
-    "sold": "Lo he vendido",
+    "sold": "Vender",
     "open": "Abrir la ficha",
     "added": "Añadido a tu colección",
     "removed": "Quitado de tu colección",
@@ -5257,6 +5248,28 @@
       "EXTRA_DRAGON_BALL": "Líder",
       "EXTRA_FLESH_AND_BLOOD": "Héroe y equipo",
       "EXTRA_GUNDAM": "Recursos"
+    }
+  },
+  "deal": {
+    "of": "Al",
+    "percentOf": "Porcentaje de lo que vale",
+    "value": "Vale",
+    "worth": "Vale {{amount}}",
+    "more": "Más datos",
+    "moreTrade": "Día, lugar y nota",
+    "morePurchase": "Día, moneda y nota",
+    "costHint": "Vacío: lo que ya tengas registrado",
+    "balance": "Cuadrar con dinero al",
+    "at": {
+      "sold": "vendido al {{percent}} %",
+      "bought": "comprado al {{percent}} %",
+      "traded": "tradeo al {{percent}} %"
+    },
+    "sell": {
+      "title": "{count, plural, one {Vender} other {Vender # cosas}}",
+      "save": "Vendido por {{amount}}",
+      "saved": "Vendido por {{amount}}, al {{percent}} %",
+      "note": "Sale de tu colección y queda en compras y ventas."
     }
   }
 }

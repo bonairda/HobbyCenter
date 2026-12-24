@@ -11,6 +11,7 @@ import { getUserYearReview } from '../../api/fn/engagement-controller/get-user-y
 import { YearReviewView } from '../../api/models/year-review-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { minutesText } from '../../shared/journal';
 import { SkeletonGrid } from '../../shared/states';
 
@@ -34,6 +35,7 @@ export function hasContent(r: YearReviewView): boolean {
   selector: 'hc-year-review',
   imports: [
     DecimalPipe,
+    HobbyChips,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -66,6 +68,7 @@ export function hasContent(r: YearReviewView): boolean {
             <a mat-button [routerLink]="['/u', r.username, 'stats']">{{ t('year.stats') }}</a>
           </div>
         </header>
+        <hc-hobby-chips [filter]="filter" />
 
         @if (r.collectionShown && r.privateSessions) {
           <p class="notice info">
@@ -103,27 +106,6 @@ export function hasContent(r: YearReviewView): boolean {
               </div>
             }
           </section>
-
-          @if (r.hobbies.length) {
-            <section>
-              <h2>{{ t('year.byHobby') }}</h2>
-              <ul class="hobbies">
-                @for (h of r.hobbies; track h.slug) {
-                  <li [style.--hobby]="h.color || null">
-                    <mat-icon>{{ h.icon || 'category' }}</mat-icon>
-                    <strong>{{ h.name }}</strong>
-                    <span>{{
-                      t('year.hobbyLine', {
-                        added: h.added,
-                        completed: h.completed,
-                        sessions: h.sessions,
-                      })
-                    }}</span>
-                  </li>
-                }
-              </ul>
-            </section>
-          }
 
           @if (r.finished.length) {
             <section>
@@ -373,16 +355,33 @@ export class YearReview {
   protected readonly hasContent = hasContent;
   protected readonly isSelf = computed(() => this.auth.me()?.username === this.review()?.username);
 
+  /** En qué hobbies hay algo ese año; siempre se mira uno (ADR-297). */
+  private readonly counts = signal<HobbyTally[] | null>(null);
+  protected readonly filter = hobbyFilter({
+    remember: 'profile',
+    counts: this.counts,
+    silent: true,
+  });
+  private readonly shownYear = computed(() => Number(this.year()) || new Date().getFullYear());
+
   constructor() {
     effect(() => {
       const username = this.username();
-      const year = Number(this.year()) || new Date().getFullYear();
-      untracked(() => this.load(username, year));
+      const year = this.shownYear();
+      untracked(() => {
+        this.counts.set(null);
+        this.review.set(null);
+        void this.load(username, year);
+      });
+    });
+    effect(() => {
+      const hobby = this.filter.hobby();
+      if (hobby) untracked(() => void this.load(this.username(), this.shownYear(), hobby));
     });
   }
 
   protected async share(r: YearReviewView): Promise<void> {
-    const url = `${location.origin}/u/${r.username}/year/${r.year}`;
+    const url = `${location.origin}/u/${r.username}/year/${r.year}?hobby=${this.filter.hobby() ?? ''}`;
     const title = this.i18n.translate('year.title', {
       year: r.year,
       name: r.displayName || r.username,
@@ -396,11 +395,18 @@ export class YearReview {
     }
   }
 
-  private async load(username: string, year: number): Promise<void> {
+  /** Sin hobby, para saber en cuáles hay algo; si no hay nada en ninguno, eso es lo que se enseña. */
+  private async load(username: string, year: number, hobby?: string): Promise<void> {
     this.notFound.set(false);
-    this.review.set(null);
     try {
-      this.review.set(await this.api.invoke(getUserYearReview, { username, year }));
+      const r = await this.api.invoke(getUserYearReview, { username, year, hobby });
+      if (username !== this.username() || year !== this.shownYear()) return;
+      if (hobby) {
+        if (hobby === this.filter.hobby()) this.review.set(r);
+        return;
+      }
+      this.counts.set(r.hobbies.map((h) => ({ hobby: h.slug, count: 1 })));
+      if (!r.hobbies.length) this.review.set(r);
     } catch {
       this.notFound.set(true);
     }

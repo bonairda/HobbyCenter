@@ -18,6 +18,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { soldKey, soldParams } from '../../shared/sold';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -372,6 +374,7 @@ type Shelf = 'collection' | 'wishlist';
           (all)="pickAll()"
           (clear)="clearPicked()"
           (done)="afterBulk()"
+          (sell)="sellPicked()"
         />
       }
       @if (items().length < total()) {
@@ -541,6 +544,7 @@ export class MyShelf {
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
   private readonly dialogs = inject(Dialogs);
+  private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
 
@@ -706,6 +710,23 @@ export class MyShelf {
 
   protected pickAll(): void {
     this.picked.set(new Set(this.items().map((u) => u.itemId)));
+  }
+
+  /** Las marcadas, vendidas juntas (ADR-295). */
+  protected async sellPicked(): Promise<void> {
+    const ids = this.pickedIds();
+    const known = this.items().filter((u) => ids.includes(u.itemId));
+    const { openSellDialog } = await import('../ledger/sell-dialog');
+    const sold = await openSellDialog(
+      this.dialog,
+      ids,
+      known.length === ids.length ? known : undefined,
+    );
+    if (!sold) return;
+    this.snack.open(this.transloco.translate(soldKey(sold), soldParams(sold)), undefined, {
+      duration: 5000,
+    });
+    this.afterBulk();
   }
 
   protected afterBulk(): void {

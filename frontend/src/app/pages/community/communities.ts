@@ -22,6 +22,7 @@ import { CommunitySummaryView } from '../../api/models/community-summary-view';
 import { RecentTopicView } from '../../api/models/recent-topic-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { GENERAL, HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { AgoPipe, Avatar } from '../../shared/forum-bits';
 
 const PAGE = 48;
@@ -35,6 +36,7 @@ const PAGE = 48;
   imports: [
     AgoPipe,
     Avatar,
+    HobbyChips,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,
@@ -80,6 +82,10 @@ const PAGE = 48;
         </div>
       </header>
 
+      @if (!inside()) {
+        <hc-hobby-chips [filter]="filter" />
+      }
+
       @if (creating()) {
         <form class="create" (submit)="$event.preventDefault(); create()">
           <h2>{{ t('community.create') }}</h2>
@@ -94,21 +100,6 @@ const PAGE = 48;
               <mat-option value="PRIVATE">{{ t('community.private') }}</mat-option>
             </mat-select>
           </mat-form-field>
-          @if (!hobby() && places().length) {
-            <mat-form-field>
-              <mat-label>{{ t('community.about') }}</mat-label>
-              <mat-select
-                name="hobby"
-                [value]="place()"
-                (selectionChange)="place.set($event.value)"
-              >
-                <mat-option [value]="null">{{ t('community.anyHobby') }}</mat-option>
-                @for (p of places(); track p.id) {
-                  <mat-option [value]="p.id">{{ p.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          }
           <mat-form-field class="wide">
             <mat-label>{{ t('community.description') }}</mat-label>
             <textarea
@@ -276,9 +267,10 @@ export class Communities {
   private readonly sections = inject(HobbySections);
   private readonly navigation = inject(NavigationService);
   private readonly appearance = inject(AppearanceService);
-  /** Juego elegido si el hobby se divide (ADR-124); en /communities salen todas. */
+  /** Juego elegido si el hobby se divide (ADR-124); en /communities se elige ahí mismo. */
   private readonly section = computed(() => {
-    const hobby = this.hobby();
+    const hobby = this.inside();
+    if (!hobby) return this.filter.section();
     return hobby ? this.sections.current(hobby)?.code : undefined;
   });
   private readonly router = inject(Router);
@@ -286,7 +278,20 @@ export class Communities {
   private readonly i18n = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   /** Hobby de la ruta /h/:hobby/community (opcional). */
-  readonly hobby = input<string>();
+  readonly inside = input<string>(undefined, { alias: 'hobby' });
+  /** En /communities, siempre uno elegido (ADR-297); «General», las que no son de ninguno. */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    all: true,
+    general: 'always',
+    sections: true,
+    sectioned: true,
+  });
+  private readonly asked = computed(() => this.inside() ?? this.filter.hobby() ?? undefined);
+  protected readonly hobby = computed(() => {
+    const hobby = this.asked();
+    return hobby === GENERAL ? undefined : hobby;
+  });
 
   protected readonly q = signal('');
   protected readonly results = signal<CommunitySummaryView[]>([]);
@@ -298,8 +303,6 @@ export class Communities {
   protected name = '';
   protected description = '';
   protected visibility = 'PUBLIC';
-  /** De qué va la comunidad nueva, si no se crea desde dentro de un hobby: hobby, o hobby:sección. */
-  protected readonly place = signal<string | null>(null);
   private debounce: ReturnType<typeof setTimeout> | undefined;
 
   /** Las mías primero y luego las demás; al buscar, solo lo encontrado. */
@@ -338,25 +341,6 @@ export class Communities {
       })),
   );
 
-  /** Mis hobbies con comunidades (y cada juego, en los que se dividen). */
-  protected readonly places = computed(() =>
-    this.navigation
-      .nav()
-      .hobbies.filter((h) => h.items.some((i) => i.route === `/h/${h.slug}/community`))
-      .flatMap((h) => {
-        const color = this.appearance.hobbyColor(h.slug, h.color);
-        const base = { hobby: h.slug, icon: h.icon, color };
-        return h.sections.length
-          ? h.sections.map((s) => ({
-              ...base,
-              id: `${h.slug}:${s.code}`,
-              section: s.code as string | undefined,
-              label: s.label,
-            }))
-          : [{ ...base, id: h.slug, section: undefined, label: h.name }];
-      }),
-  );
-
   /** En todas, la tarjeta para abrir otra; dentro de un hobby están las ideas. */
   protected readonly canOpen = computed(
     () => !this.hobby() && !this.q() && this.loaded() && this.auth.hasFeature('community.create'),
@@ -365,8 +349,9 @@ export class Communities {
   constructor() {
     keepSignals('communities', { q: this.q });
     effect(() => {
-      const hobby = this.hobby();
+      const hobby = this.asked();
       const section = this.section();
+      if (!this.inside() && !this.filter.ready()) return;
       untracked(() => {
         this.search();
         this.api
@@ -375,7 +360,7 @@ export class Communities {
           .catch(() => this.recent.set([]));
         if (this.auth.isAuthenticated()) {
           this.api.invoke(listMyCommunities).then((m) => {
-            this.mine.set(hobby ? m.filter((c) => c.hobby === hobby && this.isHere(c)) : m);
+            this.mine.set(m.filter((c) => (c.hobby ?? GENERAL) === hobby && this.isHere(c)));
           });
         }
       });
@@ -407,7 +392,7 @@ export class Communities {
   private search(): void {
     this.api
       .invoke(searchCommunities, {
-        hobby: this.hobby(),
+        hobby: this.asked(),
         section: this.section(),
         q: this.q() || undefined,
         size: PAGE,
@@ -418,9 +403,7 @@ export class Communities {
       });
   }
 
-  /** Abre el alta; con {@code place}, ya puesta en ese hobby. */
-  protected open(place: string | null = null): void {
-    this.place.set(place);
+  protected open(): void {
     this.creating.set(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -433,7 +416,6 @@ export class Communities {
 
   protected create(): void {
     if (!this.name.trim() || this.saving()) return;
-    const place = this.places().find((p) => p.id === this.place());
     this.saving.set(true);
     this.api
       .invoke(createCommunity, {
@@ -441,8 +423,8 @@ export class Communities {
           name: this.name.trim(),
           description: this.description.trim() || undefined,
           visibility: this.visibility,
-          hobby: this.hobby() ?? place?.hobby,
-          section: this.hobby() ? this.section() : place?.section,
+          hobby: this.hobby(),
+          section: this.hobby() ? this.section() : undefined,
         },
       })
       .then((c) => this.router.navigate(['/c', c.slug]))

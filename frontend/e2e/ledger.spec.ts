@@ -33,6 +33,7 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   const sold = dialog.getByLabel('Cobrado en total');
   await expect(sold).toBeFocused();
   await sold.fill('25.5');
+  await dialog.getByText('Más datos').click();
   await dialog.getByLabel('Gastos de la venta').fill('0.5');
   await expect(dialog.getByRole('status')).toContainText('Ganas 15,00');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
@@ -74,7 +75,6 @@ test('repartir una compra conjunta y apuntar un intercambio', async ({ page, req
   await page.getByRole('button', { name: 'Compra conjunta' }).click();
   await expect(dialog.locator(':focus')).toBeVisible();
   await dialog.getByRole('spinbutton', { name: 'Pagado en total' }).fill('30');
-  await expect(dialog.getByRole('combobox', { name: 'Añadir carta o producto' })).toBeDisabled();
   await chooseHobby(page, dialog, 'Videojuegos');
   await add('Añadir carta o producto', 'Lote e2e uno');
   await add('Añadir carta o producto', 'Lote e2e dos');
@@ -131,10 +131,12 @@ test('venta conjunta: solo dinero a cambio @mobile', async ({ page, request }) =
   await asked;
   await add('Venta e2e uno', '10');
   await add('Venta e2e dos', '20');
-  // Sin escribir nada, se cobra lo que suman
+  // Sale puesto lo que suman, y a qué porcentaje se vende (ADR-295)
   const total = dialog.getByRole('spinbutton', { name: 'Cobrado en total' });
-  await expect(total).toHaveAttribute('placeholder', '30.00');
-  await total.fill('24');
+  await expect(total).toHaveValue('30');
+  await dialog.getByRole('button', { name: '80 %' }).click();
+  await expect(total).toHaveValue('24');
+  await expect(dialog.getByRole('status')).toContainText('80 %');
   await page.screenshot({ path: `test-results/joint-sale-${test.info().project.name}.png` });
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();

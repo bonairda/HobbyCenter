@@ -14,7 +14,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
 import { fillMyLedgerFromCollection } from '../../api/fn/ledger-controller/fill-my-ledger-from-collection';
 import { getShop } from '../../api/fn/shops-controller/get-shop';
 import { LedgerLotView } from '../../api/models/ledger-lot-view';
@@ -24,19 +23,20 @@ import { RecordPreferences } from '../../core/collection/record-preferences.serv
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { keepSignals } from '../../core/navigation/back.service';
-import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { Dialogs } from '../../shared/dialogs';
 import { money } from '../../shared/money';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
-import { PickOne } from '../../shared/pick-one';
+import { GENERAL, HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { onPhone } from '../../shared/screen';
 import { MoneyDelta } from '../../shared/money-delta';
 import { periodLabel, periodShort } from '../../shared/money-period';
 import { FairSale } from './fair-sale';
 import { LedgerNav } from './ledger-nav';
 import { LedgerReport } from './ledger-report';
+import { DealTag, percentOf } from './deal';
 import { openLedgerDialog } from './ledger-dialog';
+import { openSellDialog } from './sell-dialog';
 import { openTradeDialog } from './trade-dialog';
 import { LedgerStore } from './ledger-store';
 import { openPurchaseDialog } from './purchase-dialog';
@@ -54,6 +54,7 @@ const FAIR = 'hc.ledger.fair';
 @Component({
   selector: 'hc-ledger',
   imports: [
+    DealTag,
     SmallImage,
     FairSale,
     CoverPlaceholder,
@@ -62,7 +63,7 @@ const FAIR = 'hc.ledger.fair';
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
-    PickOne,
+    HobbyChips,
     MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
@@ -155,16 +156,7 @@ const FAIR = 'hc.ledger.fair';
 
       @if (stats(); as s) {
         <div class="pickers">
-          @if (hobbies().length > 1) {
-            <hc-pick-one
-              class="hobby"
-              [label]="t('hobbyFilter.hobby')"
-              [choices]="choices()"
-              [value]="hobby()"
-              [emptyLabel]="t('money.everything')"
-              (picked)="go({ hobby: $event || null })"
-            />
-          }
+          <hc-hobby-chips [filter]="filter" />
           @if (s.years.length && !selling()) {
             <mat-chip-listbox
               class="hc-scroll-chips"
@@ -208,7 +200,7 @@ const FAIR = 'hc.ledger.fair';
         </div>
 
         @if (selling()) {
-          <hc-fair-sale [hobby]="hobby()" (changed)="load()" />
+          <hc-fair-sale [hobby]="hobby()" (changed)="changed()" />
         }
 
         @if (empty() && selling()) {
@@ -239,6 +231,7 @@ const FAIR = 'hc.ledger.fair';
               <span>{{ t('ledger.income') }}</span>
               <strong>{{ fmt(s.incomeCents) }}</strong>
               <small>{{ t('ledger.soldUnits', { count: s.soldUnits }) }}</small>
+              <hc-deal-tag [percent]="percentOf(s.soldPricedCents, s.soldValueCents)" />
             </div>
             <div class="tile">
               <span>{{ t('ledger.spent') }}</span>
@@ -246,6 +239,10 @@ const FAIR = 'hc.ledger.fair';
               <small>{{
                 t('ledger.balance', { amount: signed(s.incomeCents - s.spentCents) })
               }}</small>
+              <hc-deal-tag
+                kind="bought"
+                [percent]="percentOf(s.boughtPricedCents, s.boughtValueCents)"
+              />
             </div>
             <div class="tile">
               <span>{{ t('ledger.toSell') }}</span>
@@ -273,7 +270,7 @@ const FAIR = 'hc.ledger.fair';
           @if (book(); as b) {
             <hc-ledger-report
               [store]="b"
-              [hobby]="hobby()"
+              [hobby]="filter.hobby() ?? ''"
               [currency]="s.currency"
               [version]="version()"
             />
@@ -413,6 +410,11 @@ const FAIR = 'hc.ledger.fair';
                   }
                 </div>
                 <div class="result">
+                  @if (l.soldOn) {
+                    <hc-deal-tag [percent]="percentOf(l.sellCents, l.sellValueCents)" />
+                  } @else {
+                    <hc-deal-tag kind="bought" [percent]="percentOf(l.buyCents, l.buyValueCents)" />
+                  }
                   @if (l.profitCents !== undefined && l.profitCents !== null) {
                     <strong [class.up]="l.profitCents > 0" [class.down]="l.profitCents < 0">{{
                       signed(l.profitCents, l.currency)
@@ -719,6 +721,7 @@ const FAIR = 'hc.ledger.fair';
 })
 export class Ledger {
   protected readonly phone = onPhone();
+  protected readonly percentOf = percentOf;
   /** Tienda de la que son las cuentas; sin ella, las mías. */
   readonly slug = input<string>();
   private readonly api = inject(Api);
@@ -728,7 +731,6 @@ export class Ledger {
   private readonly i18n = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly navigation = inject(NavigationService);
   private readonly mine = inject(MyItems);
   private readonly preferences = inject(RecordPreferences);
   protected readonly language = inject(LanguageService);
@@ -737,14 +739,22 @@ export class Ledger {
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
-  protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
+  /** Cuántas hay de cada hobby; siempre se mira uno (ADR-297). */
+  private readonly counts = signal<HobbyTally[] | null>(null);
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: this.counts,
+    all: true,
+    general: 'if-any',
+  });
+  private readonly chosen = computed(() => this.filter.hobby() ?? undefined);
+  /** Para apuntar algo: lo general no es un hobby. */
+  protected readonly hobby = computed(() => {
+    const hobby = this.filter.hobby();
+    return hobby && hobby !== GENERAL ? hobby : '';
+  });
   protected readonly year = computed(() => Number(this.params().get('year')) || null);
   private readonly currency = computed(() => this.params().get('currency') ?? undefined);
-  protected readonly choices = computed(() => [
-    { code: '', label: '' },
-    ...this.hobbies().map((h) => ({ code: h.slug, label: h.name, icon: h.icon, color: h.color })),
-  ]);
-  protected readonly hobbies = this.navigation.hobbies;
   /** Vender en modo feria (ADR-232): sigue puesto en este dispositivo hasta que se quita. */
   protected readonly fair = signal(localStorage.getItem(FAIR) === '1');
 
@@ -766,7 +776,7 @@ export class Ledger {
 
   /** Todavía no hay nada apuntado (no es que el filtro no encuentre). */
   protected readonly empty = computed(
-    () => !this.stats()?.currencies.length && !this.hobby() && !this.lots().length,
+    () => !this.counts()?.some((h) => h.count) && !this.lots().length,
   );
   protected readonly points = computed<MoneyPoint[]>(() => {
     const lang = this.language.current();
@@ -798,10 +808,17 @@ export class Ledger {
     keepSignals('ledger', { show: this.show, q: this.q });
     effect(() => {
       this.slug();
-      this.hobby();
+      untracked(() => {
+        this.counts.set(null);
+        void this.count();
+      });
+    });
+    effect(() => {
+      this.slug();
+      this.chosen();
       this.year();
       this.currency();
-      untracked(() => void this.load());
+      if (this.filter.ready()) untracked(() => void this.load());
     });
     const sell = this.route.snapshot.queryParamMap.get('sell');
     if (sell) void this.sellMine(sell);
@@ -861,6 +878,27 @@ export class Ledger {
     return (this.store = new LedgerStore(this.api, shop.id));
   }
 
+  private async count(): Promise<void> {
+    try {
+      this.counts.set(await (await this.open()).hobbies());
+    } catch (e) {
+      this.counts.set([]);
+      this.failed.set(problemKey(e));
+    }
+  }
+
+  /** Tras apuntar algo: se enseña el hobby de lo apuntado, o no se vería. */
+  private async showing(hobby: string | null | undefined): Promise<void> {
+    await this.count();
+    const to = hobby ?? GENERAL;
+    if (to !== this.filter.hobby()) this.filter.pick(to);
+    else await this.load();
+  }
+
+  protected async changed(): Promise<void> {
+    await Promise.all([this.count(), this.load()]);
+  }
+
   protected async load(): Promise<void> {
     const n = ++this.asked;
     this.loading.set(true);
@@ -869,7 +907,7 @@ export class Ledger {
       const store = await this.open();
       const [stats, page] = await Promise.all([
         store.stats({
-          hobby: this.hobby() || undefined,
+          hobby: this.chosen(),
           year: this.year() ?? undefined,
           currency: this.currency(),
         }),
@@ -892,7 +930,7 @@ export class Ledger {
     const show = this.show();
     return {
       sold: show === 'all' ? undefined : show === 'sold',
-      hobby: this.hobby() || undefined,
+      hobby: this.chosen(),
       year: this.year() ?? undefined,
       q: this.q().trim() || undefined,
       purchase: this.purchase() ?? undefined,
@@ -961,7 +999,7 @@ export class Ledger {
       mode === 'edit' ? 'common.saved' : saved.soldOn ? 'ledger.saleSaved' : 'ledger.buySaved',
     );
     if (!store.shopId) void this.mine.reload();
-    await this.load();
+    await this.showing(saved.hobby);
   }
 
   /** Una compra conjunta (ADR-204). */
@@ -976,7 +1014,7 @@ export class Ledger {
     if (!saved) return;
     this.say('ledger.purchase.saved');
     if (!store.shopId) void this.mine.reload();
-    await this.load();
+    await this.changed();
   }
 
   /** Varias cosas vendidas de una vez: un intercambio en el que solo se recibe dinero (ADR-276). */
@@ -992,31 +1030,15 @@ export class Ledger {
     if (!saved) return;
     this.say('ledger.saleSaved');
     if (!store.shopId) void this.mine.reload();
-    await this.load();
+    await this.changed();
   }
 
-  /** «Lo he vendido» desde una tarjeta: vende lo apuntado o, si no lo estaba, lo apunta con lo que costó. */
+  /** «Vender» desde un enlace: la misma ventana que en las tarjetas (ADR-295). */
   private async sellMine(itemId: string): Promise<void> {
     this.go({ sell: null });
-    try {
-      const store = await this.open();
-      const was = await this.api.invoke(getMyItem, { itemId });
-      const title = was.item?.title ?? '';
-      const open = await store.lots({ sold: false, q: title, page: 0, size: 100 });
-      const lot = open.content.find((l) => l.itemId === itemId);
-      if (lot) return await this.sell(lot);
-      const paid = was.purchasePriceCents;
-      await this.add(true, {
-        itemId,
-        title,
-        hobby: was.item?.hobby,
-        quantity: 1,
-        currency: was.currency ?? (await this.preferences.load()).currency,
-        buyCents: paid ?? undefined,
-        boughtOn: was.acquiredAt,
-      });
-    } catch (e) {
-      this.say(problemKey(e));
+    if (await openSellDialog(this.dialog, [itemId])) {
+      this.say('ledger.saleSaved');
+      await this.changed();
     }
   }
 
@@ -1038,7 +1060,7 @@ export class Ledger {
     try {
       await this.store!.delete(l.id);
       this.lots.update((all) => all.filter((x) => x.id !== l.id));
-      await this.load();
+      await this.changed();
     } catch (e) {
       this.say(problemKey(e));
     }
@@ -1052,7 +1074,7 @@ export class Ledger {
         undefined,
         { duration: 5000 },
       );
-      if (added) await this.load();
+      if (added) await this.changed();
     } catch (e) {
       this.say(problemKey(e));
     }

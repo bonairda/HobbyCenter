@@ -147,6 +147,75 @@ class LedgerTradesTests {
 			.hasStatus(HttpStatus.BAD_REQUEST);
 	}
 
+	/** A qué porcentaje de su valor se compra, se vende y se cambia (ADR-295), y siempre por hobby (ADR-297). */
+	@Test
+	void whatItWasWorthIsKeptAndEveryHobbyGoesApart() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		UUID card = card("Cien", 10000);
+		String lot = body(send(ana, "POST", MINE + "/lots",
+				"{\"itemId\":\"%s\",\"quantity\":2,\"buyCents\":14000,\"language\":\"es\",\"currency\":\"EUR\",\"updateCollection\":true}"
+					.formatted(card)));
+		assertThat((int) JsonPath.read(lot, "$.buyValueCents")).isEqualTo(20000);
+		assertThat((String) JsonPath.read(lot, "$.language")).isEqualTo("ES");
+
+		// Vender una sin decir lo que costó gasta la que ya estaba apuntada, no apunta otra
+		String sold = body(send(ana, "POST", MINE + "/lots",
+				"{\"itemId\":\"%s\",\"sellCents\":8000,\"language\":\"ES\",\"currency\":\"EUR\",\"note\":\"Feria\"}".formatted(card)));
+		assertThat((int) JsonPath.read(sold, "$.sellValueCents")).isEqualTo(10000);
+		assertThat((int) JsonPath.read(sold, "$.buyCents")).isEqualTo(7000);
+		assertThat((int) JsonPath.read(sold, "$.buyValueCents")).isEqualTo(10000);
+		assertThat((String) JsonPath.read(sold, "$.note")).isEqualTo("Feria");
+		assertThat(send(ana, "GET", MINE + "/lots", null)).bodyJson().extractingPath("$.totalElements").isEqualTo(2);
+
+		// Lo que valía aquel día se queda aunque el precio cambie y se corrija lo cobrado
+		jdbc.sql(CENTS).param("c", 30000).param("id", card).update();
+		assertThat(send(ana, "PUT", MINE + "/lots/" + JsonPath.read(sold, "$.id"),
+				"{\"itemId\":\"%s\",\"buyCents\":7000,\"sellCents\":9000,\"language\":\"ES\",\"currency\":\"EUR\"}".formatted(card)))
+			.bodyJson()
+			.extractingPath("$.sellValueCents")
+			.isEqualTo(10000);
+		// Algo sin precio, con lo que dice quien lo vende
+		ok(send(ana, "POST", MINE + "/lots", "{\"title\":\"Funda\",\"sellCents\":500,\"valueCents\":1000,\"currency\":\"EUR\"}"));
+		String cards = jdbc.sql("SELECT h.slug FROM hobbies h JOIN items i ON i.hobby_id = h.id WHERE i.id = :i")
+			.param("i", card)
+			.query(String.class)
+			.single();
+		assertThat(send(ana, "GET", MINE + "/stats?hobby=" + cards, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.soldPricedCents").isEqualTo(9000);
+			assertThat(json).extractingPath("$.soldValueCents").isEqualTo(10000);
+			assertThat(json).extractingPath("$.boughtPricedCents").isEqualTo(14000);
+			assertThat(json).extractingPath("$.boughtValueCents").isEqualTo(20000);
+		});
+		assertThat(send(ana, "GET", MINE + "/report?hobby=general", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.soldPricedCents").isEqualTo(500);
+			assertThat(json).extractingPath("$.moves[0].valueCents").isEqualTo(1000);
+		});
+		String hobbies = body(send(ana, "GET", MINE + "/hobbies", null));
+		assertThat(JsonPath.<List<Integer>>read(hobbies, "$[?(@.hobby == '" + cards + "')].count")).containsExactly(2);
+		assertThat(JsonPath.<List<Integer>>read(hobbies, "$[*].count")).containsExactlyInAnyOrder(2, 1);
+
+		// Sin nada apuntado, se empieza por donde se tiene algo
+		LoggedIn eva = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		ok(send(eva, "PATCH", "/api/v1/me/items/" + card, "{\"inCollection\":true}"));
+		assertThat(send(eva, "GET", MINE + "/hobbies", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[0].hobby").isEqualTo(cards);
+			assertThat(json).extractingPath("$[0].count").isEqualTo(0);
+		});
+
+		// Un intercambio: doy 100 y 40 € por algo que vale 200 → 70 %
+		UUID mine = card("Doy cien", 10000);
+		UUID theirs = card("Vale doscientos", 20000);
+		ok(send(ana, "POST", MINE + "/trades", """
+				{"givenCashCents":4000,"currency":"EUR","lines":[{"side":"GIVEN","itemId":"%s"},{"side":"RECEIVED","itemId":"%s"}]}
+				""".formatted(mine, theirs)));
+		assertThat(send(ana, "GET", MINE + "/trades/stats?hobby=" + cards, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.paidCents").isEqualTo(14000);
+			assertThat(json).extractingPath("$.gotCents").isEqualTo(20000);
+		});
+		assertThat(send(ana, "GET", MINE + "/trades?hobby=general", null)).bodyJson().extractingPath("$.totalElements").isEqualTo(0);
+		assertThat(body(send(ana, "GET", MINE + "/hobbies?trades=true", null))).contains(cards);
+	}
+
 	@Test
 	void anOldTradeUsesThePriceOfThatDayAndBothSidesAreNeeded() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();

@@ -81,6 +81,11 @@ describe('hobbyFilter', () => {
     expect(create().hobby()).toBe('gaming');
   });
 
+  it('sin nada en ninguno, empieza por el que diga la pantalla', () => {
+    counts.set([{ hobby: 'books', count: 0 }]);
+    expect(create({ all: true }).hobby()).toBe('books');
+  });
+
   it('no salta a otro hobby cuando el elegido se queda a cero', () => {
     counts.set([{ hobby: 'gaming', count: 1 }]);
     const filter = create({ all: true });

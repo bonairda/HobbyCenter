@@ -31,6 +31,7 @@ import com.hobbycenter.ledger.TradeBooks.LedgerTradeView;
 import com.hobbycenter.ledger.LedgerBooks.Owner;
 import com.hobbycenter.ledger.LedgerBooks.Query;
 import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.HobbyCount;
 import com.hobbycenter.shared.web.PageResponse;
 
 import jakarta.validation.Valid;
@@ -62,6 +63,13 @@ class ShopLedgerController {
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "30") int size) {
 		return ledger.lots(shop(shopId, false), new Query(sold, hobby, q, year, purchase, page, size));
+	}
+
+	/** De qué hobbies hay algo apuntado; {@code trades}, de los intercambios. */
+	@GetMapping("/hobbies")
+	List<HobbyCount> countShopLedgerByHobby(@PathVariable UUID shopId,
+			@RequestParam(defaultValue = "false") boolean trades) {
+		return ledger.hobbies(shop(shopId, false), trades);
 	}
 
 	@GetMapping("/stats")

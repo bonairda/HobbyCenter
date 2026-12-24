@@ -749,3 +749,47 @@ html.motion-reduced .mat-mdc-button-base:active {
     margin: 0;
   }
 }
+
+// Botones pequeños para elegir de un toque: porcentajes, idiomas, ediciones (ADR-295, ADR-296)
+.hc-pill {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--hc-control-radius);
+  background: var(--hc-piece);
+  box-shadow: var(--hc-piece-edge);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--hc-piece-hover);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  &[aria-pressed='true']:not(:disabled) {
+    background: var(--mat-sys-primary);
+    box-shadow: none;
+    color: var(--mat-sys-on-primary);
+  }
+}
+
+// Lo que casi nunca se toca de un formulario, recogido
+.hc-more {
+  margin: 8px 0 12px;
+
+  > summary {
+    padding: 10px 0;
+    color: var(--mat-sys-primary);
+    font: var(--mat-sys-label-large);
+    cursor: pointer;
+  }
+}

@@ -18,9 +18,12 @@ test('en el móvil el hobby se elige con un botón y las acciones caben', async 
   await login(page, me);
 
   await page.goto('/ledger');
-  await page.getByRole('button', { name: /^Hobby: / }).click();
-  await page.getByRole('menuitemradio', { name: 'Juegos de cartas coleccionables' }).click();
-  await expect(page).toHaveURL(/hobby=tcg/);
+  // Empieza por el hobby de lo que se tiene (ADR-297)
+  const hobby = page.getByRole('button', { name: /^Hobby: / });
+  await expect(hobby).toContainText('Juegos de cartas coleccionables');
+  await hobby.click();
+  await page.getByRole('menuitemradio', { name: 'Videojuegos' }).click();
+  await expect(page).toHaveURL(/hobby=gaming/);
   await expect(page.getByRole('button', { name: 'Registrar compra' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Registrar venta' })).toBeVisible();
   await page.getByRole('button', { name: 'Más opciones' }).click();

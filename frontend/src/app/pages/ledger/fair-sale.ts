@@ -31,7 +31,8 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { money } from '../../shared/money';
-import { cents, today } from './ledger-dialog';
+import { cents, today } from './day';
+import { DealPrice } from './deal';
 import { splitPurchase } from './split';
 
 const SIZE = 48;
@@ -55,6 +56,7 @@ interface SaleLine {
 @Component({
   selector: 'hc-fair-sale',
   imports: [
+    DealPrice,
     CoverPlaceholder,
     FormsModule,
     MatButtonModule,
@@ -223,21 +225,15 @@ interface SaleLine {
           }
         </form>
         <div class="save-bar">
-          <mat-form-field class="price" subscriptSizing="dynamic" floatLabel="always">
-            <mat-label>{{ t('fairSale.total') }}</mat-label>
-            <input
-              matInput
-              type="number"
-              (keydown.enter)="save()"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [placeholder]="suggested()"
-              [ngModel]="amount()"
-              (ngModelChange)="amount.set($event)"
-            />
-            <span matTextSuffix>{{ currency() }}</span>
-          </mat-form-field>
+          <hc-deal-price
+            auto
+            [label]="t('fairSale.total')"
+            [value]="worthAll()"
+            [currency]="currency()"
+            [placeholder]="suggested()"
+            [(price)]="amount"
+            (keydown.enter)="save()"
+          />
           <button
             mat-icon-button
             type="button"
@@ -388,9 +384,11 @@ interface SaleLine {
     .price {
       width: 112px;
     }
-    .save-bar .price {
-      flex: 1 1 120px;
-      max-width: 180px;
+    .save-bar hc-deal-price {
+      flex: 1 1 100%;
+    }
+    .save-bar [mat-flat-button] {
+      flex: 1;
     }
   `,
 })
@@ -444,6 +442,13 @@ export class FairSale {
     return this.parts().over || shares.includes(null)
       ? null
       : shares.reduce<number>((sum, c) => sum + c!, 0);
+  });
+  /** Lo que vale todo; null si de algo no se sabe o se ha escrito su precio. */
+  protected readonly worthAll = computed(() => {
+    const values = this.lines().map((l) => (cents(l.price) === null ? worthOf(l) : null));
+    return values.includes(null)
+      ? null
+      : this.lines().reduce((sum, l, i) => sum + values[i]! * l.quantity, 0);
   });
   protected readonly suggested = computed(() => {
     const due = this.due();

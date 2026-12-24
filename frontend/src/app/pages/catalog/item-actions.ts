@@ -1,5 +1,6 @@
 import { OutboxStatus } from '../../core/network/outbox';
 import { keepUnsent, UnsentChange } from '../../core/network/unsent';
+import { soldKey, soldParams } from '../../shared/sold';
 import { EditionSelect } from '../../shared/editions';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { MyItems } from '../../core/collection/my-items.service';
@@ -21,6 +22,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -288,6 +290,30 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 </button>
               </p>
             }
+            <!-- Cuántas copias y vender, sin abrir los detalles (ADR-296) -->
+            <div class="mine">
+              <div class="copies" role="group" [attr.aria-label]="t('itemActions.quantity')">
+                <button
+                  mat-icon-button
+                  [disabled]="s.quantity <= 1"
+                  (click)="save({ quantity: s.quantity - 1 })"
+                  [attr.aria-label]="t('quickAdd.lessShort')"
+                >
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <span>{{ t('itemActions.copiesCount', { count: s.quantity }) }}</span>
+                <button
+                  mat-icon-button
+                  (click)="save({ quantity: s.quantity + 1 })"
+                  [attr.aria-label]="t('quickAdd.moreShort')"
+                >
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+              <button mat-stroked-button class="hc-labelled" (click)="sell()">
+                <mat-icon>payments</mat-icon>{{ t('ledger.sell') }}
+              </button>
+            </div>
             @if (s.languageOptions.length) {
               <hc-card-languages
                 [quantity]="s.quantity"
@@ -309,6 +335,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             </button>
             @if (details()) {
               <hc-edition-select
+                [quiet]="!!s.languageOptions.length"
                 [itemId]="itemId()"
                 [value]="s.editionId"
                 (changed)="$event ? save({ editionId: $event }) : save({ clearEdition: true })"
@@ -320,10 +347,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 >{{ t('itemActions.forTrade') }}</mat-checkbox
               >
               <div class="details">
-                <mat-form-field>
-                  <mat-label>{{ t('itemActions.quantity') }}</mat-label>
-                  <input matInput type="number" min="1" [value]="s.quantity" #qty />
-                </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ t('itemActions.condition') }}</mat-label>
                   <mat-select [value]="s.condition ?? null" #cond>
@@ -430,7 +453,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                     mat-flat-button
                     (click)="
                       save({
-                        quantity: +qty.value || 1,
                         condition: cond.value,
                         purchasePriceCents: price.value === '' ? null : round(+price.value * 100),
                         currency: currency.value || null,
@@ -552,6 +574,24 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
         white-space: nowrap;
       }
     }
+    .mine {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      > * {
+        flex: 1 1 auto;
+      }
+    }
+    .copies {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: var(--hc-control-radius);
+      background: var(--hc-piece);
+      box-shadow: var(--hc-piece-edge);
+      font: var(--mat-sys-label-large);
+    }
     .toggle {
       margin-left: -12px;
     }
@@ -615,6 +655,7 @@ export class ItemActions {
   protected readonly myItems = inject(MyItems);
   protected readonly preferences = inject(RecordPreferences);
   private readonly api = inject(Api);
+  private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
@@ -700,6 +741,21 @@ export class ItemActions {
           .catch(() => this.states.set([]));
       });
     });
+  }
+
+  /** Vender sin salir de la ficha (ADR-295). */
+  protected async sell(): Promise<void> {
+    const itemId = this.itemId();
+    const { openSellDialog } = await import('../ledger/sell-dialog');
+    const sold = await openSellDialog(this.dialog, [itemId]);
+    if (!sold) return;
+    this.snack.open(this.transloco.translate(soldKey(sold), soldParams(sold)), undefined, {
+      duration: 5000,
+    });
+    const now = await this.api.invoke(getMyItem, { itemId });
+    if (this.itemId() !== itemId) return;
+    this.confirmed = now;
+    this.show(now);
   }
 
   private show(s: UserItemView): void {

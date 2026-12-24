@@ -654,3 +654,7 @@ Solo las novedades de la versión.
 ## 0.28.25 (V136)
 
 `files.small_key`: lo que se sirve en pequeño (320 px); null, aún no se ha mirado ([ADR-285](08-registro-decisiones.md#adr-285)).
+
+## 0.30.0 (V138)
+
+`ledger_lots`: `buy_value_cents` y `sell_value_cents`, lo que valían todas sus unidades el día de comprarlas y el de venderlas (null si no se sabe), y `language` ([ADR-295](08-registro-decisiones.md#adr-295)).

@@ -175,6 +175,14 @@ class ReviewService {
 	}
 
 	/** Nota media y reparto de las reseñas por {@code column} (item_id o user_id). */
+	/** Las notas que ha puesto una persona en un hobby. */
+	RatingSummaryView summary(UUID userId, UUID hobbyId) {
+		return summary(jdbc
+			.sql("SELECT rating, count(*) FROM item_reviews WHERE user_id = :id AND hobby_id = :hobby AND deleted_at IS NULL GROUP BY rating")
+			.param("id", userId)
+			.param("hobby", hobbyId));
+	}
+
 	RatingSummaryView summary(String column, UUID id, Collection<UUID> hiddenAuthors) {
 		String filter = hiddenAuthors.isEmpty() ? "" : " AND user_id NOT IN (:hidden)";
 		var spec = jdbc.sql("SELECT rating, count(*) FROM item_reviews WHERE " + column + " = :id AND deleted_at IS NULL"
@@ -182,6 +190,10 @@ class ReviewService {
 		if (!hiddenAuthors.isEmpty()) {
 			spec = spec.param("hidden", hiddenAuthors);
 		}
+		return summary(spec);
+	}
+
+	private static RatingSummaryView summary(org.springframework.jdbc.core.simple.JdbcClient.StatementSpec spec) {
 		long[] dist = new long[10];
 		spec.query((rs, n) -> {
 			dist[rs.getInt(1) - 1] = rs.getLong(2);

@@ -31,7 +31,6 @@ import com.hobbycenter.collection.CollectionInsights.ItemValue;
 import com.hobbycenter.collection.CollectionTransfers;
 import com.hobbycenter.collection.ItemPrices;
 import com.hobbycenter.collection.ItemPrices.DayPrice;
-import com.hobbycenter.collection.ItemPrices.LanguagePrice;
 import com.hobbycenter.collection.PriceWatch;
 import com.hobbycenter.collection.RecordPreferences;
 import com.hobbycenter.content.ItemCatalog;
@@ -39,9 +38,10 @@ import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.ledger.LedgerBooks.Owner;
 import com.hobbycenter.ledger.TradeBooks;
+import com.hobbycenter.ledger.internal.ItemQuotes.Quote;
 import com.hobbycenter.shared.Ids;
-import com.hobbycenter.shared.pricing.ExchangeRates;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.HobbyCount;
 import com.hobbycenter.shared.web.PageResponse;
 
 /** Intercambios con sus precios guardados y su evolución (ADR-203). */
@@ -70,10 +70,6 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 
 	}
 
-	/** Lo que vale algo un día: {@code cents} en la moneda pedida; {@code market}, en la del mercado. */
-	private record Quote(Long cents, Long market, String marketCurrency, LocalDate day) {
-	}
-
 	private final JdbcClient jdbc;
 
 	private final LedgerService ledger;
@@ -88,12 +84,12 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 
 	private final RecordPreferences preferences;
 
-	private final ExchangeRates rates;
+	private final ItemQuotes quotes;
 
 	private final Clock clock;
 
 	LedgerTradeService(JdbcClient jdbc, LedgerService ledger, ItemCatalog items, CollectionInsights collection,
-			CollectionTransfers transfers, ItemPrices prices, RecordPreferences preferences, ExchangeRates rates,
+			CollectionTransfers transfers, ItemPrices prices, RecordPreferences preferences, ItemQuotes quotes,
 			Clock clock) {
 		this.jdbc = jdbc;
 		this.ledger = ledger;
@@ -102,7 +98,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		this.transfers = transfers;
 		this.prices = prices;
 		this.preferences = preferences;
-		this.rates = rates;
+		this.quotes = quotes;
 		this.clock = clock;
 	}
 
@@ -123,11 +119,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		int p = Math.max(0, page);
 		Map<String, Object> params = new HashMap<>();
 		StringBuilder where = new StringBuilder(owned(owner, params));
-		UUID hobbyId = ledger.hobbyId(hobby);
-		if (hobbyId != null) {
-			where.append(" AND EXISTS (SELECT 1 FROM ledger_trade_lines l WHERE l.trade_id = t.id AND l.hobby_id = :hobby)");
-			params.put("hobby", hobbyId);
-		}
+		where.append(ofHobby(hobby, params));
 		if (q != null && !q.isBlank()) {
 			where.append(" AND (t.place ILIKE :q OR t.person ILIKE :q OR EXISTS (SELECT 1 FROM ledger_trade_lines l"
 					+ " WHERE l.trade_id = t.id AND l.title ILIKE :q))");
@@ -148,11 +140,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 	public LedgerTradeStatsView tradeStats(Owner owner, String hobby) {
 		Map<String, Object> params = new HashMap<>();
 		String where = owned(owner, params);
-		UUID hobbyId = ledger.hobbyId(hobby);
-		if (hobbyId != null) {
-			where += " AND EXISTS (SELECT 1 FROM ledger_trade_lines l WHERE l.trade_id = t.id AND l.hobby_id = :hobby)";
-			params.put("hobby", hobbyId);
-		}
+		where += ofHobby(hobby, params);
 		List<Trade> all = jdbc.sql("SELECT t.* FROM ledger_trades t WHERE " + where).params(params).query(LedgerTradeService::trade).list();
 		String currency = all.stream()
 			.collect(Collectors.groupingBy(Trade::currency, TreeMap::new, Collectors.counting()))
@@ -167,6 +155,8 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		int priced = 0;
 		long then = 0;
 		long today = 0;
+		long paid = 0;
+		long got = 0;
 		for (Trade t : same) {
 			List<Line> own = lines.getOrDefault(t.id(), List.of());
 			if (own.stream().anyMatch(l -> l.unitCents() == null)) {
@@ -174,6 +164,13 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 			}
 			priced++;
 			long cash = t.receivedCash() - t.givenCash();
+			long received = own.stream().filter(l -> l.side() == TradeSide.RECEIVED).mapToLong(l -> l.unitCents() * l.quantity()).sum();
+			long put = own.stream().filter(l -> l.side() == TradeSide.GIVEN).mapToLong(l -> l.unitCents() * l.quantity()).sum() - cash;
+			// Solo dinero por mis cosas es una venta: no tiene parte recibida con la que comparar
+			if (received > 0 && put > 0) {
+				paid += put;
+				got += received;
+			}
 			then += cash;
 			today += cash;
 			for (Line l : own) {
@@ -182,7 +179,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 				today += nowOf(l, now) * sign;
 			}
 		}
-		return new LedgerTradeStatsView(currency, same.size(), priced, then, today);
+		return new LedgerTradeStatsView(currency, same.size(), priced, then, today, paid, got);
 	}
 
 	@Override
@@ -259,52 +256,13 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 			throw ApiException.badRequest("validation", "itemIds: at most " + MAX_QUOTES);
 		}
 		String to = currency == null || currency.isBlank() ? preferences.of(userId).currency() : code(currency);
-		Map<UUID, Quote> quotes = quote(ids, day == null ? LocalDate.now(clock) : day, to);
-		Map<UUID, Map<String, Long>> languages = languagePrices(userId, ids, quotes, to);
+		Map<UUID, Quote> found = quotes.quote(ids, day == null ? LocalDate.now(clock) : day, to);
+		Map<UUID, Map<String, Long>> languages = quotes.languages(userId, ids, found, to);
 		return ids.stream().map(id -> {
-			Quote q = quotes.get(id);
+			Quote q = found.get(id);
 			return new LedgerQuoteView(id, q == null ? null : q.cents(), q == null ? null : q.day(),
 					languages.getOrDefault(id, Map.of()));
 		}).toList();
-	}
-
-	/** El precio de ese día o, si aún no se apuntaba, el primero que se sabe. */
-	private Map<UUID, Quote> quote(Collection<UUID> ids, LocalDate day, String to) {
-		if (ids.isEmpty()) {
-			return Map.of();
-		}
-		LocalDate today = LocalDate.now(clock);
-		Map<UUID, Quote> out = new HashMap<>();
-		Map<String, Double> rate = new HashMap<>();
-		if (day.isBefore(today)) {
-			prices.days(ids).forEach((id, l) -> {
-				DayPrice p = l.stream().filter(d -> !d.day().isAfter(day)).reduce((a, b) -> b).orElse(l.getFirst());
-				out.put(id, quote(p.cents(), p.currency(), p.day().isAfter(day) ? p.day() : day, to, rate));
-			});
-		}
-		List<UUID> rest = ids.stream().filter(id -> !out.containsKey(id)).toList();
-		if (!rest.isEmpty()) {
-			collection.values(rest).forEach((id, v) -> out.put(id, quote(v.unitCents(), v.currency(), today, to, rate)));
-		}
-		return out;
-	}
-
-	private Quote quote(long cents, String currency, LocalDate day, String to, Map<String, Double> rate) {
-		Double r = rate.computeIfAbsent(currency, c -> rates.rate(c, to));
-		return new Quote(r == null ? null : (Long) Math.round(cents * r), cents <= 0 ? null : (Long) cents, currency, day);
-	}
-
-	private Map<UUID, Map<String, Long>> languagePrices(UUID userId, Collection<UUID> ids, Map<UUID, Quote> quotes, String to) {
-		Map<UUID, Map<String, Long>> out = new HashMap<>();
-		for (LanguagePrice p : prices.languagePrices(userId, ids)) {
-			Quote q = quotes.get(p.itemId());
-			Long cents = rates.convert(p.follow(q == null ? null : q.market(), q == null ? null : q.marketCurrency()),
-					p.currency(), to);
-			if (cents != null) {
-				out.computeIfAbsent(p.itemId(), k -> new TreeMap<>()).put(p.language(), cents);
-			}
-		}
-		return out;
 	}
 
 	// --- Apuntar ---------------------------------------------------------------------------------
@@ -400,11 +358,11 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		if (known.isPresent()) {
 			return known.get();
 		}
-		Map<UUID, Quote> quotes = quote(things.stream().map(TradedThing::itemId).filter(Objects::nonNull).collect(Collectors.toSet()),
+		Map<UUID, Quote> found = quotes.quote(things.stream().map(TradedThing::itemId).filter(Objects::nonNull).collect(Collectors.toSet()),
 				day, currency);
 		UUID id = Ids.newId();
 		List<Line> lines = things.stream().map(x -> {
-			Quote q = x.itemId() == null ? null : quotes.get(x.itemId());
+			Quote q = x.itemId() == null ? null : found.get(x.itemId());
 			return new Line(Ids.newId(), id, x.side(), x.itemId(), x.hobbyId(), LedgerService.cut(x.title()), x.quantity(), null,
 					q == null ? null : q.cents(), q == null ? null : q.market(), q == null || q.market() == null ? null : q.marketCurrency());
 		}).toList();
@@ -426,7 +384,8 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 	/**
 	 * Lo recibido, comprado por lo que vale; lo dado, vendido por lo que se ha sacado de ello (lo recibido
 	 * más el dinero que dan, menos el que se pone). Así el balance es justo el dinero que ha cambiado de manos.
-	 * Si un lado es solo dinero es una venta o una compra: el dinero se reparte entre las cosas (ADR-276).
+	 * Si un lado es solo dinero es una venta o una compra: el dinero se reparte entre las cosas (ADR-276), y se
+	 * guarda lo que valían; en un intercambio el porcentaje es del conjunto y lo dice él (ADR-295).
 	 */
 	private void account(Owner owner, Trade t, List<Line> lines) {
 		List<Line> given = lines.stream().filter(l -> l.side() == TradeSide.GIVEN).toList();
@@ -436,14 +395,18 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		long[] shares = shares(given, LongStream.of(costs).sum() + t.receivedCash() - t.givenCash());
 		for (int i = 0; i < given.size(); i++) {
 			Line l = given.get(i);
-			ledger.recordSale(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), shares[i], t.currency(), t.day(),
-					source(t.id(), 'g', i));
+			ledger.sale(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), shares[i], 0, t.currency(), t.day(), null,
+					source(t.id(), 'g', i), l.language(), received.isEmpty() ? worth(l) : null);
 		}
 		for (int i = 0; i < received.size(); i++) {
 			Line l = received.get(i);
-			ledger.recordPurchase(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), costs[i],
-					t.currency(), t.day(), source(t.id(), 'r', i));
+			ledger.purchase(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), costs[i], t.currency(), t.day(),
+					source(t.id(), 'r', i), l.language(), given.isEmpty() ? worth(l) : null);
 		}
+	}
+
+	private static Long worth(Line l) {
+		return l.unitCents() == null || l.unitCents() == 0 ? null : (Long) (l.unitCents() * l.quantity());
 	}
 
 	/** El dinero, repartido según lo que vale cada cosa; la que no tiene precio cuenta como la media de las demás. */
@@ -486,7 +449,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 			.param("owner", id(owner))
 			.param("source", "trade:" + id + ":g%")
 			.update();
-		jdbc.sql("UPDATE ledger_lots SET sell_cents = NULL, sold_on = NULL, costs_cents = 0, source = NULL, updated_at = now() WHERE "
+		jdbc.sql("UPDATE ledger_lots SET sell_cents = NULL, sell_value_cents = NULL, sold_on = NULL, costs_cents = 0, source = NULL, updated_at = now() WHERE "
 				+ mine)
 			.param("owner", id(owner))
 			.param("source", "trade:" + id + ":g%")
@@ -518,9 +481,9 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		Map<UUID, Line> was = before.stream().collect(Collectors.toMap(Line::id, Function.identity()));
 		Set<UUID> ids = in.stream().map(LedgerTradeLineRequest::itemId).filter(Objects::nonNull).collect(Collectors.toSet());
 		Map<UUID, ItemSummary> summaries = items.find(ids);
-		Map<UUID, Quote> quotes = quote(ids, t.day(), t.currency());
+		Map<UUID, Quote> found = quotes.quote(ids, t.day(), t.currency());
 		Map<UUID, Map<String, Long>> languages = owner.userId() == null ? Map.of()
-				: languagePrices(owner.userId(), ids, quotes, t.currency());
+				: quotes.languages(owner.userId(), ids, found, t.currency());
 		List<Line> out = new ArrayList<>();
 		for (LedgerTradeLineRequest l : in) {
 			Line old = l.id() == null ? null : was.remove(l.id());
@@ -538,7 +501,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 			if (language != null && !RecordPreferences.CARD_LANGUAGES.contains(language)) {
 				throw ApiException.badRequest("validation", "language: one of " + RecordPreferences.CARD_LANGUAGES);
 			}
-			Quote q = l.itemId() == null ? null : quotes.get(l.itemId());
+			Quote q = l.itemId() == null ? null : found.get(l.itemId());
 			Long unit = l.unitCents() != null ? l.unitCents() : q == null ? null
 					: languages.getOrDefault(l.itemId(), Map.of()).getOrDefault(language == null ? "" : language, q.cents());
 			// Lo que ya estaba conserva el precio de mercado de cuando se apuntó
@@ -574,6 +537,19 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 	private static String owned(Owner owner, Map<String, Object> params) {
 		params.put("owner", id(owner));
 		return "t." + (owner.userId() != null ? "user_id" : "shop_id") + " = :owner";
+	}
+
+	/** Con algo de ese hobby; {@link HobbyCount#GENERAL}, sin nada de ninguno. */
+	private String ofHobby(String slug, Map<String, Object> params) {
+		if (HobbyCount.GENERAL.equals(slug)) {
+			return " AND NOT EXISTS (SELECT 1 FROM ledger_trade_lines l WHERE l.trade_id = t.id AND l.hobby_id IS NOT NULL)";
+		}
+		UUID hobbyId = ledger.hobbyId(slug);
+		if (hobbyId == null) {
+			return "";
+		}
+		params.put("hobby", hobbyId);
+		return " AND EXISTS (SELECT 1 FROM ledger_trade_lines l WHERE l.trade_id = t.id AND l.hobby_id = :hobby)";
 	}
 
 	private Trade find(Owner owner, UUID id, boolean lock) {

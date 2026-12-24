@@ -109,6 +109,8 @@ export type { GetShopLedgerStats$Params as GetShopLedgerStats$Params } from './f
 export { getShopLedgerStats as getShopLedgerStats } from './fn/shop-ledger-controller/get-shop-ledger-stats';
 export type { GetShopLedgerReport$Params as GetShopLedgerReport$Params } from './fn/shop-ledger-controller/get-shop-ledger-report';
 export { getShopLedgerReport as getShopLedgerReport } from './fn/shop-ledger-controller/get-shop-ledger-report';
+export type { CountShopLedgerByHobby$Params as CountShopLedgerByHobby$Params } from './fn/shop-ledger-controller/count-shop-ledger-by-hobby';
+export { countShopLedgerByHobby as countShopLedgerByHobby } from './fn/shop-ledger-controller/count-shop-ledger-by-hobby';
 export type { UpdateShop$Params as UpdateShop$Params } from './fn/shops-controller/update-shop';
 export { updateShop as updateShop } from './fn/shops-controller/update-shop';
 export type { ListShopMembers$Params as ListShopMembers$Params } from './fn/shops-controller/list-shop-members';
@@ -431,6 +433,8 @@ export type { GetMyLedgerReport$Params as GetMyLedgerReport$Params } from './fn/
 export { getMyLedgerReport as getMyLedgerReport } from './fn/ledger-controller/get-my-ledger-report';
 export type { QuoteItems$Params as QuoteItems$Params } from './fn/ledger-controller/quote-items';
 export { quoteItems as quoteItems } from './fn/ledger-controller/quote-items';
+export type { CountMyLedgerByHobby$Params as CountMyLedgerByHobby$Params } from './fn/ledger-controller/count-my-ledger-by-hobby';
+export { countMyLedgerByHobby as countMyLedgerByHobby } from './fn/ledger-controller/count-my-ledger-by-hobby';
 export type { UpdateJournalEntry$Params as UpdateJournalEntry$Params } from './fn/journal-controller/update-journal-entry';
 export { updateJournalEntry as updateJournalEntry } from './fn/journal-controller/update-journal-entry';
 export type { DeleteJournalEntry$Params as DeleteJournalEntry$Params } from './fn/journal-controller/delete-journal-entry';

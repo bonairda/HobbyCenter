@@ -155,11 +155,14 @@ test('el equipo puede ver la web como un usuario', async ({ page }) => {
   await avatar.click();
   await page.getByRole('menuitem', { name: 'Ver como usuario' }).click();
   await expect(page).toHaveURL(/\/$/);
+  // La página se recarga: cortarla a medias dejaría la sesión sin renovar
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await page.goto('/admin');
   await expect(page).toHaveURL(/forbidden/);
   await avatar.click();
   await page.getByRole('menuitem', { name: 'Volver a administrador' }).click();
-  await page.waitForLoadState();
+  await page.waitForLoadState('networkidle');
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin/);
   await expect(page.locator('main h1').first()).toBeVisible();

@@ -1,49 +1,34 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
+import { LanguageChips } from '../../shared/language-chips';
 
 /**
  * En qué idioma están mis copias de una carta (ADR-189): con una sola se elige y ya está; con
- * varias, cuántas hay de cada idioma. Se guarda al tocarlo.
+ * varias, cuántas hay de cada idioma. Todos a la vista, y se guarda al tocarlo (ADR-296).
  */
 @Component({
   selector: 'hc-card-languages',
-  imports: [
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatMenuModule,
-    MatSelectModule,
-    TranslocoDirective,
-  ],
+  imports: [LanguageChips, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
+      <span class="label">{{
+        t(quantity() > 1 ? 'cardLanguage.copies' : 'cardLanguage.label')
+      }}</span>
       @if (quantity() <= 1) {
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>{{ t('cardLanguage.label') }}</mat-label>
-          <mat-select
-            [value]="used()[0]?.code ?? null"
-            [disabled]="disabled()"
-            (selectionChange)="choose($event.value)"
-          >
-            <mat-option [value]="null">{{ t('cardLanguage.none') }}</mat-option>
-            @for (l of all(); track l.code) {
-              <mat-option [value]="l.code">{{ l.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <hc-language-chips
+          [options]="options()"
+          [value]="used()[0]?.code ?? null"
+          [disabled]="disabled()"
+          (changed)="choose($event)"
+        />
       } @else {
-        <span class="label">{{ t('cardLanguage.copies') }}</span>
         <div class="rows">
           @for (l of used(); track l.code) {
             <span class="row">
-              {{ l.name }}
               <button
                 mat-icon-button
                 [disabled]="disabled()"
@@ -52,7 +37,7 @@ import { cardLanguageName } from '../../shared/card-language';
               >
                 <mat-icon>remove</mat-icon>
               </button>
-              <strong>{{ l.count }}</strong>
+              {{ l.code }} <strong>{{ l.count }}</strong>
               <button
                 mat-icon-button
                 [disabled]="disabled()"
@@ -63,19 +48,21 @@ import { cardLanguageName } from '../../shared/card-language';
               </button>
             </span>
           }
+          @for (l of rest(); track l.code) {
+            <button
+              type="button"
+              class="hc-pill"
+              [disabled]="disabled()"
+              [attr.aria-label]="t('cardLanguage.more', { name: l.name })"
+              [title]="l.name"
+              (click)="set(l.code, 1)"
+            >
+              + {{ l.code }}
+            </button>
+          }
           @if (unset() > 0) {
             <span class="unset">{{ t('cardLanguage.unset', { count: unset() }) }}</span>
           }
-          @if (rest().length) {
-            <button mat-button [matMenuTriggerFor]="add" [disabled]="disabled()">
-              <mat-icon>translate</mat-icon>{{ t('cardLanguage.add') }}
-            </button>
-          }
-          <mat-menu #add="matMenu">
-            @for (l of rest(); track l.code) {
-              <button mat-menu-item (click)="set(l.code, 1)">{{ l.name }}</button>
-            }
-          </mat-menu>
         </div>
       }
     </ng-container>
@@ -99,8 +86,9 @@ import { cardLanguageName } from '../../shared/card-language';
     .row {
       display: inline-flex;
       align-items: center;
-      padding-left: 12px;
-      border: 1px solid var(--mat-sys-outline-variant);
+      gap: 2px;
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
       border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-large);
     }

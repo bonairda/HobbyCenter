@@ -105,7 +105,7 @@ const HEIGHTS = [1, 2, 3, 4];
           <mat-form-field>
             <mat-label>{{ t('dashboard.hobby') }}</mat-label>
             <mat-select [ngModel]="hobby()" (ngModelChange)="changeHobby($event)">
-              <mat-option value="">{{ t('dashboard.allHobbies') }}</mat-option>
+              <mat-option value="">{{ t('dashboard.home') }}</mat-option>
               @for (h of hobbies(); track h.slug) {
                 <mat-option [value]="h.slug">{{ h.name }}</mat-option>
               }

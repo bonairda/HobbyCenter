@@ -246,7 +246,7 @@ import { EmptyState } from '../../shared/states';
                     @for (d of dashboards(); track d.id) {
                       <li>
                         <a [routerLink]="['/d', d.id]">{{ d.name }}</a>
-                        <span class="meta">{{ d.hobbyName || t('dashboard.allHobbies') }}</span>
+                        <span class="meta">{{ d.hobbyName || t('dashboard.home') }}</span>
                       </li>
                     }
                   </ul>

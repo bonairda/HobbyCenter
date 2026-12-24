@@ -12,6 +12,7 @@ import { YearReviewView } from '../../models/year-review-view';
 export interface GetUserYearReview$Params {
   username: string;
   year: number;
+  hobby?: string;
 }
 
 export function getUserYearReview(http: HttpClient, rootUrl: string, params: GetUserYearReview$Params, context?: HttpContext): Observable<StrictHttpResponse<YearReviewView>> {
@@ -19,6 +20,7 @@ export function getUserYearReview(http: HttpClient, rootUrl: string, params: Get
   if (params) {
     rb.path('username', params.username, {});
     rb.path('year', params.year, {});
+    rb.query('hobby', params.hobby, {});
   }
 
   return http.request(

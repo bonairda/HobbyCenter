@@ -1,9 +1,7 @@
 import { SmallImage } from '../../shared/small-image';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,8 +27,10 @@ import { NavigationService } from '../../core/navigation/navigation.service';
 import { cardLanguageName } from '../../shared/card-language';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { Dialogs } from '../../shared/dialogs';
+import { GENERAL, HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { money } from '../../shared/money';
-import { today } from './ledger-dialog';
+import { today } from './day';
+import { DealTag, percentOf, tradePercent } from './deal';
 import { draft, DraftLine } from './ledger-lines';
 import { LedgerNav } from './ledger-nav';
 import { LedgerStore } from './ledger-store';
@@ -46,12 +46,13 @@ const SIZE = 20;
 @Component({
   selector: 'hc-trades-book',
   imports: [
+    DealTag,
     SmallImage,
     CoverPlaceholder,
     DatePipe,
+    HobbyChips,
     LedgerNav,
     MatButtonModule,
-    MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -79,26 +80,7 @@ const SIZE = 20;
       <hc-ledger-nav [slug]="slug()" />
       <p class="lead">{{ t('ledger.trades.lead') }}</p>
 
-      @if (hobbies().length > 1) {
-        <mat-chip-listbox
-          class="hc-scroll-chips"
-          [attr.aria-label]="t('hobbyFilter.hobby')"
-          [value]="hobby()"
-          hideSingleSelectionIndicator
-        >
-          <mat-chip-option value="" [selectable]="!!hobby()" (click)="go(null)">{{
-            t('money.everything')
-          }}</mat-chip-option>
-          @for (h of hobbies(); track h.slug) {
-            <mat-chip-option
-              [value]="h.slug"
-              [selectable]="hobby() !== h.slug"
-              (click)="go(h.slug)"
-              >{{ h.name }}</mat-chip-option
-            >
-          }
-        </mat-chip-listbox>
-      }
+      <hc-hobby-chips [filter]="filter" />
 
       @if (failed(); as key) {
         <p class="notice error">
@@ -125,6 +107,7 @@ const SIZE = 20;
                 signed(s.differenceCents, s.currency)
               }}</strong>
               <small>{{ t('ledger.trades.thenHint') }}</small>
+              <hc-deal-tag kind="traded" [percent]="percentOf(s.paidCents, s.gotCents)" />
             </div>
             <div class="tile">
               <span>{{ t('ledger.trades.today') }}</span>
@@ -241,6 +224,7 @@ const SIZE = 20;
               <p class="note">{{ x.note }}</p>
             }
             <footer>
+              <hc-deal-tag [kind]="kind(x) === 'sale' ? 'sold' : 'traded'" [percent]="percent(x)" />
               @if (known(x.differenceCents)) {
                 <span
                   >{{ t('ledger.trades.then') }}
@@ -475,11 +459,20 @@ export class TradesBook {
   private readonly preferences = inject(RecordPreferences);
   protected readonly language = inject(LanguageService);
 
-  private readonly params = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
+  /** Cuántos hay de cada hobby; siempre se mira uno (ADR-297). */
+  private readonly counts = signal<HobbyTally[] | null>(null);
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: this.counts,
+    all: true,
+    general: 'if-any',
   });
-  protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
-  protected readonly hobbies = this.navigation.hobbies;
+  private readonly chosen = computed(() => this.filter.hobby() ?? undefined);
+  protected readonly hobby = computed(() => {
+    const hobby = this.filter.hobby();
+    return hobby && hobby !== GENERAL ? hobby : '';
+  });
+  private readonly hobbies = this.navigation.hobbies;
   /** El hobby de cartas (el elegido, si lo es) para el modo feria (ADR-227). */
   protected readonly fair = computed(() => {
     const cards = this.hobbies().filter((h) => h.sections?.length);
@@ -502,8 +495,15 @@ export class TradesBook {
     keepSignals('ledger-trades', { q: this.q });
     effect(() => {
       this.slug();
-      this.hobby();
-      untracked(() => void this.load());
+      untracked(() => {
+        this.counts.set(null);
+        void this.count();
+      });
+    });
+    effect(() => {
+      this.slug();
+      this.chosen();
+      if (this.filter.ready()) untracked(() => void this.load());
     });
     // Desde «Añadir» o desde una tarjeta: directo a apuntarlo
     const params = this.route.snapshot.queryParamMap;
@@ -517,6 +517,20 @@ export class TradesBook {
       });
       void this.start(give);
     }
+  }
+
+  protected readonly percentOf = percentOf;
+
+  /** A qué porcentaje salió (ADR-295). */
+  protected percent(x: LedgerTradeView): number | null {
+    return x.unpriced
+      ? null
+      : tradePercent({
+          given: x.givenCents - x.givenCashCents,
+          received: x.receivedCents - x.receivedCashCents,
+          cashGiven: x.givenCashCents,
+          cashReceived: x.receivedCashCents,
+        });
   }
 
   protected known(cents: number | null | undefined): boolean {
@@ -572,20 +586,20 @@ export class TradesBook {
     return [...x.given, ...x.received].some((l) => l.followed);
   }
 
-  protected go(hobby: string | null): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { hobby },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-  }
-
   private async book(): Promise<LedgerStore> {
     const slug = this.slug();
     if (!slug) return (this.store ??= new LedgerStore(this.api, null));
     const shop = await this.api.invoke(getShop, { slug });
     return (this.store = new LedgerStore(this.api, shop.id));
+  }
+
+  private async count(): Promise<void> {
+    try {
+      this.counts.set(await (await this.book()).hobbies(true));
+    } catch (e) {
+      this.counts.set([]);
+      this.failed.set(problemKey(e));
+    }
   }
 
   protected async load(): Promise<void> {
@@ -595,7 +609,7 @@ export class TradesBook {
     try {
       const store = await this.book();
       const [stats, page] = await Promise.all([
-        store.tradeStats(this.hobby() || undefined),
+        store.tradeStats(this.chosen()),
         store.trades(this.query(0)),
       ]);
       if (n !== this.asked) return;
@@ -612,7 +626,7 @@ export class TradesBook {
 
   private query(page: number) {
     return {
-      hobby: this.hobby() || undefined,
+      hobby: this.chosen(),
       q: this.q().trim() || undefined,
       page,
       size: SIZE,
@@ -698,7 +712,12 @@ export class TradesBook {
     if (!saved) return;
     this.say(trade ? 'common.saved' : 'ledger.trades.saved');
     if (!store.shopId) void this.mine.reload();
-    await this.load();
+    await this.count();
+    // Se enseña un hobby de lo apuntado, o no se vería
+    const of = [...saved.given, ...saved.received].map((l) => l.hobby ?? GENERAL);
+    const to = of.find((h) => h !== GENERAL) ?? GENERAL;
+    if (of.includes(this.filter.hobby()!)) await this.load();
+    else this.filter.pick(to);
   }
 
   protected async remove(x: LedgerTradeView): Promise<void> {
@@ -710,7 +729,7 @@ export class TradesBook {
     try {
       await this.store!.deleteTrade(x.id);
       this.trades.update((all) => all.filter((y) => y.id !== x.id));
-      await this.load();
+      await Promise.all([this.count(), this.load()]);
     } catch (e) {
       this.say(problemKey(e));
     }

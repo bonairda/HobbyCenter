@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -27,6 +28,7 @@ import { isPlanned, QuickTracking } from '../core/collection/quick-tracking.serv
 import { problemKey } from '../core/errors/problem';
 import { isSavedForLater } from '../core/network/outbox';
 import { isUpcoming } from './release';
+import { soldKey, soldParams } from './sold';
 
 /** Espera tras la última pulsación de + o − antes de guardar cuántas copias hay. */
 const SETTLE_MS = 500;
@@ -144,9 +146,9 @@ const SETTLE_MS = 500;
               </button>
             }
             @if (copies()) {
-              <a mat-menu-item routerLink="/ledger" [queryParams]="{ sell: itemId() }">
+              <button mat-menu-item (click)="sell()">
                 <mat-icon>sell</mat-icon>{{ t('quickAdd.sold') }}
-              </a>
+              </button>
               <a mat-menu-item routerLink="/ledger/trades" [queryParams]="{ give: itemId() }">
                 <mat-icon>swap_horiz</mat-icon>{{ t('quickAdd.traded') }}
               </a>
@@ -213,6 +215,7 @@ export class QuickAdd implements OnDestroy {
   readonly menuOnly = input(false, { transform: booleanAttribute });
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
   private readonly mine = inject(MyItems);
   private readonly tracking = inject(QuickTracking);
   private readonly snack = inject(MatSnackBar);
@@ -331,6 +334,13 @@ export class QuickAdd implements OnDestroy {
     } catch (e) {
       this.fail(e);
     }
+  }
+
+  /** Sin irse de aquí; la ventana se descarga al usarla. */
+  protected async sell(): Promise<void> {
+    const { openSellDialog } = await import('../pages/ledger/sell-dialog');
+    const sold = await openSellDialog(this.dialog, [this.itemId()]);
+    if (sold) this.say(soldKey(sold), undefined, soldParams(sold));
   }
 
   protected async wish(on: boolean): Promise<void> {

@@ -22,7 +22,8 @@ import { problemKey } from '../../core/errors/problem';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money } from '../../shared/money';
-import { cents, today } from './ledger-dialog';
+import { cents, today } from './day';
+import { DealBalance, DealPrice, DealTag, Table, tradePercent } from './deal';
 import { draft, DraftLine, LedgerLines, worth } from './ledger-lines';
 import { LedgerScopePicker, scopeMissing, startScope } from './ledger-scope';
 
@@ -59,6 +60,9 @@ function saved(l: LedgerTradeLineView): DraftLine {
 @Component({
   selector: 'hc-trade-dialog',
   imports: [
+    DealBalance,
+    DealPrice,
+    DealTag,
     FormsModule,
     LedgerLines,
     LedgerScopePicker,
@@ -130,23 +134,39 @@ function saved(l: LedgerTradeLineView): DraftLine {
               [ready]="!missing()"
             />
           }
-          <mat-form-field class="cash">
-            <mat-label>{{
-              t(data.sale ? 'ledger.trades.soldFor' : 'ledger.trades.cashReceived')
-            }}</mat-label>
-            <input
-              matInput
-              type="number"
-              name="cashReceived"
-              [placeholder]="asked()"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [ngModel]="cashReceived()"
-              (ngModelChange)="cashReceived.set($event)"
+          @if (data.sale) {
+            <hc-deal-price
+              class="total"
+              auto
+              [label]="t('ledger.trades.soldFor')"
+              [value]="given().length && priced() ? sums().given : null"
+              [currency]="currency()"
+              [(price)]="cashReceived"
             />
-          </mat-form-field>
+          } @else {
+            <mat-form-field class="cash">
+              <mat-label>{{ t('ledger.trades.cashReceived') }}</mat-label>
+              <input
+                matInput
+                type="number"
+                name="cashReceived"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [ngModel]="cashReceived()"
+                (ngModelChange)="cashReceived.set($event)"
+              />
+            </mat-form-field>
+          }
         </section>
+        @if (received().length && priced()) {
+          <hc-deal-balance
+            [given]="table().given"
+            [received]="table().received"
+            [percent]="percent()"
+            (cashChange)="balance($event)"
+          />
+        }
         <p class="sum" role="status">
           <span
             >{{ t(data.sale ? 'ledger.trades.worth' : 'ledger.trades.give') }}:
@@ -167,45 +187,49 @@ function saved(l: LedgerTradeLineView): DraftLine {
           } @else if (kind()) {
             <span>{{ t('ledger.trades.missing') }}</span>
           }
+          <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
         </p>
-        <div class="grid">
-          <mat-form-field>
-            <mat-label>{{ t('ledger.trades.day') }}</mat-label>
-            <input
-              matInput
-              type="date"
-              name="day"
-              [max]="now"
-              [ngModel]="day()"
-              (ngModelChange)="day.set($event)"
-            />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('attributeForm.currency') }}</mat-label>
-            <mat-select
-              name="currency"
-              [disabled]="!!data.trade"
-              [ngModel]="currency()"
-              (ngModelChange)="currency.set($event)"
-            >
-              @for (c of currencies; track c) {
-                <mat-option [value]="c">{{ c }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('ledger.trades.place') }}</mat-label>
-            <input matInput name="place" maxlength="120" [(ngModel)]="place" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('ledger.trades.person') }}</mat-label>
-            <input matInput name="person" maxlength="120" [(ngModel)]="person" />
-          </mat-form-field>
-          <mat-form-field class="wide">
-            <mat-label>{{ t('ledger.note') }}</mat-label>
-            <input matInput name="note" maxlength="500" [(ngModel)]="note" />
-          </mat-form-field>
-        </div>
+        <details class="hc-more" [open]="!!data.trade">
+          <summary>{{ t('deal.moreTrade') }}</summary>
+          <div class="grid">
+            <mat-form-field>
+              <mat-label>{{ t('ledger.trades.day') }}</mat-label>
+              <input
+                matInput
+                type="date"
+                name="day"
+                [max]="now"
+                [ngModel]="day()"
+                (ngModelChange)="day.set($event)"
+              />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ t('attributeForm.currency') }}</mat-label>
+              <mat-select
+                name="currency"
+                [disabled]="!!data.trade"
+                [ngModel]="currency()"
+                (ngModelChange)="currency.set($event)"
+              >
+                @for (c of currencies; track c) {
+                  <mat-option [value]="c">{{ c }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ t('ledger.trades.place') }}</mat-label>
+              <input matInput name="place" maxlength="120" [(ngModel)]="place" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ t('ledger.trades.person') }}</mat-label>
+              <input matInput name="person" maxlength="120" [(ngModel)]="person" />
+            </mat-form-field>
+            <mat-form-field class="wide">
+              <mat-label>{{ t('ledger.note') }}</mat-label>
+              <input matInput name="note" maxlength="500" [(ngModel)]="note" />
+            </mat-form-field>
+          </div>
+        </details>
         @if (data.personal && !data.trade) {
           <mat-checkbox
             name="collection"
@@ -247,6 +271,9 @@ function saved(l: LedgerTradeLineView): DraftLine {
     }
     section + section {
       margin-top: 8px;
+    }
+    .total {
+      margin: 12px 0;
     }
     .cash {
       width: 180px;
@@ -319,31 +346,34 @@ export class TradeDialog {
   protected readonly sums = computed(() => {
     return {
       given: sideTotal(this.given(), this.cashGiven()),
-      received: sideTotal(this.received(), this.cash()),
+      received: sideTotal(this.received(), this.cashReceived()),
     };
   });
-  /** Vendiendo, sin poner lo cobrado, lo que suman los precios. */
-  private readonly cash = computed(() => {
-    const written = this.cashReceived();
-    if (!this.data.sale || cents(written) !== null || !allPriced(this.given())) return written;
-    return sideTotal(this.given(), null) / 100;
-  });
-  protected readonly asked = computed(() =>
-    this.data.sale && this.given().length ? (this.cash()?.toFixed(2) ?? '') : '',
-  );
   protected readonly kind = computed(() =>
-    tradeKind(this.given(), this.received(), this.cashGiven(), this.cash()),
+    tradeKind(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
   );
   protected readonly countable = computed(() => this.kind() !== 'trade' || this.priced());
   protected readonly counted = computed(
     () => this.countable() && countsByDefault(this.kind(), this.accounts(), this.preferences),
   );
   protected readonly diff = computed(() => this.sums().received - this.sums().given);
+  protected readonly table = computed(() =>
+    tableOf(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
+  );
+  /** A qué porcentaje sale (ADR-295). */
+  protected readonly percent = computed(() =>
+    this.kind() && this.priced() ? tradePercent(this.table()) : null,
+  );
   /** Se sabe lo que vale todo. */
   protected readonly priced = computed(() => allPriced([...this.given(), ...this.received()]));
 
   protected fmt(amount: number): string {
     return money(amount, this.currency(), this.language.current());
+  }
+
+  protected balance(cash: { cashGiven: number; cashReceived: number } | null): void {
+    this.cashGiven.set(cash?.cashGiven ? cash.cashGiven / 100 : null);
+    this.cashReceived.set(cash?.cashReceived ? cash.cashReceived / 100 : null);
   }
 
   protected async save(): Promise<void> {
@@ -359,7 +389,7 @@ export class TradeDialog {
           person: this.person.trim() || undefined,
           note: this.note.trim() || undefined,
           givenCashCents: cents(this.cashGiven()) ?? 0,
-          receivedCashCents: cents(this.cash()) ?? 0,
+          receivedCashCents: cents(this.cashReceived()) ?? 0,
           inAccounts: this.counted(),
           updateCollection: this.data.personal && !this.was && this.collection(),
           lines: tradeLines(this.given(), this.received(), this.scope().hobby),
@@ -409,6 +439,21 @@ export function countsByDefault(
 /** Lo que suma un lado, con el dinero que se pone. */
 export function sideTotal(lines: DraftLine[], cash: number | null): number {
   return lines.reduce((sum, l) => sum + (unit(l) ?? 0) * l.quantity, cents(cash) ?? 0);
+}
+
+/** Las cosas y el dinero de cada lado, por separado: el porcentaje se saca de las cosas. */
+export function tableOf(
+  given: DraftLine[],
+  received: DraftLine[],
+  cashGiven: number | null,
+  cashReceived: number | null,
+): Table {
+  return {
+    given: sideTotal(given, null),
+    received: sideTotal(received, null),
+    cashGiven: cents(cashGiven) ?? 0,
+    cashReceived: cents(cashReceived) ?? 0,
+  };
 }
 
 export function tradeLines(

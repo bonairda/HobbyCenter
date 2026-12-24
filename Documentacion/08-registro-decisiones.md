@@ -3405,3 +3405,28 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 ### ADR-294 · Qué número de versión sube <a id="adr-294"></a>
 
 - **Decisión** del propietario: un cambio grande sube el número del medio (`0.29.0`, `0.30.0`) y uno pequeño, el último (`0.29.1`). La `1.0.0` queda para el lanzamiento público. Sustituye a «la Fase N es la 0.N.0» de [ADR-060](#adr-060).
+
+### ADR-295 · Vender, comprar y tradear con porcentaje <a id="adr-295"></a>
+
+- **Contexto:** quien vende piensa en «al 80 %», no en euros, y para apuntar una venta había que salir de donde estaba y rellenar un formulario largo.
+- **Decisión:**
+  - Al comprar, vender o cambiar se guarda lo que valía ese día (`buy_value_cents`, `sell_value_cents`), en el idioma de la carta. No cambia aunque cambie el precio. Sin precio en el catálogo, vale lo que escriba la persona.
+  - El porcentaje es lo pagado entre lo que valía. En un intercambio, lo que se pone (cosas y dinero, menos el dinero de vuelta) entre lo que se recibe. En los totales solo cuenta lo que tiene valor conocido.
+  - `hc-deal-price` es el precio con su porcentaje: se escribe cualquiera de los dos o se toca 100, 90, 80 o 70, y se recuerda el último. `hc-deal-balance` pone el dinero que falta para que un intercambio salga a ese porcentaje.
+  - «Vender» abre la misma ventana corta (`openSellDialog`) en la tarjeta, en la ficha y con varias elegidas en la colección. Fecha, gastos y nota quedan en «Más datos».
+  - Vender algo de la colección sin decir lo que costó gasta la compra que ya estaba apuntada, en vez de apuntar otra.
+- **Consecuencias:** lo apuntado antes no tiene porcentaje, salvo las compras y ventas conjuntas, que ya guardaban el valor de cada cosa.
+
+### ADR-296 · Idioma y edición, a la vista <a id="adr-296"></a>
+
+- **Contexto:** elegir idioma o edición pedía abrir una lista, buscar y guardar, y en las cartas la edición sobraba: cada impresión ya es otra ficha.
+- **Decisión:** los idiomas (`hc-language-chips`) y las ediciones son botones a la vista, que se guardan al tocarlos. Las copias se cambian con − y + en la ficha. Añadir una edición pide el nombre y deja lo demás opcional. En las cartas, la edición solo sale si ya hay alguna.
+
+### ADR-297 · Siempre un hobby elegido; «todos», solo en Inicio <a id="adr-297"></a>
+
+- **Contexto:** ADR-192 quitó «todos» de casi todas las pantallas, pero seguía en compras y ventas, intercambios, gastos, retos, comunidades, dashboards, estadísticas y «Tu año».
+- **Decisión** del propietario: ninguna pantalla mezcla hobbies salvo Inicio. Todas usan `hobbyFilter`. Se empieza por el último que se miró y, si no lo hay, por el que tiene algo.
+  - Lo que no es de ningún hobby (una funda, un reto antiguo) está en «General», que solo sale si lo hay.
+  - En `/dashboards` se elige entre Inicio y un hobby, y vale para los propios, los compartidos y el que se cree.
+  - Al apuntar algo de otro hobby se pasa a ese, para que se vea.
+- **Consecuencias:** los retos nuevos son siempre de un hobby. Los logros siguen siendo de toda la cuenta. En la administración, una regla puede valer para todos los hobbies: es una configuración, no una lista.

@@ -5,6 +5,8 @@ export interface LedgerTradeStatsView {
   currency: string;
   differenceCents: number;
   differenceNowCents: number;
+  gotCents: number;
+  paidCents: number;
   priced: number;
   trades: number;
 }

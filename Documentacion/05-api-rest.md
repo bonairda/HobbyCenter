@@ -768,3 +768,13 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 ## 0.28.16
 
 - `GET /dashboards/{id}/widgets/{widgetId}/data` y `GET /me/money` admiten `part`, y el primero también `hobby` ([ADR-256](08-registro-decisiones.md#adr-256)).
+
+## 0.30.0
+
+| Método | Ruta | | |
+|---|---|---|---|
+| GET | `/me/ledger/hobbies?trades=` · `/shops/{shopId}/ledger/hobbies` | 🔐 | Cuántas compras (o intercambios) hay de cada hobby; con 0, los hobbies de los que solo se tiene algo en la colección |
+
+- Los apuntes llevan `language`, `buyValueCents` y `sellValueCents`; al apuntar, `valueCents` es lo que vale si no se sabe. `stats` y `report` suman `soldPricedCents`/`soldValueCents` y `boughtPricedCents`/`boughtValueCents`, y los intercambios `paidCents`/`gotCents` ([ADR-295](08-registro-decisiones.md#adr-295)).
+- `hobby=general`, lo que no es de ninguno, en `/me/ledger/…`, `/communities`, `/topics/recent`, `/shared-dashboards` y sus autores ([ADR-297](08-registro-decisiones.md#adr-297)).
+- `GET /users/{username}/stats` y `/users/{username}/year/{year}` admiten `hobby`: las cifras son de ese, y `hobbies` sigue diciendo en cuáles hay algo.

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -13,7 +13,6 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
 import { deleteDashboard } from '../../api/fn/dashboards-controller/delete-dashboard';
-import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { listDashboardTemplates } from '../../api/fn/dashboards-controller/list-dashboard-templates';
 import { listSharedDashboardOwners } from '../../api/fn/dashboards-controller/list-shared-dashboard-owners';
 import { listSharedDashboards } from '../../api/fn/dashboards-controller/list-shared-dashboards';
@@ -28,6 +27,7 @@ import { NavigationService } from '../../core/navigation/navigation.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { keepSignals } from '../../core/navigation/back.service';
 import { Dialogs } from '../../shared/dialogs';
+import { GENERAL, HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { Stars } from '../shop/shop-bits';
 
 /** Mis dashboards (/dashboards): listado y alta, vacío o desde una plantilla. */
@@ -36,6 +36,7 @@ import { Stars } from '../shop/shop-bits';
   imports: [
     DatePipe,
     FormsModule,
+    HobbyChips,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -50,9 +51,10 @@ import { Stars } from '../shop/shop-bits';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('dashboard.title') }}</h1>
       <p class="lead">{{ t('dashboard.lead') }}</p>
+      <hc-hobby-chips [filter]="filter" general="dashboard.home" />
 
       <div class="list">
-        @for (d of dashboards(); track d.id) {
+        @for (d of filter.only(dashboards(), hobbyOf); track d.id) {
           <mat-card appearance="outlined" animate.leave="hc-leave-row">
             <mat-card-content>
               <a class="name" [routerLink]="['/dashboards', d.id]">
@@ -65,11 +67,10 @@ import { Stars } from '../shop/shop-bits';
                 <span class="tag">{{
                   t(d.visibility === 'PUBLIC' ? 'dashboard.publicTag' : 'dashboard.privateTag')
                 }}</span>
-                <span
-                  >{{ d.hobbyName || t('dashboard.allHobbies')
-                  }}{{ d.partName ? ' · ' + d.partName : '' }}</span
-                >
-                <span>· {{ t('dashboard.widgetCount', { count: d.widgetCount }) }}</span>
+                @if (d.partName) {
+                  <span>{{ d.partName }} ·</span>
+                }
+                <span>{{ t('dashboard.widgetCount', { count: d.widgetCount }) }}</span>
               </div>
               @if (d.updatedAt) {
                 <div class="date">
@@ -114,18 +115,6 @@ import { Stars } from '../shop/shop-bits';
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>{{ t('dashboard.hobby') }}</mat-label>
-          <mat-select
-            [value]="sharedHobby()"
-            (selectionChange)="sharedHobby.set($event.value); owner.set(''); loadShared(true)"
-          >
-            <mat-option value="">{{ t('dashboard.allHobbies') }}</mat-option>
-            @for (h of hobbies(); track h.slug) {
-              <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
       </div>
       <div class="list">
         @for (d of shared(); track d.id) {
@@ -136,7 +125,6 @@ import { Stars } from '../shop/shop-bits';
               </a>
               <div class="meta">
                 <a [routerLink]="['/u', d.ownerUsername]">{{ d.ownerDisplayName }}</a>
-                <span>· {{ d.hobbyName || t('dashboard.allHobbies') }}</span>
               </div>
               <div class="meta">
                 @if (d.rating.count) {
@@ -174,19 +162,6 @@ import { Stars } from '../shop/shop-bits';
         <mat-form-field>
           <mat-label>{{ t('dashboard.name') }}</mat-label>
           <input matInput name="name" [(ngModel)]="name" maxlength="80" required />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ t('dashboard.hobby') }}</mat-label>
-          <mat-select
-            name="hobby"
-            [(ngModel)]="hobby"
-            (ngModelChange)="part.set(''); loadTemplates()"
-          >
-            <mat-option value="">{{ t('dashboard.allHobbies') }}</mat-option>
-            @for (h of hobbies(); track h.slug) {
-              <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-            }
-          </mat-select>
         </mat-form-field>
         @if (parts().length) {
           <mat-form-field>
@@ -305,13 +280,15 @@ export class MyDashboards {
   protected readonly sort = signal<'RATING' | 'RECENT'>('RATING');
   /** Usuario cuyos paneles se ven; '' = de cualquiera. */
   protected readonly owner = signal('');
-  protected readonly sharedHobby = signal('');
   /** Creando uno: otra pulsación no crea otro. */
   protected readonly busy = signal(false);
   protected readonly templates = signal<TemplateView[]>([]);
-  protected readonly hobbies = signal<{ slug: string; name: string }[]>([]);
   protected readonly name = signal('');
-  protected readonly hobby = signal('');
+  /** Los de Inicio o los de un hobby: vale para los míos, los compartidos y el que se cree (ADR-297). */
+  protected readonly filter = hobbyFilter({ remember: null, all: true, general: 'first' });
+  private readonly chosen = computed(() => this.filter.hobby() ?? GENERAL);
+  protected readonly hobby = computed(() => (this.chosen() === GENERAL ? '' : this.chosen()));
+  protected readonly hobbyOf = (d: DashboardSummaryView) => d.hobby;
   protected readonly templateId = signal('');
   /** Categoría del hobby (ADR-245); '' = todas. */
   protected readonly part = signal('');
@@ -320,24 +297,29 @@ export class MyDashboards {
   );
 
   constructor() {
-    keepSignals('dashboards', { sort: this.sort, owner: this.owner, hobby: this.sharedHobby });
+    keepSignals('dashboards', { sort: this.sort, owner: this.owner });
+    let before: string | null = null;
+    effect(() => {
+      const hobby = this.chosen();
+      if (!this.filter.ready()) return;
+      untracked(() => {
+        if (before && before !== hobby) this.owner.set('');
+        before = hobby;
+        this.part.set('');
+        void this.loadShared(true);
+        this.loadTemplates();
+      });
+    });
   }
 
   ngOnInit(): void {
     this.api.invoke(listMyDashboards).then((d) => this.dashboards.set(d));
-    this.loadShared(true);
-    this.api
-      .invoke(listActiveHobbies)
-      .then((hs) =>
-        this.hobbies.set(hs.filter((h) => !h.hidden).map((h) => ({ slug: h.slug, name: h.name }))),
-      );
-    this.loadTemplates();
   }
 
   /** @param people vuelve a pedir también quién tiene paneles (cambian con el hobby) */
   protected async loadShared(people = false): Promise<void> {
-    const filter = { sort: this.sort(), owner: this.owner(), hobby: this.sharedHobby() };
-    const hobby = filter.hobby || undefined;
+    const filter = { sort: this.sort(), owner: this.owner(), hobby: this.chosen() };
+    const hobby = filter.hobby;
     try {
       const [list, owners] = await Promise.all([
         this.api.invoke(listSharedDashboards, {
@@ -351,7 +333,7 @@ export class MyDashboards {
       if (
         filter.sort !== this.sort() ||
         filter.owner !== this.owner() ||
-        filter.hobby !== this.sharedHobby()
+        filter.hobby !== this.chosen()
       )
         return;
       this.shared.set(list);

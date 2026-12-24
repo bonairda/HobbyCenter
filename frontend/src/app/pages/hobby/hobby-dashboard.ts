@@ -68,7 +68,7 @@ import { DashboardView } from '../dashboard/dashboard-view';
               (click)="choose(d.id)"
             >
               <mat-icon>{{ d.id === chosen() ? 'check' : 'dashboard' }}</mat-icon>{{ d.name }} ·
-              {{ d.partName || d.hobbyName || t('dashboard.allHobbies') }}
+              {{ d.partName || d.hobbyName || t('dashboard.home') }}
             </button>
           }
           <button mat-menu-item type="button" [disabled]="busy()" (click)="create()">

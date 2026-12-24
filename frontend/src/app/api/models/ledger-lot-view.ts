@@ -5,6 +5,7 @@ export interface LedgerLotView {
   automatic: boolean;
   boughtOn?: string;
   buyCents?: number;
+  buyValueCents?: number;
   costsCents: number;
   coverUrl?: string;
   currency: string;
@@ -12,11 +13,13 @@ export interface LedgerLotView {
   hobby?: string;
   id: string;
   itemId?: string;
+  language?: string;
   note?: string;
   profitCents?: number;
   purchaseId?: string;
   quantity: number;
   sellCents?: number;
+  sellValueCents?: number;
   soldOn?: string;
   title: string;
   valueCents?: number;

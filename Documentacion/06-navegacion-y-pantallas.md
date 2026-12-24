@@ -404,3 +404,10 @@ Solo en el móvil:
 - **`/login`** ([ADR-258](08-registro-decisiones.md#adr-258)): en el paso del código, «Recordar este dispositivo 30 días».
 - **`/settings/security`**: dispositivos recordados y «Olvidar todos».
 - **`/admin`**: «Equipo sin verificación» y «Cuentas suspendidas» abren `/admin/users` ya filtrada (`?staffWithoutMfa=true`, `?status=SUSPENDED`); lo primero es también una casilla de la lista.
+
+## 0.30.0
+
+- **«Vender»** en la tarjeta, la ficha y la barra de varias elegidas en la colección: una ventana con el precio, su porcentaje y el idioma ([ADR-295](08-registro-decisiones.md#adr-295)). `/ledger?sell=<item>` abre la misma.
+- **`/ledger`, `/ledger/trades` y el modo feria:** a qué porcentaje salió cada cosa y el total.
+- **Ficha:** copias con − y +; idioma y edición con botones ([ADR-296](08-registro-decisiones.md#adr-296)).
+- **Siempre un hobby elegido** ([ADR-297](08-registro-decisiones.md#adr-297)) en `/ledger`, `/ledger/trades`, `/money`, `/goals`, `/communities`, `/dashboards`, `/u/:username/stats` y `/u/:username/year`. Desaparecen «Todo junto», las tablas por hobby y «Todos los hobbies».

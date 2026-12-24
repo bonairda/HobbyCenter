@@ -148,10 +148,10 @@ class EngagementController {
 	// --- Estadísticas y logros ---------------------------------------------------------------
 
 	@GetMapping("/users/{username}/stats")
-	UserStatsView getUserStats(@PathVariable String username) {
+	UserStatsView getUserStats(@PathVariable String username, @RequestParam(required = false) String hobby) {
 		UUID viewer = viewer();
 		PublicUser owner = reviews.visibleUser(username, viewer);
-		return stats.of(owner, owner.id().equals(viewer));
+		return stats.of(owner, hobby, owner.id().equals(viewer));
 	}
 
 	/** Logros: el propio usuario ve también los pendientes con su progreso. */
@@ -256,22 +256,27 @@ class EngagementController {
 
 	/** «Tu año en HobbyCenter»: lo añadido, terminado, jugado y valorado ese año (sin datos privados). */
 	@GetMapping("/users/{username}/year/{year}")
-	YearReviewView getUserYearReview(@PathVariable String username, @PathVariable int year) {
+	YearReviewView getUserYearReview(@PathVariable String username, @PathVariable int year,
+			@RequestParam(required = false) String hobby) {
 		if (year < 2000 || year > goals.currentYear()) {
 			throw com.hobbycenter.shared.web.ApiException.notFound("Year");
 		}
 		PublicUser owner = reviews.visibleUser(username, viewer());
-		YearReviewService.Review r = yearReviews.of(owner, year, owner.id().equals(viewer()));
+		UUID hobbyId = stats.hobbyId(hobby);
+		YearReviewService.Review r = yearReviews.of(owner, hobbyId, year, owner.id().equals(viewer()));
 		var c = r.collection();
 		List<YearHobbyView> hobbies = c == null ? List.of()
 				: c.hobbies().stream().map(h -> new YearHobbyView(h.slug(), com.hobbycenter.shared.i18n.I18n.resolve(h.name()),
 						h.icon(), h.color(), h.added(), h.completed(), h.sessions(), h.minutes())).toList();
+		// La lista, de todos para poder elegir; las cifras, del elegido (ADR-297)
+		List<YearHobbyView> counted = hobbyId == null ? hobbies
+				: hobbies.stream().filter(h -> h.slug().equals(hobby)).toList();
 		return new YearReviewView(owner.username(), owner.displayName(),
 				owner.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(owner.avatarFileId()), year,
-				c != null, hobbies, hobbies.stream().mapToLong(YearHobbyView::added).sum(),
-				hobbies.stream().mapToLong(YearHobbyView::completed).sum(),
-				hobbies.stream().mapToLong(YearHobbyView::sessions).sum(),
-				hobbies.stream().mapToLong(YearHobbyView::minutes).sum(),
+				c != null, hobbies, counted.stream().mapToLong(YearHobbyView::added).sum(),
+				counted.stream().mapToLong(YearHobbyView::completed).sum(),
+				counted.stream().mapToLong(YearHobbyView::sessions).sum(),
+				counted.stream().mapToLong(YearHobbyView::minutes).sum(),
 				c == null ? List.of() : c.finished().stream()
 					.map(e -> new YearItemView(e.itemId(), e.title(), e.hobby(), e.coverUrl(), null, null)).toList(),
 				c == null ? List.of() : c.mostLogged().stream()

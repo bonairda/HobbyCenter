@@ -5,6 +5,8 @@ import { LedgerLotView } from '../models/ledger-lot-view';
 import { LedgerMonthView } from '../models/ledger-month-view';
 export interface LedgerStatsView {
   best: Array<LedgerLotView>;
+  boughtPricedCents: number;
+  boughtValueCents: number;
   costOfSoldCents: number;
   currencies: Array<string>;
   currency: string;
@@ -16,7 +18,9 @@ export interface LedgerStatsView {
   openValueCents: number;
   openValuedCostCents: number;
   profitCents: number;
+  soldPricedCents: number;
   soldUnits: number;
+  soldValueCents: number;
   spentCents: number;
   unknownCost: number;
   won: number;

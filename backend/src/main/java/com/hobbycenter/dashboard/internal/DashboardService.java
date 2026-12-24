@@ -40,6 +40,7 @@ import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.HobbyCount;
 
 /** Dashboards del usuario: alta (vacío o desde plantilla), edición del layout, por defecto y vista pública. */
 @Service
@@ -218,10 +219,11 @@ class DashboardService {
 	 */
 	@Transactional(readOnly = true)
 	List<SharedDashboardView> sharedDashboards(UUID userId, String hobbySlug, String username, DashboardRatings.Sort sort) {
-		HobbySummary only = hobby(hobbySlug);
+		boolean home = HobbyCount.GENERAL.equals(hobbySlug);
+		HobbySummary only = home ? null : hobby(hobbySlug);
 		UUID ownerId = username == null || username.isBlank() ? null
 				: users.byUsername(username).orElseThrow(() -> ApiException.notFound("User")).id();
-		List<UUID> ids = ratings.shared(userId, only == null ? null : only.id(), ownerId, sort);
+		List<UUID> ids = ratings.shared(userId, only == null ? null : only.id(), home, ownerId, sort);
 		Map<UUID, Dashboard> found = new HashMap<>();
 		dashboards.findAllById(ids).forEach(d -> found.put(d.getId(), d));
 		Map<UUID, PublicUser> owners = users.byIds(found.values().stream().map(Dashboard::getUserId).distinct().toList());
@@ -245,8 +247,9 @@ class DashboardService {
 	/** Quién tiene paneles públicos, por nombre. */
 	@Transactional(readOnly = true)
 	List<DashboardDtos.SharedDashboardOwnerView> sharedDashboardOwners(UUID userId, String hobbySlug) {
-		HobbySummary only = hobby(hobbySlug);
-		Map<UUID, Integer> counts = ratings.owners(userId, only == null ? null : only.id());
+		boolean home = HobbyCount.GENERAL.equals(hobbySlug);
+		HobbySummary only = home ? null : hobby(hobbySlug);
+		Map<UUID, Integer> counts = ratings.owners(userId, only == null ? null : only.id(), home);
 		return users.byIds(List.copyOf(counts.keySet()))
 			.values()
 			.stream()

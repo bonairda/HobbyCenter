@@ -60,7 +60,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
                 [attr.aria-pressed]="on"
                 [attr.aria-label]="t(on ? 'explore.unfollow' : 'explore.follow', { name: h.name })"
               >
-                <mat-icon>{{ on ? 'star' : 'star_outline' }}</mat-icon>
+                <mat-icon>{{ on ? 'star' : 'star_border' }}</mat-icon>
               </button>
             }
           </div>

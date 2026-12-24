@@ -13,6 +13,15 @@ Plantilla:
 
 ---
 
+## Vender con porcentaje y siempre un hobby (0.30.0) — 2026-12-24
+
+**Hecho**
+- Vender, comprar y tradear con el porcentaje de lo que vale, y con menos toques ([ADR-295](08-registro-decisiones.md#adr-295)).
+- Idioma, edición y copias, con botones a la vista ([ADR-296](08-registro-decisiones.md#adr-296)).
+- Ninguna pantalla mezcla hobbies salvo Inicio ([ADR-297](08-registro-decisiones.md#adr-297)).
+
+**Deuda:** ninguna.
+
 ## Inicio más limpio, noticias en el móvil y diseño propio (0.29.0) — 2026-12-24
 
 **Hecho**

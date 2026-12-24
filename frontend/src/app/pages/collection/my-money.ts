@@ -14,12 +14,10 @@ import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { CollectionMoneyView } from '../../api/models/collection-money-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
-import { NavigationService } from '../../core/navigation/navigation.service';
-import { AppearanceService } from '../../core/theme/appearance.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { PartChips } from '../../shared/part-chips';
-import { PickOne } from '../../shared/pick-one';
+import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { MoneyDelta } from '../../shared/money-delta';
 import { MONEY_PERIODS, MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { AuthService } from '../../core/auth/auth.service';
@@ -48,7 +46,7 @@ interface Row {
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
-    PickOne,
+    HobbyChips,
     MatProgressBarModule,
     MoneyChart,
     MoneyDelta,
@@ -73,16 +71,7 @@ interface Row {
         <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
       @if (data(); as d) {
-        @if (hobbies().length > 1) {
-          <hc-pick-one
-            class="hobby"
-            [label]="t('hobbyFilter.hobby')"
-            [choices]="choices()"
-            [value]="hobby()"
-            [emptyLabel]="t('money.everything')"
-            (picked)="go({ hobby: $event || null, part: null })"
-          />
-        }
+        <hc-hobby-chips [filter]="filter" />
         @if (hobby()) {
           <hc-part-chips
             [hobby]="hobby()"
@@ -210,32 +199,6 @@ interface Row {
           </section>
 
           <div class="two">
-            @if (d.hobbies.length) {
-              <section class="panel">
-                <h2>{{ t('money.byHobby') }}</h2>
-                <ul class="hobbies">
-                  @for (h of d.hobbies; track h.slug) {
-                    <li>
-                      <button type="button" (click)="go({ hobby: h.slug, part: null })">
-                        <span class="name">{{ h.name }}</span>
-                        <strong>{{ fmt(h.spentCents) }}</strong>
-                        <span class="track"
-                          ><i
-                            [style.width.%]="(h.spentCents * 100) / hobbyMax()"
-                            [style.background]="color(h.slug, h.color)"
-                          ></i
-                        ></span>
-                        <hc-money-delta
-                          [now]="h.spentCents"
-                          [before]="h.previousCents"
-                          [currency]="d.currency"
-                        />
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </section>
-            }
             @for (list of lists(); track list.key) {
               <section class="panel">
                 <h2>{{ t('money.' + list.key) }}</h2>
@@ -565,8 +528,6 @@ export class MyMoney {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly navigation = inject(NavigationService);
-  private readonly appearance = inject(AppearanceService);
   private readonly transloco = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
   protected readonly periods = MONEY_PERIODS;
@@ -574,7 +535,10 @@ export class MyMoney {
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
-  protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
+  /** En qué hobbies tiene algo; siempre se mira uno (ADR-297). */
+  private readonly owned = signal<HobbyTally[] | null>(null);
+  protected readonly filter = hobbyFilter({ remember: 'mine', counts: this.owned, silent: true });
+  protected readonly hobby = computed(() => this.filter.hobby() ?? '');
   protected readonly part = computed(() => this.params().get('part') ?? '');
   protected readonly period = computed<MoneyPeriod>(
     () => MONEY_PERIODS.find((p) => p === this.params().get('period')) ?? 'MONTH',
@@ -587,19 +551,8 @@ export class MyMoney {
   protected readonly failed = signal<string | null>(null);
   private asked = 0;
 
-  protected readonly hobbies = computed(() => {
-    const owned = this.data()?.owned ?? [];
-    return this.navigation
-      .nav()
-      .hobbies.filter((h) => owned.includes(h.slug))
-      .map((h) => ({ ...h, color: this.color(h.slug, h.color) }));
-  });
-  protected readonly choices = computed(() => [
-    { code: '', label: '' },
-    ...this.hobbies().map((h) => ({ code: h.slug, label: h.name, icon: h.icon, color: h.color })),
-  ]);
   protected readonly accent = computed(
-    () => this.hobbies().find((h) => h.slug === this.hobby())?.color ?? null,
+    () => this.filter.hobbies().find((h) => h.code === this.hobby())?.color ?? null,
   );
   protected readonly label = computed(() => {
     const d = this.data();
@@ -649,9 +602,6 @@ export class MyMoney {
       .map((p, i, list) => ({ ...p, before: i ? list[i - 1].spentCents : null }))
       .reverse(),
   );
-  protected readonly hobbyMax = computed(() =>
-    Math.max(1, ...(this.data()?.hobbies ?? []).map((h) => h.spentCents)),
-  );
   protected readonly lists = computed<{ key: string; rows: Row[] }[]>(() => {
     const d = this.data();
     if (!d) return [];
@@ -678,6 +628,7 @@ export class MyMoney {
 
   constructor() {
     effect(() => {
+      this.filter.ready();
       this.hobby();
       this.part();
       this.period();
@@ -702,7 +653,11 @@ export class MyMoney {
         period: this.period(),
         at: this.at() ?? undefined,
       });
-      if (turn === this.asked) this.data.set(d);
+      if (turn !== this.asked) return;
+      // La primera vez se pide sin hobby solo para saber en cuáles hay algo; al elegirse uno, se pide ese
+      const first = !this.owned();
+      this.owned.set(d.owned.map((hobby) => ({ hobby, count: 1 })));
+      if (!first || !d.owned.length) this.data.set(d);
     } catch (e) {
       if (turn !== this.asked) return;
       this.failed.set(problemKey(e));
@@ -725,10 +680,6 @@ export class MyMoney {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-  }
-
-  protected color(slug: string, color?: string | null): string | undefined {
-    return this.appearance.hobbyColor(slug, color) ?? undefined;
   }
 
   protected fmt(cents: number): string {
