@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { MyItems } from '../collection/my-items.service';
 import { ConnectionService } from './connection.service';
 import { FROM_OUTBOX, OutboxStatus } from './outbox';
+import { adoptUnsent } from './unsent';
 
 const KEY = 'hc.outbox';
 const MAX = 500;
@@ -47,11 +48,19 @@ export class Outbox {
   private readonly own = computed(() => this.queue().filter((p) => p.user === this.auth.me()?.id));
   /** Cambios míos que faltan por enviar. */
   readonly waiting = computed(() => this.own().length);
+  private readonly status = inject(OutboxStatus);
   private sending = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    const status = inject(OutboxStatus);
+    const status = this.status;
+    // Lo que no llegó a salir antes de cerrar la web (ADR-284)
+    void adoptUnsent((left) => {
+      const next = left.reduce(enqueue, this.queue());
+      if (!write(next)) return false;
+      this.queue.set(next);
+      return true;
+    });
     effect(() => status.waiting.set(this.waiting()));
     effect(() => {
       if (!this.connection.offline() && this.waiting()) untracked(() => void this.flush());
@@ -106,14 +115,15 @@ export class Outbox {
     if (this.waiting()) this.timer = setTimeout(() => void this.flush(), RETRY);
     if (saved || failed) {
       void this.mine.reload();
-      this.snack.open(
-        this.i18n.translate(failed ? 'outbox.partial' : 'outbox.sent', {
+      this.status.sent.update((n) => n + 1);
+      // Recién abierta la web, los textos pueden no haber llegado
+      const text = await firstValueFrom(
+        this.i18n.selectTranslate<string>(failed ? 'outbox.partial' : 'outbox.sent', {
           count: saved,
           failed,
         }),
-        undefined,
-        { duration: 5000 },
       );
+      this.snack.open(text, undefined, { duration: 5000 });
     }
   }
 }

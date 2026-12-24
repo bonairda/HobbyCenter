@@ -19,6 +19,7 @@ Plantilla:
 - Cambiar copias, estado o notas no bloquea la pantalla: se ve al momento y se guarda por detrás ([ADR-281](08-registro-decisiones.md#adr-281)).
 - Al abrir se ve antes lo de la última vez, la fuente de iconos pasa de 1.147 a 104 KB y el código se guarda en el navegador ([ADR-282](08-registro-decisiones.md#adr-282)).
 - Ahorro de datos en Ajustes → Apariencia ([ADR-283](08-registro-decisiones.md#adr-283)).
+- Las copias de un set se envían juntas, y cerrar la web no pierde lo que faltaba por enviar ([ADR-284](08-registro-decisiones.md#adr-284)).
 
 **Medido** (red de 400 kbit/s con 400 ms de espera, mismo equipo y mismos datos; segundos hasta ver el contenido):
 

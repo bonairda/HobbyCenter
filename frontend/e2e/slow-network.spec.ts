@@ -73,7 +73,7 @@ test('con mala red, las copias de un set suben a cada pulsación', async ({ page
   await page.locator('hc-set-card').first().click();
   const tile = page.locator('li.tile', { hasText: EXPANSION_TITLE });
   await expect(tile).toBeVisible();
-  await slowWrites(page);
+  const sent = await slowWrites(page);
 
   const start = Date.now();
   await tile.getByRole('button', { name: `Añadir ${EXPANSION_TITLE} a mi colección` }).click();
@@ -87,8 +87,58 @@ test('con mala red, las copias de un set suben a cada pulsación', async ({ page
   await page.waitForTimeout(SLOW_MS + 1_000);
   await expect(tile).toContainText('3 copias');
   await page.waitForTimeout(2 * SLOW_MS);
+  // Tres pulsaciones, solo el total (ADR-284): meterla en la colección y poner sus copias
+  expect(sent.length).toBeLessThanOrEqual(2);
   await page.reload();
   await expect(tile).toContainText('3 copias');
+});
+
+/** ADR-284: lo que no llegó a salir se envía al volver a abrir. */
+test('cerrar la web con cambios sin enviar no los pierde', async ({ page, request, context }) => {
+  test.slow();
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto(`/h/gaming/items/${ITEM_ID}`);
+  await page.getByRole('button', { name: /Añadir a mi colección/ }).click();
+  const details = page.getByRole('button', { name: /Detalles de mi ejemplar/ });
+  await expect(details).toBeVisible();
+  await expect(page.getByText('Guardado').first()).toBeVisible();
+
+  // El servidor no llega a contestar a nada
+  const hold = async (p: Page) =>
+    p.route('**/api/v1/me/**', (route) =>
+      route.request().method() === 'GET' ? route.continue() : new Promise<void>(() => undefined),
+    );
+  await hold(page);
+  await details.click();
+  await page.getByRole('checkbox', { name: /cambi/i }).click();
+  await page
+    .getByRole('button', { name: /Lo quiero|deseos|wishlist/i })
+    .first()
+    .click();
+
+  // En otra pestaña, las copias de un set
+  const other = await context.newPage();
+  await other.goto('/h/gaming/lists');
+  await other.locator('hc-set-card').first().click();
+  const tile = other.locator('li.tile', { hasText: EXPANSION_TITLE });
+  await expect(tile).toBeVisible();
+  await hold(other);
+  await tile.getByRole('button', { name: `Añadir ${EXPANSION_TITLE} a mi colección` }).click();
+  await other.getByRole('button', { name: `Una copia más de ${EXPANSION_TITLE}` }).click();
+  await expect(tile).toContainText('2 copias');
+
+  await page.close();
+  await other.close();
+  const again = await context.newPage();
+  await again.goto('/h/gaming/lists');
+  await expect(again.getByText(/cambio/).first()).toBeVisible({ timeout: 15_000 });
+  const headers = await memberHeaders(request, account);
+  const mine = await (await request.get(`/api/v1/me/items/${ITEM_ID}`, { headers })).json();
+  expect([mine.inCollection, mine.forTrade, mine.inWishlist]).toEqual([true, true, true]);
+  await again.locator('hc-set-card').first().click();
+  await expect(again.locator('li.tile', { hasText: EXPANSION_TITLE })).toContainText('2 copias');
+  expect(await again.evaluate(() => localStorage.getItem('hc.unsent'))).toBeNull();
 });
 
 /** ADR-282: la segunda vez se ve lo de la última, aunque el servidor tarde. */

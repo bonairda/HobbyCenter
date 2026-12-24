@@ -20,6 +20,9 @@ export function savedFor(user: string | null): void {
   owner = user ?? '';
 }
 
+/** De quién es la sesión; null si no hay o se está viendo como otra persona. */
+export const savedOwner = (): string | null => owner || null;
+
 const address = (key: string) => '/__saved/' + encodeURIComponent(key);
 
 export async function readSaved(key: string): Promise<string | null> {

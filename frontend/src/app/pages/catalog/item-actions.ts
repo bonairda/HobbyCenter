@@ -1,3 +1,5 @@
+import { OutboxStatus } from '../../core/network/outbox';
+import { keepUnsent, UnsentChange } from '../../core/network/unsent';
 import { EditionSelect } from '../../shared/editions';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { MyItems } from '../../core/collection/my-items.service';
@@ -56,6 +58,8 @@ type Changes = Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null
 interface Change {
   itemId: string;
   key: string;
+  /** Cómo enviarlo si la web se cierra antes (ADR-284); el del item lo calcula la cola. */
+  unsent?: UnsentChange;
   changes?: Changes;
   send(itemId: string, changes?: Changes): Promise<UserItemView>;
   done(next: UserItemView, before: UserItemView | null): void;
@@ -644,6 +648,8 @@ export class ItemActions {
   private confirmed: UserItemView | null = null;
   private readonly waiting: Change[] = [];
   private sending = false;
+  private readonly unsent = new Map<string, { changes?: Changes; forget: () => void }>();
+  private readonly outbox = inject(OutboxStatus);
 
   protected readonly collectionEnabled = computed(
     () => this.modules().includes('COLLECTION') && this.collectible(),
@@ -663,6 +669,7 @@ export class ItemActions {
       const type = this.contentType() ?? undefined;
       const logged = this.auth.isAuthenticated();
       this.language.current();
+      this.outbox.sent();
       untracked(() => {
         if (!logged) return;
         const mine = () => this.itemId() === itemId;
@@ -713,6 +720,11 @@ export class ItemActions {
     this.enqueue({
       itemId: s.itemId,
       key: 'progress ' + unit,
+      unsent: {
+        method: 'PUT',
+        url: `/api/v1/me/items/${s.itemId}/progress`,
+        body: { unit, value: reached },
+      },
       send: (itemId) =>
         this.api.invoke(saveMyItemProgress, { itemId, body: { unit, value: reached } }),
       done: (next, before) => {
@@ -809,11 +821,7 @@ export class ItemActions {
       changes: base === s ? changes : { ...toRequest(base), ...changes },
       send: (itemId, all) => {
         const now = this.confirmed?.itemId === itemId ? this.confirmed : base;
-        const body = toRequest(now) as Record<string, unknown>;
-        for (const [key, value] of Object.entries(all ?? {})) {
-          body[key] = value === null ? undefined : value;
-        }
-        return this.api.invoke(saveMyItem, { itemId, body: body as UserItemRequest });
+        return this.api.invoke(saveMyItem, { itemId, body: withChanges(toRequest(now), all) });
       },
       done: () => {
         if (!removed) this.say(granted ? 'itemActions.wishGranted' : 'common.saved', 2000);
@@ -846,10 +854,36 @@ export class ItemActions {
     const i = this.waiting.findIndex((w) => w.key === change.key && w.itemId === change.itemId);
     if (i >= 0) {
       const [old] = this.waiting.splice(i, 1);
-      change.changes = { ...old.changes, ...change.changes };
+      change.changes = merge(old.changes, change.changes);
     }
     this.waiting.push(change);
+    this.remember(change);
     void this.flush();
+  }
+
+  /** Un solo apunte por cosa cambiada, con todo lo que aún no ha confirmado el servidor. */
+  private remember({ itemId, key, unsent, changes }: Change): void {
+    const id = itemId + ' ' + key;
+    const all = merge(this.unsent.get(id)?.changes, changes);
+    this.unsent.get(id)?.forget();
+    const s = this.state();
+    if (!unsent && !s) return;
+    this.unsent.set(id, {
+      changes: all,
+      forget: keepUnsent(
+        unsent ?? {
+          method: 'PUT',
+          url: `/api/v1/me/items/${itemId}`,
+          body: withChanges(toRequest(s!), all),
+        },
+      ),
+    });
+  }
+
+  private forget({ itemId, key }: Change): void {
+    if (this.waiting.some((w) => w.itemId === itemId && w.key === key)) return;
+    this.unsent.get(itemId + ' ' + key)?.forget();
+    this.unsent.delete(itemId + ' ' + key);
   }
 
   private async flush(): Promise<void> {
@@ -877,6 +911,8 @@ export class ItemActions {
             this.myItems.apply(before);
           }
           this.say(problemKey(e), 5000);
+        } finally {
+          this.forget(change);
         }
       }
     } finally {
@@ -937,6 +973,22 @@ export class ItemActions {
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
       );
   }
+}
+
+/** Lo último manda, y elegir edición anula haberla quitado antes. */
+function merge(old?: Changes, next?: Changes): Changes {
+  const all = { ...old, ...next };
+  if (next?.editionId) delete all.clearEdition;
+  return all;
+}
+
+/** Los null borran el campo. */
+function withChanges(base: UserItemRequest, changes?: Changes): UserItemRequest {
+  const body = { ...base } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(changes ?? {})) {
+    body[key] = value === null ? undefined : value;
+  }
+  return body as UserItemRequest;
 }
 
 /** Todo lo apuntado: el PUT lo reemplaza entero, y lo que falte se perdería. */

@@ -1,3 +1,4 @@
+import { itemPatch } from '../core/network/unsent';
 import { inOrder } from '../core/collection/in-order';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -120,11 +121,12 @@ export class QuickTrack {
     this.mine.setTracking(this.itemId(), next);
     try {
       // PATCH: solo cambia el estado; vacío lo quita (como las acciones en bloque)
-      await inOrder(this.itemId(), () =>
-        this.api.invoke(patchMyItem, {
-          itemId: this.itemId(),
-          body: { trackingStatus: next ?? '' },
-        }),
+      const itemId = this.itemId();
+      const body = { trackingStatus: next ?? '' };
+      await inOrder(
+        itemId,
+        () => this.api.invoke(patchMyItem, { itemId, body }),
+        itemPatch(itemId, body),
       );
       this.snack.open(
         this.i18n.translate(next ? 'quickTrack.done' : 'quickTrack.cleared', { state: s.label }),

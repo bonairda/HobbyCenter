@@ -5176,8 +5176,8 @@
   },
   "outbox": {
     "waiting": "{count, plural, one {# change to send.} other {# changes to send.}}",
-    "sent": "{count, plural, one {# offline change sent} other {# offline changes sent}}",
-    "partial": "Offline changes: {{count}} sent and {{failed}} that could no longer be applied"
+    "sent": "{count, plural, one {Sent # pending change} other {Sent # pending changes}}",
+    "partial": "Pending changes: {{count}} sent and {{failed}} that could no longer be applied"
   },
   "location": {
     "label": "Where it is",

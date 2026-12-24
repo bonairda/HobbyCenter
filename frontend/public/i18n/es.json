@@ -5176,8 +5176,8 @@
   },
   "outbox": {
     "waiting": "{count, plural, one {# cambio por enviar.} other {# cambios por enviar.}}",
-    "sent": "{count, plural, one {Enviado # cambio hecho sin conexión} other {Enviados # cambios hechos sin conexión}}",
-    "partial": "Cambios hechos sin conexión: {{count}} enviados y {{failed}} que ya no se podían aplicar"
+    "sent": "{count, plural, one {Enviado # cambio que faltaba} other {Enviados # cambios que faltaban}}",
+    "partial": "Cambios que faltaban por enviar: {{count}} enviados y {{failed}} que ya no se podían aplicar"
   },
   "location": {
     "label": "Dónde está",

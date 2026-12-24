@@ -3332,3 +3332,10 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** Ajustes → Apariencia tiene «Ahorro de datos»: automático, siempre o nunca. En automático se enciende con la red lenta o si el navegador ya pide ahorrar. Quita las fotos de las noticias y las animaciones. Es de cada dispositivo, no de la cuenta, porque depende de la red que use.
 
 **Consecuencias:** se guarda en el navegador. Las portadas siguen saliendo: ya van en miniatura.
+
+### ADR-284 · Los sets envían el total, y cerrar la web no pierde cambios <a id="adr-284"></a>
+**Contexto:** con [ADR-281](#adr-281) cada pulsación en las copias de un set era una petición, y con mala red hacían cola. Esa cola solo estaba en memoria: al cerrar la web se perdía lo que no hubiera salido.
+
+**Decisión:** en los sets se espera medio segundo a que se deje de pulsar y se envía solo el total, como en los botones rápidos. Lo que se pulse mientras viaja un envío sale junto en el siguiente. Cada cambio se apunta en el dispositivo (`keepUnsent`) hasta que se sabe qué ha pasado con él. Al volver a abrir, la cola de [ADR-251](#adr-251) recoge lo que dejaron las pestañas que ya no están y lo envía; lo que se esté viendo se vuelve a pedir. Cada pestaña abierta tiene un cerrojo del navegador, y así ninguna toca lo de otra.
+
+**Consecuencias:** se envía como quedó, aunque mientras tanto se haya cambiado desde otro dispositivo, igual que lo hecho sin conexión. No se apunta nada viendo la web como otra persona. Marcar muchas cartas de golpe no se apunta: es una sola petición que sale al momento.

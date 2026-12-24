@@ -1,3 +1,4 @@
+import { itemPatch, keepUnsent } from '../core/network/unsent';
 import { inOrder } from '../core/collection/in-order';
 import {
   booleanAttribute,
@@ -217,6 +218,7 @@ export class QuickAdd implements OnDestroy {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private settled: () => void = () => undefined;
   /** Copias guardadas en el servidor: a las que se vuelve si algo falla. */
   private readonly saved = signal<number | null>(null);
 
@@ -254,6 +256,9 @@ export class QuickAdd implements OnDestroy {
     if (now === 0) {
       void this.flush();
     } else {
+      // Por si se cierra antes de enviarlo
+      this.settled();
+      this.settled = keepUnsent(itemPatch(this.itemId(), { quantity: next }));
       this.timer = setTimeout(() => void this.flush(), SETTLE_MS);
     }
   }
@@ -265,12 +270,17 @@ export class QuickAdd implements OnDestroy {
     const before = this.saved() ?? 0;
     const copies = this.copies();
     this.saved.set(null);
-    if (copies === before) return;
+    if (copies === before) {
+      this.settled();
+      return;
+    }
     const wasWished = this.wished();
     if (!before) this.mine.setWished(itemId, false);
     try {
       const body: UserItemRequest = before ? { quantity: copies } : { inCollection: true };
-      const saved = await inOrder(itemId, () => this.api.invoke(patchMyItem, { itemId, body }));
+      const sent = this.send(itemId, body);
+      this.settled();
+      const saved = await sent;
       // Si ya la tenía sin saberlo la tarjeta, las copias de verdad son las del servidor
       if (!before && !this.timer) this.mine.setQuantity(itemId, saved.quantity);
       if (!before) {
@@ -292,13 +302,12 @@ export class QuickAdd implements OnDestroy {
     const itemId = this.itemId();
     const before = this.saved() ?? 1;
     this.saved.set(null);
+    this.settled();
     this.mine.setQuantity(itemId, 0);
     try {
       // Sin conexión no se sabe cómo estaba: se quita igual, sin «Deshacer»
       const was = await this.api.invoke(getMyItem, { itemId }).catch(() => null);
-      await inOrder(itemId, () =>
-        this.api.invoke(patchMyItem, { itemId, body: { inCollection: false } }),
-      );
+      await this.send(itemId, { inCollection: false });
       this.say(
         'quickAdd.removed',
         was ? () => this.undo(itemId, owned(was), was.quantity, null) : undefined,
@@ -316,12 +325,7 @@ export class QuickAdd implements OnDestroy {
     wished: boolean | null,
   ): Promise<void> {
     try {
-      await inOrder(itemId, () =>
-        this.api.invoke(patchMyItem, {
-          itemId,
-          body: wished ? { ...body, inWishlist: true } : body,
-        }),
-      );
+      await this.send(itemId, wished ? { ...body, inWishlist: true } : body);
       this.mine.setQuantity(itemId, copies);
       if (wished) this.mine.setWished(itemId, true);
     } catch (e) {
@@ -333,9 +337,7 @@ export class QuickAdd implements OnDestroy {
     const itemId = this.itemId();
     this.mine.setWished(itemId, on);
     try {
-      await inOrder(itemId, () =>
-        this.api.invoke(patchMyItem, { itemId, body: { inWishlist: on } }),
-      );
+      await this.send(itemId, { inWishlist: on });
       this.say(on ? 'quickAdd.wished' : 'quickAdd.unwished');
     } catch (e) {
       if (!isSavedForLater(e)) this.mine.setWished(itemId, !on);
@@ -349,15 +351,21 @@ export class QuickAdd implements OnDestroy {
     if (before === code) return;
     this.mine.setTracking(itemId, code);
     try {
-      await inOrder(itemId, () =>
-        this.api.invoke(patchMyItem, { itemId, body: { trackingStatus: code ?? '' } }),
-      );
+      await this.send(itemId, { trackingStatus: code ?? '' });
       const label = this.states().find((s) => s.code === (code ?? before))?.label ?? '';
       this.say(code ? 'quickTrack.done' : 'quickTrack.cleared', undefined, { state: label });
     } catch (e) {
       if (!isSavedForLater(e)) this.mine.setTracking(itemId, before);
       this.fail(e);
     }
+  }
+
+  private send(itemId: string, body: UserItemRequest): Promise<UserItemView> {
+    return inOrder(
+      itemId,
+      () => this.api.invoke(patchMyItem, { itemId, body }),
+      itemPatch(itemId, body),
+    );
   }
 
   private say(key: string, undo?: () => void, params?: Record<string, string>): void {
