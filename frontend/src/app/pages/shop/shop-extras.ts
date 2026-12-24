@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { MatDialog } from '@angular/material/dialog';
 import { openBuyDialog } from '../../shared/shop-buy';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
@@ -35,6 +36,7 @@ import { ActivatedRoute } from '@angular/router';
 @Component({
   selector: 'hc-shop-offers',
   imports: [
+    SmallImage,
     FormsModule,
     RouterLink,
     MatButtonModule,
@@ -54,7 +56,7 @@ import { ActivatedRoute } from '@angular/router';
               <a class="shop" [routerLink]="['/s', o.shopSlug]">
                 <span class="logo" aria-hidden="true">
                   @if (o.logoUrl) {
-                    <img [src]="o.logoUrl" alt="" />
+                    <img [src]="o.logoUrl | smallImage" alt="" />
                   } @else {
                     <mat-icon>storefront</mat-icon>
                   }

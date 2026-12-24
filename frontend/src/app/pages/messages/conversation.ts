@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { BackLink } from '../../shared/back-link';
 import {
   Component,
@@ -46,6 +47,7 @@ const side = (m: DirectMessageView) => String(m.mine);
 @Component({
   selector: 'hc-conversation',
   imports: [
+    SmallImage,
     BackLink,
     RichText,
     DatePipe,
@@ -69,7 +71,7 @@ const side = (m: DirectMessageView) => String(m.mine);
           @if (conv.other; as o) {
             <a class="who" [routerLink]="['/u', o.username]">
               @if (o.avatarUrl) {
-                <img class="avatar" [src]="o.avatarUrl" alt="" />
+                <img class="avatar" [src]="o.avatarUrl | smallImage" alt="" />
               }
               <span>
                 <h1>{{ o.displayName || '@' + o.username }}</h1>

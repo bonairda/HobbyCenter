@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { ContentTypeView } from '../../api/models/content-type-view';
 import { HobbyGenres } from './hobby-genres';
 import { DatePipe } from '@angular/common';
@@ -37,6 +38,7 @@ const RAIL = 14;
 @Component({
   selector: 'hc-hobby-discover',
   imports: [
+    SmallImage,
     Avatar,
     CoverPlaceholder,
     DatePipe,
@@ -147,7 +149,7 @@ const RAIL = 14;
             @for (c of communities(); track c.id) {
               <a class="row" [routerLink]="['/c', c.slug]">
                 @if (c.avatarUrl) {
-                  <img class="round" [src]="c.avatarUrl" alt="" loading="lazy" />
+                  <img class="round" [src]="c.avatarUrl | smallImage" alt="" loading="lazy" />
                 } @else {
                   <mat-icon aria-hidden="true">forum</mat-icon>
                 }

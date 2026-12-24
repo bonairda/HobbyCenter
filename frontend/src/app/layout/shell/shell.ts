@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { NetworkQuality } from '../../core/network/network-quality';
 import { Activity } from '../../core/network/activity';
 import { BottomBar } from './bottom-bar';
@@ -104,6 +105,7 @@ function rank(list: readonly string[], slug: string): number {
   selector: 'hc-shell',
   host: { '(document:keydown)': 'searchShortcut($event)' },
   imports: [
+    SmallImage,
     BottomBar,
     GlobalSearch,
     HobbyTabs,

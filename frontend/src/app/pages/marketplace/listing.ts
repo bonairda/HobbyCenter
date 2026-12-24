@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -49,6 +50,7 @@ function round(price: number | null, units: number): number | null {
 @Component({
   selector: 'hc-listing',
   imports: [
+    SmallImage,
     BackLink,
     DatePipe,
     FormsModule,
@@ -231,7 +233,7 @@ function round(price: number | null, units: number): number | null {
                         (change)="toggleItem(u.item!.id)"
                         ><span class="pick">
                           @if (u.item!.coverUrl) {
-                            <img [src]="u.item!.coverUrl" alt="" loading="lazy" />
+                            <img [src]="u.item!.coverUrl | smallImage" alt="" loading="lazy" />
                           }
                           <span
                             >{{ u.item!.title }} <small>{{ pickDetail(u) }}</small></span

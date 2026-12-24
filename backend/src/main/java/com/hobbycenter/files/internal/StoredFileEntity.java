@@ -79,6 +79,9 @@ class StoredFileEntity {
 	/** Miniatura (máx. 480 px), si se pudo generar. */
 	private String thumbKey;
 
+	/** Lo que se sirve en pequeño (máx. 320 px); null: aún no se ha mirado (ADR-285). */
+	private String smallKey;
+
 	protected StoredFileEntity() {
 	}
 
@@ -104,6 +107,14 @@ class StoredFileEntity {
 
 	void setThumbKey(String thumbKey) {
 		this.thumbKey = thumbKey;
+	}
+
+	String getSmallKey() {
+		return smallKey;
+	}
+
+	void setSmallKey(String smallKey) {
+		this.smallKey = smallKey;
 	}
 
 	void markDeleted(Instant now) {

@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,6 +26,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-trades',
   imports: [
+    SmallImage,
     CoverPlaceholder,
     HobbyChips,
     NgTemplateOutlet,
@@ -48,7 +50,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
             <header>
               <a class="who" [routerLink]="['/u', m.user.username]">
                 @if (m.user.avatarUrl) {
-                  <img [src]="m.user.avatarUrl" alt="" />
+                  <img [src]="m.user.avatarUrl | smallImage" alt="" />
                 } @else {
                   <mat-icon>account_circle</mat-icon>
                 }
@@ -129,7 +131,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
         <a class="thing" [routerLink]="['/h', i.hobby, 'items', i.id]">
           <span class="pic">
             @if (i.coverUrl) {
-              <img [src]="i.coverUrl" alt="" loading="lazy" />
+              <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
             } @else {
               <hc-cover-placeholder [title]="i.title" [hobby]="i.hobby" />
             }

@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import {
   Component,
   computed,
@@ -58,6 +59,7 @@ interface Choices {
 @Component({
   selector: 'hc-card-scan',
   imports: [
+    SmallImage,
     CardCamera,
     RouterLink,
     MatButtonModule,
@@ -254,7 +256,7 @@ interface Choices {
                       [attr.aria-label]="c.title + ' ' + (c.detail ?? '')"
                     >
                       @if (c.coverUrl) {
-                        <img [src]="c.coverUrl" alt="" />
+                        <img [src]="c.coverUrl | smallImage" alt="" />
                       } @else {
                         <span class="nocover small">{{ c.title }}</span>
                       }

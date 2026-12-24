@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { BackLink } from '../../shared/back-link';
 import { ProtectedPayment } from '../../shared/protected-payment';
 import { MessagesService } from '../../core/messages/messages.service';
@@ -43,6 +44,7 @@ const REFRESH_MS = 15_000;
 @Component({
   selector: 'hc-transaction',
   imports: [
+    SmallImage,
     BackLink,
     ProtectedPayment,
     OfferItems,
@@ -67,7 +69,7 @@ const REFRESH_MS = 15_000;
         >
         <header class="head">
           @if (x.item.coverUrl) {
-            <img [src]="x.item.coverUrl" alt="" />
+            <img [src]="x.item.coverUrl | smallImage" alt="" />
           }
           <div>
             <h1 class="page-title">{{ x.item.title }}</h1>

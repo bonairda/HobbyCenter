@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import {
   Component,
   computed,
@@ -86,6 +87,7 @@ export function worth(l: DraftLine): number | null {
 @Component({
   selector: 'hc-ledger-lines',
   imports: [
+    SmallImage,
     CoverPlaceholder,
     FormsModule,
     MatAutocompleteModule,
@@ -138,7 +140,7 @@ export function worth(l: DraftLine): number | null {
           <li>
             <span class="cover">
               @if (l.coverUrl) {
-                <img [src]="l.coverUrl" alt="" loading="lazy" />
+                <img [src]="l.coverUrl | smallImage" alt="" loading="lazy" />
               } @else {
                 <hc-cover-placeholder icon="sell" />
               }

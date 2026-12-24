@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { keepOnBack } from '../../core/navigation/back.service';
 import { Component, inject, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
@@ -28,6 +29,7 @@ import { Stars, ShopEventCard, signupToggle } from './shop-bits';
 @Component({
   selector: 'hc-shops-directory',
   imports: [
+    SmallImage,
     DecimalPipe,
     FormsModule,
     RouterLink,
@@ -88,7 +90,7 @@ import { Stars, ShopEventCard, signupToggle } from './shop-bits';
             <a class="card" [routerLink]="['/s', s.slug]">
               <span class="logo" aria-hidden="true">
                 @if (s.logoUrl) {
-                  <img [src]="s.logoUrl" alt="" />
+                  <img [src]="s.logoUrl | smallImage" alt="" />
                 } @else {
                   <mat-icon>storefront</mat-icon>
                 }

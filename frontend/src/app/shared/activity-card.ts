@@ -1,3 +1,4 @@
+import { SmallImage } from './small-image';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -40,6 +41,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
 @Component({
   selector: 'hc-activity-card',
   imports: [
+    SmallImage,
     CoverPlaceholder,
     Mentions,
     RichText,
@@ -66,7 +68,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             tabindex="-1"
           >
             @if (a.actor.avatarUrl) {
-              <img [src]="a.actor.avatarUrl" alt="" />
+              <img [src]="a.actor.avatarUrl | smallImage" alt="" />
             } @else {
               {{ (a.actor.displayName || a.actor.username).charAt(0).toUpperCase() }}
             }
@@ -130,7 +132,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             @for (i of a.groupItems; track i.id) {
               <a [routerLink]="['/h', i.hobby, 'items', i.id]" [title]="i.title">
                 @if (i.coverUrl) {
-                  <img [src]="i.coverUrl" [alt]="i.title" loading="lazy" />
+                  <img [src]="i.coverUrl | smallImage" [alt]="i.title" loading="lazy" />
                 } @else {
                   <span class="nocover"
                     ><hc-cover-placeholder [title]="i.title" [hobby]="i.hobby"
@@ -145,7 +147,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
         } @else if (a.item) {
           <a class="item" [routerLink]="['/h', a.item.hobby, 'items', a.item.id]">
             @if (a.item.coverUrl) {
-              <img [src]="a.item.coverUrl" alt="" loading="lazy" />
+              <img [src]="a.item.coverUrl | smallImage" alt="" loading="lazy" />
             } @else {
               <span class="nocover"
                 ><hc-cover-placeholder [title]="a.item.title" [hobby]="a.item.hobby"

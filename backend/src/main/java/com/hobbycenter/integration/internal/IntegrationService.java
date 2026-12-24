@@ -373,7 +373,7 @@ class IntegrationService {
 				params = Map.of(AGAIN, true, SYNCED_BEFORE, integration.getLastSyncAt().toString());
 			}
 			refs.forget(integration.getId());
-			markSynced(integration.getId(), null);
+			integrations.markSynced(integration.getId(), null);
 		}
 		IntegrationJob job = jobs.save(new IntegrationJob(integration.getId(), type, params, requestedBy, clock.instant()));
 		runner.submit(() -> run(job.getId()));
@@ -474,7 +474,7 @@ class IntegrationService {
 			}
 			job.finish(result(stats, ids.size(), ids.size()), clock.instant());
 			if (incremental) {
-				markSynced(integration.getId(), started);
+				integrations.markSynced(integration.getId(), started);
 			}
 		}
 		catch (JobCancelled ex) {
@@ -494,7 +494,7 @@ class IntegrationService {
 	/** Detenida a mano: con su fecha de antes, el programador no la vuelve a lanzar para acabarla. */
 	private void stopRefreshing(IntegrationJob job) {
 		if (job.getParams().get(SYNCED_BEFORE) instanceof String before) {
-			markSynced(job.getIntegrationId(), Instant.parse(before));
+			integrations.markSynced(job.getIntegrationId(), Instant.parse(before));
 		}
 	}
 
@@ -531,14 +531,6 @@ class IntegrationService {
 		catch (RuntimeException ex) {
 			log.info("Popularity of {} not refreshed: {}", integration.getCode(), ex.getMessage());
 		}
-	}
-
-	@Transactional
-	void markSynced(UUID integrationId, Instant at) {
-		integrations.findById(integrationId).ifPresent(i -> {
-			i.synced(at);
-			integrations.save(i);
-		});
 	}
 
 	// --- Búsqueda e importación a petición ---------------------------------------------

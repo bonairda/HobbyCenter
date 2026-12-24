@@ -142,8 +142,8 @@ class BroadcastService {
 	@Transactional(readOnly = true)
 	Map<String, Long> audienceOf(List<Audience.Segment> segments) {
 		Set<UUID> people = audience.resolve(segments);
-		long email = people.isEmpty() ? 0 : people.stream().filter(u -> store.enabled(u, NotificationType.ANNOUNCEMENT, NotificationStore.EMAIL)).count();
-		long inbox = people.isEmpty() ? 0 : people.stream().filter(u -> store.enabled(u, NotificationType.ANNOUNCEMENT, NotificationStore.IN_APP)).count();
+		long email = store.countEnabled(people, NotificationType.ANNOUNCEMENT, NotificationStore.EMAIL);
+		long inbox = store.countEnabled(people, NotificationType.ANNOUNCEMENT, NotificationStore.IN_APP);
 		Map<String, Long> out = new LinkedHashMap<>();
 		out.put("recipients", inbox);
 		out.put("email", email);

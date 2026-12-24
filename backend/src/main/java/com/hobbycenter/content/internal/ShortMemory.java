@@ -3,6 +3,7 @@ package com.hobbycenter.content.internal;
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -27,6 +28,11 @@ final class ShortMemory<K, V> {
 	}
 
 	V get(K key, Supplier<V> loader) {
+		return get(key, loader, v -> true);
+	}
+
+	/** @param worth si merece la pena recordarlo; lo que no, se calcula cada vez */
+	V get(K key, Supplier<V> loader, Predicate<V> worth) {
 		if (nanos <= 0) {
 			return loader.get();
 		}
@@ -39,7 +45,12 @@ final class ShortMemory<K, V> {
 			if (entries.size() >= MAX_KEYS) {
 				entries.clear();
 			}
-			entries.put(key, new Entry<>(value, System.nanoTime() + nanos, new AtomicBoolean()));
+			if (worth.test(value)) {
+				entries.put(key, new Entry<>(value, System.nanoTime() + nanos, new AtomicBoolean()));
+			}
+			else {
+				entries.remove(key);
+			}
 			return value;
 		}
 		catch (RuntimeException ex) {

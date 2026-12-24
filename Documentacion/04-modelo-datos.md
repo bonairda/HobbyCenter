@@ -650,3 +650,7 @@ Solo las novedades de la versión.
 ## 0.28.24 (V135)
 
 Solo las novedades de la versión.
+
+## 0.28.25 (V136)
+
+`files.small_key`: lo que se sirve en pequeño (320 px); null, aún no se ha mirado ([ADR-285](08-registro-decisiones.md#adr-285)).

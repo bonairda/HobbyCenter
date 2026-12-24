@@ -1,3 +1,4 @@
+import { SmallImage } from './small-image';
 import { Component, computed, inject, input, output, Pipe, PipeTransform } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -29,9 +30,10 @@ export class AgoPipe implements PipeTransform {
 /** Avatar redondo con la foto o la inicial. */
 @Component({
   selector: 'hc-avatar',
+  imports: [SmallImage],
   template: `
     @if (url()) {
-      <img [src]="url()" alt="" />
+      <img [src]="url() | smallImage" alt="" />
     } @else {
       {{ initial() }}
     }

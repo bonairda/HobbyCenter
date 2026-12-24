@@ -158,6 +158,8 @@ hobbycenter:
   catalog:
     # Cuánto se recuerdan las secciones y las expansiones del catálogo, iguales para todos (ADR-208)
     memory: ${CATALOG_MEMORY:1m}
+    # Y los totales y filtros de una búsqueda sin texto con muchos resultados (ADR-286)
+    search-memory: ${CATALOG_SEARCH_MEMORY:10m}
   steam:
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
   integration:
@@ -184,6 +186,7 @@ hobbycenter:
   catalog:
     # Al desarrollar y en los E2E, lo recién creado se ve al momento
     memory: ${CATALOG_MEMORY:0s}
+    search-memory: ${CATALOG_SEARCH_MEMORY:0s}
   files:
     endpoint: ${S3_ENDPOINT:http://localhost:8333}
     create-bucket: true

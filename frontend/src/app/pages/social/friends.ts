@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { KeepTab } from '../../shared/back-link';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -39,6 +40,7 @@ import { PersonView } from '../../api/models/person-view';
 @Component({
   selector: 'hc-friends',
   imports: [
+    SmallImage,
     KeepTab,
     NgTemplateOutlet,
     RouterLink,
@@ -200,7 +202,7 @@ import { PersonView } from '../../api/models/person-view';
         <a class="person" [routerLink]="['/u', u.username]">
           <span class="avatar" aria-hidden="true">
             @if (u.avatarUrl) {
-              <img [src]="u.avatarUrl" alt="" />
+              <img [src]="u.avatarUrl | smallImage" alt="" />
             } @else {
               {{ (u.displayName || u.username).charAt(0).toUpperCase() }}
             }

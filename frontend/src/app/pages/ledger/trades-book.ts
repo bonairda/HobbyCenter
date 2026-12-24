@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -45,6 +46,7 @@ const SIZE = 20;
 @Component({
   selector: 'hc-trades-book',
   imports: [
+    SmallImage,
     CoverPlaceholder,
     DatePipe,
     LedgerNav,
@@ -187,7 +189,7 @@ const SIZE = 20;
                       <li>
                         <span class="cover">
                           @if (l.coverUrl) {
-                            <img [src]="l.coverUrl" alt="" loading="lazy" />
+                            <img [src]="l.coverUrl | smallImage" alt="" loading="lazy" />
                           } @else {
                             <hc-cover-placeholder icon="swap_horiz" />
                           }

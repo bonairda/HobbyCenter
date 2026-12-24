@@ -3339,3 +3339,27 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** en los sets se espera medio segundo a que se deje de pulsar y se envía solo el total, como en los botones rápidos. Lo que se pulse mientras viaja un envío sale junto en el siguiente. Cada cambio se apunta en el dispositivo (`keepUnsent`) hasta que se sabe qué ha pasado con él. Al volver a abrir, la cola de [ADR-251](#adr-251) recoge lo que dejaron las pestañas que ya no están y lo envía; lo que se esté viendo se vuelve a pedir. Cada pestaña abierta tiene un cerrojo del navegador, y así ninguna toca lo de otra.
 
 **Consecuencias:** se envía como quedó, aunque mientras tanto se haya cambiado desde otro dispositivo, igual que lo hecho sin conexión. No se apunta nada viendo la web como otra persona. Marcar muchas cartas de golpe no se apunta: es una sola petición que sale al momento.
+
+### ADR-285 · Imágenes pequeñas y en JPEG <a id="adr-285"></a>
+**Contexto:** la miniatura de una imagen PNG se guardaba en PNG y pesaba unos 435 KB; las de JPEG, unos 44. Casi todas las PNG son cartas con las esquinas redondeadas: solo un 0,2 % es transparente. Además, para un avatar de 40 px o la portada de una fila se descargaba la misma miniatura de 480 px que en una rejilla. La pantalla de elegir juego pesaba 2,9 MB.
+
+**Decisión:**
+- Las copias reducidas salen en JPEG, y las esquinas transparentes toman el color del borde. Solo sigue en PNG lo que tiene más de un 2 % transparente, como un logotipo.
+- Hay una imagen más, la pequeña (320 px, `?size=small`), para lo que se pinta a menos de unos 110 px de ancho. En el frontend, `smallImage`.
+- Las de una imagen nueva se hacen al subirla. Las de las que ya había, la primera vez que alguien la ve, por detrás; mientras, se sirve la miniatura. Las PNG se rehacen además por la noche, 1.000 cada vez.
+
+**Consecuencias:** la miniatura rehecha se guarda con el mismo nombre, aunque acabe en `.png`, para que las direcciones que ya tiene el navegador sigan valiendo; el tipo lo dice el almacén. WebP sigue sin copias: Java no lo abre.
+
+### ADR-286 · Recordar los filtros y los totales grandes <a id="adr-286"></a>
+**Contexto:** el catálogo cuenta en cada visita todo lo que cumple la búsqueda y cuántos hay con cada valor: en Pokémon recorre 21.000 cartas y tarda 0,4 s. Y la pantalla lo pedía dos veces: al saber el tipo y otra al llegar los recuentos por tipo.
+
+**Decisión:** la pantalla busca en cuanto sabe el tipo, una vez. En el servidor, `ItemSearch` recuerda 10 minutos (`CATALOG_SEARCH_MEMORY`) los totales, los filtros y los límites de las búsquedas públicas sin texto con 1.000 resultados o más, con la `ShortMemory` de [ADR-208](#adr-208). Lo pequeño se cuenta siempre: es barato y una ficha más se nota. La lista de items nunca se recuerda.
+
+**Consecuencias:** en una búsqueda grande, el número entre paréntesis puede tardar 10 minutos en contar una ficha nueva, aunque la ficha sale al momento. En desarrollo y en los E2E no se recuerda nada.
+
+### ADR-287 · Memoria de PostgreSQL en el despliegue <a id="adr-287"></a>
+**Contexto:** con 20 personas pidiendo filtros a la vez, 32 de 80 peticiones daban error 500: «could not resize shared memory segment». PostgreSQL reparte una consulta grande entre varios procesos, que se pasan los datos por `/dev/shm`, y Docker solo le da 64 MB. Además usaba los 128 MB de caché que trae de fábrica para una base de 1 GB.
+
+**Decisión:** `shm_size: 512mb` y `shared_buffers=512MB` (`POSTGRES_SHARED_BUFFERS`), también en el entorno de desarrollo para que se parezca.
+
+**Consecuencias:** comprobado con dos PostgreSQL iguales salvo en esto: con 20 consultas a la vez, el de antes falla y el nuevo no. Al actualizar, la base de datos se reinicia una vez. En un servidor con menos de 2 GB hay que bajar `POSTGRES_SHARED_BUFFERS`.

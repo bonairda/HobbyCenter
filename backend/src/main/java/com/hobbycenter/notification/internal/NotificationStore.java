@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -188,6 +189,25 @@ class NotificationStore {
 			.query(Boolean.class)
 			.optional()
 			.orElse(type.defaultFor(channel));
+	}
+
+	/** Cuántas de estas personas lo reciben por ese canal, en una consulta: solo se guarda lo que alguien cambió. */
+	long countEnabled(Set<UUID> people, NotificationType type, String channel) {
+		boolean byDefault = type.defaultFor(channel);
+		if (type.mandatory) {
+			return byDefault ? people.size() : 0;
+		}
+		long changed = jdbc
+			.sql("SELECT user_id FROM notification_preferences WHERE type = :t AND channel = :c AND enabled <> :d")
+			.param("t", type.name())
+			.param("c", channel)
+			.param("d", byDefault)
+			.query(UUID.class)
+			.list()
+			.stream()
+			.filter(people::contains)
+			.count();
+		return byDefault ? people.size() - changed : changed;
 	}
 
 	void setPreference(UUID userId, NotificationType type, String channel, boolean enabled) {

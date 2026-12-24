@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { RichText } from '../../shared/rich-text';
 import { BackLink } from '../../shared/back-link';
 import { MessagesService } from '../../core/messages/messages.service';
@@ -54,13 +55,13 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 /** Fila de una reserva (mis reservas y las de la tienda). */
 @Component({
   selector: 'hc-reservation-row',
-  imports: [DatePipe, RouterLink, MatIconModule, TranslocoDirective],
+  imports: [SmallImage, DatePipe, RouterLink, MatIconModule, TranslocoDirective],
   template: `
     @let r = reservation();
     <a class="row" [routerLink]="['/reservations', r.id]" *transloco="let t">
       <span class="cover" aria-hidden="true">
         @if (r.item.coverUrl) {
-          <img [src]="r.item.coverUrl" alt="" loading="lazy" />
+          <img [src]="r.item.coverUrl | smallImage" alt="" loading="lazy" />
         } @else {
           <mat-icon>category</mat-icon>
         }
@@ -298,6 +299,7 @@ export class ShopReservations {
 @Component({
   selector: 'hc-reservation-detail',
   imports: [
+    SmallImage,
     RichText,
     BackLink,
     Stars,
@@ -324,7 +326,7 @@ export class ShopReservations {
         <header class="head">
           <span class="cover" aria-hidden="true">
             @if (r.item.coverUrl) {
-              <img [src]="r.item.coverUrl" alt="" />
+              <img [src]="r.item.coverUrl | smallImage" alt="" />
             } @else {
               <mat-icon>category</mat-icon>
             }

@@ -64,29 +64,36 @@ test('apariencia: Retro y Pastel cambian los fondos con cualquier color', async 
 }) => {
   await login(page, await registerVerified(request));
   await page.goto('/settings/appearance');
-  const surface = () =>
-    page.evaluate(() => {
-      const probe = document.createElement('i');
-      probe.style.background = 'var(--mat-sys-surface-container)';
-      document.body.append(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    });
-  for (const accent of ['azure', 'violet', 'orange']) {
-    const seen = await page.evaluate((a) => {
-      const root = document.documentElement;
-      root.className = root.className.replace(/accent-\w+/, 'accent-' + a);
-      return root.className;
-    }, accent);
-    expect(seen).toContain('accent-' + accent);
-    const colors = new Set<string>();
-    for (const theme of ['Sobrio', 'Pastel', 'Retro']) {
-      await page.evaluate((t) => {
+  // Ponerlo y leerlo a la vez: al acabar de cargar, la web vuelve a poner el tema de la cuenta
+  const surface = (accent: string, theme: string) =>
+    page.evaluate(
+      ([a, t]) => {
         const root = document.documentElement;
-        root.className = root.className.replace(/theme-\w+/, 'theme-' + t);
-      }, { Sobrio: 'calm', Pastel: 'pastel', Retro: 'retro' }[theme]!);
-      colors.add(await surface());
+        const before = root.className;
+        root.className = before
+          .replace(/accent-\w+/, 'accent-' + a)
+          .replace(/theme-\w+/, 'theme-' + t);
+        const probe = document.createElement('i');
+        probe.style.background = 'var(--mat-sys-surface-container)';
+        document.body.append(probe);
+        const seen = {
+          classes: root.className,
+          color: getComputedStyle(probe).backgroundColor,
+        };
+        probe.remove();
+        root.className = before;
+        return seen;
+      },
+      [accent, theme],
+    );
+  await expect(page.locator('html')).toHaveClass(/accent-\w+/);
+  for (const accent of ['azure', 'violet', 'orange']) {
+    const colors = new Set<string>();
+    for (const theme of ['calm', 'pastel', 'retro']) {
+      const seen = await surface(accent, theme);
+      expect(seen.classes).toContain('accent-' + accent);
+      expect(seen.classes).toContain('theme-' + theme);
+      colors.add(seen.color);
     }
     expect(colors.size, accent).toBe(3);
   }

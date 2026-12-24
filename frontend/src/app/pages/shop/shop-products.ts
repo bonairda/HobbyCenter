@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { EditionSelect } from '../../shared/editions';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -64,6 +65,7 @@ interface CustomDraft {
 @Component({
   selector: 'hc-shop-products',
   imports: [
+    SmallImage,
     EditionSelect,
     FormsModule,
     RouterLink,
@@ -290,7 +292,7 @@ interface CustomDraft {
                   <mat-option [value]="s">
                     <span class="found">
                       @if (s.coverUrl) {
-                        <img [src]="s.coverUrl" alt="" />
+                        <img [src]="s.coverUrl | smallImage" alt="" />
                       } @else {
                         <mat-icon>category</mat-icon>
                       }
@@ -357,7 +359,7 @@ interface CustomDraft {
             <li [class.hidden]="!p.visible || p.stock === 0">
               <span class="cover">
                 @if (p.item.coverUrl) {
-                  <img [src]="p.item.coverUrl" alt="" loading="lazy" />
+                  <img [src]="p.item.coverUrl | smallImage" alt="" loading="lazy" />
                 } @else {
                   <mat-icon>category</mat-icon>
                 }

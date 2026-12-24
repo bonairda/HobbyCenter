@@ -13,6 +13,26 @@ Plantilla:
 
 ---
 
+## Imágenes, filtros y base de datos más rápidos (0.28.25) — 2026-12-24
+
+**Hecho**, tras medir el servidor en casa:
+- Miniaturas en JPEG e imagen pequeña para listas y avatares ([ADR-285](08-registro-decisiones.md#adr-285)).
+- El catálogo pide los filtros una vez, y el servidor recuerda los grandes ([ADR-286](08-registro-decisiones.md#adr-286)).
+- PostgreSQL con memoria para varias consultas grandes a la vez: antes algunas daban error 500 ([ADR-287](08-registro-decisiones.md#adr-287)).
+- Un trabajo de importación que acababa a la vez que alguien guardaba su fuente fallaba: la fecha de sincronización se pone ahora en una sola orden.
+- Contar a quién llega un envío a grupos preguntaba persona por persona (más de 3.400 consultas con 1.700 cuentas); ahora es una consulta por canal.
+
+**Medido:**
+
+| | Antes | Ahora |
+|---|---|---|
+| Filtros de 21.000 cartas, al repetirlos (base de pruebas) | 546 ms | 21 ms |
+| 20 consultas de filtros a la vez en PostgreSQL | falla | sin fallos |
+| Miniatura de una carta PNG de muestra, en pequeño | 435 KB | 20-25 KB |
+| Contar destinatarios, con 1.857 cuentas | hasta 10 s con el equipo cargado | 15 ms |
+
+**Deuda:** comprimir la web con brotli al publicarla (unos 44 KB menos la primera vez) y buscar más rápido qué items nombra cada noticia (0,3 s por noticia, en segundo plano).
+
 ## La web con internet lento (0.28.24) — 2026-12-24
 
 **Hecho**

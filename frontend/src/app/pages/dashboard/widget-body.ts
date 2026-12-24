@@ -1,3 +1,4 @@
+import { SmallImage } from '../../shared/small-image';
 import { NetworkQuality } from '../../core/network/network-quality';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -23,6 +24,7 @@ import { QuickAdd } from '../../shared/quick-add';
   selector: 'hc-widget-body',
   host: { '[class.low]': 'low()', '[class.wide]': '!!data()?.money' },
   imports: [
+    SmallImage,
     AgoPipe,
     QuickAdd,
     CoverPlaceholder,
@@ -214,7 +216,7 @@ import { QuickAdd } from '../../shared/quick-add';
                   <li>
                     <a [routerLink]="['/c', c.slug]">
                       @if (c.avatarUrl) {
-                        <img [src]="c.avatarUrl" alt="" />
+                        <img [src]="c.avatarUrl | smallImage" alt="" />
                       } @else {
                         <span class="cover"
                           ><mat-icon>{{
