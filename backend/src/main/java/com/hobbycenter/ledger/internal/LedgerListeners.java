@@ -41,7 +41,8 @@ class LedgerListeners implements PersonalDataContributor {
 				""").param("u", userId).query().listOfRows().stream().collect(Collectors.groupingBy(r -> r.remove("trade_id")));
 		trades.forEach(t -> t.put("lines", lines.getOrDefault(t.remove("id"), List.of())));
 		return Map.of("lots", jdbc.sql("""
-				SELECT item_id, title, quantity, currency, buy_cents, bought_on, sell_cents, costs_cents, sold_on, note, created_at
+				SELECT item_id, title, quantity, currency, buy_cents, bought_on, sell_cents, costs_cents, sold_on, note,
+				       language, buy_value_cents, sell_value_cents, created_at
 				FROM ledger_lots WHERE user_id = :u ORDER BY created_at
 				""").param("u", userId).query().listOfRows(), "trades", trades);
 	}

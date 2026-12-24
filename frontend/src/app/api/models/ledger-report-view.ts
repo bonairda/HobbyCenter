@@ -5,13 +5,17 @@ import { LedgerMoveView } from '../models/ledger-move-view';
 export interface LedgerReportView {
   balanceCents: number;
   boughtCents: number;
+  boughtPricedCents: number;
   boughtUnits: number;
+  boughtValueCents: number;
   costsCents: number;
   currency: string;
   from: string;
   moves: Array<LedgerMoveView>;
   profitCents: number;
   soldCents: number;
+  soldPricedCents: number;
   soldUnits: number;
+  soldValueCents: number;
   to: string;
 }

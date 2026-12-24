@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import com.hobbycenter.shared.web.HobbyCount;
 import com.hobbycenter.shared.web.PageResponse;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -47,13 +48,15 @@ public interface LedgerBooks {
 	 * @param costsCents envío, comisiones… de la venta
 	 * @param soldOn sin fecha, hoy
 	 * @param updateCollection solo personas y al crear: suma lo comprado a la colección o le resta lo vendido
-	 * @param language idioma de la carta, para la colección
+	 * @param language idioma de la carta
+	 * @param valueCents lo que vale todo ese día (el de la venta, si está vendido), si la web no lo sabe (ADR-295)
 	 */
 	record LedgerLotRequest(UUID itemId, @Size(max = 300) String title, @Size(max = 80) String hobby,
 			@Min(1) @Max(100_000) Integer quantity, @Size(min = 3, max = 3) String currency,
 			@Min(0) @Max(100_000_000_000L) Long buyCents, LocalDate boughtOn,
 			@Min(0) @Max(100_000_000_000L) Long sellCents, @Min(0) @Max(100_000_000_000L) Long costsCents,
-			LocalDate soldOn, @Size(max = 500) String note, Boolean updateCollection, @Size(max = 2) String language) {
+			LocalDate soldOn, @Size(max = 500) String note, Boolean updateCollection, @Size(max = 2) String language,
+			@Min(0) @Max(100_000_000_000L) Long valueCents) {
 	}
 
 	/**
@@ -76,7 +79,8 @@ public interface LedgerBooks {
 
 	/** @param quantity cuántas se venden; si no son todas, el resto sigue sin vender */
 	record LedgerSaleRequest(@Min(1) Integer quantity, @Min(0) @Max(100_000_000_000L) long sellCents,
-			@Min(0) @Max(100_000_000_000L) Long costsCents, LocalDate soldOn, Boolean updateCollection) {
+			@Min(0) @Max(100_000_000_000L) Long costsCents, LocalDate soldOn, Boolean updateCollection,
+			@Size(max = 2) String language, @Min(0) @Max(100_000_000_000L) Long valueCents) {
 	}
 
 	/**
@@ -84,12 +88,14 @@ public interface LedgerBooks {
 	 * @param valueCents lo que vale ahora, si no se ha vendido y se sabe
 	 * @param automatic lo apuntó la web al cerrarse una venta en el mercado o en una tienda
 	 * @param purchaseId se compró a la vez que otras cosas; null si iba solo
+	 * @param buyValueCents lo que valía el día de comprarlo; {@code sellValueCents}, el de venderlo; null si no se sabe
 	 */
 	record LedgerLotView(@Schema(requiredMode = REQUIRED) UUID id, UUID itemId, @Schema(requiredMode = REQUIRED) String title,
 			String detail, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) int quantity,
 			@Schema(requiredMode = REQUIRED) String currency, Long buyCents, LocalDate boughtOn, Long sellCents,
 			@Schema(requiredMode = REQUIRED) long costsCents, LocalDate soldOn, String note, Long profitCents,
-			Long valueCents, @Schema(requiredMode = REQUIRED) boolean automatic, UUID purchaseId) {
+			Long valueCents, @Schema(requiredMode = REQUIRED) boolean automatic, UUID purchaseId, String language,
+			Long buyValueCents, Long sellValueCents) {
 	}
 
 	/** Un mes. {@code incomeCents}, lo vendido menos sus gastos. */
@@ -104,6 +110,7 @@ public interface LedgerBooks {
 	 * @param unknownCost vendidos de los que no se sabe lo que costaron: no cuentan en la ganancia
 	 * @param openCents lo que costó lo que queda por vender
 	 * @param openValueCents lo que vale ahora lo que tiene precio, que costó {@code openValuedCostCents}
+	 * @param soldPricedCents lo cobrado por lo que se sabe que valía {@code soldValueCents}; igual lo comprado (ADR-295)
 	 * @param months los del año pedido o los últimos doce
 	 */
 	record LedgerStatsView(@Schema(requiredMode = REQUIRED) String currency,
@@ -116,13 +123,15 @@ public interface LedgerBooks {
 			@Schema(requiredMode = REQUIRED) long openValueCents, @Schema(requiredMode = REQUIRED) long openValuedCostCents,
 			@Schema(requiredMode = REQUIRED) List<LedgerMonthView> months,
 			@Schema(requiredMode = REQUIRED) List<LedgerLotView> best,
-			@Schema(requiredMode = REQUIRED) List<LedgerLotView> worst) {
+			@Schema(requiredMode = REQUIRED) List<LedgerLotView> worst,
+			@Schema(requiredMode = REQUIRED) long soldPricedCents, @Schema(requiredMode = REQUIRED) long soldValueCents,
+			@Schema(requiredMode = REQUIRED) long boughtPricedCents, @Schema(requiredMode = REQUIRED) long boughtValueCents) {
 	}
 
 	/** Una compra ({@code BUY}) o una venta ({@code SELL}) de esos días. {@code cents}, sin gastos; null si no se sabe. */
 	record LedgerMoveView(@Schema(requiredMode = REQUIRED) String kind, @Schema(requiredMode = REQUIRED) LocalDate day,
 			@Schema(requiredMode = REQUIRED) String title, @Schema(requiredMode = REQUIRED) int quantity, Long cents,
-			@Schema(requiredMode = REQUIRED) long costsCents, Long profitCents) {
+			@Schema(requiredMode = REQUIRED) long costsCents, Long profitCents, Long valueCents) {
 	}
 
 	/**
@@ -135,8 +144,13 @@ public interface LedgerBooks {
 			@Schema(requiredMode = REQUIRED) int boughtUnits, @Schema(requiredMode = REQUIRED) long soldCents,
 			@Schema(requiredMode = REQUIRED) int soldUnits, @Schema(requiredMode = REQUIRED) long costsCents,
 			@Schema(requiredMode = REQUIRED) long profitCents, @Schema(requiredMode = REQUIRED) long balanceCents,
-			@Schema(requiredMode = REQUIRED) List<LedgerMoveView> moves) {
+			@Schema(requiredMode = REQUIRED) List<LedgerMoveView> moves,
+			@Schema(requiredMode = REQUIRED) long soldPricedCents, @Schema(requiredMode = REQUIRED) long soldValueCents,
+			@Schema(requiredMode = REQUIRED) long boughtPricedCents, @Schema(requiredMode = REQUIRED) long boughtValueCents) {
 	}
+
+	/** Cuántas cosas (o intercambios) hay de cada hobby: siempre se mira uno (ADR-297). */
+	List<HobbyCount> hobbies(Owner owner, boolean trades);
 
 	PageResponse<LedgerLotView> lots(Owner owner, Query query);
 

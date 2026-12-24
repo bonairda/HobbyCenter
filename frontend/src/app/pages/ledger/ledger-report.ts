@@ -11,6 +11,7 @@ import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { saveFile } from '../../shared/files';
 import { money } from '../../shared/money';
+import { DealTag, percentOf } from './deal';
 import { LedgerStore } from './ledger-store';
 
 const SPANS = ['today', 'yesterday', 'week', 'month'] as const;
@@ -47,6 +48,7 @@ export function csvCell(value: string | number): string {
   selector: 'hc-ledger-report',
   imports: [
     DatePipe,
+    DealTag,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -105,11 +107,20 @@ export function csvCell(value: string | number): string {
             <dt>{{ t('ledger.report.sold') }}</dt>
             <dd>{{ fmt(r.soldCents) }}</dd>
             <dd class="hint">{{ t('ledger.report.units', { count: r.soldUnits }) }}</dd>
+            <dd class="hint">
+              <hc-deal-tag kind="sold" [percent]="percentOf(r.soldPricedCents, r.soldValueCents)" />
+            </dd>
           </div>
           <div>
             <dt>{{ t('ledger.report.bought') }}</dt>
             <dd>{{ fmt(r.boughtCents) }}</dd>
             <dd class="hint">{{ t('ledger.report.units', { count: r.boughtUnits }) }}</dd>
+            <dd class="hint">
+              <hc-deal-tag
+                kind="bought"
+                [percent]="percentOf(r.boughtPricedCents, r.boughtValueCents)"
+              />
+            </dd>
           </div>
           @if (r.costsCents) {
             <div>
@@ -244,6 +255,7 @@ export class LedgerReport {
   protected readonly language = inject(LanguageService);
   private readonly i18n = inject(TranslocoService);
 
+  protected readonly percentOf = percentOf;
   protected readonly spans = SPANS;
   protected readonly days = signal(spanDays('today'));
   protected readonly span = computed(

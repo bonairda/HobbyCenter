@@ -1,4 +1,13 @@
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -10,7 +19,6 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../api/api';
 import { createItemEdition } from '../api/fn/editions-controller/create-item-edition';
@@ -54,21 +62,27 @@ export function editionText(e: EditionView): string {
             <input matInput type="number" formControlName="year" min="1800" max="2200" />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>{{ t('editions.language') }}</mat-label>
-            <input matInput formControlName="language" maxlength="10" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('editions.format') }}</mat-label>
-            <input matInput formControlName="format" maxlength="60" />
-          </mat-form-field>
-          <mat-form-field>
             <mat-label>{{ t('editions.finish') }}</mat-label>
             <input matInput formControlName="finish" maxlength="60" />
           </mat-form-field>
-          <mat-form-field class="full">
-            <mat-label>{{ t('editions.code') }}</mat-label>
-            <input matInput formControlName="code" maxlength="24" />
-          </mat-form-field>
+          <!-- Con el nombre basta; el resto, para quien quiera (ADR-296) -->
+          <details class="hc-more full">
+            <summary>{{ t('deal.more') }}</summary>
+            <div class="grid">
+              <mat-form-field>
+                <mat-label>{{ t('editions.language') }}</mat-label>
+                <input matInput formControlName="language" maxlength="10" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ t('editions.format') }}</mat-label>
+                <input matInput formControlName="format" maxlength="60" />
+              </mat-form-field>
+              <mat-form-field class="full">
+                <mat-label>{{ t('editions.code') }}</mat-label>
+                <input matInput formControlName="code" maxlength="24" />
+              </mat-form-field>
+            </div>
+          </details>
         </mat-dialog-content>
         <mat-dialog-actions align="end">
           <button mat-button type="button" mat-dialog-close>{{ t('common.cancel') }}</button>
@@ -132,27 +146,48 @@ export class EditionDialog {
 }
 
 /**
- * Elegir la edición de un item, con la opción de añadir otra (ADR-099). Emite el id elegido
+ * Elegir la edición de un item de un toque, o añadir otra (ADR-099, ADR-296). Emite el id elegido
  * (o null para «sin especificar»).
  */
 @Component({
   selector: 'hc-edition-select',
-  imports: [MatFormFieldModule, MatSelectModule, TranslocoDirective],
+  imports: [TranslocoDirective],
   template: `
-    <mat-form-field *transloco="let t" subscriptSizing="dynamic" class="edition">
-      <mat-label>{{ t('editions.edition') }}</mat-label>
-      <mat-select [value]="selected()" (selectionChange)="pick($event.value)">
-        <mat-option [value]="null">{{ t('editions.unspecified') }}</mat-option>
-        @for (e of editions(); track e.id) {
-          <mat-option [value]="e.id">{{ text(e) }}</mat-option>
-        }
-        <mat-option value="__new">{{ t('editions.addOther') }}</mat-option>
-      </mat-select>
-    </mat-form-field>
+    <ng-container *transloco="let t">
+      @if (editions().length || !quiet()) {
+        <span class="label" id="edition-label">{{ t('editions.edition') }}</span>
+        <div role="group" aria-labelledby="edition-label">
+          @for (e of editions(); track e.id) {
+            <button
+              type="button"
+              class="hc-pill"
+              [attr.aria-pressed]="selected() === e.id"
+              (click)="pick(selected() === e.id ? null : e.id)"
+            >
+              {{ text(e) }}
+            </button>
+          }
+          <button type="button" class="hc-pill" (click)="create()">
+            + {{ t('editions.addOther') }}
+          </button>
+        </div>
+      }
+    </ng-container>
   `,
   styles: `
-    .edition {
-      min-width: 220px;
+    :host {
+      display: block;
+      margin: 4px 0 12px;
+    }
+    .label {
+      display: block;
+      margin-bottom: 6px;
+      font: var(--mat-sys-label-large);
+    }
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
   `,
 })
@@ -161,6 +196,8 @@ export class EditionSelect {
   private readonly dialog = inject(MatDialog);
   readonly itemId = input.required<string>();
   readonly value = input<string | null | undefined>();
+  /** Sin ediciones, no sale: en las cartas cada impresión ya es otra ficha (ADR-296). */
+  readonly quiet = input(false, { transform: booleanAttribute });
   readonly changed = output<string | null>();
   protected readonly editions = signal<EditionView[]>([]);
   protected readonly selected = signal<string | null>(null);
@@ -183,27 +220,20 @@ export class EditionSelect {
   }
 
   protected pick(value: string | null): void {
-    const previous = this.value() ?? null;
-    if (value !== '__new') {
-      this.selected.set(value);
-      this.changed.emit(value);
-      return;
-    }
+    this.selected.set(value);
+    this.changed.emit(value);
+  }
+
+  protected create(): void {
     this.dialog
       .open<EditionDialog, { itemId: string }, EditionView>(EditionDialog, {
         data: { itemId: this.itemId() },
       })
       .afterClosed()
       .subscribe((created) => {
-        if (created) {
-          this.editions.update((list) => [...list, created]);
-          this.selected.set(created.id);
-          this.changed.emit(created.id);
-        } else {
-          // Se canceló: el selector vuelve a la que había
-          this.selected.set('__new');
-          queueMicrotask(() => this.selected.set(previous));
-        }
+        if (!created) return;
+        this.editions.update((list) => [...list, created]);
+        this.pick(created.id);
       });
   }
 }

@@ -1,4 +1,13 @@
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,17 +18,16 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listFollowedHobbies } from '../../api/fn/collection-controller/list-followed-hobbies';
 import { createGoal } from '../../api/fn/engagement-controller/create-goal';
 import { deleteGoal } from '../../api/fn/engagement-controller/delete-goal';
 import { getUserGoals } from '../../api/fn/engagement-controller/get-user-goals';
 import { listMyGoals } from '../../api/fn/engagement-controller/list-my-goals';
 import { updateGoal } from '../../api/fn/engagement-controller/update-goal';
-import { FollowedHobbyView } from '../../api/models/followed-hobby-view';
 import { GoalRequest } from '../../api/models/goal-request';
 import { GoalView } from '../../api/models/goal-view';
 import { problemCode, problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
+import { GENERAL, HobbyChips, hobbyFilter, HobbyTally, tallyBy } from '../../shared/hobby-filter';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
 export type GoalMetric = GoalRequest['metric'];
@@ -140,7 +148,12 @@ export class GoalList {
 export class UserGoals {
   private readonly api = inject(Api);
   readonly username = input.required<string>();
-  protected readonly goals = signal<GoalView[]>([]);
+  /** Solo los de un hobby. */
+  readonly hobby = input<string | null>();
+  private readonly all = signal<GoalView[]>([]);
+  protected readonly goals = computed(() =>
+    this.hobby() ? this.all().filter((g) => g.hobby === this.hobby()) : this.all(),
+  );
   protected readonly year = signal(new Date().getFullYear());
 
   constructor() {
@@ -151,9 +164,9 @@ export class UserGoals {
           .invoke(getUserGoals, { username })
           .then((r) => {
             this.year.set(r.year);
-            this.goals.set(r.goals);
+            this.all.set(r.goals);
           })
-          .catch(() => this.goals.set([])),
+          .catch(() => this.all.set([])),
       );
     });
   }
@@ -172,6 +185,7 @@ export class UserGoals {
     MatSelectModule,
     TranslocoDirective,
     GoalList,
+    HobbyChips,
     EmptyState,
     SkeletonGrid,
   ],
@@ -180,44 +194,46 @@ export class UserGoals {
       <h1 class="page-title">{{ t('goals.title', { year: year }) }}</h1>
       <p class="lead">{{ t('goals.lead') }}</p>
 
-      <form class="new" [formGroup]="form" (ngSubmit)="add()">
-        <h2>{{ t('goals.new') }}</h2>
-        @if (error(); as code) {
-          <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
-        }
-        <div class="fields">
-          <mat-form-field>
-            <mat-label>{{ t('goals.what') }}</mat-label>
-            <mat-select formControlName="metric">
-              @for (m of metrics; track m) {
-                <mat-option [value]="m">{{ t('goals.metricName.' + m) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field class="target">
-            <mat-label>{{ t('goals.target') }}</mat-label>
-            <input matInput type="number" formControlName="target" min="1" max="100000" required />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('goals.hobby') }}</mat-label>
-            <mat-select formControlName="hobby">
-              <mat-option value="">{{ t('goals.allHobbies') }}</mat-option>
-              @for (h of hobbies(); track h.slug) {
-                <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="saving() || form.invalid">
-            <mat-icon>flag</mat-icon>{{ t('goals.create') }}
-          </button>
-        </div>
-      </form>
+      <hc-hobby-chips [filter]="filter" />
+
+      @if (filter.hobby() !== general) {
+        <form class="new" [formGroup]="form" (ngSubmit)="add()">
+          <h2>{{ t('goals.new', { hobby: filter.name() }) }}</h2>
+          @if (error(); as code) {
+            <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
+          }
+          <div class="fields">
+            <mat-form-field>
+              <mat-label>{{ t('goals.what') }}</mat-label>
+              <mat-select formControlName="metric">
+                @for (m of metrics; track m) {
+                  <mat-option [value]="m">{{ t('goals.metricName.' + m) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field class="target">
+              <mat-label>{{ t('goals.target') }}</mat-label>
+              <input
+                matInput
+                type="number"
+                formControlName="target"
+                min="1"
+                max="100000"
+                required
+              />
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="saving() || form.invalid">
+              <mat-icon>flag</mat-icon>{{ t('goals.create') }}
+            </button>
+          </div>
+        </form>
+      }
 
       @if (loading()) {
         <hc-skeleton-grid [count]="2" layout="list" />
-      } @else if (goals().length) {
+      } @else if (shown().length) {
         <hc-goal-list
-          [goals]="goals()"
+          [goals]="shown()"
           [editable]="true"
           (edit)="editTarget($event)"
           (remove)="remove($event)"
@@ -258,8 +274,6 @@ export class UserGoals {
 })
 export class Goals {
   private readonly api = inject(Api);
-  /** Hobby desde el que se llega. */
-  readonly hobby = input<string>();
   private readonly fb = inject(FormBuilder);
   private readonly dialogs = inject(Dialogs);
   private readonly snack = inject(MatSnackBar);
@@ -267,27 +281,26 @@ export class Goals {
   protected readonly year = new Date().getFullYear();
   protected readonly metrics = GOAL_METRICS;
   protected readonly goals = signal<GoalView[]>([]);
-  protected readonly hobbies = signal<FollowedHobbyView[]>([]);
+  /** Los de un hobby cada vez (ADR-297); los que se pusieron para todos siguen en «General». */
+  private readonly counts = signal<HobbyTally[] | null>(null);
+  protected readonly general = GENERAL;
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: this.counts,
+    all: true,
+    general: 'if-any',
+  });
+  protected readonly shown = computed(() => this.filter.only(this.goals(), (g) => g.hobby));
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = this.fb.nonNullable.group({
     metric: ['COMPLETED' as GoalMetric, Validators.required],
     target: [12, [Validators.required, Validators.min(1), Validators.max(100000)]],
-    hobby: [''],
   });
 
   constructor() {
     void this.load();
-    this.api
-      .invoke(listFollowedHobbies)
-      .then((h) => {
-        this.hobbies.set(h);
-        // Desde el inicio de un hobby (?hobby=), el reto nuevo ya es de ese hobby
-        const from = this.hobby();
-        if (from && h.some((x) => x.slug === from)) this.form.controls.hobby.setValue(from);
-      })
-      .catch(() => this.hobbies.set([]));
   }
 
   protected async add(): Promise<void> {
@@ -296,7 +309,7 @@ export class Goals {
     const v = this.form.getRawValue();
     try {
       await this.api.invoke(createGoal, {
-        body: { metric: v.metric, target: v.target, hobby: v.hobby || undefined },
+        body: { metric: v.metric, target: v.target, hobby: this.filter.hobby() ?? undefined },
       });
       await this.load();
     } catch (e) {
@@ -343,6 +356,7 @@ export class Goals {
     } catch {
       this.goals.set([]);
     } finally {
+      this.counts.set(tallyBy(this.goals(), (g) => g.hobby));
       this.loading.set(false);
     }
   }

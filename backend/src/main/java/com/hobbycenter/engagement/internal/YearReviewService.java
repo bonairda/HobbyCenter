@@ -67,21 +67,23 @@ class YearReviewService {
 	}
 
 	/** @param self quien mira es esa persona: se le dice cuántas entradas privadas de su diario no salen (ADR-180) */
-	Review of(PublicUser owner, int year, boolean self) {
+	Review of(PublicUser owner, UUID hobbyId, int year, boolean self) {
 		Timestamp from = Timestamp.from(LocalDate.of(year, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant());
 		Timestamp to = Timestamp.from(LocalDate.of(year + 1, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant());
-		YearReview coll = owner.showCollection() ? collection.yearReview(owner.id(), year) : null;
+		YearReview coll = owner.showCollection() ? collection.yearReview(owner.id(), hobbyId, year) : null;
 
 		record Rated(UUID itemId, int rating) {
 		}
 		List<Rated> rated = jdbc.sql("""
 				SELECT item_id, rating FROM item_reviews
 				WHERE user_id = :u AND deleted_at IS NULL AND created_at >= :from AND created_at < :to
+				  AND (CAST(:hobby AS uuid) IS NULL OR hobby_id = CAST(:hobby AS uuid))
 				ORDER BY rating DESC, created_at DESC
 				""")
 			.param("u", owner.id())
 			.param("from", from)
 			.param("to", to)
+			.param("hobby", hobbyId)
 			.query((rs, n) -> new Rated(rs.getObject(1, UUID.class), rs.getInt(2)))
 			.list();
 		Double average = rated.isEmpty() ? null
@@ -107,14 +109,16 @@ class YearReviewService {
 			.map(a -> new Badge(a.code(), I18n.resolve(a.name()), a.icon()))
 			.toList();
 
-		int[] goals = jdbc.sql("SELECT count(*), count(reached_at) FROM user_goals WHERE user_id = :u AND year = :y")
+		int[] goals = jdbc.sql("SELECT count(*), count(reached_at) FROM user_goals WHERE user_id = :u AND year = :y"
+				+ " AND (CAST(:hobby AS uuid) IS NULL OR hobby_id = CAST(:hobby AS uuid))")
 			.param("u", owner.id())
 			.param("y", year)
+			.param("hobby", hobbyId)
 			.query((rs, n) -> new int[] { rs.getInt(1), rs.getInt(2) })
 			.single();
 		Long privateSessions = !self || coll == null ? null
-				: Math.max(0, collection.yearCounts(owner.id(), null, year).sessions()
-						- coll.hobbies().stream().mapToLong(CollectionInsights.HobbyYear::sessions).sum());
+				: Math.max(0, collection.yearCounts(owner.id(), hobbyId, year).sessions()
+						- coll.hobbies().stream().filter(h -> hobbyId == null || h.hobbyId().equals(hobbyId)).mapToLong(CollectionInsights.HobbyYear::sessions).sum());
 		return new Review(owner, year, coll, rated.size(), average, favorites, badges, goals[1], goals[0],
 				privateSessions);
 	}

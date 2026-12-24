@@ -21,7 +21,8 @@ import { problemKey } from '../../core/errors/problem';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money } from '../../shared/money';
-import { cents, today } from './ledger-dialog';
+import { cents, today } from './day';
+import { DealPrice } from './deal';
 import { DraftLine, LedgerLines, worth } from './ledger-lines';
 import { LedgerScopePicker, scopeMissing, startScope } from './ledger-scope';
 import { splitPurchase } from './split';
@@ -39,6 +40,7 @@ export interface PurchaseDialogData {
 @Component({
   selector: 'hc-purchase-dialog',
   imports: [
+    DealPrice,
     FormsModule,
     LedgerLines,
     LedgerScopePicker,
@@ -55,46 +57,6 @@ export interface PurchaseDialogData {
     <form *transloco="let t" (ngSubmit)="save()">
       <h2 mat-dialog-title>{{ t('ledger.purchase.title') }}</h2>
       <mat-dialog-content>
-        <div class="grid">
-          <mat-form-field>
-            <mat-label>{{ t('ledger.purchase.total') }}</mat-label>
-            <input
-              matInput
-              type="number"
-              name="total"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              cdkFocusInitial
-              [ngModel]="total()"
-              (ngModelChange)="total.set($event)"
-            />
-            <mat-hint>{{ t('ledger.purchase.totalHint') }}</mat-hint>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('attributeForm.currency') }}</mat-label>
-            <mat-select
-              name="currency"
-              [ngModel]="currency()"
-              (ngModelChange)="currency.set($event)"
-            >
-              @for (c of preferences.value().currencies; track c) {
-                <mat-option [value]="c">{{ c }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('ledger.boughtOn') }}</mat-label>
-            <input
-              matInput
-              type="date"
-              name="day"
-              [max]="now"
-              [ngModel]="day()"
-              (ngModelChange)="day.set($event)"
-            />
-          </mat-form-field>
-        </div>
         <hc-ledger-scope [(scope)]="scope" />
         <hc-ledger-lines
           [total]="true"
@@ -106,7 +68,14 @@ export interface PurchaseDialogData {
           [section]="scope().section"
           [ready]="!missing()"
           [shares]="split().cents"
-          [languages]="data.personal && collection()"
+        />
+        <hc-deal-price
+          class="total"
+          kind="buy"
+          [label]="t('ledger.purchase.total')"
+          [value]="worthAll()"
+          [currency]="currency()"
+          [(price)]="total"
         />
         @if (lines().length > 1) {
           <div class="by">
@@ -129,10 +98,38 @@ export interface PurchaseDialogData {
         @if (summary(); as s) {
           <p role="status" [class.error]="split().over">{{ t(s.key, s.params) }}</p>
         }
-        <mat-form-field class="wide">
-          <mat-label>{{ t('ledger.note') }}</mat-label>
-          <input matInput name="note" maxlength="500" [(ngModel)]="note" />
-        </mat-form-field>
+        <details class="hc-more">
+          <summary>{{ t('deal.morePurchase') }}</summary>
+          <div class="grid">
+            <mat-form-field>
+              <mat-label>{{ t('attributeForm.currency') }}</mat-label>
+              <mat-select
+                name="currency"
+                [ngModel]="currency()"
+                (ngModelChange)="currency.set($event)"
+              >
+                @for (c of preferences.value().currencies; track c) {
+                  <mat-option [value]="c">{{ c }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ t('ledger.boughtOn') }}</mat-label>
+              <input
+                matInput
+                type="date"
+                name="day"
+                [max]="now"
+                [ngModel]="day()"
+                (ngModelChange)="day.set($event)"
+              />
+            </mat-form-field>
+          </div>
+          <mat-form-field class="wide">
+            <mat-label>{{ t('ledger.note') }}</mat-label>
+            <input matInput name="note" maxlength="500" [(ngModel)]="note" />
+          </mat-form-field>
+        </details>
         @if (data.personal) {
           <mat-checkbox
             name="collection"
@@ -154,6 +151,9 @@ export interface PurchaseDialogData {
     </form>
   `,
   styles: `
+    .total {
+      margin: 12px 0;
+    }
     mat-dialog-content {
       padding-top: 8px !important;
     }
@@ -207,6 +207,14 @@ export class PurchaseDialog {
       this.by(),
     ),
   );
+  /** Lo que vale todo; null si de algo no se sabe. */
+  protected readonly worthAll = computed(() => {
+    const lines = this.lines();
+    const values = lines.map((l) => worth(l));
+    return !lines.length || values.includes(null)
+      ? null
+      : lines.reduce((sum, l, i) => sum + values[i]! * l.quantity, 0);
+  });
   protected readonly ready = computed(() => this.lines().length > 0 && !this.split().over);
 
   /** Lo pagado frente a lo que vale todo, o qué pasa con el reparto. */
@@ -253,7 +261,7 @@ export class PurchaseDialog {
             hobby: l.itemId ? undefined : l.hobby || undefined,
             quantity: l.quantity,
             buyCents: parts[i] ?? undefined,
-            language: collection ? (l.language ?? undefined) : undefined,
+            language: l.language ?? undefined,
           })),
         }),
       );

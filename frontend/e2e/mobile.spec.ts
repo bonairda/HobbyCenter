@@ -152,14 +152,21 @@ test('el equipo puede ver la web como un usuario', async ({ page }) => {
   await page.goto('/admin');
   await expect(page.locator('main h1').first()).toBeVisible();
   const avatar = page.getByRole('button', { name: 'Menú de usuario' });
+  // La página se recarga: cortarla antes de renovar la sesión la perdería. No vale «networkidle»:
+  // los avisos dejan una conexión abierta
+  const renewed = () =>
+    page.waitForResponse((r) => r.url().endsWith('/auth/refresh')).then((r) => r.finished());
   await avatar.click();
-  await page.getByRole('menuitem', { name: 'Ver como usuario' }).click();
+  await Promise.all([renewed(), page.getByRole('menuitem', { name: 'Ver como usuario' }).click()]);
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('main h1').first()).toBeVisible();
   await page.goto('/admin');
   await expect(page).toHaveURL(/forbidden/);
   await avatar.click();
-  await page.getByRole('menuitem', { name: 'Volver a administrador' }).click();
-  await page.waitForLoadState();
+  await Promise.all([
+    renewed(),
+    page.getByRole('menuitem', { name: 'Volver a administrador' }).click(),
+  ]);
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin/);
   await expect(page.locator('main h1').first()).toBeVisible();

@@ -94,10 +94,12 @@ public interface TradeBooks {
 	/**
 	 * Todos los intercambios en una moneda: lo que se ganó al hacerlos y lo que sería con los precios de hoy.
 	 * @param priced los que cuentan (con precio en todo)
+	 * @param paidCents lo puesto (cosas y dinero, menos el que devuelven) por cosas que valían {@code gotCents} (ADR-295)
 	 */
 	record LedgerTradeStatsView(@Schema(requiredMode = REQUIRED) String currency, @Schema(requiredMode = REQUIRED) int trades,
 			@Schema(requiredMode = REQUIRED) int priced, @Schema(requiredMode = REQUIRED) long differenceCents,
-			@Schema(requiredMode = REQUIRED) long differenceNowCents) {
+			@Schema(requiredMode = REQUIRED) long differenceNowCents, @Schema(requiredMode = REQUIRED) long paidCents,
+			@Schema(requiredMode = REQUIRED) long gotCents) {
 	}
 
 	/**

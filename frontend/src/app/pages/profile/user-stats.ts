@@ -19,6 +19,7 @@ import { PageResponseReviewView } from '../../api/models/page-response-review-vi
 import { UserStatsView } from '../../api/models/user-stats-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 
 /**
  * Estadísticas y logros de un usuario (/u/:username/stats, ADR-049): colección (si la
@@ -30,6 +31,7 @@ import { LanguageService } from '../../core/i18n/language.service';
   imports: [
     KeepTab,
     BackLink,
+    HobbyChips,
     DatePipe,
     DecimalPipe,
     RouterLink,
@@ -52,6 +54,7 @@ import { LanguageService } from '../../core/i18n/language.service';
         <h1 class="page-title">
           {{ t(s.self ? 'stats.titleMine' : 'stats.title', { name: s.displayName || s.username }) }}
         </h1>
+        <hc-hobby-chips [filter]="filter" />
 
         <div class="tiles">
           @if (s.collection; as c) {
@@ -87,7 +90,7 @@ import { LanguageService } from '../../core/i18n/language.service';
           <mat-icon>auto_awesome</mat-icon>
           {{ t(s.self ? 'year.linkMine' : 'year.link', { year: currentYear }) }}
         </a>
-        <hc-user-goals class="panel goals" [username]="s.username" />
+        <hc-user-goals class="panel goals" [username]="s.username" [hobby]="filter.hobby()" />
 
         @if (s.advanced; as adv) {
           <section class="panel advanced">
@@ -108,21 +111,6 @@ import { LanguageService } from '../../core/i18n/language.service';
                 <span class="muted">{{ t('stats.advanced.noPrices') }}</span>
               }
             </p>
-            @if (adv.total.length) {
-              <h3>{{ t('stats.advanced.byHobby') }}</h3>
-              <ul class="years">
-                @for (h of adv.valueByHobby; track h.slug) {
-                  <li>
-                    <span>{{ h.name }}</span>
-                    <strong>
-                      @for (m of h.amounts; track m.currency) {
-                        {{ money(m.cents, m.currency) }}
-                      }
-                    </strong>
-                  </li>
-                }
-              </ul>
-            }
           </section>
         } @else if (s.advancedLocked) {
           <a class="panel locked-adv" routerLink="/premium">
@@ -179,42 +167,6 @@ import { LanguageService } from '../../core/i18n/language.service';
                   </div>
                 }
               </section>
-              @if (c.hobbies.length) {
-                <h2>{{ t('stats.byHobby') }}</h2>
-                <div class="table-wrap">
-                  <table class="table">
-                    <thead>
-                      <tr>
-                        <th>{{ t('stats.hobby') }}</th>
-                        <th>{{ t('stats.inCollection') }}</th>
-                        <th>{{ t('stats.inWishlist') }}</th>
-                        <th>{{ t('stats.tracked') }}</th>
-                        <th>{{ t('stats.completed') }}</th>
-                        <th>{{ t('stats.reviews') }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (h of c.hobbies; track h.slug) {
-                        <tr>
-                          <td>
-                            <a [routerLink]="['/h', h.slug]"
-                              ><mat-icon inline [style.color]="h.color">{{
-                                h.icon || 'category'
-                              }}</mat-icon>
-                              {{ h.name }}</a
-                            >
-                          </td>
-                          <td>{{ h.collection }}</td>
-                          <td>{{ h.wishlist }}</td>
-                          <td>{{ h.tracked }}</td>
-                          <td>{{ h.completed }}</td>
-                          <td>{{ h.reviews }}</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              }
             } @else {
               <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.privateSection') }}</p>
             }
@@ -551,11 +503,27 @@ export class UserStats {
     this.max((this.stats()?.collection?.addedPerMonth ?? []).map((m) => m.count)),
   );
 
+  /** En qué hobbies tiene algo; siempre se mira uno (ADR-297). Los logros son de toda la cuenta. */
+  private readonly counts = signal<HobbyTally[] | null>(null);
+  protected readonly filter = hobbyFilter({
+    remember: 'profile',
+    counts: this.counts,
+    silent: true,
+  });
+
   constructor() {
     effect(() => {
       const username = this.username();
       this.language.current();
-      untracked(() => this.load(username));
+      untracked(() => {
+        this.counts.set(null);
+        this.stats.set(null);
+        this.load(username);
+      });
+    });
+    effect(() => {
+      const hobby = this.filter.hobby();
+      if (hobby) untracked(() => this.load(this.username(), hobby));
     });
     effect(() => {
       const tab = this.tab();
@@ -566,13 +534,19 @@ export class UserStats {
     });
   }
 
-  private load(username: string): void {
+  private load(username: string, hobby?: string): void {
     this.notFound.set(false);
     this.achievements.set(null);
     this.reviews.set(null);
     this.api
-      .invoke(getUserStats, { username })
+      .invoke(getUserStats, { username, hobby })
       .then((s) => {
+        if (username !== this.username() || (hobby && hobby !== this.filter.hobby())) return;
+        if (!hobby) {
+          const has = (s.collection?.hobbies ?? []).map((h) => ({ hobby: h.slug, count: 1 }));
+          this.counts.set(has);
+          if (has.length) return;
+        }
         this.stats.set(s);
         if (this.tab() === 1) this.loadAchievements();
         if (this.tab() === 2) this.loadReviews(0);

@@ -1,6 +1,7 @@
 import { Api } from '../../api/api';
 import { addToMyLedger } from '../../api/fn/ledger-controller/add-to-my-ledger';
 import { deleteMyLedgerLot } from '../../api/fn/ledger-controller/delete-my-ledger-lot';
+import { countMyLedgerByHobby } from '../../api/fn/ledger-controller/count-my-ledger-by-hobby';
 import { getMyLedgerStats } from '../../api/fn/ledger-controller/get-my-ledger-stats';
 import { getMyLedgerReport } from '../../api/fn/ledger-controller/get-my-ledger-report';
 import { listMyLedger } from '../../api/fn/ledger-controller/list-my-ledger';
@@ -9,6 +10,7 @@ import { sellMyLedgerLot } from '../../api/fn/ledger-controller/sell-my-ledger-l
 import { updateMyLedgerLot } from '../../api/fn/ledger-controller/update-my-ledger-lot';
 import { addToShopLedger } from '../../api/fn/shop-ledger-controller/add-to-shop-ledger';
 import { deleteShopLedgerLot } from '../../api/fn/shop-ledger-controller/delete-shop-ledger-lot';
+import { countShopLedgerByHobby } from '../../api/fn/shop-ledger-controller/count-shop-ledger-by-hobby';
 import { getShopLedgerStats } from '../../api/fn/shop-ledger-controller/get-shop-ledger-stats';
 import { getShopLedgerReport } from '../../api/fn/shop-ledger-controller/get-shop-ledger-report';
 import { listShopLedger } from '../../api/fn/shop-ledger-controller/list-shop-ledger';
@@ -64,6 +66,14 @@ export class LedgerStore {
     private readonly api: Api,
     readonly shopId: string | null,
   ) {}
+
+  /** Cuántas compras (o intercambios) hay de cada hobby, para elegir uno (ADR-297). */
+  hobbies(trades = false) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(countShopLedgerByHobby, { shopId, trades })
+      : this.api.invoke(countMyLedgerByHobby, { trades });
+  }
 
   lots(q: LotsQuery) {
     const shopId = this.shopId;

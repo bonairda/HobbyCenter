@@ -9,4 +9,5 @@ export interface LedgerMoveView {
   profitCents?: number;
   quantity: number;
   title: string;
+  valueCents?: number;
 }

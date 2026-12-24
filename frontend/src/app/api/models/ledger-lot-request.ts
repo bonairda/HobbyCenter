@@ -15,4 +15,5 @@ export interface LedgerLotRequest {
   soldOn?: string;
   title?: string;
   updateCollection?: boolean;
+  valueCents?: number;
 }

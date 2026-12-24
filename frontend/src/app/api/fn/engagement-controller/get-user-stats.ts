@@ -11,12 +11,14 @@ import { UserStatsView } from '../../models/user-stats-view';
 
 export interface GetUserStats$Params {
   username: string;
+  hobby?: string;
 }
 
 export function getUserStats(http: HttpClient, rootUrl: string, params: GetUserStats$Params, context?: HttpContext): Observable<StrictHttpResponse<UserStatsView>> {
   const rb = new RequestBuilder(rootUrl, getUserStats.PATH, 'get');
   if (params) {
     rb.path('username', params.username, {});
+    rb.query('hobby', params.hobby, {});
   }
 
   return http.request(

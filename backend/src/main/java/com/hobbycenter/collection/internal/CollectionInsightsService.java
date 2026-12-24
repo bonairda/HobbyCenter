@@ -362,7 +362,7 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public YearReview yearReview(UUID userId, int year) {
+	public YearReview yearReview(UUID userId, UUID hobbyId, int year) {
 		List<UserItem> rows = rows(userId, null, true);
 		Map<UUID, long[]> perHobby = new LinkedHashMap<>();
 		List<UserItem> finished = new ArrayList<>();
@@ -372,7 +372,9 @@ class CollectionInsightsService implements CollectionInsights {
 			}
 			if (completedIn(u, year)) {
 				perHobby.computeIfAbsent(u.getHobbyId(), k -> new long[4])[1]++;
-				finished.add(u);
+				if (hobbyId == null || hobbyId.equals(u.getHobbyId())) {
+					finished.add(u);
+				}
 			}
 		}
 		// Diario: solo las entradas públicas
@@ -416,7 +418,8 @@ class CollectionInsightsService implements CollectionInsights {
 		List<TopItem> top = new ArrayList<>();
 		for (Logged l : logged) {
 			ItemSummary item = items.get(l.itemId());
-			if (item != null && item.published() && top.size() < 5 && rules.activeHobby(l.hobbyId()).isPresent()) {
+			if (item != null && item.published() && top.size() < 5
+					&& (hobbyId == null || hobbyId.equals(l.hobbyId())) && rules.activeHobby(l.hobbyId()).isPresent()) {
 				top.add(new TopItem(entry(item, null, null), l.sessions()));
 			}
 		}
@@ -450,7 +453,15 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public Stats stats(UUID userId, boolean publicView, java.time.LocalDate today) {
+	public List<UUID> ownedHobbies(UUID userId) {
+		return jdbc.sql("""
+				SELECT hobby_id FROM user_items WHERE user_id = :u AND in_collection AND deleted_at IS NULL
+				GROUP BY hobby_id ORDER BY count(*) DESC
+				""").param("u", userId).query(UUID.class).list();
+	}
+
+	@Override
+	public Stats stats(UUID userId, UUID hobbyId, boolean publicView, java.time.LocalDate today) {
 		List<UserItem> rows = rows(userId, null, publicView);
 		Map<UUID, long[]> perHobby = new LinkedHashMap<>();
 		Map<String, Long> months = new LinkedHashMap<>();
@@ -464,7 +475,8 @@ class CollectionInsightsService implements CollectionInsights {
 		Map<String, Map<String, Long>> spentPerMonth = new LinkedHashMap<>();
 		months.keySet().forEach(m -> spentPerMonth.put(m, new TreeMap<>()));
 		for (UserItem u : rows) {
-			if (!publicView && u.isInCollection() && u.getPurchasePriceCents() != null) {
+			boolean chosen = hobbyId == null || hobbyId.equals(u.getHobbyId());
+			if (chosen && !publicView && u.isInCollection() && u.getPurchasePriceCents() != null) {
 				String currency = u.getCurrency() == null ? "EUR" : u.getCurrency();
 				long amount = u.getPurchasePriceCents() * u.getQuantity();
 				valueByHobby.computeIfAbsent(u.getHobbyId(), k -> new TreeMap<>()).merge(currency, amount, Long::sum);
@@ -480,7 +492,9 @@ class CollectionInsightsService implements CollectionInsights {
 			if (u.isInCollection()) {
 				c[0]++;
 				String month = java.time.YearMonth.from(u.getCreatedAt().atZone(java.time.ZoneOffset.UTC)).toString();
-				months.computeIfPresent(month, (k, v) -> v + 1);
+				if (chosen) {
+					months.computeIfPresent(month, (k, v) -> v + 1);
+				}
 			}
 			if (u.isInWishlist()) {
 				c[1]++;
@@ -490,11 +504,11 @@ class CollectionInsightsService implements CollectionInsights {
 			}
 			if (completed) {
 				c[3]++;
-				if (u.getFinishedAt() != null) {
+				if (chosen && u.getFinishedAt() != null) {
 					completedPerYear.merge(u.getFinishedAt().getYear(), 1L, Long::sum);
 				}
 			}
-			if (u.getPersonalRating() != null) {
+			if (chosen && u.getPersonalRating() != null) {
 				ratings.merge((int) u.getPersonalRating(), 1L, Long::sum);
 			}
 		}

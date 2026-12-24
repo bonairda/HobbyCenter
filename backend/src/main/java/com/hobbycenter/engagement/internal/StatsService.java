@@ -29,6 +29,7 @@ import com.hobbycenter.engagement.internal.EngagementDtos.HobbyStatsView;
 import com.hobbycenter.engagement.internal.EngagementDtos.UserStatsView;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.web.ApiException;
 
 /**
  * Estadísticas personales: proyección de lectura sobre la colección (sin tablas propias)
@@ -67,15 +68,22 @@ class StatsService {
 		this.clock = clock;
 	}
 
-	UserStatsView of(PublicUser owner, boolean self) {
+	/** @param hobby slug; todo menos la lista de hobbies y los logros, solo de ese (ADR-297) */
+	UserStatsView of(PublicUser owner, String hobby, boolean self) {
+		UUID hobbyId = hobbyId(hobby);
 		boolean showCollection = self || owner.showCollection();
-		Stats s = showCollection ? collection.stats(owner.id(), !self, LocalDate.now(clock.withZone(ZoneOffset.UTC))) : null;
-		UserCollectionStatsView collectionView = s == null ? null : collection(owner.id(), s);
+		Stats s = showCollection ? collection.stats(owner.id(), hobbyId, !self, LocalDate.now(clock.withZone(ZoneOffset.UTC))) : null;
+		UserCollectionStatsView collectionView = s == null ? null : collection(owner.id(), hobbyId, s);
 		int[] totals = achievements.totals(owner.id());
 		boolean advancedAllowed = self && entitlements.has(owner.id(), ADVANCED);
 		return new UserStatsView(owner.username(), owner.displayName(), self, collectionView,
-				reviews.summary("user_id", owner.id(), List.of()), totals[0], totals[1],
+				hobbyId == null ? reviews.summary("user_id", owner.id(), List.of()) : reviews.summary(owner.id(), hobbyId), totals[0], totals[1],
 				advancedAllowed && s != null ? advanced(s) : null, self && !advancedAllowed);
+	}
+
+	UUID hobbyId(String slug) {
+		return slug == null || slug.isBlank() ? null
+				: hobbies.activeHobby(slug).map(HobbySummary::id).orElseThrow(() -> ApiException.notFound("Hobby"));
 	}
 
 	/** Gasto y valor de la colección (Premium). */
@@ -104,7 +112,7 @@ class StatsService {
 		return byCurrency.entrySet().stream().map(e -> new MoneyAmountView(e.getKey(), e.getValue())).toList();
 	}
 
-	private UserCollectionStatsView collection(UUID userId, Stats s) {
+	private UserCollectionStatsView collection(UUID userId, UUID hobbyId, Stats s) {
 		Set<UUID> enabled = hobbies.activeHobbies()
 			.stream()
 			.filter(h -> h.moduleEnabled(MODULE))
@@ -117,10 +125,12 @@ class StatsService {
 		long completed = 0;
 		List<HobbyStatsView> perHobby = new ArrayList<>();
 		for (HobbyStats h : s.hobbies()) {
-			collectionTotal += h.collectionCount();
-			wishlist += h.wishlistCount();
-			tracked += h.trackedCount();
-			completed += h.completedCount();
+			if (hobbyId == null || hobbyId.equals(h.hobbyId())) {
+				collectionTotal += h.collectionCount();
+				wishlist += h.wishlistCount();
+				tracked += h.trackedCount();
+				completed += h.completedCount();
+			}
 			if (enabled.contains(h.hobbyId())) {
 				perHobby.add(new HobbyStatsView(h.slug(), I18n.resolve(h.name()), h.icon(), h.color(), h.collectionCount(),
 						h.wishlistCount(), h.trackedCount(), h.completedCount(), reviewCounts.getOrDefault(h.hobbyId(), 0L)));

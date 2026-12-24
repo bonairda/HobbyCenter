@@ -22,14 +22,14 @@ test('ediciones: añadir una y elegirla en mi colección', async ({ page, reques
   // Mi copia es esa edición
   await page.getByRole('button', { name: /Añadir a mi colección/ }).click();
   await page.getByRole('button', { name: /Detalles de mi ejemplar/ }).click();
-  await page.locator('hc-edition-select mat-select').click();
   const saved = page.waitForResponse(
     (r) => r.url().includes(`/api/v1/me/items/${ITEM_ID}`) && r.request().method() === 'PUT',
   );
-  await page.getByRole('option', { name: new RegExp(label) }).click();
+  const mine = page.locator('hc-edition-select').getByRole('button', { name: new RegExp(label) });
+  await mine.click();
   expect((await saved).ok()).toBe(true);
   await page.reload();
   await page.getByRole('button', { name: /Detalles de mi ejemplar/ }).click();
-  await expect(page.locator('hc-edition-select')).toContainText(label);
+  await expect(mine).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: 'test-results/editions.png', fullPage: true });
 });

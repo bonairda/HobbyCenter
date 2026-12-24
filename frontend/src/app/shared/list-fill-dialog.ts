@@ -62,7 +62,11 @@ const NEW = 'new';
         } @else {
           <mat-form-field>
             <mat-label>{{ t(use ? 'listFill.where' : 'listFill.which') }}</mat-label>
-            <mat-select [value]="picked()" (selectionChange)="picked.set($event.value)">
+            <mat-select
+              [disabled]="!use && !loaded()"
+              [value]="picked()"
+              (selectionChange)="picked.set($event.value)"
+            >
               @if (use) {
                 <mat-option [value]="isNew">{{ t('listFill.newList') }}</mat-option>
               }

@@ -57,14 +57,18 @@ public interface CollectionInsights {
 	/** Cuántos hay en cada estado, por su nombre; sin hobby, solo los que tienen algo. */
 	List<StatusCount> namedCounts(UUID userId, UUID hobbyId, String part, boolean publicView);
 
+	/** Hobbies en los que tiene algo en la colección, el que más primero. */
+	List<UUID> ownedHobbies(UUID userId);
+
 	/** Hobbies activos que sigue el usuario. */
 	List<FollowedHobby> followedHobbies(UUID userId);
 
 	/**
 	 * Estadísticas de la colección (Fase 12): por hobby, altas por mes de los últimos 12
 	 * meses (hasta {@code today}), terminados por año y reparto de la puntuación personal.
+	 * @param hobbyId todo menos la lista de hobbies, solo de ese (ADR-297); null = todos
 	 */
-	Stats stats(UUID userId, boolean publicView, java.time.LocalDate today);
+	Stats stats(UUID userId, UUID hobbyId, boolean publicView, java.time.LocalDate today);
 
 	/**
 	 * Lo hecho en un año (retos anuales, ADR-102): items añadidos a la colección, terminados
@@ -80,8 +84,9 @@ public interface CollectionInsights {
 	/**
 	 * Resumen público de un año («Tu año en HobbyCenter», ADR-103): solo lo que no es privado (items
 	 * y entradas del diario), por hobby, con lo terminado ese año (hasta 12) y lo más anotado (hasta 5).
+	 * @param hobbyId lo terminado y lo anotado, solo de ese (ADR-297); null = todos
 	 */
-	YearReview yearReview(UUID userId, int year);
+	YearReview yearReview(UUID userId, UUID hobbyId, int year);
 
 	record YearReview(List<HobbyYear> hobbies, List<Entry> finished, List<TopItem> mostLogged) {
 	}

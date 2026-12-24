@@ -3,8 +3,10 @@
 
 export interface LedgerSaleRequest {
   costsCents?: number;
+  language?: string;
   quantity?: number;
   sellCents?: number;
   soldOn?: string;
   updateCollection?: boolean;
+  valueCents?: number;
 }

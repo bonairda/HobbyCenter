@@ -34,10 +34,19 @@ import { CardCamera, TakeCard } from '../../shared/scan/card-camera';
 import { CardScans, ScanEntry, TradeSide } from '../../shared/scan/card-scans.service';
 import { openCardSearch } from '../scan/card-result';
 import { emptyDraft, keepDraft, lineOf, restoreDraft } from './fair-draft';
-import { cents, today } from './ledger-dialog';
+import { cents, today } from './day';
+import { DealBalance, DealPrice, DealTag, tradePercent } from './deal';
 import { DraftLine, LedgerLines, LineNote } from './ledger-lines';
 import { LedgerStore } from './ledger-store';
-import { allPriced, countsByDefault, sideTotal, tradeKind, tradeLines, unit } from './trade-dialog';
+import {
+  allPriced,
+  countsByDefault,
+  sideTotal,
+  tableOf,
+  tradeKind,
+  tradeLines,
+  unit,
+} from './trade-dialog';
 
 /**
  * Modo feria (/h/:hobby/fair, ADR-227): un intercambio cara a cara. Se escanea lo que doy y lo que
@@ -47,6 +56,9 @@ import { allPriced, countsByDefault, sideTotal, tradeKind, tradeLines, unit } fr
 @Component({
   selector: 'hc-fair',
   imports: [
+    DealBalance,
+    DealPrice,
+    DealTag,
     CardCamera,
     FormsModule,
     LedgerLines,
@@ -142,6 +154,7 @@ import { allPriced, countsByDefault, sideTotal, tradeKind, tradeLines, unit } fr
             <strong [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
               t(v.key, { amount: v.amount })
             }}</strong>
+            <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
           } @else {
             {{ t(given().length || received().length ? 'fair.oneSide' : 'fair.start') }}
           }
@@ -269,6 +282,22 @@ import { allPriced, countsByDefault, sideTotal, tradeKind, tradeLines, unit } fr
           </section>
         </div>
 
+        @if (received().length && priced()) {
+          <hc-deal-balance
+            [given]="table().given"
+            [received]="table().received"
+            [percent]="percent()"
+            (cashChange)="balance($event)"
+          />
+        } @else if (given().length && !received().length && priced()) {
+          <hc-deal-price
+            [label]="t('ledger.trades.soldFor')"
+            [value]="table().given"
+            [currency]="currency()"
+            [(price)]="cashReceived"
+          />
+        }
+
         <div class="grid">
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>{{ t('ledger.trades.place') }}</mat-label>
@@ -312,6 +341,7 @@ import { allPriced, countsByDefault, sideTotal, tradeKind, tradeLines, unit } fr
             <strong class="verdict" [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
               t(v.key, { amount: v.amount })
             }}</strong>
+            <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
           }
           <button mat-flat-button type="submit" [disabled]="!kind() || busy() || !!reading()">
             <mat-icon>handshake</mat-icon>{{ t(saveKey()) }}
@@ -557,6 +587,13 @@ export class Fair {
   protected readonly kind = computed(() =>
     tradeKind(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
   );
+  protected readonly table = computed(() =>
+    tableOf(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
+  );
+  /** A qué porcentaje sale (ADR-295). */
+  protected readonly percent = computed(() =>
+    this.kind() && this.priced() ? tradePercent(this.table()) : null,
+  );
   protected readonly saveKey = computed(() => {
     const kind = this.kind();
     return kind === 'sale' ? 'fair.saveSale' : kind === 'purchase' ? 'fair.saveBuy' : 'fair.save';
@@ -611,6 +648,11 @@ export class Fair {
       const currency = this.currency();
       untracked(() => void this.countDay(hobby, currency));
     });
+  }
+
+  protected balance(cash: { cashGiven: number; cashReceived: number } | null): void {
+    this.cashGiven.set(cash?.cashGiven ? cash.cashGiven / 100 : null);
+    this.cashReceived.set(cash?.cashReceived ? cash.cashReceived / 100 : null);
   }
 
   /** Una carta reconocida, encima de la mesa; o su idioma, que se lee después. */

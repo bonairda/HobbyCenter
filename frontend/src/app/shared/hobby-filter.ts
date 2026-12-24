@@ -32,15 +32,20 @@ interface Options {
   remember: string | null;
   /**
    * Cuántos hay de cada uno; null mientras cargan (se espera a saberlo para elegir el primero que
-   * tenga algo). Sin él, salen todos los hobbies sin número.
+   * tenga algo; sin nada en ninguno, el primero que venga aunque sea con cero). Sin él, salen todos los
+   * hobbies sin número.
    */
   counts?: Signal<HobbyTally[] | null>;
   /** Enseña también los hobbies sin nada (la administración); si no, solo los que tienen algo. */
   all?: boolean;
-  /** Admite lo que no es de ningún hobby: siempre, o solo si lo hay. */
-  general?: 'always' | 'if-any';
+  /** Admite lo que no es de ningún hobby: siempre (al final o lo primero), o solo si lo hay. */
+  general?: 'always' | 'first' | 'if-any';
   /** Divide también por sección los hobbies que las tienen (el juego, en las cartas). */
   sections?: boolean;
+  /** Sin la opción «sin sección»: aquí todo lo de un hobby con secciones tiene una. */
+  sectioned?: boolean;
+  /** Los recuentos solo dicen dónde hay algo: no se enseñan. */
+  silent?: boolean;
 }
 
 export interface HobbyFilter {
@@ -53,6 +58,7 @@ export interface HobbyFilter {
   readonly sections: Signal<HobbyChoice[]>;
   /** Nombre del hobby elegido. */
   readonly name: Signal<string>;
+  readonly silent?: boolean;
   /** @param section la suya, si se elige a la vez */
   pick(hobby: string, section?: string): void;
   pickSection(section: string): void;
@@ -99,9 +105,9 @@ export function hobbyFilter(options: Options): HobbyFilter {
     }));
     if (options.general) {
       const count = counted ? sum(GENERAL) : null;
-      if (options.general === 'always' || count) {
-        list.push({ code: GENERAL, label: '', icon: 'category', count });
-      }
+      const entry = { code: GENERAL, label: '', icon: 'category', count };
+      if (options.general === 'first') list.unshift({ ...entry, icon: 'home' });
+      else if (options.general === 'always' || count) list.push(entry);
     }
     return options.all ? list : list.filter((h) => h.count !== 0);
   });
@@ -127,7 +133,10 @@ export function hobbyFilter(options: Options): HobbyFilter {
       return (
         some.find((h) => h.code === last)?.code ??
         (options.counts ? some[0]?.code : undefined) ??
-        (has(last) ? last : (codes[0]?.code ?? null))
+        (has(last) ? last : null) ??
+        tally()?.find((r) => has(r.hobby))?.hobby ??
+        codes[0]?.code ??
+        null
       );
     },
   });
@@ -152,7 +161,7 @@ export function hobbyFilter(options: Options): HobbyFilter {
       .filter((r) => r.section && !known.some((s) => s.code === r.section))
       .forEach((r) => list.push({ code: r.section!, label: r.section!, count: r.count }));
     const none = count(NO_SECTION);
-    if (none !== 0) list.push({ code: NO_SECTION, label: '', count: none });
+    if (none !== 0 && !options.sectioned) list.push({ code: NO_SECTION, label: '', count: none });
     return list;
   });
 
@@ -195,6 +204,7 @@ export function hobbyFilter(options: Options): HobbyFilter {
     hobby,
     ready: computed(() => (!!hobby() && (!sections().length || !!section())) || !waiting()),
     section,
+    silent: options.silent,
     hobbies,
     sections,
     name: computed(() => hobbies().find((h) => h.code === hobby())?.label ?? ''),
@@ -248,7 +258,7 @@ function write(key: string, value: string): void {
       @if (filter().hobby() && filter().hobbies().length > 1) {
         <hc-pick-one
           [label]="t('hobbyFilter.hobby')"
-          [choices]="filter().hobbies()"
+          [choices]="choices()"
           [value]="filter().hobby()"
           [emptyLabel]="t(general())"
           (picked)="filter().pick($event)"
@@ -278,6 +288,10 @@ function write(key: string, value: string): void {
 })
 export class HobbyChips {
   readonly filter = input.required<HobbyFilter>();
+  protected readonly choices = computed(() => {
+    const list = this.filter().hobbies();
+    return this.filter().silent ? list.map((h) => ({ ...h, count: null })) : list;
+  });
   /** Clave del texto para lo que no es de un hobby. */
   readonly general = input('hobbyFilter.general');
 }

@@ -58,6 +58,7 @@ import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.HobbyCount;
 import com.hobbycenter.shared.web.PageResponse;
 
 /**
@@ -177,11 +178,12 @@ class CommunityService {
 	PageResponse<CommunitySummaryView> search(String hobby, String section, String q, int page, int size) {
 		int p = Math.max(0, page);
 		int s = Math.clamp(size, 1, 50);
-		UUID hobbyId = hobby == null || hobby.isBlank() ? null
+		boolean general = HobbyCount.GENERAL.equals(hobby);
+		UUID hobbyId = general || hobby == null || hobby.isBlank() ? null
 				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
 		boolean bySection = section != null && !section.isBlank();
 		String like = SearchText.tsQuery(q);
-		String where = " WHERE deleted_at IS NULL" + (hobbyId != null ? " AND hobby_id = :hobby" : "")
+		String where = " WHERE deleted_at IS NULL" + (general ? " AND hobby_id IS NULL" : hobbyId != null ? " AND hobby_id = :hobby" : "")
 				+ (bySection ? " AND section = :section" : "")
 				+ (like != null ? " AND search_vector @@ to_tsquery('simple', hc_unaccent(:q))" : "");
 		var countQuery = jdbc.sql("SELECT count(*) FROM communities" + where);
@@ -207,7 +209,8 @@ class CommunityService {
 	/** Los temas con actividad más reciente de las comunidades que esta persona puede leer (ADR-176). */
 	@Transactional(readOnly = true)
 	List<RecentTopicView> recentTopics(UUID viewer, String hobby, String section, String community, int limit) {
-		UUID hobbyId = hobby == null || hobby.isBlank() ? null
+		boolean general = HobbyCount.GENERAL.equals(hobby);
+		UUID hobbyId = general || hobby == null || hobby.isBlank() ? null
 				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
 		boolean bySection = section != null && !section.isBlank();
 		boolean byCommunity = community != null && !community.isBlank();
@@ -219,7 +222,7 @@ class CommunityService {
 				  AND (c.visibility = 'PUBLIC' OR EXISTS (
 				       SELECT 1 FROM community_members m
 				       WHERE m.community_id = c.id AND m.user_id = :viewer AND m.status = 'ACTIVE'))
-				""" + (hobbyId != null ? " AND c.hobby_id = :hobby" : "") + (bySection ? " AND c.section = :section" : "") + (byCommunity ? " AND c.slug = :community" : "")
+				""" + (general ? " AND c.hobby_id IS NULL" : hobbyId != null ? " AND c.hobby_id = :hobby" : "") + (bySection ? " AND c.section = :section" : "") + (byCommunity ? " AND c.slug = :community" : "")
 				+ " ORDER BY t.last_post_at DESC LIMIT :limit")
 			.param("viewer", viewer == null ? new UUID(0L, 0L) : viewer)
 			.param("limit", Math.clamp(limit, 1, 20));
