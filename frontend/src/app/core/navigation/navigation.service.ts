@@ -4,6 +4,7 @@ import { Api } from '../../api/api';
 import { myNavigation } from '../../api/fn/navigation-controller/my-navigation';
 import { NavigationView } from '../../api/models/navigation-view';
 import { AuthService } from '../auth/auth.service';
+import { SavedCopies } from '../network/saved-copies';
 import { LanguageService } from '../i18n/language.service';
 
 /** Tiempo a partir del cual, al volver a la app, se vuelve a pedir el menú. */
@@ -21,6 +22,7 @@ export class NavigationService {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
+  private readonly saved = inject(SavedCopies);
 
   readonly nav = signal<NavigationView>(EMPTY);
   /** Los hobbies que se ofrecen; los ocultos o vacíos solo se abren con un enlace (ADR-237). */
@@ -58,11 +60,17 @@ export class NavigationService {
   }
 
   async reload(): Promise<void> {
-    try {
-      // Sin cuenta no hay menú: solo se ven las pantallas de entrar (ADR-130)
-      this.nav.set(this.auth.isAuthenticated() ? await this.api.invoke(myNavigation) : EMPTY);
-    } catch {
-      this.nav.set(EMPTY);
+    // Sin cuenta no hay menú: solo se ven las pantallas de entrar (ADR-130)
+    if (!this.auth.isAuthenticated()) this.nav.set(EMPTY);
+    else {
+      const user = this.auth.me()?.id;
+      const language = this.language.current();
+      await this.saved
+        .load(myNavigation, {}, (nav) => {
+          if (user === this.auth.me()?.id && language === this.language.current())
+            this.nav.set(nav);
+        })
+        .catch(() => this.nav.set(EMPTY));
     }
     this.loadedAt = Date.now();
     this.loaded.set(true);

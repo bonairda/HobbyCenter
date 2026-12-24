@@ -7,7 +7,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AppearanceService } from '../../core/theme/appearance.service';
-import { Api } from '../../api/api';
+import { Api, ApiFnOptional, ApiFnRequired } from '../../api/api';
+import { NetworkQuality } from '../../core/network/network-quality';
+import { SavedCopies } from '../../core/network/saved-copies';
 import { searchCommunities } from '../../api/fn/community-controller/search-communities';
 import { searchItems } from '../../api/fn/items-controller/search-items';
 import { listPeopleLikeMe } from '../../api/fn/people-controller/list-people-like-me';
@@ -113,7 +115,7 @@ const RAIL = 14;
           <div class="news">
             @for (n of news(); track n.id) {
               <a [href]="n.url" target="_blank" rel="noopener noreferrer">
-                @if (n.imageUrl && !broken().has(n.id)) {
+                @if (n.imageUrl && !quality.saver() && !broken().has(n.id)) {
                   <img
                     [src]="n.imageUrl"
                     alt=""
@@ -207,6 +209,8 @@ const RAIL = 14;
 export class HobbyDiscover {
   protected readonly look = inject(AppearanceService);
   private readonly api = inject(Api);
+  private readonly saved = inject(SavedCopies);
+  protected readonly quality = inject(NetworkQuality);
   private readonly navigation = inject(NavigationService);
   protected readonly language = inject(LanguageService);
 
@@ -244,53 +248,83 @@ export class HobbyDiscover {
       size: RAIL,
     };
     const has = (end: string) => this.navigation.hobbyHas(hobby, end);
+    const here = () => this.hobby() === hobby && this.section()?.code === code;
     /** Pinta lo que llega si seguimos en el mismo sitio; un bloque que falla no sale. */
-    const show = <T>(request: Promise<T[]> | false, set: (list: T[]) => void): void => {
+    const show = <P, T, L>(
+      wanted: boolean,
+      fn: ApiFnRequired<P, T> | ApiFnOptional<P, T>,
+      params: P,
+      set: (list: L[]) => void,
+      list: (answer: T) => L[],
+    ): void => {
       set([]);
-      if (!request) return;
-      request
-        .then((list) => {
-          if (this.hobby() === hobby && this.section()?.code === code) set(list);
+      if (!wanted) return;
+      this.saved
+        .load(fn, params, (answer) => {
+          if (here()) set(list(answer));
         })
         .catch(() => undefined);
     };
+    const place = { hobby, section: code, size: 4 };
 
     show(
-      this.api.invoke(searchItems, items).then((p) => p.content),
-      (list) => {
+      true,
+      searchItems,
+      items,
+      (list: ItemCardView[]) => {
         this.popular.set(list);
         this.covers.emit(list.flatMap((i) => (i.coverUrl ? [i.coverUrl] : [])).slice(0, 6));
       },
+      (p) => p.content,
     );
     show(
+      true,
+      searchItems,
+      { ...items, sort: 'createdAt,desc' },
+      (list: ItemCardView[]) => this.newest.set(list),
       // Con un catálogo pequeño serían los mismos que arriba
-      this.api
-        .invoke(searchItems, { ...items, sort: 'createdAt,desc' })
-        .then((p) => (p.totalElements > RAIL ? p.content : [])),
-      (list) => this.newest.set(list),
+      (p) => (p.totalElements > RAIL ? p.content : []),
     );
-    show(has('/releases') && this.coming(hobby, code), (list) => this.upcoming.set(list));
+    this.upcoming.set([]);
+    if (has('/releases')) {
+      this.coming(hobby, code)
+        .then((list) => {
+          if (here()) this.upcoming.set(list);
+        })
+        .catch(() => undefined);
+    }
     show(
-      has('/news') &&
-        this.api.invoke(listNews, { hobby, section: code, size: 4 }).then((p) => p.content),
-      (list) => this.news.set(list),
+      has('/news'),
+      listNews,
+      place,
+      (l: NewsView[]) => this.news.set(l),
+      (p) => p.content,
     );
-    show(
-      has('/community') &&
-        this.api
-          .invoke(searchCommunities, { hobby, section: code, size: 4 })
-          .then((p) => p.content),
-      (list) => this.communities.set(list),
-    );
-    show(
-      this.api.invoke(listPeopleLikeMe, { hobby, section: code }).then((list) => list.slice(0, 4)),
-      (list) => this.people.set(list),
-    );
-    show(
-      has('/marketplace') &&
-        this.api.invoke(searchListings, { hobby, section: code, size: 4 }).then((p) => p.content),
-      (list) => this.listings.set(list),
-    );
+    // Con mala red, lo de los demás espera a lo propio
+    this.quality.later(() => {
+      if (!here()) return;
+      show(
+        has('/community'),
+        searchCommunities,
+        place,
+        (l: CommunitySummaryView[]) => this.communities.set(l),
+        (p) => p.content,
+      );
+      show(
+        true,
+        listPeopleLikeMe,
+        { hobby, section: code },
+        (l: AlikePersonView[]) => this.people.set(l),
+        (l) => l.slice(0, 4),
+      );
+      show(
+        has('/marketplace'),
+        searchListings,
+        place,
+        (l: ListingSummaryView[]) => this.listings.set(l),
+        (p) => p.content,
+      );
+    });
   }
 
   /** Lo que sale desde hoy: este mes y, si es poco, el que viene. */

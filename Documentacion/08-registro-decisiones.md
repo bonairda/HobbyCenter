@@ -3305,3 +3305,30 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** son 54, de todos los hobbies menos música. Solo entran las que contestan a un lector normal y han publicado en las últimas semanas; se prefieren las que están en español. Fuera las que rechazan lectores automáticos, como Warhammer Community. La lista enseña ocho y el resto al pedirlas.
 
 **Consecuencias:** siguen siendo sugerencias: no se importa nada hasta añadirlas. Sus condiciones de uso se revisan antes de abrir al público ([ADR-238](#adr-238)).
+
+### ADR-281 · Los cambios se ven al momento y se guardan por detrás <a id="adr-281"></a>
+**Contexto:** con mala red, cambiar las copias de algo de la colección apagaba todos los botones de su ficha, o de su set entero, hasta que contestaba el servidor.
+
+**Decisión:** la ficha, los sets y los botones rápidos enseñan el cambio al pulsar y no apagan nada. En la ficha, lo que se cambia mientras se está enviando otra cosa se junta y sale en un solo envío detrás. En lo demás, `inOrder` manda los cambios de un mismo item de uno en uno y en orden. Si uno falla, vuelve a lo último que confirmó el servidor y se avisa. Marcar muchas cartas de golpe sí espera.
+
+**Consecuencias:** la ficha guarda lo confirmado aparte de lo que se ve. Tras guardar ya no se vuelven a pedir las marcas de toda la colección: se ponen con `MyItems.apply`. Sin conexión sigue valiendo [ADR-251](#adr-251).
+
+### ADR-282 · Primero lo guardado, y descargar menos <a id="adr-282"></a>
+**Contexto:** cada pantalla esperaba a la sesión, a la cuenta, al menú y a sus datos, uno detrás de otro. La fuente de iconos pesaba más de 1 MB para usar unos 500. Y Caddy no guardaba el código en el navegador: su regla esperaba un punto delante de la huella del fichero, y Angular pone un guion.
+
+**Decisión:**
+- `SavedCopies` guarda en el dispositivo la última respuesta de lo que se ve al abrir: la cuenta, el menú, los dashboards, el inicio del hobby, la colección, los sets y la ficha. Si el servidor tarda más de 400 ms, o la red ya iba lenta, se enseña esa y se cambia al llegar la nueva si es distinta. Se borra al cerrar sesión. Si el servidor niega algo, no se enseña.
+- `NetworkQuality` sabe si la red va lenta por lo que tardan las propias lecturas. Entonces esperan los avisos, los anuncios y lo de otras personas.
+- Los datos de un hobby que se piden varias veces seguidas se piden una (`shareReadsInterceptor`).
+- La fuente de iconos lleva solo los que usa la web (`npm run icons`; el CI lo comprueba). Si en administración se elige otro, se descarga la completa.
+- El service worker ya no baja por adelantado el panel de administración, guarda las portadas 30 días y con mala red espera dos minutos para empezar.
+- La regla de Caddy reconoce los nombres de Angular: el código se guarda un año.
+
+**Consecuencias:** con mala red se puede ver un momento un dato anterior. Un icono nuevo en el código exige `npm run icons`.
+
+### ADR-283 · Ahorro de datos <a id="adr-283"></a>
+**Contexto:** las fotos de las noticias vienen de otras webs, a tamaño original, y las animaciones cuestan en móviles modestos.
+
+**Decisión:** Ajustes → Apariencia tiene «Ahorro de datos»: automático, siempre o nunca. En automático se enciende con la red lenta o si el navegador ya pide ahorrar. Quita las fotos de las noticias y las animaciones. Es de cada dispositivo, no de la cuenta, porque depende de la red que use.
+
+**Consecuencias:** se guarda en el navegador. Las portadas siguen saliendo: ya van en miniatura.

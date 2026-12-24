@@ -1,0 +1,117 @@
+import { expect, Page, test } from '@playwright/test';
+import { login, memberHeaders, registerVerified } from './support';
+
+const ITEM_ID = process.env['E2E_ITEM_ID']!;
+const EXPANSION_TITLE = process.env['E2E_EXPANSION_TITLE']!;
+const SLOW_MS = 4_000;
+
+test.use({ serviceWorkers: 'block' });
+
+/** El servidor tarda en contestar a los cambios, como con mala cobertura. */
+async function slowWrites(page: Page): Promise<string[]> {
+  const sent: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const r = route.request();
+    if (r.method() === 'GET' || /\/auth\//.test(r.url())) return route.continue();
+    sent.push(`${r.method()} ${r.postData() ?? ''}`);
+    await new Promise((done) => setTimeout(done, SLOW_MS));
+    await route.continue();
+  });
+  return sent;
+}
+
+/** ADR-281: cambiar algo de la colección no bloquea nada hasta que conteste el servidor. */
+test('con mala red, la ficha y las copias cambian al momento y se guardan', async ({
+  page,
+  request,
+}) => {
+  test.slow();
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto(`/h/gaming/items/${ITEM_ID}`);
+  const add = page.getByRole('button', { name: /Añadir a mi colección/ });
+  await expect(add).toBeVisible();
+  const sent = await slowWrites(page);
+
+  const start = Date.now();
+  await add.click();
+  const details = page.getByRole('button', { name: /Detalles de mi ejemplar/ });
+  await expect(details).toBeVisible();
+  await details.click();
+  const trade = page.getByRole('checkbox', { name: /cambi/i });
+  await trade.click();
+  await expect(trade).toBeChecked();
+  await expect(trade).toBeEnabled();
+  expect(Date.now() - start).toBeLessThan(SLOW_MS);
+
+  // Todo llega, en orden, aunque se pulsara antes de que contestara lo anterior
+  await expect
+    .poll(
+      async () => {
+        const res = await request.get(`/api/v1/me/items/${ITEM_ID}`, {
+          headers: await memberHeaders(request, account),
+        });
+        const mine = await res.json();
+        return [mine.inCollection, mine.forTrade];
+      },
+      { timeout: 20_000, intervals: [2_000] },
+    )
+    .toEqual([true, true]);
+  expect(sent.length).toBe(2);
+  await expect(trade).toBeChecked();
+});
+
+test('con mala red, las copias de un set suben a cada pulsación', async ({ page, request }) => {
+  test.slow();
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto(`/h/gaming/items/${ITEM_ID}`);
+  await page.getByRole('button', { name: /Añadir a mi colección/ }).click();
+  await expect(page.getByRole('button', { name: /Detalles de mi ejemplar/ })).toBeVisible();
+  await expect(page.getByText('Guardado').first()).toBeVisible();
+  await page.goto('/h/gaming/lists');
+  await page.locator('hc-set-card').first().click();
+  const tile = page.locator('li.tile', { hasText: EXPANSION_TITLE });
+  await expect(tile).toBeVisible();
+  await slowWrites(page);
+
+  const start = Date.now();
+  await tile.getByRole('button', { name: `Añadir ${EXPANSION_TITLE} a mi colección` }).click();
+  const more = page.getByRole('button', { name: `Una copia más de ${EXPANSION_TITLE}` });
+  await more.click();
+  await more.click();
+  await expect(tile).toContainText('3 copias');
+  expect(Date.now() - start).toBeLessThan(SLOW_MS);
+
+  // Lo que contesta el servidor por el camino no baja la cuenta
+  await page.waitForTimeout(SLOW_MS + 1_000);
+  await expect(tile).toContainText('3 copias');
+  await page.waitForTimeout(2 * SLOW_MS);
+  await page.reload();
+  await expect(tile).toContainText('3 copias');
+});
+
+/** ADR-282: la segunda vez se ve lo de la última, aunque el servidor tarde. */
+test('con mala red, al volver a abrir se ve lo guardado sin esperar', async ({ page, request }) => {
+  test.slow();
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/h/gaming');
+  const title = page.locator('main h1').first();
+  await expect(title).toBeVisible();
+  await page.waitForTimeout(2_000);
+  // Con la letra recortada basta: la entera pesa más de 1 MB
+  await expect(page.locator('html')).toHaveClass(/icons-ready/);
+  await expect(page.locator('html')).not.toHaveClass(/icons-full/);
+  await page.route('**/api/v1/**', async (route) => {
+    await new Promise((done) => setTimeout(done, 6_000));
+    await route.continue().catch(() => undefined);
+  });
+  const start = Date.now();
+  await page.reload();
+  await expect(title).toBeVisible();
+  expect(Date.now() - start).toBeLessThan(6_000);
+  // Y la sesión sigue siendo buena cuando por fin contesta
+  await page.waitForTimeout(14_000);
+  await expect(page).toHaveURL(/\/h\/gaming/);
+});

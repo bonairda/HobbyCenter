@@ -402,6 +402,16 @@
     }
   },
   "settings": {
+    "saver": {
+      "title": "Data saver",
+      "hint": "On a poor connection: news without photos, no animations, and less important things last. It only changes this device.",
+      "label": "Save data",
+      "AUTO": "Automatic",
+      "ALWAYS": "Always",
+      "NEVER": "Never",
+      "on": "Saving now: the connection is slow.",
+      "off": "Not needed right now."
+    },
     "title": "Settings",
     "app": {
       "title": "App permissions",

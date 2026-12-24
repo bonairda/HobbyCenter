@@ -646,3 +646,7 @@ Solo las novedades de la versión.
 
 - `features.name_i18n`: nombre de cada función en los dos idiomas ([ADR-266](08-registro-decisiones.md#adr-266)). Plantilla `ACCOUNT_CHANGED` y aviso en la bandeja a quien ya tenía un plan dado a mano.
 - «Importar» pasa de `USER` a `MAIN` en `menu_items` ([ADR-267](08-registro-decisiones.md#adr-267)).
+
+## 0.28.24 (V135)
+
+Solo las novedades de la versión.

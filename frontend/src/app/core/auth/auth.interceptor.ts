@@ -1,6 +1,6 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, from, switchMap, throwError } from 'rxjs';
+import { catchError, from, Observable, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 const AUTH_PREFIX = '/api/v1/auth/';
@@ -18,9 +18,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const withToken = (value: string | null) =>
     value ? req.clone({ setHeaders: { Authorization: `Bearer ${value}` } }) : req;
 
-  const outgoing = isApi && !isAuthEndpoint ? withToken(token) : req;
+  // Al abrir con lo guardado, la sesión se está renovando: se espera en vez de recibir un 401
+  const renewing = isApi && !isAuthEndpoint && !token ? auth.renewing() : null;
+  const sent: Observable<HttpEvent<unknown>> = renewing
+    ? from(renewing).pipe(switchMap(() => next(withToken(auth.accessToken()))))
+    : next(isApi && !isAuthEndpoint ? withToken(token) : req);
 
-  return next(outgoing).pipe(
+  return sent.pipe(
     catchError((error: unknown) => {
       const expired =
         error instanceof HttpErrorResponse &&

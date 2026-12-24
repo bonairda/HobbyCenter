@@ -264,7 +264,8 @@ html.cv-tritan {
     animation: none !important;
   }
 }
-html.motion-reduced {
+html.motion-reduced,
+html.saver {
   @include reduced-motion;
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+import { inOrder } from '../core/collection/in-order';
 import {
   booleanAttribute,
   Component,
@@ -269,7 +270,7 @@ export class QuickAdd implements OnDestroy {
     if (!before) this.mine.setWished(itemId, false);
     try {
       const body: UserItemRequest = before ? { quantity: copies } : { inCollection: true };
-      const saved = await this.api.invoke(patchMyItem, { itemId, body });
+      const saved = await inOrder(itemId, () => this.api.invoke(patchMyItem, { itemId, body }));
       // Si ya la tenía sin saberlo la tarjeta, las copias de verdad son las del servidor
       if (!before && !this.timer) this.mine.setQuantity(itemId, saved.quantity);
       if (!before) {
@@ -295,7 +296,9 @@ export class QuickAdd implements OnDestroy {
     try {
       // Sin conexión no se sabe cómo estaba: se quita igual, sin «Deshacer»
       const was = await this.api.invoke(getMyItem, { itemId }).catch(() => null);
-      await this.api.invoke(patchMyItem, { itemId, body: { inCollection: false } });
+      await inOrder(itemId, () =>
+        this.api.invoke(patchMyItem, { itemId, body: { inCollection: false } }),
+      );
       this.say(
         'quickAdd.removed',
         was ? () => this.undo(itemId, owned(was), was.quantity, null) : undefined,
@@ -313,10 +316,12 @@ export class QuickAdd implements OnDestroy {
     wished: boolean | null,
   ): Promise<void> {
     try {
-      await this.api.invoke(patchMyItem, {
-        itemId,
-        body: wished ? { ...body, inWishlist: true } : body,
-      });
+      await inOrder(itemId, () =>
+        this.api.invoke(patchMyItem, {
+          itemId,
+          body: wished ? { ...body, inWishlist: true } : body,
+        }),
+      );
       this.mine.setQuantity(itemId, copies);
       if (wished) this.mine.setWished(itemId, true);
     } catch (e) {
@@ -328,7 +333,9 @@ export class QuickAdd implements OnDestroy {
     const itemId = this.itemId();
     this.mine.setWished(itemId, on);
     try {
-      await this.api.invoke(patchMyItem, { itemId, body: { inWishlist: on } });
+      await inOrder(itemId, () =>
+        this.api.invoke(patchMyItem, { itemId, body: { inWishlist: on } }),
+      );
       this.say(on ? 'quickAdd.wished' : 'quickAdd.unwished');
     } catch (e) {
       if (!isSavedForLater(e)) this.mine.setWished(itemId, !on);
@@ -342,7 +349,9 @@ export class QuickAdd implements OnDestroy {
     if (before === code) return;
     this.mine.setTracking(itemId, code);
     try {
-      await this.api.invoke(patchMyItem, { itemId, body: { trackingStatus: code ?? '' } });
+      await inOrder(itemId, () =>
+        this.api.invoke(patchMyItem, { itemId, body: { trackingStatus: code ?? '' } }),
+      );
       const label = this.states().find((s) => s.code === (code ?? before))?.label ?? '';
       this.say(code ? 'quickTrack.done' : 'quickTrack.cleared', undefined, { state: label });
     } catch (e) {

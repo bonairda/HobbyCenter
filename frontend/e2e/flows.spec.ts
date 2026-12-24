@@ -124,6 +124,12 @@ test('moderación: un enlace sospechoso de una cuenta nueva va a revisión y se 
   await admin.goto('/admin/reports?hobby=general');
   await admin.getByRole('radio', { name: 'Revisión preventiva' }).click();
   const card = admin.locator('mat-card', { hasText: '@' + newbie.username });
+  // Lo que dejan otras pruebas puede pasarlo a la página siguiente
+  await expect(async () => {
+    if (await card.isVisible()) return;
+    await admin.getByRole('button', { name: /^Cargar más/ }).click({ timeout: 1_000 });
+    await expect(card).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(card).toBeVisible();
   await expect(card).toContainText('bit.ly');
   await admin.screenshot({ path: 'test-results/moderation-preventive.png' });

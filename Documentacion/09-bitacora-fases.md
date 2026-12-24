@@ -13,6 +13,28 @@ Plantilla:
 
 ---
 
+## La web con internet lento (0.28.24) — 2026-12-24
+
+**Hecho**
+- Cambiar copias, estado o notas no bloquea la pantalla: se ve al momento y se guarda por detrás ([ADR-281](08-registro-decisiones.md#adr-281)).
+- Al abrir se ve antes lo de la última vez, la fuente de iconos pasa de 1.147 a 104 KB y el código se guarda en el navegador ([ADR-282](08-registro-decisiones.md#adr-282)).
+- Ahorro de datos en Ajustes → Apariencia ([ADR-283](08-registro-decisiones.md#adr-283)).
+
+**Medido** (red de 400 kbit/s con 400 ms de espera, mismo equipo y mismos datos; segundos hasta ver el contenido):
+
+| | Antes | Ahora |
+|---|---|---|
+| Primera visita, sin nada guardado | 18,2 | 15,5 |
+| Inicio | 1,4 | 0,9 |
+| Inicio de un hobby | 2,4 | 1,4 |
+| Colección | 2,9 | 1,4 |
+| Ficha, la primera vez | 3,9 | 3,4 |
+| Ficha, al volver | 3,9 | 0,1 |
+
+Salvo la primera, con la web ya instalada en el navegador.
+
+**Deuda:** no se han juntado peticiones en el servidor: se piden menos veces y lo secundario espera. Juntar lo del inicio del hobby en una sola sería el siguiente paso si hiciera falta.
+
 ## Más fuentes de noticias y sincronizar a mano (0.28.23) — 2026-12-24
 
 54 fuentes de noticias recomendadas, comprobadas una a una ([ADR-280](08-registro-decisiones.md#adr-280)), y «Sincronizar items» en Integraciones, con la opción de volver a traer todo ([ADR-279](08-registro-decisiones.md#adr-279)). V134 solo lleva las novedades. Sin deuda.

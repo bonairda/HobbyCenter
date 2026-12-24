@@ -1,3 +1,5 @@
+import { inOrder } from '../../core/collection/in-order';
+import { SavedCopies } from '../../core/network/saved-copies';
 import { onPhone } from '../../shared/screen';
 import { BackLink } from '../../shared/back-link';
 import { keepSignals } from '../../core/navigation/back.service';
@@ -395,7 +397,6 @@ const MAX_MARKS = 500;
                         <button
                           type="button"
                           mat-icon-button
-                          [disabled]="busy()"
                           [attr.aria-label]="
                             t(m.quantity > 1 ? 'sets.copyLess' : 'sets.removeOne', {
                               title: m.item.title,
@@ -414,7 +415,7 @@ const MAX_MARKS = 500;
                         <button
                           type="button"
                           mat-icon-button
-                          [disabled]="busy() || m.quantity >= 999"
+                          [disabled]="m.quantity >= 999"
                           [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
                           (click)="copies(m, 1)"
                         >
@@ -425,7 +426,6 @@ const MAX_MARKS = 500;
                       <button
                         type="button"
                         class="own"
-                        [disabled]="busy()"
                         [attr.aria-label]="t('sets.addOneNamed', { title: m.item.title })"
                         (click)="toggle(m)"
                       >
@@ -855,6 +855,8 @@ export class SetDetail {
   protected readonly detail = signal<SetDetailView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
+  private readonly saved = inject(SavedCopies);
+  private asked = 0;
   protected readonly filter = signal<Filter>('all');
   protected readonly rarity = signal<string | null>(null);
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
@@ -1036,9 +1038,11 @@ export class SetDetail {
   private async mark(ids: string[], owned: boolean, note = ''): Promise<void> {
     const d = this.detail();
     if (!d || !ids.length) return;
+    this.asked++;
     const batch = ids.slice(0, MAX_MARKS);
     const chosen = new Set(batch);
     const before = d;
+    const was = new Map(d.members.filter((m) => chosen.has(m.item.id)).map((m) => [m.item.id, m]));
     this.patchMembers((m) =>
       chosen.has(m.item.id)
         ? {
@@ -1048,12 +1052,13 @@ export class SetDetail {
           }
         : m,
     );
-    this.busy.set(true);
+    // Una carta no para a las demás; muchas de golpe, sí
+    const many = batch.length > 1;
+    if (many) this.busy.set(true);
+    const send = () =>
+      this.api.invoke(markSetItems, { key: this.key(), body: { itemIds: batch, owned } });
     try {
-      const set = await this.api.invoke(markSetItems, {
-        key: this.key(),
-        body: { itemIds: batch, owned },
-      });
+      const set = await (many ? send() : inOrder(batch[0], send));
       this.detail.update((x) => (x ? { ...x, set: { ...x.set, ...set } } : x));
       if (batch.length > 1 || note) {
         this.say(
@@ -1067,10 +1072,11 @@ export class SetDetail {
         this.toast('sets.completedToast');
       }
     } catch (e) {
-      this.detail.set(before);
+      // Solo lo que ha fallado: mientras tanto se ha podido marcar otra cosa
+      this.patchMembers((m) => was.get(m.item.id) ?? m);
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {
-      this.busy.set(false);
+      if (many) this.busy.set(false);
     }
   }
 
@@ -1081,11 +1087,11 @@ export class SetDetail {
   }
 
   private async setCopies(itemId: string, quantity: number): Promise<void> {
-    const before = this.detail();
+    this.asked++;
+    const before = this.detail()?.members.find((m) => m.item.id === itemId)?.quantity ?? 0;
     this.patchMembers((x) => (x.item.id === itemId ? { ...x, quantity } : x));
-    this.busy.set(true);
     try {
-      await this.api.invoke(patchMyItem, { itemId, body: { quantity } });
+      await inOrder(itemId, () => this.api.invoke(patchMyItem, { itemId, body: { quantity } }));
       this.detail.update((x) =>
         x
           ? {
@@ -1098,10 +1104,8 @@ export class SetDetail {
           : x,
       );
     } catch (e) {
-      this.detail.set(before);
+      this.patchMembers((x) => (x.item.id === itemId ? { ...x, quantity: before } : x));
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
-    } finally {
-      this.busy.set(false);
     }
   }
 
@@ -1283,10 +1287,14 @@ export class SetDetail {
 
   private async load(hobby: string, key: string): Promise<void> {
     try {
-      const set = await this.api.invoke(getSet, { hobby, key });
-      this.detail.set(set);
-      this.sections.follow(hobby, set.set.group);
-      this.notFound.set(false);
+      const asked = ++this.asked;
+      await this.saved.load(getSet, { hobby, key }, (set) => {
+        // Otra carga, o algo marcado mientras llegaba: manda lo que se ve
+        if (asked !== this.asked) return;
+        this.detail.set(set);
+        this.sections.follow(hobby, set.set.group);
+        this.notFound.set(false);
+      });
     } catch {
       this.detail.set(null);
       this.notFound.set(true);

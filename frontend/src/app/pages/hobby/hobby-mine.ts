@@ -1,3 +1,4 @@
+import { SavedCopies } from '../../core/network/saved-copies';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -273,6 +274,7 @@ const QUEUE = 12;
 export class HobbyMine {
   protected readonly look = inject(AppearanceService);
   private readonly api = inject(Api);
+  private readonly saved = inject(SavedCopies);
   private readonly navigation = inject(NavigationService);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
@@ -328,9 +330,8 @@ export class HobbyMine {
     this.picked.set(null);
     const fresh = () => this.hobby() === hobby && this.section() === section;
     await Promise.all([
-      this.api
-        .invoke(getMyItemStats, { hobby, section })
-        .then((s) => {
+      this.saved
+        .load(getMyItemStats, { hobby, section }, (s) => {
           if (!fresh()) return;
           this.stats.set(s);
           if (!s.collectionCount && !s.wishlistCount && !s.trackedCount && this.has('/lists'))
@@ -345,14 +346,16 @@ export class HobbyMine {
         })
         .catch(() => undefined),
       this.has('/tracking') &&
-        this.api
-          .invoke(listMyItems, { hobby, section, status: 'ANY', sort: 'updated', size: 100 })
-          .then((p) => fresh() && this.tracked.set(p.content))
+        this.saved
+          .load(
+            listMyItems,
+            { hobby, section, status: 'ANY', sort: 'updated', size: 100 },
+            (p) => fresh() && this.tracked.set(p.content),
+          )
           .catch(() => undefined),
       this.has('/lists') &&
-        this.api
-          .invoke(listMySets, { hobby, section })
-          .then((all) => fresh() && this.sets.set(unfinished(all)))
+        this.saved
+          .load(listMySets, { hobby, section }, (all) => fresh() && this.sets.set(unfinished(all)))
           .catch(() => undefined),
     ]);
   }

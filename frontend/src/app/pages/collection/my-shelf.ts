@@ -1,3 +1,4 @@
+import { SavedCopies } from '../../core/network/saved-copies';
 import { NO_LANGUAGE, cardLanguageName } from '../../shared/card-language';
 import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { saveFile } from '../../shared/files';
@@ -535,6 +536,7 @@ export class MyShelf {
   );
 
   private readonly api = inject(Api);
+  private readonly saved = inject(SavedCopies);
   protected readonly navigation = inject(NavigationService);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
@@ -655,13 +657,21 @@ export class MyShelf {
           this.place.set(null);
         }
         restored = false;
-        this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
-        this.api.invoke(getMyItemStats, { hobby: slug, section }).then((s) => this.stats.set(s));
+        const here = () => this.hobby() === slug && this.section() === section;
+        this.saved
+          .load(getActiveHobby, { slug }, (d) => here() && this.hobbyDetail.set(d))
+          .catch(() => undefined);
+        this.saved
+          .load(getMyItemStats, { hobby: slug, section }, (s) => here() && this.stats.set(s))
+          .catch(() => undefined);
         if (this.shelf() === 'collection') {
           // Valor estimado con los precios del mercado y las tiendas (ADR-100)
-          this.api
-            .invoke(getMyCollectionValue, { hobby: slug, section })
-            .then((v) => this.value.set(v))
+          this.saved
+            .load(
+              getMyCollectionValue,
+              { hobby: slug, section },
+              (v) => here() && this.value.set(v),
+            )
             .catch(() => this.value.set(null));
           this.api
             .invoke(countCardScans, { hobby: slug, section })
@@ -773,25 +783,42 @@ export class MyShelf {
     }
   }
 
+  /** La última carga pedida: una anterior que llegue tarde no se pinta. */
+  private asked = 0;
+
   /** @param all también las páginas anteriores (al volver atrás) */
   protected load(page: number, all = page === 0): void {
     this.loading.set(true);
     const collection = this.shelf() === 'collection';
-    const get = (n: number) =>
-      this.api.invoke(listMyItems, {
-        hobby: this.hobby(),
-        section: this.section(),
-        inCollection: collection ? true : undefined,
-        inWishlist: collection ? undefined : true,
-        status: this.status() ?? undefined,
-        q: this.q().trim() || undefined,
-        ...(collection ? this.quantityRange() : {}),
-        language: collection ? (this.cardLanguage() ?? undefined) : undefined,
-        location: collection ? (this.place() ?? undefined) : undefined,
-        sort: this.sort(),
-        page: n,
-        size: 24,
-      });
+    const params = (n: number) => ({
+      hobby: this.hobby(),
+      section: this.section(),
+      inCollection: collection ? true : undefined,
+      inWishlist: collection ? undefined : true,
+      status: this.status() ?? undefined,
+      q: this.q().trim() || undefined,
+      ...(collection ? this.quantityRange() : {}),
+      language: collection ? (this.cardLanguage() ?? undefined) : undefined,
+      location: collection ? (this.place() ?? undefined) : undefined,
+      sort: this.sort(),
+      page: n,
+      size: 24,
+    });
+    const get = (n: number) => this.api.invoke(listMyItems, params(n));
+    const asked = ++this.asked;
+    if (page === 0) {
+      this.saved
+        .load(listMyItems, params(0), (p) => {
+          // Lo de ahora no quita las páginas que se hayan cargado ni lo filtrado después
+          if (asked !== this.asked) return;
+          this.page = 0;
+          this.items.set(p.content);
+          this.total.set(p.totalElements);
+        })
+        .catch(() => undefined)
+        .finally(() => asked === this.asked && this.loading.set(false));
+      return;
+    }
     (all ? pagesUpTo(page, get) : get(page))
       .then((p) => {
         this.page = page;

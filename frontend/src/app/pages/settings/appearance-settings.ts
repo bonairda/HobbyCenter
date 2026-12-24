@@ -1,3 +1,4 @@
+import { NetworkQuality, SAVER_MODES } from '../../core/network/network-quality';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -213,6 +214,26 @@ type ChoiceKey = keyof typeof CHOICES;
           }
         </ul>
       }
+
+      <h3 class="label">{{ t('settings.saver.title') }}</h3>
+      <p class="muted">{{ t('settings.saver.hint') }}</p>
+      <div class="choice">
+        <span class="choice-name">{{ t('settings.saver.label') }}</span>
+        <mat-button-toggle-group
+          [value]="quality.mode()"
+          (change)="quality.setMode($event.value)"
+          [attr.aria-label]="t('settings.saver.label')"
+        >
+          @for (m of saverModes; track m) {
+            <mat-button-toggle [value]="m">{{ t('settings.saver.' + m) }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+        @if (quality.mode() === 'AUTO') {
+          <span class="muted" role="status">{{
+            t(quality.saver() ? 'settings.saver.on' : 'settings.saver.off')
+          }}</span>
+        }
+      </div>
 
       @for (group of groups; track group.title) {
         <h3 class="label">{{ t('settings.appearance.' + group.title) }}</h3>
@@ -469,6 +490,9 @@ export class AppearanceSettings {
   protected readonly colorThemes = THEMES;
   protected readonly cardFields = CARD_FIELDS;
   protected readonly choices = CHOICES;
+  /** De este dispositivo, no de la cuenta: depende de la red que use (ADR-283). */
+  protected readonly quality = inject(NetworkQuality);
+  protected readonly saverModes = SAVER_MODES;
   protected readonly groups: { title: string; keys: ChoiceKey[] }[] = [
     { title: 'buttonsAndText', keys: ['buttons', 'fontSize', 'font'] },
     { title: 'backgroundAndShape', keys: ['background', 'corners', 'density', 'width'] },

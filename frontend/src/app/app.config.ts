@@ -1,8 +1,10 @@
+import { delay, from, race, timer } from 'rxjs';
 import { MAT_TABS_CONFIG } from '@angular/material/tabs';
 import { AppearanceService } from './core/theme/appearance.service';
 import { isNativeApp } from './core/native/platform';
 import {
   ApplicationConfig,
+  ApplicationRef,
   inject,
   Injector,
   isDevMode,
@@ -22,6 +24,9 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco, provideTranslocoTranspiler } from '@jsverse/transloco';
 import { PluralTranspiler } from './core/i18n/plural-transpiler';
 import { activityInterceptor } from './core/network/activity';
+import { NetworkQuality, qualityInterceptor } from './core/network/network-quality';
+import { fromServerInterceptor } from './core/network/saved-copies';
+import { shareReadsInterceptor } from './core/network/share-reads';
 import { routes } from './app.routes';
 import { AVAILABLE_LANGS, DEFAULT_LANG, TranslocoHttpLoader } from './core/i18n/transloco-loader';
 import { LanguageService } from './core/i18n/language.service';
@@ -54,11 +59,14 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([
         acceptLanguageInterceptor,
+        shareReadsInterceptor,
+        fromServerInterceptor,
         // Antes que la sesión: si al renovarla tampoco se llega, el cambio se guarda igual (ADR-251)
         outboxInterceptor,
         authInterceptor,
         connectionInterceptor,
         activityInterceptor,
+        qualityInterceptor,
       ]),
     ),
     provideApiConfiguration(''),
@@ -98,7 +106,13 @@ export const appConfig: ApplicationConfig = {
     }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
-      registrationStrategy: 'registerWhenStable:30000',
+      // Guarda la web entera en el dispositivo: con mala red, cuando ya se ve la pantalla (ADR-282)
+      registrationStrategy: () => {
+        const slow = inject(NetworkQuality).slow();
+        return race(from(inject(ApplicationRef).whenStable()), timer(30_000)).pipe(
+          delay(slow ? 120_000 : 3_000),
+        );
+      },
     }),
   ],
 };

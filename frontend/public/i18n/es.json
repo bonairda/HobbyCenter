@@ -402,6 +402,16 @@
     }
   },
   "settings": {
+    "saver": {
+      "title": "Ahorro de datos",
+      "hint": "Con mala cobertura: noticias sin foto, sin animaciones y lo menos importante al final. Solo cambia en este dispositivo.",
+      "label": "Ahorrar datos",
+      "AUTO": "Automático",
+      "ALWAYS": "Siempre",
+      "NEVER": "Nunca",
+      "on": "Ahora está ahorrando: la conexión va lenta.",
+      "off": "Ahora no hace falta."
+    },
     "title": "Ajustes",
     "app": {
       "title": "Permisos de la app",

@@ -1,3 +1,4 @@
+import { NetworkQuality } from '../../core/network/network-quality';
 import { Activity } from '../../core/network/activity';
 import { BottomBar } from './bottom-bar';
 import { OutboxStatus } from '../../core/network/outbox';
@@ -143,6 +144,7 @@ export class Shell {
   /** Con una versión nueva lista sale su icono en la barra (ADR-265). */
   protected readonly version = inject(NewVersion);
   private readonly api = inject(Api);
+  private readonly quality = inject(NetworkQuality);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
@@ -365,13 +367,16 @@ export class Shell {
       });
     effect(() => {
       this.language.current();
-      const member = !!this.auth.me()?.id;
+      const member = this.auth.isAuthenticated();
       untracked(() => {
         if (!member) return this.announcements.set([]);
-        void this.api
-          .invoke(listActiveAnnouncements)
-          .then((a) => this.announcements.set(a))
-          .catch(() => this.announcements.set([]));
+        this.quality.later(
+          () =>
+            void this.api
+              .invoke(listActiveAnnouncements)
+              .then((a) => this.announcements.set(a))
+              .catch(() => this.announcements.set([])),
+        );
       });
     });
   }
