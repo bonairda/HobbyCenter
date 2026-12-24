@@ -13,6 +13,10 @@ Plantilla:
 
 ---
 
+## Más fuentes de noticias y sincronizar a mano (0.28.23) — 2026-12-24
+
+54 fuentes de noticias recomendadas, comprobadas una a una ([ADR-280](08-registro-decisiones.md#adr-280)), y «Sincronizar items» en Integraciones, con la opción de volver a traer todo ([ADR-279](08-registro-decisiones.md#adr-279)). V134 solo lleva las novedades. Sin deuda.
+
 ## Venta conjunta y operaciones solo por dinero (0.28.22) — 2026-12-23
 
 Un intercambio puede llevar solo dinero en uno de los lados, también en el modo feria, y «Venta conjunta» registra varias ventas de una vez ([ADR-276](08-registro-decisiones.md#adr-276)). Al registrar se elige antes el hobby y el juego, y el modo feria ya no abre la cámara solo ([ADR-277](08-registro-decisiones.md#adr-277)). En el móvil, el menú del botón central se abre en semicírculo y el botón ya no lleva nombre ([ADR-278](08-registro-decisiones.md#adr-278)). V133 solo lleva las novedades. Sin deuda.

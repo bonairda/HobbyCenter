@@ -320,7 +320,8 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/ledger` y `/shop/:slug/ledger`:** bloque «Balance» con hoy, ayer, esta semana, este mes u otros días, sus movimientos y «Descargar».
 - **`/dashboards`:** cada panel propio se ve, se edita o se borra (con confirmación) desde su tarjeta. «De otras personas», con «Usar este panel» (o «Abrir mi copia» si ya se usa, [ADR-263](08-registro-decisiones.md#adr-263)), que también está en `/d/:id`. Se ordenan por valoración o fecha y se filtran por persona y hobby; en `/d/:id` se ve con mis datos o con los de su dueño ([ADR-264](08-registro-decisiones.md#adr-264)), se guarda y se valora ([ADR-262](08-registro-decisiones.md#adr-262)).
 - **`/contact`** (menú del avatar, `/login` y `/support`): el correo y el texto de `/admin/settings`, con «Escribir un correo» y «Copiar la dirección» ([ADR-261](08-registro-decisiones.md#adr-261)).
-- **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260)).
+- **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260), [ADR-280](08-registro-decisiones.md#adr-280)).
+- **`/admin/integrations`:** «Sincronizar items» para todas las fuentes del hobby elegido, y «Volver a traer todo» en cada una ([ADR-279](08-registro-decisiones.md#adr-279)).
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 

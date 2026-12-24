@@ -83,7 +83,8 @@ class IntegrationsController {
 
 	/**
 	 * @param type FULL (los más populares, hasta {@code limit}) o INCREMENTAL
-	 * @param all con FULL, todo lo que tenga la fuente y falte en el catálogo (ADR-128)
+	 * @param all con FULL, todo lo que tenga la fuente y falte en el catálogo (ADR-128); con INCREMENTAL,
+	 * todo lo ya importado otra vez, haya cambiado o no (ADR-279)
 	 */
 	record JobRequest(@NotNull IntegrationJob.Type type, Integer limit, Boolean all) {
 	}

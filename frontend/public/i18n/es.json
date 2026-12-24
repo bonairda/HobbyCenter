@@ -1178,6 +1178,11 @@
       "fullLimit": "Items populares",
       "runFull": "Importar populares",
       "runIncremental": "Sincronizar ahora",
+      "syncAll": "Sincronizar items",
+      "syncChanged": "Traer lo que ha cambiado",
+      "runAgain": "Volver a traer todo",
+      "syncStarted": "{count, plural, one {# fuente sincronizándose} other {# fuentes sincronizándose}} en segundo plano",
+      "againConfirm": "Se volverán a pedir los datos, precios e imágenes de {count, plural, one {# item} other {# items}}, hayan cambiado o no. Con muchos puede tardar horas. Va en segundo plano y puedes detenerlo.",
       "noJobs": "Todavía no hay importaciones.",
       "status": {
         "QUEUED": "En cola",
@@ -1188,6 +1193,7 @@
       },
       "type": {
         "FULL": "Populares",
+        "AGAIN": "Todo otra vez",
         "INCREMENTAL": "Incremental",
         "SINGLE": "Un item",
         "ALL": "Todo"
@@ -1251,6 +1257,7 @@
       "urlHint": "Dirección del RSS o Atom (http o https).",
       "suggested": "Fuentes recomendadas",
       "suggestedHint": "Comprobadas: publican su propio RSS. Se enseñan el titular, un resumen y el enlace a su web.",
+      "allSuggested": "Ver las {{count}} recomendadas",
       "addAndFetch": "Añadir e importar",
       "addSuggested": "Añadir e importar {{name}}",
       "language": "Idioma",

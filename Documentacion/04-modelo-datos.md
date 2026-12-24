@@ -626,6 +626,10 @@ Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo
 - `backup_runs` (`kind` `DATABASE` o `FILES`, `finished_at`, `late_checks`): la última copia buena, que escribe `home-backup.sh` ([ADR-252](08-registro-decisiones.md#adr-252)).
 - `widget_definitions.min_h` pasa a 1 en todos ([ADR-253](08-registro-decisiones.md#adr-253)).
 
+## 0.28.23 (V134)
+
+Solo las novedades de la versión.
+
 ## 0.28.22 (V133)
 
 Solo las novedades de la versión.

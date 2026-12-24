@@ -3291,3 +3291,17 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** el botón no lleva nombre a la vista (sí para los lectores de pantalla: «Menú de Videojuegos»). Sus entradas salen de él en semicírculos, con lo primero en el arco más cercano al dedo. Mientras está abierto se apaga lo de detrás, y el botón sigue a la vista convertido en una cruz para cerrar. Vale igual dentro y fuera de un hobby. El reparto lo calcula `fanLayout` con el ancho de la pantalla: ninguna entrada se pisa, se sale ni toca la barra.
 
 **Consecuencias:** es un `cdkMenu`, no un `mat-menu`, que no se puede centrar en su botón; conserva las flechas y Escape. Se quita `hc-grid-menu`. Las entradas no cambian.
+
+### ADR-279 · Sincronizar los items a mano, todo otra vez si hace falta <a id="adr-279"></a>
+**Contexto:** cada fuente sincroniza a su hora ([ADR-043](#adr-043)) y se podía adelantar, pero de una en una y solo lo que la fuente decía que había cambiado. Volver a traer lo ya importado solo lo hacía una migración ([ADR-138](#adr-138)).
+
+**Decisión:** «Sincronizar items», en `/admin/integrations`, lo lanza en todas las fuentes activas del hobby que se está viendo, y ofrece traer lo que ha cambiado o volver a traer todo. Cada fuente tiene también «Volver a traer todo». Es una sincronización incremental con `all: true`: borra las huellas y la fecha, como haría una migración, y por eso un reinicio no la pierde ([ADR-174](#adr-174)). Al detenerla a mano se le devuelve la fecha de antes, para que el programador no la relance.
+
+**Consecuencias:** las fuentes que ya estaban importando siguen con lo suyo. Volver a traer todo pide confirmación con el número de items.
+
+### ADR-280 · Fuentes recomendadas para todos los hobbies <a id="adr-280"></a>
+**Contexto:** las recomendadas ([ADR-260](#adr-260)) eran ocho, de anime, videojuegos y Pokémon.
+
+**Decisión:** son 54, de todos los hobbies menos música. Solo entran las que contestan a un lector normal y han publicado en las últimas semanas; se prefieren las que están en español. Fuera las que rechazan lectores automáticos, como Warhammer Community. La lista enseña ocho y el resto al pedirlas.
+
+**Consecuencias:** siguen siendo sugerencias: no se importa nada hasta añadirlas. Sus condiciones de uso se revisan antes de abrir al público ([ADR-238](#adr-238)).

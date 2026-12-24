@@ -11,6 +11,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -62,6 +63,7 @@ interface EditIntegration {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
     MatSlideToggleModule,
     TranslocoDirective,
@@ -76,6 +78,21 @@ interface EditIntegration {
         <!-- Cuentas y listas de otras webs: sirven para varios hobbies -->
         <hc-steam-settings />
         <hc-member-list-settings />
+      }
+
+      @if (syncable().length) {
+        <!-- Sin esperar a la hora de cada fuente (ADR-279) -->
+        <button mat-flat-button class="sync" [matMenuTriggerFor]="syncMenu" [disabled]="syncing()">
+          <mat-icon>sync</mat-icon>{{ t('admin.integrations.syncAll') }}
+        </button>
+        <mat-menu #syncMenu>
+          <button mat-menu-item (click)="syncAll(false)">
+            <mat-icon>update</mat-icon>{{ t('admin.integrations.syncChanged') }}
+          </button>
+          <button mat-menu-item (click)="syncAll(true)">
+            <mat-icon>restart_alt</mat-icon>{{ t('admin.integrations.runAgain') }}
+          </button>
+        </mat-menu>
       }
 
       @for (it of shown(); track it.view.code) {
@@ -190,6 +207,13 @@ interface EditIntegration {
               >
                 <mat-icon>sync</mat-icon>{{ t('admin.integrations.runIncremental') }}
               </button>
+              <button
+                mat-stroked-button
+                (click)="again(it)"
+                [disabled]="!it.view.active || !it.view.references"
+              >
+                <mat-icon>restart_alt</mat-icon>{{ t('admin.integrations.runAgain') }}
+              </button>
             </div>
             @if (!it.jobs.length) {
               <p class="muted">{{ t('admin.integrations.noJobs') }}</p>
@@ -210,7 +234,10 @@ interface EditIntegration {
                     {{ t('admin.integrations.status.' + j.status) }}
                   </span>
                   <span role="cell">{{
-                    t('admin.integrations.type.' + (j.params['all'] ? 'ALL' : j.type))
+                    t(
+                      'admin.integrations.type.' +
+                        (j.params['all'] ? 'ALL' : j.params['again'] ? 'AGAIN' : j.type)
+                    )
                   }}</span>
                   <span role="cell" class="muted">{{
                     j.createdAt | date: 'short' : undefined : language.current()
@@ -313,6 +340,9 @@ interface EditIntegration {
       gap: 8px 16px;
       align-items: center;
     }
+    .sync {
+      margin-bottom: 16px;
+    }
     .limit {
       width: 160px;
     }
@@ -373,6 +403,11 @@ export class AdminIntegrations implements OnInit {
   protected readonly shown = computed(() =>
     this.filter.only(this.integrations(), (i) => i.view.hobby),
   );
+  /** De las que se ven, las que se pueden sincronizar y ya tienen algo importado. */
+  protected readonly syncable = computed(() =>
+    this.shown().filter((i) => i.view.active && i.view.hasCredentials && i.view.references > 0),
+  );
+  protected readonly syncing = signal(false);
   /** Importación a la que se le ha pedido parar: termina el lote que tiene a medias. */
   protected readonly cancelling = signal<string | null>(null);
   private readonly navigation = inject(NavigationService);
@@ -514,6 +549,52 @@ export class AdminIntegrations implements OnInit {
       .invoke(startIntegrationJob, { code: it.view.code, body: { type: 'FULL', all: true } })
       .then(() => this.loadJobs(it.view.code))
       .catch((e) => this.error(e));
+  }
+
+  /** Vuelve a pedir todo lo importado de una fuente, haya cambiado o no (ADR-279). */
+  protected async again(it: EditIntegration): Promise<void> {
+    if (await this.confirmAgain([it])) await this.sync([it], true);
+  }
+
+  /** Sincroniza todas las fuentes que se están viendo. */
+  protected async syncAll(again: boolean): Promise<void> {
+    const list = this.syncable();
+    if (again && !(await this.confirmAgain(list))) return;
+    this.syncing.set(true);
+    await this.sync(list, again);
+    this.syncing.set(false);
+  }
+
+  private confirmAgain(list: EditIntegration[]): Promise<boolean> {
+    return this.dialogs.confirm(
+      this.i18n.translate('admin.integrations.againConfirm', {
+        count: list.reduce((sum, i) => sum + i.view.references, 0),
+      }),
+    );
+  }
+
+  private async sync(list: EditIntegration[], all: boolean): Promise<void> {
+    let started = 0;
+    let failure: unknown;
+    for (const it of list) {
+      try {
+        await this.api.invoke(startIntegrationJob, {
+          code: it.view.code,
+          body: { type: 'INCREMENTAL', all },
+        });
+        started++;
+      } catch (e) {
+        failure = e;
+      }
+      this.loadJobs(it.view.code);
+    }
+    // Las que ya estaban importando siguen con lo suyo: solo es un fallo si no ha empezado ninguna
+    if (!started && failure) return this.error(failure);
+    this.snack.open(
+      this.i18n.translate('admin.integrations.syncStarted', { count: started }),
+      undefined,
+      { duration: 4000 },
+    );
   }
 
   protected cancel(it: EditIntegration, job: JobView): void {

@@ -116,16 +116,22 @@ class FeedFetcher {
 				.firstValue("Last-Modified")
 				.map(v -> v.length() > 100 ? null : v)
 				.orElse(null);
-			return new Fetched(read(response.body()), newEtag, newModified);
+			return new Fetched(read(response.body(), props.maxBytes()), newEtag, newModified);
 		}
 		throw new FetchException("Too many redirects");
 	}
 
-	private byte[] read(InputStream in) {
+	static byte[] read(InputStream in, int maxBytes) {
 		try (in) {
-			byte[] body = in.readNBytes(props.maxBytes() + 1);
-			if (body.length > props.maxBytes()) {
-				throw new FetchException("Feed larger than " + props.maxBytes() + " bytes");
+			byte[] body = in.readNBytes(maxBytes + 1);
+			if (body.length > 2 && body[0] == (byte) 0x1f && body[1] == (byte) 0x8b) {
+				// Hay webs que lo mandan comprimido sin que se les pida (Vandal). El tope vale descomprimido
+				try (InputStream plain = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(body))) {
+					body = plain.readNBytes(maxBytes + 1);
+				}
+			}
+			if (body.length > maxBytes) {
+				throw new FetchException("Feed larger than " + maxBytes + " bytes");
 			}
 			return body;
 		}

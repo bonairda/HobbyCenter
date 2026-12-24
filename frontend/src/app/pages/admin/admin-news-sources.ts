@@ -162,7 +162,7 @@ const EMPTY: SourceForm = {
           </mat-card-header>
           <mat-card-content>
             <ul class="suggested">
-              @for (s of suggested(); track s.url) {
+              @for (s of allSuggested() ? suggested() : suggested().slice(0, FEW); track s.url) {
                 <li>
                   <span class="grow">
                     <strong>{{ s.name }}</strong>
@@ -185,6 +185,11 @@ const EMPTY: SourceForm = {
                 </li>
               }
             </ul>
+            @if (!allSuggested() && suggested().length > FEW) {
+              <button mat-button (click)="allSuggested.set(true)">
+                {{ t('admin.news.allSuggested', { count: suggested().length }) }}
+              </button>
+            }
           </mat-card-content>
         </mat-card>
       }
@@ -377,10 +382,17 @@ export class AdminNewsSources implements OnInit {
       (s) =>
         this.hobbies().some((h) => h.slug === s.hobby) &&
         !have.some((x) => x.hobby === s.hobby && x.url === s.url) &&
+        // Un juego del que aún no hay cartas no es una sección (ADR-124)
+        (!s.section ||
+          !this.sections.of(s.hobby).length ||
+          this.sections.of(s.hobby).some((x) => x.code === s.section)) &&
         (!section || s.section === section),
     );
     return this.filter.only(pending, (s) => s.hobby);
   });
+  /** Son muchas: de entrada, unas pocas. */
+  protected readonly FEW = 8;
+  protected readonly allSuggested = signal(false);
   protected readonly editing = signal<string | null>(null);
   /** El formulario de alta, abierto. */
   protected readonly adding = signal(false);

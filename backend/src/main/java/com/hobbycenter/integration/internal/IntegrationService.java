@@ -74,6 +74,12 @@ class IntegrationService {
 	/** En las cifras del job: el proveedor rechazó las credenciales. */
 	private static final String REJECTED = "credentialsRejected";
 
+	/** En los parámetros del job: se vuelve a traer todo lo importado (ADR-279). */
+	private static final String AGAIN = "again";
+
+	/** Y la última sincronización que había antes, para devolverla si se detiene. */
+	private static final String SYNCED_BEFORE = "syncedBefore";
+
 	private static final int IMPORT_BATCH = 50;
 
 	private final IntegrationRepository integrations;
@@ -313,11 +319,12 @@ class IntegrationService {
 
 	/**
 	 * Encola un job FULL (los {@code limit} más populares o, con {@code all}, todo lo que falte) o
-	 * INCREMENTAL; se ejecuta en segundo plano.
+	 * INCREMENTAL (lo que ha cambiado o, con {@code all}, todo lo ya importado otra vez, ADR-279); se
+	 * ejecuta en segundo plano.
 	 */
 	IntegrationJob startJob(String code, IntegrationJob.Type type, Integer limit, boolean all, UUID requestedBy) {
-		return startJob(code, type, type != IntegrationJob.Type.FULL ? Map.of() : all ? Map.of("all", true)
-				: Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT)), requestedBy);
+		return startJob(code, type, type != IntegrationJob.Type.FULL ? all ? Map.of(AGAIN, true) : Map.of()
+				: all ? Map.of("all", true) : Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT)), requestedBy);
 	}
 
 	/**
@@ -360,6 +367,14 @@ class IntegrationService {
 		if (importing(integration)) {
 			throw ApiException.conflict("job-running", "There is already an import running for this integration");
 		}
+		if (Boolean.TRUE.equals(params.get(AGAIN))) {
+			// Sin huellas ni fecha se pide todo, y si un reinicio lo corta sigue solo con lo que falte (ADR-174)
+			if (integration.getLastSyncAt() != null) {
+				params = Map.of(AGAIN, true, SYNCED_BEFORE, integration.getLastSyncAt().toString());
+			}
+			refs.forget(integration.getId());
+			markSynced(integration.getId(), null);
+		}
 		IntegrationJob job = jobs.save(new IntegrationJob(integration.getId(), type, params, requestedBy, clock.instant()));
 		runner.submit(() -> run(job.getId()));
 		return job;
@@ -379,6 +394,7 @@ class IntegrationService {
 		if (jobs.cancelRequested(jobId)) {
 			job.cancel(Map.of(), started);
 			jobs.save(job);
+			stopRefreshing(job);
 			return;
 		}
 		job.start(started);
@@ -453,6 +469,7 @@ class IntegrationService {
 			if (cancelled) {
 				job.cancel(job.getStats(), clock.instant());
 				jobs.save(job);
+				stopRefreshing(job);
 				return;
 			}
 			job.finish(result(stats, ids.size(), ids.size()), clock.instant());
@@ -462,6 +479,7 @@ class IntegrationService {
 		}
 		catch (JobCancelled ex) {
 			job.cancel(stats.toMap(), clock.instant());
+			stopRefreshing(job);
 		}
 		catch (RuntimeException ex) {
 			Map<String, Object> done = stats.toMap();
@@ -471,6 +489,13 @@ class IntegrationService {
 			job.fail(ex.getMessage(), done, clock.instant());
 		}
 		jobs.save(job);
+	}
+
+	/** Detenida a mano: con su fecha de antes, el programador no la vuelve a lanzar para acabarla. */
+	private void stopRefreshing(IntegrationJob job) {
+		if (job.getParams().get(SYNCED_BEFORE) instanceof String before) {
+			markSynced(job.getIntegrationId(), Instant.parse(before));
+		}
 	}
 
 	/** @param processed cuántos de los {@code requested} se han mirado ya */

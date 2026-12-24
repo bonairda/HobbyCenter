@@ -69,6 +69,42 @@ class ResumeImportTests {
 		jdbc.sql("DELETE FROM external_references WHERE item_id = :id").param("id", item).update();
 	}
 
+	/** Volver a traer todo se acaba aunque se corte, pero si se detiene no vuelve solo (ADR-279). */
+	@Test
+	void bringingEverythingAgainStopsWhenAsked() {
+		java.time.Instant before = java.time.Instant.parse("2026-12-01T10:00:00Z");
+		jdbc.sql("UPDATE integrations SET active = true, last_sync_at = :b WHERE code = 'SCRYFALL'")
+			.param("b", java.sql.Timestamp.from(before))
+			.update();
+		Integration scryfall = integrations.findByCode("SCRYFALL").orElseThrow();
+		jdbc.sql("DELETE FROM integration_jobs WHERE integration_id = :i").param("i", scryfall.getId()).update();
+		UUID item = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				SELECT :id, t.hobby_id, t.id, 1, 'Otra vez', :slug, 'ADMIN', 'PUBLISHED' FROM content_types t
+				WHERE t.id = :type
+				""").param("id", item).param("slug", "otra-vez-" + item).param("type", scryfall.getTargetContentTypeId()).update();
+		jdbc.sql("INSERT INTO external_references (id, item_id, integration_id, external_id, checksum) VALUES (:id, :item, :i, 'x', 'huella')")
+			.param("id", UUID.randomUUID())
+			.param("item", item)
+			.param("i", scryfall.getId())
+			.update();
+		try {
+			IntegrationJob job = service.startJob("SCRYFALL", IntegrationJob.Type.INCREMENTAL, null, true, null);
+			assertThat(service.pendingRefresh(scryfall)).isEqualTo(1);
+			// Se detiene, esté como esté
+			jdbc.sql("UPDATE integration_jobs SET status = 'QUEUED', cancel_requested = true WHERE id = :id")
+				.param("id", job.getId())
+				.update();
+			service.run(job.getId());
+			assertThat(integrations.findByCode("SCRYFALL").orElseThrow().getLastSyncAt()).isEqualTo(before);
+		}
+		finally {
+			jdbc.sql("DELETE FROM external_references WHERE item_id = :id").param("id", item).update();
+			jdbc.sql("UPDATE integrations SET active = false, last_sync_at = NULL WHERE code = 'SCRYFALL'").update();
+		}
+	}
+
 	private int incrementals(Integration integration) {
 		return jdbc.sql("SELECT count(*) FROM integration_jobs WHERE integration_id = :i AND type = 'INCREMENTAL'")
 			.param("i", integration.getId())
