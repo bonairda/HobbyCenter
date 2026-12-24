@@ -3268,3 +3268,26 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** `hc-news-card` tiene dos formas: `lead`, a lo grande con el titular sobre su imagen, y la normal, un titular con miniatura, resumen y etiquetas. En la página, la primera es la portada: ocupa dos de tres columnas (una de dos si hay menos sitio) y los titulares van a su lado y debajo. En el móvil, todo en una columna.
 
 **Consecuencias:** sustituye el dibujo en bloques de ADR-268. Resumir, relacionar y ocultar siguen en las dos formas; la forma `compact` de la ficha no cambia.
+
+### ADR-276 · Un lado del intercambio puede ser solo dinero <a id="adr-276"></a>
+**Contexto:** un intercambio exigía cartas en los dos lados ([ADR-203](#adr-203)) y las ventas se registraban de una en una. Fuera del modo feria de la colección ([ADR-232](#adr-232)) no se podían vender varias cosas por un importe.
+
+**Decisión:** cada lado necesita cosas o dinero. Con un lado solo de dinero es una venta o una compra, y así se muestra en la lista. En las cuentas, el dinero se reparte según lo que vale cada cosa, y lo que no tiene precio cuenta como la media de lo demás; por eso aquí no hacen falta todos los precios. Una compra guarda lo pagado, no lo que vale, también en la colección. Ventas y compras cuentan en las cuentas salvo que se desmarque. «Venta conjunta» en Compras y ventas abre la misma ventana sin el lado que se recibe; sin poner lo cobrado, es la suma de los precios.
+
+**Consecuencias:** no hay tablas ni endpoints nuevos. 400 `ledger-trade-sides` solo si a un lado le falta todo o el dinero va en el lado equivocado.
+
+### ADR-277 · Primero el hobby y el juego, y el modo feria sin abrir la cámara <a id="adr-277"></a>
+**Contexto:** al registrar un intercambio o una compra el buscador miraba en todo el catálogo y mezclaba cartas, juegos y series. Y en el móvil, entrar en el modo feria encendía la cámara a pantalla completa ([ADR-226](#adr-226)) sin haber visto la mesa.
+
+**Decisión:**
+- Las ventanas de registrar llevan `hc-ledger-scope`: el hobby y, si se divide, el juego. Hasta elegirlos no se busca. Sale puesto el de la pantalla de la que se viene o el último usado en ese dispositivo. Se puede cambiar entre una cosa y la siguiente, y cada una guarda su hobby. En el registro de una sola cosa se puede escribir sin elegir, pero no salen sugerencias.
+- El modo feria busca solo en su juego, y entra siempre en la mesa: la cámara se enciende con «Escanear cartas».
+
+**Consecuencias:** `hc-card-camera` tiene `autoOpen`; la pantalla de escanear la sigue abriendo sola.
+
+### ADR-278 · El menú del botón central, en semicírculo <a id="adr-278"></a>
+**Contexto:** el botón del centro de la barra del móvil ([ADR-236](#adr-236)) se llamaba «Rápido», que no decía nada, y su menú era una cuadrícula que lo tapaba.
+
+**Decisión:** el botón no lleva nombre a la vista (sí para los lectores de pantalla: «Menú de Videojuegos»). Sus entradas salen de él en semicírculos, con lo primero en el arco más cercano al dedo. Mientras está abierto se apaga lo de detrás, y el botón sigue a la vista convertido en una cruz para cerrar. Vale igual dentro y fuera de un hobby. El reparto lo calcula `fanLayout` con el ancho de la pantalla: ninguna entrada se pisa, se sale ni toca la barra.
+
+**Consecuencias:** es un `cdkMenu`, no un `mat-menu`, que no se puede centrar en su botón; conserva las flechas y Escape. Se quita `hc-grid-menu`. Las entradas no cambian.

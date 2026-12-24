@@ -21,7 +21,12 @@ test('modo feria: escanear lo que recibo y apuntar el intercambio @mobile', asyn
   await expect(page.locator('.tag.wished')).toHaveCount(await wish.count());
 
   await page.goto('/h/tcg/fair?section=MAGIC');
-  if (!mobile) await page.getByRole('button', { name: 'Escanear cartas' }).click();
+  // Ni en un móvil se abre la cámara sola (ADR-277)
+  await expect(page.getByRole('combobox', { name: 'Añadir lo que doy' })).toBeVisible();
+  await expect(page.locator('.camera.on')).toHaveCount(0);
+  if (mobile) await expect(page.locator('.shell__toolbar')).toBeVisible();
+  await page.screenshot({ path: `test-results/fair-start-${test.info().project.name}.png` });
+  await page.getByRole('button', { name: 'Escanear cartas' }).click();
   await expect(page.locator('.camera.on')).toBeVisible();
   if (mobile) await expect(page.locator('.shell__toolbar')).toBeHidden();
   await page.getByRole('radio', { name: /Recibo/ }).click();
@@ -44,7 +49,6 @@ test('modo feria: escanear lo que recibo y apuntar el intercambio @mobile', asyn
 
   // A medias no se pierde
   await page.reload();
-  if (mobile) await page.getByRole('button', { name: 'Ver', exact: true }).click();
   await expect(page.locator('form .verdict')).toContainText('3,00');
   await page.screenshot({
     path: `test-results/fair-table-${test.info().project.name}.png`,

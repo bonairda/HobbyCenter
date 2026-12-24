@@ -37,7 +37,7 @@ import { emptyDraft, keepDraft, lineOf, restoreDraft } from './fair-draft';
 import { cents, today } from './ledger-dialog';
 import { DraftLine, LedgerLines, LineNote } from './ledger-lines';
 import { LedgerStore } from './ledger-store';
-import { sideTotal, tradeLines, unit } from './trade-dialog';
+import { allPriced, countsByDefault, sideTotal, tradeKind, tradeLines, unit } from './trade-dialog';
 
 /**
  * Modo feria (/h/:hobby/fair, ADR-227): un intercambio cara a cara. Se escanea lo que doy y lo que
@@ -105,6 +105,7 @@ import { sideTotal, tradeLines, unit } from './trade-dialog';
           [hobby]="hobby()"
           [section]="place()?.code"
           [auto]="auto()"
+          [autoOpen]="false"
           [take]="take"
         >
           @if (entries()[0]; as last) {
@@ -223,6 +224,7 @@ import { sideTotal, tradeLines, unit } from './trade-dialog';
               [(lines)]="given"
               [currency]="currency()"
               [hobby]="hobby()"
+              [section]="place()?.code ?? ''"
               [tag]="tagGiven"
             />
             <mat-form-field class="cash" subscriptSizing="dynamic">
@@ -248,6 +250,7 @@ import { sideTotal, tradeLines, unit } from './trade-dialog';
               [(lines)]="received"
               [currency]="currency()"
               [hobby]="hobby()"
+              [section]="place()?.code ?? ''"
               [tag]="tagReceived"
             />
             <mat-form-field class="cash" subscriptSizing="dynamic">
@@ -296,8 +299,8 @@ import { sideTotal, tradeLines, unit } from './trade-dialog';
         >
         <mat-checkbox
           name="accounts"
-          [disabled]="!priced()"
-          [ngModel]="accounts() && priced()"
+          [disabled]="!countable()"
+          [ngModel]="counted()"
           (ngModelChange)="accounts.set($event)"
           >{{ t('ledger.trades.inAccounts') }}</mat-checkbox
         >
@@ -310,12 +313,8 @@ import { sideTotal, tradeLines, unit } from './trade-dialog';
               t(v.key, { amount: v.amount })
             }}</strong>
           }
-          <button
-            mat-flat-button
-            type="submit"
-            [disabled]="!given().length || !received().length || busy() || !!reading()"
-          >
-            <mat-icon>handshake</mat-icon>{{ t('fair.save') }}
+          <button mat-flat-button type="submit" [disabled]="!kind() || busy() || !!reading()">
+            <mat-icon>handshake</mat-icon>{{ t(saveKey()) }}
           </button>
         </div>
       </form>
@@ -525,7 +524,7 @@ export class Fair {
 
   protected readonly currency = computed(() => this.preferences.value().currency);
   protected readonly collection = linkedSignal(() => this.preferences.value().updateCollection);
-  protected readonly accounts = linkedSignal(() => this.preferences.value().tradesInAccounts);
+  protected readonly accounts = signal<boolean | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Los intercambios de hoy de este hobby; null si aún no hay. */
@@ -554,14 +553,20 @@ export class Fair {
     received: sideTotal(this.received(), this.cashReceived()),
   }));
   /** Se sabe lo que vale todo. */
-  protected readonly priced = computed(
-    () =>
-      this.given().length > 0 &&
-      this.received().length > 0 &&
-      [...this.given(), ...this.received()].every((l) => unit(l) !== null),
+  protected readonly priced = computed(() => allPriced([...this.given(), ...this.received()]));
+  protected readonly kind = computed(() =>
+    tradeKind(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
+  );
+  protected readonly saveKey = computed(() => {
+    const kind = this.kind();
+    return kind === 'sale' ? 'fair.saveSale' : kind === 'purchase' ? 'fair.saveBuy' : 'fair.save';
+  });
+  protected readonly countable = computed(() => this.kind() !== 'trade' || this.priced());
+  protected readonly counted = computed(
+    () => this.countable() && countsByDefault(this.kind(), this.accounts(), this.preferences),
   );
   protected readonly verdict = computed(() => {
-    if (!this.given().length || !this.received().length) return null;
+    if (!this.kind()) return null;
     if (!this.priced()) return { key: 'ledger.trades.missing', cents: 0, amount: '' };
     const diff = this.sums().received - this.sums().given;
     const key = diff > 0 ? 'ahead' : diff < 0 ? 'behind' : 'even';
@@ -729,15 +734,16 @@ export class Fair {
     this.cashGiven.set(null);
     this.cashReceived.set(null);
     this.person.set('');
+    this.accounts.set(null);
     this.side.set('GIVEN');
   }
 
   protected async save(): Promise<void> {
-    if (!this.given().length || !this.received().length || this.busy() || this.reading()) return;
+    if (!this.kind() || this.busy() || this.reading()) return;
     if (this.pending().length) {
       const sure = await this.dialogs.confirm(
         this.i18n.translate('fair.pendingConfirm', { count: this.pending().length }),
-        { confirmKey: 'fair.save' },
+        { confirmKey: this.saveKey() },
       );
       if (!sure) return;
     }
@@ -751,7 +757,7 @@ export class Fair {
         person: this.person().trim() || undefined,
         givenCashCents: cents(this.cashGiven()) ?? 0,
         receivedCashCents: cents(this.cashReceived()) ?? 0,
-        inAccounts: this.accounts() && this.priced(),
+        inAccounts: this.counted(),
         updateCollection: this.collection(),
         lines: tradeLines(this.given(), this.received(), this.hobby()),
       });

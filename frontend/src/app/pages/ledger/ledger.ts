@@ -36,6 +36,7 @@ import { FairSale } from './fair-sale';
 import { LedgerNav } from './ledger-nav';
 import { LedgerReport } from './ledger-report';
 import { openLedgerDialog } from './ledger-dialog';
+import { openTradeDialog } from './trade-dialog';
 import { LedgerStore } from './ledger-store';
 import { openPurchaseDialog } from './purchase-dialog';
 
@@ -97,6 +98,9 @@ const FAIR = 'hc.ledger.fair';
               <button mat-stroked-button (click)="buyMany()">
                 <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.new') }}
               </button>
+              <button mat-stroked-button (click)="sellMany()">
+                <mat-icon>sell</mat-icon>{{ t('ledger.trades.sellMany') }}
+              </button>
             }
             <button mat-stroked-button (click)="add(true)">
               <mat-icon>point_of_sale</mat-icon>{{ t('ledger.addSale') }}
@@ -117,6 +121,9 @@ const FAIR = 'hc.ledger.fair';
             <mat-menu #extra="matMenu">
               <button mat-menu-item (click)="buyMany()">
                 <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.new') }}
+              </button>
+              <button mat-menu-item (click)="sellMany()">
+                <mat-icon>sell</mat-icon>{{ t('ledger.trades.sellMany') }}
               </button>
               @if (!slug() && !fair()) {
                 <button mat-menu-item (click)="bring()">
@@ -967,6 +974,22 @@ export class Ledger {
     });
     if (!saved) return;
     this.say('ledger.purchase.saved');
+    if (!store.shopId) void this.mine.reload();
+    await this.load();
+  }
+
+  /** Varias cosas vendidas de una vez: un intercambio en el que solo se recibe dinero (ADR-276). */
+  protected async sellMany(): Promise<void> {
+    const store = this.store ?? (await this.open());
+    await this.preferences.load();
+    const saved = await openTradeDialog(this.dialog, {
+      personal: !store.shopId,
+      hobby: this.hobby(),
+      sale: true,
+      save: (body) => store.saveTrade(null, body),
+    });
+    if (!saved) return;
+    this.say('ledger.saleSaved');
     if (!store.shopId) void this.mine.reload();
     await this.load();
   }

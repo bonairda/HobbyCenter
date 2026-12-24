@@ -112,6 +112,41 @@ class LedgerTradesTests {
 		assertThat(send(ana, "DELETE", MINE + "/trades/" + id, null)).hasStatus(HttpStatus.NO_CONTENT);
 	}
 
+	/** Un lado solo con dinero: varias cartas vendidas o compradas de una vez (ADR-276). */
+	@Test
+	void oneSideCanBeOnlyMoney() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		UUID one = card("Cara", 3000);
+		UUID two = card("Barata", 1000);
+		String bought = body(send(ana, "POST", MINE + "/trades", """
+				{"givenCashCents":2000,"inAccounts":true,"updateCollection":true,"lines":[
+				 {"side":"RECEIVED","itemId":"%s"},{"side":"RECEIVED","itemId":"%s"}]}""".formatted(one, two)));
+		assertThat((int) JsonPath.read(bought, "$.differenceCents")).isEqualTo(2000);
+		// Lo pagado de verdad, no lo que valen
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + one, null)).bodyJson().extractingPath("$.purchasePriceCents").isEqualTo(1500);
+		assertThat(send(ana, "GET", MINE + "/report", null)).bodyJson().extractingPath("$.boughtCents").isEqualTo(2000);
+
+		// Se venden las dos y algo sin precio, por un importe
+		String sold = body(send(ana, "POST", MINE + "/trades", """
+				{"receivedCashCents":3000,"inAccounts":true,"updateCollection":true,"lines":[{"side":"GIVEN","itemId":"%s"},
+				 {"side":"GIVEN","itemId":"%s"},{"side":"GIVEN","title":"Funda"}]}""".formatted(one, two)));
+		assertThat((int) JsonPath.read(sold, "$.unpriced")).isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + one, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(false);
+		assertThat(send(ana, "GET", MINE + "/report", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.soldCents").isEqualTo(3000);
+			assertThat(json).extractingPath("$.balanceCents").isEqualTo(1000);
+		});
+		// Al borrarla, lo comprado vuelve a estar sin vender
+		String id = JsonPath.read(sold, "$.id");
+		assertThat(send(ana, "DELETE", MINE + "/trades/" + id, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(ana, "GET", MINE + "/report", null)).bodyJson().extractingPath("$.balanceCents").isEqualTo(-2000);
+
+		// El dinero tiene que ir en el otro lado
+		assertThat(send(ana, "POST", MINE + "/trades",
+				"{\"givenCashCents\":500,\"lines\":[{\"side\":\"GIVEN\",\"title\":\"Sola\"}]}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
 	@Test
 	void anOldTradeUsesThePriceOfThatDayAndBothSidesAreNeeded() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();

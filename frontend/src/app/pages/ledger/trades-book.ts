@@ -34,7 +34,7 @@ import { draft, DraftLine } from './ledger-lines';
 import { LedgerNav } from './ledger-nav';
 import { LedgerStore } from './ledger-store';
 import { TradeChart } from './trade-chart';
-import { openTradeDialog } from './trade-dialog';
+import { openTradeDialog, tradeKind } from './trade-dialog';
 
 const SIZE = 20;
 
@@ -151,6 +151,9 @@ const SIZE = 20;
           <article class="trade" animate.leave="hc-leave-row">
             <header>
               <h2>
+                @if (kind(x); as k) {
+                  <span class="kind">{{ t('ledger.trades.' + k) }}</span> ·
+                }
                 {{ x.tradedOn | date: 'mediumDate' : undefined : language.current() }}
                 @if (x.place) {
                   <span>· {{ x.place }}</span>
@@ -537,6 +540,12 @@ export class TradesBook {
       .join(' · ');
   }
 
+  /** Con un lado solo de dinero, una venta o una compra (ADR-276). */
+  protected kind(x: LedgerTradeView): 'sale' | 'purchase' | null {
+    const kind = tradeKind(x.given, x.received, x.givenCashCents, x.receivedCashCents);
+    return kind === 'trade' ? null : kind;
+  }
+
   protected sides(x: LedgerTradeView) {
     return [
       {
@@ -660,6 +669,7 @@ export class TradesBook {
         undefined,
         draft({
           itemId,
+          hobby: was.item?.hobby,
           title: was.item?.title ?? '',
           coverUrl: was.item?.coverUrl,
           card: was.item?.contentType === 'CARD',

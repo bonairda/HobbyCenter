@@ -18,10 +18,12 @@ import { LedgerLotView } from '../../api/models/ledger-lot-view';
 import { LedgerPurchaseRequest } from '../../api/models/ledger-purchase-request';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money } from '../../shared/money';
 import { cents, today } from './ledger-dialog';
 import { DraftLine, LedgerLines, worth } from './ledger-lines';
+import { LedgerScopePicker, scopeMissing, startScope } from './ledger-scope';
 import { splitPurchase } from './split';
 
 export interface PurchaseDialogData {
@@ -39,6 +41,7 @@ export interface PurchaseDialogData {
   imports: [
     FormsModule,
     LedgerLines,
+    LedgerScopePicker,
     MatButtonModule,
     MatButtonToggleModule,
     MatCheckboxModule,
@@ -92,13 +95,16 @@ export interface PurchaseDialogData {
             />
           </mat-form-field>
         </div>
+        <hc-ledger-scope [(scope)]="scope" />
         <hc-ledger-lines
           [total]="true"
           [label]="t('ledger.purchase.add')"
           [(lines)]="lines"
           [currency]="currency()"
           [day]="day()"
-          [hobby]="data.hobby ?? ''"
+          [hobby]="scope().hobby"
+          [section]="scope().section"
+          [ready]="!missing()"
           [shares]="split().cents"
           [languages]="data.personal && collection()"
         />
@@ -179,6 +185,9 @@ export class PurchaseDialog {
   private readonly language = inject(LanguageService);
   protected readonly preferences = inject(RecordPreferences);
   protected readonly now = today();
+  private readonly sections = inject(HobbySections);
+  protected readonly scope = signal(startScope(this.data.hobby));
+  protected readonly missing = computed(() => scopeMissing(this.scope(), this.sections));
   protected readonly lines = signal<DraftLine[]>([]);
   protected readonly total = signal<number | null>(null);
   protected readonly currency = signal(this.preferences.value().currency);
@@ -241,7 +250,7 @@ export class PurchaseDialog {
           lines: this.lines().map((l, i) => ({
             itemId: l.itemId,
             title: l.title,
-            hobby: l.itemId ? undefined : this.data.hobby || undefined,
+            hobby: l.itemId ? undefined : l.hobby || undefined,
             quantity: l.quantity,
             buyCents: parts[i] ?? undefined,
             language: collection ? (l.language ?? undefined) : undefined,

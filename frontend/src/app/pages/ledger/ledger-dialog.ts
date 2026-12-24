@@ -24,9 +24,11 @@ import { LedgerLotView } from '../../api/models/ledger-lot-view';
 import { LedgerSaleRequest } from '../../api/models/ledger-sale-request';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { money } from '../../shared/money';
+import { LedgerScope, LedgerScopePicker, scopeMissing, startScope } from './ledger-scope';
 
 export interface LedgerDialogData {
   /** Apuntar o corregir un lote entero, o vender uno que ya está. */
@@ -59,6 +61,7 @@ export function cents(value: number | string | null | undefined): number | null 
   selector: 'hc-ledger-dialog',
   imports: [
     FormsModule,
+    LedgerScopePicker,
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -81,6 +84,9 @@ export function cents(value: number | string | null | undefined): number | null 
       </h2>
       <mat-dialog-content class="content">
         @if (data.mode !== 'sell') {
+          @if ((!itemId() || itemId() !== lot.itemId) && hobbies().length) {
+            <hc-ledger-scope class="wide" [scope]="scope()" (scopeChange)="look($event)" />
+          }
           <mat-form-field class="wide">
             <mat-label>{{ t('ledger.what') }}</mat-label>
             <input
@@ -109,17 +115,6 @@ export function cents(value: number | string | null | undefined): number | null 
             </mat-autocomplete>
             <mat-hint>{{ t(itemId() ? 'ledger.linked' : 'ledger.whatHint') }}</mat-hint>
           </mat-form-field>
-          @if (!itemId() && hobbies().length) {
-            <mat-form-field>
-              <mat-label>{{ t('hobbyFilter.hobby') }}</mat-label>
-              <mat-select name="hobby" [(ngModel)]="hobby">
-                <mat-option value="">{{ t('ledger.noHobby') }}</mat-option>
-                @for (h of hobbies(); track h.slug) {
-                  <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          }
         }
         <mat-form-field>
           <mat-label>{{ t('ledger.quantity') }}</mat-label>
@@ -314,7 +309,13 @@ export class LedgerDialog {
   protected readonly sold = signal(
     this.data.mode === 'sell' || !!this.data.sold || !!this.lot.soldOn,
   );
-  protected hobby = this.lot.hobby ?? this.data.hobby ?? '';
+  /** Al corregir algo que no es de ningún hobby, sigue sin serlo si no se elige. */
+  protected readonly scope = signal(
+    this.data.mode === 'edit' && !this.lot.hobby
+      ? { hobby: '', section: '' }
+      : startScope(this.lot.hobby ?? this.data.hobby),
+  );
+  private readonly sections = inject(HobbySections);
   protected boughtOn = this.lot.boughtOn ?? (this.data.mode === 'edit' ? '' : this.now);
   protected soldOn = this.lot.soldOn ?? this.now;
   protected note = this.lot.note ?? '';
@@ -364,14 +365,25 @@ export class LedgerDialog {
     if (typeof value !== 'string') return;
     this.what.set(value);
     this.itemId.set(undefined);
-    const q = value.trim();
+    this.suggest(value.trim());
+  }
+
+  /** Otro hobby u otro juego: lo escrito se busca ahí, y lo enlazado del anterior ya no vale. */
+  protected look(scope: LedgerScope): void {
+    this.scope.set(scope);
+    this.itemId.set(undefined);
+    this.suggest(this.what().trim());
+  }
+
+  private suggest(q: string): void {
     const n = ++this.asked;
-    if (q.length < 2) {
+    const { hobby, section } = this.scope();
+    if (q.length < 2 || scopeMissing(this.scope(), this.sections)) {
       this.suggestions.set([]);
       return;
     }
     this.api
-      .invoke(autocompleteItems, { q, hobby: this.hobby || undefined, limit: 8 })
+      .invoke(autocompleteItems, { q, hobby, section: section || undefined, limit: 8 })
       .then((s) => {
         if (n === this.asked) this.suggestions.set(s);
       })
@@ -401,7 +413,7 @@ export class LedgerDialog {
           : await this.data.save({
               itemId: this.itemId(),
               title: this.what().trim(),
-              hobby: this.hobby || undefined,
+              hobby: this.scope().hobby || undefined,
               quantity,
               currency: this.currency(),
               buyCents: cents(this.buy()) ?? undefined,

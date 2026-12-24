@@ -20,6 +20,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -325,7 +326,10 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 			account(owner, t, lines);
 		}
 		if (Boolean.TRUE.equals(r.updateCollection()) && owner.userId() != null) {
-			for (Line l : lines) {
+			boolean bought = lines.stream().allMatch(l -> l.side() == TradeSide.RECEIVED);
+			long[] paid = bought ? shares(lines, t.givenCash() - t.receivedCash()) : null;
+			for (int i = 0; i < lines.size(); i++) {
+				Line l = lines.get(i);
 				if (l.itemId() == null) {
 					continue;
 				}
@@ -333,7 +337,8 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 					transfers.giveAway(owner.userId(), l.itemId(), l.quantity(), l.language());
 				}
 				else {
-					transfers.receive(owner.userId(), l.itemId(), l.quantity(), l.language(), l.unitCents(), t.currency(), t.day());
+					transfers.receive(owner.userId(), l.itemId(), l.quantity(), l.language(),
+							bought ? (Long) Math.round((double) paid[i] / l.quantity()) : l.unitCents(), t.currency(), t.day());
 				}
 			}
 		}
@@ -421,13 +426,14 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 	/**
 	 * Lo recibido, comprado por lo que vale; lo dado, vendido por lo que se ha sacado de ello (lo recibido
 	 * más el dinero que dan, menos el que se pone). Así el balance es justo el dinero que ha cambiado de manos.
+	 * Si un lado es solo dinero es una venta o una compra: el dinero se reparte entre las cosas (ADR-276).
 	 */
 	private void account(Owner owner, Trade t, List<Line> lines) {
 		List<Line> given = lines.stream().filter(l -> l.side() == TradeSide.GIVEN).toList();
 		List<Line> received = lines.stream().filter(l -> l.side() == TradeSide.RECEIVED).toList();
-		long got = received.stream().mapToLong(l -> l.unitCents() * l.quantity()).sum() + t.receivedCash() - t.givenCash();
-		long[] shares = split(Math.max(0, got), given.stream().mapToLong(l -> l.unitCents() * l.quantity()).toArray(),
-				given.stream().mapToInt(Line::quantity).toArray());
+		long[] costs = given.isEmpty() ? shares(received, t.givenCash() - t.receivedCash())
+				: received.stream().mapToLong(l -> l.unitCents() * l.quantity()).toArray();
+		long[] shares = shares(given, LongStream.of(costs).sum() + t.receivedCash() - t.givenCash());
 		for (int i = 0; i < given.size(); i++) {
 			Line l = given.get(i);
 			ledger.recordSale(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), shares[i], t.currency(), t.day(),
@@ -435,14 +441,22 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		}
 		for (int i = 0; i < received.size(); i++) {
 			Line l = received.get(i);
-			ledger.recordPurchase(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), l.unitCents() * l.quantity(),
+			ledger.recordPurchase(owner, l.itemId(), l.hobbyId(), l.title(), l.quantity(), costs[i],
 					t.currency(), t.day(), source(t.id(), 'r', i));
 		}
 	}
 
+	/** El dinero, repartido según lo que vale cada cosa; la que no tiene precio cuenta como la media de las demás. */
+	private static long[] shares(List<Line> lines, long money) {
+		double mean = lines.stream().filter(l -> l.unitCents() != null).mapToLong(Line::unitCents).average().orElse(0);
+		return split(Math.max(0, money),
+				lines.stream().mapToLong(l -> (l.unitCents() == null ? Math.round(mean) : l.unitCents()) * l.quantity()).toArray(),
+				lines.stream().mapToInt(Line::quantity).toArray());
+	}
+
 	/** Reparte {@code total} según el peso (o las unidades, si nada pesa); la suma es exacta. */
 	static long[] split(long total, long[] weights, int[] units) {
-		double sum = java.util.stream.LongStream.of(weights).asDoubleStream().sum();
+		double sum = LongStream.of(weights).asDoubleStream().sum();
 		double all = sum > 0 ? sum : java.util.stream.IntStream.of(units).sum();
 		long[] out = new long[weights.length];
 		double done = 0;
@@ -495,10 +509,11 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 	}
 
 	private List<Line> fromRequest(Owner owner, Trade t, List<LedgerTradeLineRequest> in, List<Line> before) {
-		for (TradeSide side : TradeSide.values()) {
-			if (in.stream().noneMatch(l -> l.side() == side)) {
-				throw ApiException.badRequest("ledger-trade-sides", "lines: something given and something received");
-			}
+		// Un lado puede ser solo dinero: es vender o comprar varias cosas de una vez (ADR-276)
+		boolean gives = in.stream().anyMatch(l -> l.side() == TradeSide.GIVEN);
+		boolean gets = in.stream().anyMatch(l -> l.side() == TradeSide.RECEIVED);
+		if (!gives && t.givenCash() <= t.receivedCash() || !gets && t.receivedCash() <= t.givenCash()) {
+			throw ApiException.badRequest("ledger-trade-sides", "something, or money, on each side");
 		}
 		Map<UUID, Line> was = before.stream().collect(Collectors.toMap(Line::id, Function.identity()));
 		Set<UUID> ids = in.stream().map(LedgerTradeLineRequest::itemId).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -534,7 +549,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 					item != null ? item.hobbyId() : same ? old.hobbyId() : ledger.hobbyId(l.hobby()), LedgerService.cut(title),
 					l.quantity() == null ? 1 : l.quantity(), language, unit, market, marketCurrency));
 		}
-		if (t.inAccounts() && out.stream().anyMatch(l -> l.unitCents() == null)) {
+		if (gives && gets && t.inAccounts() && out.stream().anyMatch(l -> l.unitCents() == null)) {
 			throw ApiException.badRequest("ledger-trade-prices", "lines: every price is needed to count it in the accounts");
 		}
 		return out;
