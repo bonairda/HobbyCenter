@@ -58,6 +58,7 @@ const PAGE = 20;
             <hc-news-card
               [class.lead]="$first"
               [lead]="$first"
+              [big]="$index > 0 && $index % 5 === 0"
               [news]="n"
               [canHide]="canHide()"
               (hide)="hide($event)"

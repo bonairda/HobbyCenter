@@ -5,8 +5,10 @@
 // Las piezas que la hacen reconocible:
 //   · «Chispa»: degradado del color principal a ese mismo color con el tono girado. Va en el
 //     botón principal, en la barrita bajo los títulos y en «Escanear».
-//   · Botones con cuerpo: el principal con chispa y sombra teñida; el secundario, teñido y con
-//     borde del color; todos se hunden un poco al pulsarlos.
+//   · Botones con cuerpo: el principal con chispa, brillo arriba y sombra teñida; el secundario,
+//     una pieza maciza con el texto normal y el icono del color; todos se hunden al pulsarlos.
+//   · Campos del mismo material que el botón secundario, con su nombre dentro. Al escribir, la
+//     barrita de los títulos recorre el campo por abajo (ADR-291).
 //   · Chips de filtro en «píldora» sin borde: apagados sobre la superficie, encendidos con el color.
 //   · Barra de desplazamiento: una píldora con la chispa, sin carril ni flechas (ADR-259).
 //   · Barras de cristal: la superior y la inferior dejan ver el contenido difuminado debajo.
@@ -23,6 +25,21 @@ html {
     transparent
   );
   --hc-hairline: color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
+  // El material de campos y botones secundarios: opaco (se lee sobre cualquier fondo), con un
+  // filo de luz arriba que le da cuerpo
+  --hc-piece: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface-container-lowest)),
+    color-mix(in srgb, var(--mat-sys-primary) 6%, var(--mat-sys-surface-container-high))
+  );
+  --hc-piece-hover: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary) 9%, var(--mat-sys-surface-container-lowest)),
+    color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface-container-highest))
+  );
+  --hc-piece-edge:
+    inset 0 0 0 1px var(--hc-hairline),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 9%)),
+    0 1px 2px light-dark(rgb(0 0 0 / 7%), transparent);
+  --hc-field-spark: var(--hc-spark);
 
   // Chips: píldora sin borde, más alta y legible
   @include mat.chips-overrides(
@@ -85,8 +102,8 @@ html {
   --mat-chip-with-icon-selected-icon-color: var(--mat-sys-on-surface);
   --mat-button-toggle-selected-state-background-color: var(--hc-hobby-soft);
   --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-surface);
-  --mat-form-field-outlined-focus-outline-color: var(--hc-hobby-accent);
-  --mat-form-field-outlined-focus-label-text-color: var(--hc-hobby-accent);
+  --mat-form-field-filled-focus-label-text-color: var(--hc-hobby-accent);
+  --hc-field-spark: linear-gradient(120deg, var(--hc-hobby-accent), var(--hc-hobby));
   --mat-progress-bar-active-indicator-color: var(--hc-hobby-accent);
   --mat-progress-spinner-active-indicator-color: var(--hc-hobby-accent);
 }
@@ -112,7 +129,9 @@ html {
     :not(:disabled)
   ) {
   background-image: var(--hc-spark);
-  box-shadow: var(--hc-spark-shadow);
+  box-shadow:
+    var(--hc-spark-shadow),
+    inset 0 1px 0 rgb(255 255 255 / 34%);
 
   &:hover {
     filter: brightness(1.06) saturate(1.05);
@@ -126,16 +145,21 @@ html {
   box-shadow: none !important;
 }
 
-// Secundario (contorno): teñido, con el borde del color, no un hilo gris
-.mat-mdc-outlined-button:not(:disabled) {
-  --mat-button-outlined-outline-color: color-mix(
-    in srgb,
-    var(--mat-sys-primary) 38%,
-    var(--mat-sys-outline-variant)
-  );
-  // Poco tinte: Material ya suma su capa de estado al pasar o enfocar, y con más el texto
-  // bajaba del contraste mínimo (4,5:1) al pulsar con el ratón encima.
-  background-color: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);
+// Secundario: una pieza maciza, sin contorno; el color lo lleva el icono, no todo el texto.
+// Pesa dos clases, como el principal: gana a Material, y el botón «activado» de una pantalla manda sobre esto.
+.mat-mdc-button-base.mat-mdc-outlined-button:where(:not(:disabled)) {
+  --mat-button-outlined-outline-color: transparent;
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-surface);
+  background-color: var(--hc-piece);
+  box-shadow: var(--hc-piece-edge);
+
+  > .mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  &:hover {
+    background-color: var(--hc-piece-hover);
+  }
 }
 
 // Botones de solo icono: el mismo gesto, algo más marcado
@@ -192,16 +216,101 @@ a:focus-visible {
 }
 
 // --- Campos -----------------------------------------------------------------------------------
-// Al escribir, el borde toma el color y el fondo se ilumina un poco
-.mat-mdc-form-field.mat-focused.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
-  background: var(--mat-sys-surface-container-lowest, var(--mat-sys-surface));
+.mat-mdc-form-field.mat-form-field-appearance-fill {
+  // El fondo, con las variables de Material: su regla pesa más que esta
+  --mat-form-field-filled-container-color: var(--hc-piece);
+  --mat-form-field-filled-disabled-container-color: var(--hc-piece);
+
+  .mat-mdc-text-field-wrapper {
+    border-radius: var(--hc-control-radius);
+    box-shadow: var(--hc-piece-edge);
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+
+    // La barrita: asoma al pasar por encima y recorre el campo al escribir
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      bottom: 0;
+      width: 0;
+      height: 3px;
+      background: var(--hc-field-spark);
+      transition: width 260ms cubic-bezier(0.2, 0, 0, 1);
+      pointer-events: none;
+    }
+  }
+
+  // La raya de Material no hace falta
+  .mdc-line-ripple {
+    display: none;
+  }
+
+  .mdc-floating-label--float-above {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .mat-mdc-form-field-icon-prefix > .mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .mat-mdc-text-field-wrapper:hover:not(.mdc-text-field--disabled) {
+    --mat-form-field-filled-container-color: var(--hc-piece-hover);
+
+    &::after {
+      width: 32px;
+    }
+  }
+
+  &.mat-focused .mat-mdc-text-field-wrapper {
+    box-shadow:
+      var(--hc-piece-edge),
+      0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
+
+    &::after {
+      width: 100% !important;
+    }
+  }
+
+  .mdc-text-field--disabled {
+    opacity: 0.7;
+  }
+
+  // Con un error, el borde y la barrita en rojo aunque no se esté escribiendo
+  .mdc-text-field--invalid {
+    box-shadow: inset 0 0 0 1px var(--mat-sys-error);
+
+    &::after {
+      width: 100%;
+      background: var(--mat-sys-error);
+    }
+  }
+}
+
+// La flecha de elegir, un ángulo fino en vez del triángulo de siempre
+.mat-mdc-select-arrow-wrapper .mat-mdc-select-arrow {
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 5px 8px;
+  border: 0;
+  border-right: 2px solid var(--mat-sys-primary);
+  border-bottom: 2px solid var(--mat-sys-primary);
+  transform: rotate(45deg);
+
+  svg {
+    display: none;
+  }
 }
 
 // --- Movimiento -------------------------------------------------------------------------------
 html.motion-reduced {
   .mat-mdc-button-base,
+  .mat-mdc-text-field-wrapper,
+  .mat-mdc-text-field-wrapper::after,
   .mat-mdc-chip {
-    transition: none;
+    transition: none !important;
     transform: none !important;
   }
 }
@@ -209,8 +318,10 @@ html.motion-reduced {
 @media (prefers-reduced-motion: reduce) {
   html.motion-system {
     .mat-mdc-button-base,
+    .mat-mdc-text-field-wrapper,
+    .mat-mdc-text-field-wrapper::after,
     .mat-mdc-chip {
-      transition: none;
+      transition: none !important;
       transform: none !important;
     }
   }
@@ -220,6 +331,9 @@ html.motion-reduced {
 html.contrast-high {
   --hc-spark: var(--mat-sys-primary);
   --hc-spark-shadow: none;
+  --hc-piece: var(--mat-sys-surface);
+  --hc-piece-hover: var(--mat-sys-surface-container);
+  --hc-piece-edge: inset 0 0 0 1px var(--mat-sys-outline);
   --hc-glass: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
 
   .shell__main.in-hobby .page-title::after {

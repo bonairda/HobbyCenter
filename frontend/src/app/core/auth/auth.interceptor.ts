@@ -16,7 +16,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = auth.accessToken();
 
   const withToken = (value: string | null) =>
-    value ? req.clone({ setHeaders: { Authorization: `Bearer ${value}` } }) : req;
+    value
+      ? req.clone({
+          setHeaders: {
+            Authorization: `Bearer ${value}`,
+            // El servidor contesta sin los permisos del equipo (ADR-292)
+            ...(auth.viewAsUser() ? { 'X-View-As': 'user' } : {}),
+          },
+        })
+      : req;
 
   // Al abrir con lo guardado, la sesión se está renovando: se espera en vez de recibir un 401
   const renewing = isApi && !isAuthEndpoint && !token ? auth.renewing() : null;

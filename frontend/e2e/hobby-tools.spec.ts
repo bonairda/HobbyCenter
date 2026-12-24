@@ -73,12 +73,19 @@ test('cada hobby enseña el dashboard que se elige para él', async ({ page, req
   await page.goto('/h/lego');
   await expect(panel).toContainText('Pon aquí uno de tus dashboards');
 
-  // En el inicio, quedarse con los de un hobby
+  // En el inicio solo se ve el dashboard; cambiar a otro va en su menú, por hobbies (ADR-288)
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Hobby' }).click();
-  await page.getByRole('option', { name: 'Videojuegos' }).click();
-  await expect(page.locator('.dashboard-bar .tab')).toHaveCount(1);
-  await expect(page.locator('.dashboard-bar .tab')).toHaveText(/Mis juegos/);
+  const home = page.locator('hc-home');
+  await expect(home.locator('mat-form-field, hc-part-chips hc-pick-one')).toHaveCount(0);
+  await home.locator('.switch').click();
+  await page
+    .getByRole('group', { name: 'Videojuegos' })
+    .getByRole('menuitem', { name: /Mis juegos/ })
+    .click();
+  await expect(home.locator('.switch')).toContainText('Mis juegos');
+  await home.locator('.switch').click();
+  await page.getByRole('menuitem', { name: /Editar/ }).click();
+  await expect(page).toHaveURL(/\/dashboards\/.+/);
 });
 
 /** Un dashboard de todas las cartas enseña solo las del juego en el que se está (ADR-256). */

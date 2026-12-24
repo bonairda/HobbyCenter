@@ -1,5 +1,14 @@
 import { SavedCopies } from '../../core/network/saved-copies';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  signal,
+  untracked,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -34,7 +43,7 @@ import { WidgetBody } from './widget-body';
           d.themeTokens['radius'] != null ? d.themeTokens['radius'] + 'px' : null
         "
       >
-        @if (place().hobby && !d.part && !within()?.part) {
+        @if (chips() && place().hobby && !d.part && !within()?.part) {
           <hc-part-chips
             [hobby]="place().hobby"
             [part]="place().part"
@@ -231,7 +240,9 @@ export class DashboardView {
   /** El panel de otra persona, con mis datos en vez de los suyos (ADR-264). */
   readonly withMyData = input(false);
   /** Lo pulsado en las categorías; null = lo que ya se tuviera elegido en el hobby. */
-  protected readonly picked = signal<string | null>(null);
+  readonly picked = model<string | null>(null);
+  /** Si enseña aquí las categorías; el Inicio las lleva en su menú (ADR-288). */
+  readonly chips = input(true);
   /** De qué se enseña lo que no dice de qué es (ADR-256). */
   protected readonly place = computed(
     () => {

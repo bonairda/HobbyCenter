@@ -1,12 +1,9 @@
 import { SavedCopies } from '../../core/network/saved-copies';
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -23,13 +20,16 @@ import { FollowedHobbyView } from '../../api/models/followed-hobby-view';
 import { HomeView } from '../../api/models/home-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { DashboardView } from '../dashboard/dashboard-view';
 
 const INTERVALS = [15, 30, 60, 300];
 
 /**
  * Inicio (ADR-067): saludo, invitación al onboarding si aún no sigue hobbies y sus dashboards.
- * Con varios, se elige uno con las pestañas; «Fijar» lo deja siempre (preferencia
+ * Al entrar solo se ve el dashboard; lo demás va en un menú con su nombre (ADR-288): cambiar a otro,
+ * su categoría y editarlo. «Fijar» lo deja siempre (preferencia
  * {@code home.mode = PINNED}) y «Rotar» los va cambiando solos cada cierto tiempo
  * ({@code ROTATE}), con pausa mientras el ratón está encima.
  */
@@ -37,13 +37,10 @@ const INTERVALS = [15, 30, 60, 300];
   selector: 'hc-home',
   imports: [
     DashboardView,
-    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
     MatCardModule,
-    MatFormFieldModule,
-    MatSelectModule,
+    MatDividerModule,
     MatIconModule,
     MatMenuModule,
     MatTooltipModule,
@@ -54,6 +51,8 @@ const INTERVALS = [15, 30, 60, 300];
 })
 export class Home {
   private readonly api = inject(Api);
+  private readonly navigation = inject(NavigationService);
+  private readonly sections = inject(HobbySections);
   private readonly saved = inject(SavedCopies);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
@@ -65,17 +64,30 @@ export class Home {
     () => this.auth.me()?.settings.home ?? { mode: 'PINNED', intervalSeconds: 30 },
   );
   protected readonly paused = signal(false);
-  /** Para quedarse con los de un hobby (ADR-183): su slug, '' = los que son de todos, null = sin filtrar. */
-  protected readonly scope = signal<string | null>(null);
-  protected readonly scopes = computed(() => {
-    const bySlug = new Map<string, string | undefined>();
-    for (const d of this.dashboards()) bySlug.set(d.hobby ?? '', d.hobbyName);
-    return [...bySlug].map(([slug, name]) => ({ slug, name }));
+  /** Los de cada hobby juntos en el menú; primero, los que valen para todos. */
+  protected readonly byHobby = computed(() => {
+    const groups = new Map<string, { slug: string; name?: string; list: DashboardSummaryView[] }>();
+    for (const d of this.dashboards()) {
+      const slug = d.hobby ?? '';
+      const group = groups.get(slug) ?? { slug, name: d.hobbyName, list: [] };
+      group.list.push(d);
+      groups.set(slug, group);
+    }
+    return [...groups.values()].sort((a, b) => Number(!!a.slug) - Number(!!b.slug));
   });
-  protected readonly shown = computed(() => {
-    const scope = this.scope();
-    return this.dashboards().filter((d) => scope === null || (d.hobby ?? '') === scope);
+  /** Categoría elegida en el menú ('' = todas, null = la que ya se tuviera en el hobby). */
+  protected readonly picked = signal<string | null>(null);
+  protected readonly parts = computed(() => {
+    const d = this.dashboard();
+    if (!d?.hobby || d.part) return [];
+    return this.navigation.nav().hobbies.find((h) => h.slug === d.hobby)?.parts ?? [];
   });
+  protected readonly part = computed(
+    () => this.picked() ?? this.sections.current(this.dashboard()?.hobby ?? '')?.code ?? '',
+  );
+  protected readonly partLabel = computed(
+    () => this.parts().find((p) => p.code === this.part())?.label ?? '',
+  );
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
@@ -104,17 +116,13 @@ export class Home {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
-  /** Muestra un dashboard (pestaña o rotación). */
+  /** Muestra un dashboard (menú o rotación). */
   protected async show(id: string): Promise<void> {
     if (this.dashboard()?.id === id) return;
-    this.dashboard.set(await this.api.invoke(getDashboard, { id }));
-  }
-
-  /** Solo los de un hobby; si el que se ve es de otro, se pasa al primero. */
-  protected chooseScope(scope: string | null): void {
-    this.scope.set(scope);
-    const list = this.shown();
-    if (list.length && !list.some((d) => d.id === this.dashboard()?.id)) void this.show(list[0].id);
+    const next = await this.api.invoke(getDashboard, { id });
+    // Una categoría es de su hobby: en otro no vale
+    if (next.hobby !== this.dashboard()?.hobby) this.picked.set(null);
+    this.dashboard.set(next);
   }
 
   /** Fija el dashboard actual en el inicio (deja de rotar). */
@@ -160,7 +168,7 @@ export class Home {
     if (h.mode !== 'ROTATE' || count < 2) return;
     this.timer = setInterval(() => {
       if (this.paused() || document.hidden) return;
-      const list = this.shown();
+      const list = this.dashboards();
       const index = list.findIndex((d) => d.id === this.dashboard()?.id);
       void this.show(list[(index + 1) % list.length].id);
     }, h.intervalSeconds * 1000);

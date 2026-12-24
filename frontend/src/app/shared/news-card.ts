@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
@@ -12,6 +13,8 @@ import { NewsView } from '../api/models/news-view';
 import { AiStatus } from '../core/ai/ai-status';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
+import { shareLink } from './files';
+import { AgoPipe } from './forum-bits';
 
 /**
  * Noticia importada (ADR-048): enlaza a la web original en otra pestaña; la imagen se
@@ -19,15 +22,18 @@ import { LanguageService } from '../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-news-card',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
+  imports: [
+    AgoPipe,
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
-      <article
-        class="news"
-        [class.compact]="compact()"
-        [class.lead]="lead()"
-        [class.hidable]="canHide()"
-      >
+      <article class="news" [class.compact]="compact()" [class.lead]="lead()" [class.big]="big()">
         @if (lead()) {
           <span class="blank"><mat-icon aria-hidden="true">newspaper</mat-icon></span>
         }
@@ -50,26 +56,79 @@ import { LanguageService } from '../core/i18n/language.service';
           </a>
         }
         <div class="heading">
-          <a class="title" [href]="news().url" target="_blank" rel="noopener noreferrer">
-            {{ news().title
-            }}<mat-icon inline class="ext" [attr.aria-label]="t('news.external')"
-              >open_in_new</mat-icon
-            >
-          </a>
-          <p class="meta">
-            {{ news().source }} ·
-            {{ news().publishedAt | date: 'mediumDate' : undefined : language.current() }}
-            @if (news().language !== language.current()) {
-              · <span class="lang">{{ news().language.toUpperCase() }}</span>
+          <a class="title" [href]="news().url" target="_blank" rel="noopener noreferrer"
+            >{{ news().title }}<span class="hc-sr-only"> ({{ t('news.external') }})</span></a
+          >
+          <div class="meta">
+            <span class="from">
+              <b>{{ news().source }}</b> ·
+              <time
+                [attr.datetime]="news().publishedAt"
+                [title]="news().publishedAt | date: 'medium' : undefined : language.current()"
+                >{{ news().publishedAt | ago }}</time
+              >
+              @if (news().language !== language.current()) {
+                · <span class="lang">{{ news().language.toUpperCase() }}</span>
+              }
+            </span>
+            @if (!compact()) {
+              <!-- Todo lo que se puede hacer con ella, en un solo botón (ADR-289) -->
+              <button
+                mat-icon-button
+                class="more"
+                [matMenuTriggerFor]="menu"
+                [attr.aria-label]="t('news.options')"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu" xPosition="before">
+                <ng-template matMenuContent>
+                  <button mat-menu-item (click)="share()">
+                    <mat-icon>share</mat-icon>{{ t('news.share') }}
+                  </button>
+                  @if (ai.available('NEWS_SUMMARY') && !points()) {
+                    @if (ai.allowed()) {
+                      <button mat-menu-item (click)="summarize()" [disabled]="summarizing()">
+                        <mat-icon>auto_awesome</mat-icon>{{ t('news.summarize') }}
+                      </button>
+                    } @else {
+                      <a
+                        mat-menu-item
+                        routerLink="/upgrade"
+                        [queryParams]="{ feature: 'ai.assist' }"
+                      >
+                        <mat-icon>auto_awesome</mat-icon>{{ t('news.summarizePremium') }}
+                      </a>
+                    }
+                  }
+                  @if (canHide()) {
+                    <button mat-menu-item (click)="link.emit(news())">
+                      <mat-icon>add_link</mat-icon>{{ t('news.link') }}
+                    </button>
+                    @for (g of tags(); track g.title) {
+                      <button mat-menu-item (click)="unlink.emit({ news: news(), itemIds: g.ids })">
+                        <mat-icon>link_off</mat-icon>{{ t('news.unlink') }}: {{ g.title }}
+                      </button>
+                    }
+                    <button mat-menu-item (click)="hide.emit(news())">
+                      <mat-icon>visibility_off</mat-icon>{{ t('news.hide') }}
+                    </button>
+                  }
+                </ng-template>
+              </mat-menu>
             }
-          </p>
+          </div>
         </div>
-        <div class="rest">
-          @if (news().summary && !compact()) {
-            <p class="summary">{{ news().summary }}</p>
-          }
-          @if (!compact() && ai.available('NEWS_SUMMARY')) {
-            @if (points(); as list) {
+        @if (!compact()) {
+          <div class="rest">
+            @if (news().summary) {
+              <p class="summary">{{ news().summary }}</p>
+            }
+            @if (summarizing()) {
+              <p class="ai-label" role="status">
+                <mat-icon inline>auto_awesome</mat-icon>{{ t('news.summarizing') }}
+              </p>
+            } @else if (points(); as list) {
               <div class="ai-summary">
                 <p class="ai-label">
                   <mat-icon inline>auto_awesome</mat-icon>{{ t('news.aiSummary') }}
@@ -80,67 +139,28 @@ import { LanguageService } from '../core/i18n/language.service';
                   }
                 </ul>
               </div>
-            } @else if (ai.allowed()) {
-              <button mat-button class="summarize" (click)="summarize()" [disabled]="summarizing()">
-                <mat-icon>auto_awesome</mat-icon
-                >{{ summarizing() ? t('news.summarizing') : t('news.summarize') }}
-              </button>
-            } @else {
-              <a
-                mat-button
-                class="summarize"
-                routerLink="/upgrade"
-                [queryParams]="{ feature: 'ai.assist' }"
-              >
-                <mat-icon>auto_awesome</mat-icon>{{ t('news.summarizePremium') }}
-              </a>
             }
-          }
-          @if ((news().items.length || canHide()) && !compact()) {
-            <p class="items">
-              @for (g of tags(); track g.title) {
-                <span class="tag">
+            @if (tags().length) {
+              <p class="items">
+                @for (g of tags(); track g.title) {
                   @if (g.ids.length === 1) {
-                    <a [routerLink]="['/h', g.hobby, 'items', g.ids[0]]"
+                    <a class="tag" [routerLink]="['/h', g.hobby, 'items', g.ids[0]]"
                       ><mat-icon inline>sell</mat-icon>{{ g.title }}</a
                     >
                   } @else {
                     <!-- Varias cartas o ediciones con el mismo nombre: una etiqueta que lleva a todas -->
                     <a
+                      class="tag"
                       [routerLink]="['/h', g.hobby, 'catalog']"
                       [queryParams]="{ q: g.title }"
                       [attr.aria-label]="t('news.allNamed', { title: g.title })"
                       ><mat-icon inline>sell</mat-icon>{{ g.title }}</a
                     >
                   }
-                  @if (canHide()) {
-                    <button
-                      type="button"
-                      (click)="unlink.emit({ news: news(), itemIds: g.ids })"
-                      [attr.aria-label]="t('news.unlink') + ': ' + g.title"
-                    >
-                      <mat-icon>close</mat-icon>
-                    </button>
-                  }
-                </span>
-              }
-              @if (canHide()) {
-                <button mat-button class="link" (click)="link.emit(news())">
-                  <mat-icon>add_link</mat-icon>{{ t('news.link') }}
-                </button>
-              }
-            </p>
-          }
-        </div>
-        @if (canHide()) {
-          <button
-            mat-icon-button
-            class="hide"
-            (click)="hide.emit(news())"
-            [attr.aria-label]="t('news.hide')"
-          >
-            <mat-icon>visibility_off</mat-icon>
-          </button>
+                }
+              </p>
+            }
+          </div>
         }
       </article>
     </ng-container>
@@ -164,9 +184,6 @@ import { LanguageService } from '../core/i18n/language.service';
       align-items: center;
       gap: 4px;
     }
-    .summarize {
-      margin: 4px 0;
-    }
     :host {
       display: block;
       min-width: 0;
@@ -189,6 +206,9 @@ import { LanguageService } from '../core/i18n/language.service';
       border-top: 0;
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
+    .news:not(:has(.thumb)) {
+      column-gap: 0;
+    }
     .heading,
     .rest {
       grid-column: 1;
@@ -209,10 +229,6 @@ import { LanguageService } from '../core/i18n/language.service';
         border-radius: var(--hc-radius-sm);
         background: var(--mat-sys-surface-container);
       }
-    }
-    /* Sin imagen, el botón de ocultar no puede tapar el título */
-    .hidable:not(:has(.thumb)) .heading {
-      padding-right: 56px;
     }
     .news.lead {
       grid-template: minmax(280px, 1fr) auto / minmax(0, 1fr);
@@ -267,36 +283,11 @@ import { LanguageService } from '../core/i18n/language.service';
       .title {
         font: var(--mat-sys-title-large);
       }
-      .meta,
-      .ext {
+      .meta {
         color: rgb(255 255 255 / 0.86);
       }
       .rest {
         padding: 4px 18px 14px;
-      }
-      .hide {
-        top: 6px;
-        right: 6px;
-      }
-    }
-    @container (max-width: 460px) {
-      .news:not(.lead) {
-        .thumb {
-          grid-row: 1;
-          img {
-            width: 88px;
-            height: 72px;
-          }
-        }
-        .rest {
-          grid-column: 1 / -1;
-        }
-      }
-      .news.lead {
-        grid-template-rows: minmax(220px, 1fr) auto;
-        .title {
-          font: var(--mat-sys-title-medium);
-        }
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -316,16 +307,25 @@ import { LanguageService } from '../core/i18n/language.service';
     .compact .title {
       font: var(--mat-sys-title-small);
     }
-    .ext {
-      font-size: 14px;
-      margin-left: 4px;
-      color: var(--mat-sys-on-surface-variant);
-      vertical-align: middle;
-    }
     .meta {
-      margin: 4px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
+      .from {
+        flex: 1;
+        min-width: 0;
+      }
+      b {
+        font-weight: 600;
+      }
+      .more {
+        flex: none;
+        margin-right: -8px;
+        --mat-icon-button-icon-color: currentColor;
+      }
     }
     .lang {
       font: var(--mat-sys-label-small);
@@ -355,45 +355,93 @@ import { LanguageService } from '../core/i18n/language.service';
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-medium);
-      a {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 6px 10px;
-        color: inherit;
-        text-decoration: none;
+      gap: 4px;
+      padding: 6px 10px;
+      text-decoration: none;
+    }
+    /* En el móvil, como un lector de noticias (ADR-289): la foto entera arriba y el titular debajo,
+       no encima; las demás, titular y foto cuadrada. Una de cada cinco vuelve a salir a lo grande */
+    @container (max-width: 460px) {
+      .news {
+        padding: 14px 0 6px;
+        column-gap: 14px;
+        .summary {
+          display: none;
+        }
+        .rest {
+          grid-column: 1 / -1;
+        }
+        .items {
+          padding: 2px 0 8px;
+        }
       }
-      button {
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        border: 0;
+      .news:not(.lead, .big, .compact) {
+        .heading {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .thumb {
+          grid-row: 1;
+          img {
+            width: 104px;
+            height: 104px;
+          }
+        }
+      }
+      .news.lead,
+      .news.big {
+        grid-template: auto auto 1fr / minmax(0, 1fr);
+        overflow: visible;
+        border-radius: 0;
         background: none;
-        color: inherit;
-        cursor: pointer;
-        border-radius: var(--hc-control-radius);
-        &:hover {
-          background: color-mix(in srgb, currentColor 16%, transparent);
+        .blank {
+          display: none;
         }
-        mat-icon {
-          width: 16px;
-          height: 16px;
-          font-size: 16px;
-          line-height: 16px;
+        .thumb {
+          grid-area: 1 / 1;
+          aspect-ratio: 16 / 9;
+          margin-bottom: 12px;
+          border-radius: var(--hc-radius);
+          overflow: hidden;
+          img {
+            position: static;
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+          }
+        }
+        .heading {
+          grid-area: 2 / 1;
+          padding: 0;
+          color: inherit;
+          background: none;
+        }
+        .rest {
+          grid-area: 3 / 1;
+          padding: 0;
+        }
+        .meta {
+          color: var(--mat-sys-on-surface-variant);
+        }
+        .title {
+          font: var(--mat-sys-title-large);
+          font-weight: 600;
         }
       }
-    }
-    /* El texto del botón, alineado con el titular */
-    .items .link {
-      margin-left: -12px;
-    }
-    .hide {
-      position: absolute;
-      top: 20px;
-      right: 4px;
-      background: color-mix(in srgb, var(--mat-sys-surface) 82%, transparent);
+      .news.lead {
+        padding-top: 0;
+        border: 0;
+        .title {
+          font: var(--mat-sys-headline-small);
+          font-weight: 600;
+        }
+        .summary {
+          display: -webkit-box;
+          margin: 0 0 8px;
+          color: var(--mat-sys-on-surface-variant);
+        }
+      }
     }
   `,
 })
@@ -419,11 +467,25 @@ export class NewsCard {
       this.summarizing.set(false);
     }
   }
+
+  protected async share(): Promise<void> {
+    const { title, url } = this.news();
+    try {
+      if (await shareLink(title, url)) return;
+      await navigator.clipboard.writeText(url);
+      this.snack.open(this.i18n.translate('news.copied'), undefined, { duration: 3000 });
+    } catch {
+      // Sin permiso para copiar: nada que hacer
+    }
+  }
+
   readonly news = input.required<NewsView>();
   /** Solo título, fuente y fecha (ficha de item). */
   readonly compact = input(false);
   /** La noticia de portada: a lo grande, con el titular sobre su imagen. */
   readonly lead = input(false);
+  /** En el móvil, con la foto a lo grande: rompe la lista de cuando en cuando. */
+  readonly big = input(false);
   readonly canHide = input(false);
   readonly hide = output<NewsView>();
   /** Gestión (news.manage): relacionar a mano con un item o quitar una relación. */

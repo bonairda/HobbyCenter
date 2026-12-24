@@ -22,6 +22,18 @@ async function overflow(page: Page): Promise<string[]> {
         out.push(`icono cortado: ${icon.textContent?.trim()}`);
       }
     }
+    // El icono o el texto de un botón, fuera de su borde (ADR-291)
+    for (const button of document.querySelectorAll<HTMLElement>('main .mdc-button')) {
+      const box = button.getBoundingClientRect();
+      for (const part of button.querySelectorAll<HTMLElement>('.mdc-button__label, .mat-icon')) {
+        const r = part.getBoundingClientRect();
+        if (r.width < 3 || !box.width) continue;
+        if (r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) {
+          out.push(`se sale del botón: ${button.innerText.trim()}`);
+          break;
+        }
+      }
+    }
     for (const field of document.querySelectorAll<HTMLElement>('.mat-mdc-form-field')) {
       if (field.clientWidth && field.clientWidth < 80) {
         out.push(`campo de ${field.clientWidth}px: ${field.textContent?.trim()}`);
@@ -103,6 +115,54 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     bar ??= now;
     if (now !== 'escaneando') expect(now, `barra de abajo en ${url}`).toBe(bar);
   }
+});
+
+test.describe('con datos simulados', () => {
+  // El service worker respondería antes que la simulación
+  test.use({ serviceWorkers: 'block' });
+
+  test('móvil: Steam vinculado, con sus botones enteros', async ({ page, request }) => {
+    await page.setViewportSize({ width: 448, height: 998 });
+    await login(page, await registerVerified(request));
+    await page.route('**/api/v1/me/steam', (r) =>
+      r.fulfill({
+        json: {
+          autoAdd: false,
+          enabled: true,
+          linked: true,
+          syncing: false,
+          phaseDone: 0,
+          phaseTotal: 0,
+          name: 'jugador',
+          lastSyncAt: '2026-12-24T12:51:00Z',
+        },
+      }),
+    );
+    await page.goto('/steam');
+    await expect(page.getByRole('button', { name: 'Desvincular' })).toBeInViewport({ ratio: 1 });
+    expect(await overflow(page)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 780 });
+    expect(await overflow(page)).toEqual([]);
+  });
+});
+
+test('el equipo puede ver la web como un usuario', async ({ page }) => {
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  await page.goto('/admin');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  const avatar = page.getByRole('button', { name: 'Menú de usuario' });
+  await avatar.click();
+  await page.getByRole('menuitem', { name: 'Ver como usuario' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/forbidden/);
+  await avatar.click();
+  await page.getByRole('menuitem', { name: 'Volver a administrador' }).click();
+  await page.waitForLoadState();
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/admin/);
+  await expect(page.locator('main h1').first()).toBeVisible();
 });
 
 test('móvil: la administración cabe a lo ancho', async ({ page }) => {

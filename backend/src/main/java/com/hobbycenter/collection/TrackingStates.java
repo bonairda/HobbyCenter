@@ -28,6 +28,18 @@ public final class TrackingStates {
 		return code == null ? null : SAME.getOrDefault(code, code);
 	}
 
+	/** Todos los códigos que significan ese estado común. */
+	public static java.util.Set<String> codesOf(String common) {
+		java.util.Set<String> out = new java.util.TreeSet<>();
+		out.add(common);
+		SAME.forEach((code, to) -> {
+			if (to.equals(common)) {
+				out.add(code);
+			}
+		});
+		return out;
+	}
+
 	public static boolean same(String a, String b) {
 		return a != null && common(a).equals(common(b));
 	}

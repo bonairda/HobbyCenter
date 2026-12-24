@@ -267,6 +267,8 @@ class SteamFlowTests {
 		String mine = body(send(ana, "GET", "/api/v1/me/items/" + item, null));
 		assertThat(JsonPath.<Boolean>read(mine, "$.inCollection")).isFalse();
 		assertThat(JsonPath.<String>read(mine, "$.trackingStatus")).isEqualTo("PLAYING");
+		// Steam no dice cuándo se empezó: el primer logro (ADR-293)
+		assertThat(JsonPath.<String>read(mine, "$.startedAt")).isEqualTo("2020-09-13");
 		assertThat(JsonPath.<Integer>read(
 				body(send(ana, "POST", "/api/v1/me/steam/games/add", "{}")), "$.added"))
 			.isZero();
@@ -306,6 +308,9 @@ class SteamFlowTests {
 
 		// Si lo quita, no vuelve a entrar
 		String tf2 = JsonPath.read(games, "$.content[0].itemId");
+		// Sin logros, la primera sesión, que se ha visto entera
+		assertThat(JsonPath.<String>read(body(send(ana, "GET", "/api/v1/me/items/" + tf2, null)), "$.startedAt"))
+			.isEqualTo(java.time.LocalDate.now().toString());
 		assertThat(send(ana, "DELETE", "/api/v1/me/items/" + tf2, null)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(ana, "POST", "/api/v1/me/steam/sync", null)).hasStatus(HttpStatus.ACCEPTED);
 		assertThat(JsonPath.<Integer>read(synced(ana), "$.stats.toAdd")).isEqualTo(1);

@@ -1,6 +1,7 @@
 package com.hobbycenter.collection;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -38,6 +39,16 @@ public interface CollectionTransfers {
 	 * @return si ha cambiado algo
 	 */
 	boolean track(UUID userId, UUID itemId, String status, boolean onlyPlanned);
+
+	/** Cuándo se empezó y se terminó algo, según la otra plataforma; null lo que no se sabe. */
+	record PlayedDates(UUID itemId, LocalDate started, LocalDate finished) {
+	}
+
+	/**
+	 * Pone las fechas que faltan en lo que tiene estado (ADR-293): la de inicio si no está pendiente y la de
+	 * fin si está terminado. Lo que ya tiene fecha no se toca.
+	 */
+	void fillDates(UUID userId, Collection<PlayedDates> dates);
 
 	/**
 	 * De {@code itemIds}, lo que está en la colección sin ningún dato de una copia física (precio, fecha,

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionTransfers;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.collection.internal.CollectionDtos.UserItemRequest;
 import com.hobbycenter.content.ItemCatalog;
 
@@ -105,6 +106,31 @@ class CollectionTransfersService implements CollectionTransfers {
 				null, null, null, null);
 		collection.save(userId, itemId, collection.untilRelease(itemId, r), false, null);
 		return true;
+	}
+
+	@Override
+	public void fillDates(UUID userId, Collection<PlayedDates> dates) {
+		for (PlayedDates d : dates) {
+			jdbc.sql("""
+					UPDATE user_items SET
+					  started_at = coalesce(started_at, CASE WHEN :started::date <= coalesce(finished_at, :started::date) THEN :started::date END),
+					  finished_at = CASE WHEN tracking_status = 'COMPLETED' AND finished_at IS NULL
+					                      AND :finished::date >= coalesce(started_at, :started::date, :finished::date)
+					                     THEN :finished::date ELSE finished_at END,
+					  version = version + 1, updated_at = now()
+					WHERE user_id = :u AND item_id = :i AND deleted_at IS NULL
+					  AND tracking_status IS NOT NULL AND tracking_status NOT IN (:planned)
+					  AND (started_at IS NULL AND :started::date <= coalesce(finished_at, :started::date)
+					       OR tracking_status = 'COMPLETED' AND finished_at IS NULL
+					          AND :finished::date >= coalesce(started_at, :started::date, :finished::date))
+					""")
+				.param("u", userId)
+				.param("i", d.itemId())
+				.param("started", d.started(), java.sql.Types.DATE)
+				.param("finished", d.finished(), java.sql.Types.DATE)
+				.param("planned", TrackingStates.codesOf(TrackingStates.PLANNED))
+				.update();
+		}
 	}
 
 	@Override

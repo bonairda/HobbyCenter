@@ -135,7 +135,7 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
 
   // Nueva, partiendo de otra
   await page.getByLabel('Nombre de la lista').fill('Mis favoritos');
-  await page.getByText('Partir de otras listas (opcional)').click();
+  await page.getByRole('combobox', { name: 'Partir de otras listas (opcional)' }).click();
   await page.getByRole('option', { name: /Clásicos/ }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Crear lista' }).click();
@@ -150,7 +150,7 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
   await dialog.getByRole('button', { name: 'Crear lista' }).click();
   await expect(page.getByRole('heading', { name: 'Tercera' })).toBeVisible();
   await page.getByRole('button', { name: 'Añadir desde otra lista' }).click();
-  await dialog.getByText('¿De qué lista?').click();
+  await dialog.getByRole('combobox', { name: '¿De qué lista?' }).click();
   await page.getByRole('option', { name: /Clásicos/ }).click();
   await dialog.getByRole('button', { name: 'Añadir todo' }).click();
   await expect(page.getByText('No había nada nuevo que añadir.')).toBeVisible();

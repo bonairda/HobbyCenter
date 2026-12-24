@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.collection.CollectionTransfers.PlayedDates;
 import com.hobbycenter.steam.internal.SteamClient.OwnedGame;
 
 import tools.jackson.core.type.TypeReference;
@@ -249,6 +250,36 @@ class SteamStore {
 				.param("u", userId)
 				.param("a", id)
 				.update());
+	}
+
+	/**
+	 * Cuándo empezó y terminó cada juego (ADR-293). Steam no da la primera sesión: el inicio es el primer
+	 * logro o la primera sesión apuntada aquí, si se ha visto todo lo jugado; el fin, el último logro si los
+	 * tiene todos.
+	 */
+	List<PlayedDates> playedDates(UUID userId, java.time.ZoneId zone) {
+		return jdbc.sql("""
+				SELECT item_id, min(started) AS started, max(finished) AS finished FROM (
+				  SELECT a.item_id, least(u.first, p.first) AS started,
+				         CASE WHEN g.achievement_count > 0 AND g.unlocked_count = g.achievement_count AND NOT u.undated
+				              THEN u.last END AS finished
+				  FROM steam_games g JOIN steam_apps a ON a.app_id = g.app_id
+				  LEFT JOIN LATERAL (
+				    SELECT (to_timestamp(min(v::bigint) FILTER (WHERE v::bigint > 0)) AT TIME ZONE :zone)::date AS first,
+				           (to_timestamp(max(v::bigint)) AT TIME ZONE :zone)::date AS last,
+				           bool_or(v::bigint = 0) AS undated
+				    FROM jsonb_each_text(coalesce(g.unlocked, '{}')::jsonb) AS x(k, v)) u ON true
+				  LEFT JOIN LATERAL (
+				    SELECT CASE WHEN sum(minutes) >= g.minutes THEN min(day) END AS first
+				    FROM steam_playtime t WHERE t.user_id = g.user_id AND t.app_id = g.app_id) p ON true
+				  WHERE g.user_id = :u AND a.item_id IS NOT NULL AND g.minutes > 0
+				) d WHERE started IS NOT NULL GROUP BY item_id
+				""")
+			.param("u", userId)
+			.param("zone", zone.getId())
+			.query((rs, n) -> new PlayedDates(rs.getObject("item_id", UUID.class), rs.getObject("started", LocalDate.class),
+					rs.getObject("finished", LocalDate.class)))
+			.list();
 	}
 
 	void markAutoAdded(UUID userId, String appId) {

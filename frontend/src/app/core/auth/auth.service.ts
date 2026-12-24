@@ -22,6 +22,16 @@ import { readSaved, savedFor, writeSaved } from '../network/saved-copies';
 /** La cuenta de la última vez, para abrir sin esperar a la sesión. */
 const SAVED_ME = 'me';
 
+const VIEW_AS_USER = 'hc.view-as-user';
+
+function readViewAsUser(): boolean {
+  try {
+    return localStorage.getItem(VIEW_AS_USER) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Sesión del usuario (Documentacion/05-api-rest.md#identity):
  * - access token (JWT, 15 min) solo en memoria;
@@ -45,7 +55,13 @@ export class AuthService {
     equal: (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b),
   });
   readonly isAuthenticated = computed(() => this.me() !== null);
-  readonly permissions = computed(() => new Set(this.me()?.permissions ?? []));
+  /** «Ver como usuario» (ADR-292): el equipo ve la web como una persona cualquiera. */
+  readonly viewAsUser = signal(readViewAsUser());
+  /** Es del equipo, aunque ahora la esté viendo como usuario. */
+  readonly staff = computed(() => !!this.me()?.permissions.includes('admin.access'));
+  readonly permissions = computed(
+    () => new Set(this.viewAsUser() ? [] : (this.me()?.permissions ?? [])),
+  );
 
   private refreshing: Promise<boolean> | null = null;
 
@@ -290,6 +306,19 @@ export class AuthService {
 
   hasPermission(code: string): boolean {
     return this.permissions().has(code);
+  }
+
+  /** Se recarga entera: lo ya leído venía con los permisos de antes. */
+  setViewAsUser(on: boolean): void {
+    try {
+      if (on) localStorage.setItem(VIEW_AS_USER, '1');
+      else localStorage.removeItem(VIEW_AS_USER);
+    } catch {
+      // Sin almacenamiento no se puede recordar
+      return;
+    }
+    if (location.pathname.startsWith('/admin')) location.assign('/');
+    else location.reload();
   }
 
   hasFeature(key: string): boolean {

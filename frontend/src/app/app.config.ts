@@ -53,7 +53,7 @@ export const appConfig: ApplicationConfig = {
     // Campos con contorno redondeado (encajan con los botones), sin hueco fijo para el texto de ayuda
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
-      useValue: { appearance: 'outline', subscriptSizing: 'dynamic' },
+      useValue: { appearance: 'fill', subscriptSizing: 'dynamic' },
     },
     provideHttpClient(
       withFetch(),

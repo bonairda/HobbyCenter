@@ -338,6 +338,14 @@ input[type='number'] {
 }
 
 /** Solo para lectores de pantalla. */
+/* Título de un grupo dentro de un menú */
+.hc-menu-title {
+  display: block;
+  padding: 10px 16px 2px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .hc-sr-only {
   position: absolute;
   width: 1px;
@@ -368,15 +376,15 @@ a.mat-mdc-card:hover {
 }
 
 // --- Campos de formulario --------------------------------------------------------
-// Contorno redondeado con fondo suave y 48 px de alto, a juego con botones y conmutadores
+// Una pieza maciza con su nombre dentro, arriba (ADR-291); su aspecto está en styles/brand.scss
 html {
   @include mat.form-field-overrides(
     (
-      outlined-container-shape: var(--hc-control-radius),
-      outlined-outline-color: var(--mat-sys-outline-variant),
-      outlined-hover-outline-color: var(--mat-sys-outline),
-      container-height: 48px,
-      container-vertical-padding: 12px,
+      filled-container-shape: var(--hc-control-radius),
+      container-height: 52px,
+      container-vertical-padding: 14px,
+      filled-with-label-container-padding-top: 22px,
+      filled-with-label-container-padding-bottom: 6px,
     )
   );
 }
@@ -391,11 +399,6 @@ html {
 // En una barra (campos y botones en la misma fila) el margen descuadraría el botón
 :has(> .mat-mdc-button-base) > .mat-mdc-form-field:not([subscriptsizing]) {
   margin-bottom: 0;
-}
-
-.mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
-  background: var(--mat-sys-surface-container-low);
-  border-radius: var(--hc-control-radius);
 }
 
 // Los estados vacíos ocupan toda la fila aunque estén dentro de una rejilla
@@ -671,6 +674,25 @@ html.text-zoomed .mat-icon {
   border: 2px dashed var(--mat-sys-primary);
   border-radius: var(--hc-radius);
   pointer-events: none;
+}
+
+/* Un botón con texto nunca queda más estrecho que su texto (ADR-291): Material le pone un mínimo de
+   64 px y un alto fijo, y en una fila apretada el icono y las letras se salían del borde. Si ni con
+   toda la fila cabe, crece de alto. */
+.mat-mdc-button-base.mdc-button {
+  flex-shrink: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 40px;
+  > .mat-icon {
+    flex-shrink: 0;
+  }
+  > .mdc-button__label {
+    min-width: 0;
+    padding-block: 6px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Botones que responden (ADR-169): se hunden un poco al pulsarlos, el foco del teclado se ve bien y

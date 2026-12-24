@@ -388,7 +388,7 @@ Segundo repaso como usuario de los hobbies con datos, más lo que pidió el prop
 
 **Cierre:** versión 0.28.0, novedades, pruebas y documentación. Hecho el 2026-12-20 (bitácora en [09](09-bitacora-fases.md)).
 
-## Fase 29 · Release pública v1.0 (aparcada)
+## Lanzamiento · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:
 - staging;
 - carga inicial del catálogo;

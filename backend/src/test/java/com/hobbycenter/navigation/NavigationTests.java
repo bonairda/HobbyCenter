@@ -76,6 +76,22 @@ class NavigationTests {
 			});
 	}
 
+	/** ADR-292: con la cabecera, todo contesta como a una persona sin permisos. */
+	@Test
+	void theTeamCanSeeTheAppAsAUser() {
+		LoggedIn admin = auth.admin(jdbc);
+		assertThat(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, admin.bearer())
+			.header("X-View-As", "user")).hasStatusOk()
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.user[*].route").asArray().contains("/settings").doesNotContain("/admin");
+				assertThat(json).extractingPath("$.admin").asArray().isEmpty();
+			});
+		assertThat(mvc.get().uri("/api/v1/admin/users").header(HttpHeaders.AUTHORIZATION, admin.bearer())
+			.header("X-View-As", "user")).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(mvc.get().uri("/api/v1/admin/users").header(HttpHeaders.AUTHORIZATION, admin.bearer())).hasStatusOk();
+	}
+
 	/** ADR-237: vacío no se ofrece; la administración puede ofrecerlo igualmente u ocultarlo. */
 	@Test
 	void emptyOrHiddenHobbiesAreNotOffered() {

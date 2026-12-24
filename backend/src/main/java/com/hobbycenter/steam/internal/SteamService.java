@@ -332,10 +332,10 @@ class SteamService {
 			throw ApiException.badRequest("validation", "appIds: at most " + MAX_ADD);
 		}
 		Set<String> wanted = appIds == null ? null : new HashSet<>(appIds);
-		return each(store.games(userId)
+		return dated(userId, each(store.games(userId)
 			.stream()
 			.filter(g -> g.itemId() != null && (wanted == null || wanted.contains(g.appId())))
-			.toList(), g -> collection.track(userId, g.itemId(), suggestedStatus(g), false));
+			.toList(), g -> collection.track(userId, g.itemId(), suggestedStatus(g), false)));
 	}
 
 	/** Lo que entró de Steam en la colección cuando iba allí: sale y se queda con su estado. */
@@ -343,12 +343,18 @@ class SteamService {
 		account(userId);
 		List<Game> games = store.games(userId);
 		Set<UUID> bare = collection.bare(userId, itemIds(games));
-		return each(games.stream().filter(g -> g.itemId() != null && bare.contains(g.itemId())).toList(), g -> {
+		return dated(userId, each(games.stream().filter(g -> g.itemId() != null && bare.contains(g.itemId())).toList(), g -> {
 			// Primero el estado: sin él ni colección, no quedaría nada suyo
 			collection.track(userId, g.itemId(), suggestedStatus(g), false);
 			collection.takeOut(userId, g.itemId());
 			return true;
-		});
+		}));
+	}
+
+	/** Y cuándo se empezó y se terminó cada uno, si se sabe. */
+	private SteamAddResultView dated(UUID userId, SteamAddResultView result) {
+		collection.fillDates(userId, store.playedDates(userId, clock.getZone()));
+		return result;
 	}
 
 	private static SteamAddResultView each(List<Game> games, java.util.function.Predicate<Game> action) {

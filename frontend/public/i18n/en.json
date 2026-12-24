@@ -33,6 +33,8 @@
     "quickOf": "{{name}} menu"
   },
   "shell": {
+    "viewAsUser": "View as a user",
+    "viewAsStaff": "Back to admin",
     "menu": "Open menu",
     "language": "Language",
     "bottomNav": "Main navigation",
@@ -66,8 +68,10 @@
     "homeMode": "What to show on home",
     "pinThis": "Pin this one on home",
     "rotateEvery": "Rotate every {{seconds}} s",
-    "byHobby": "Hobby",
-    "everyDashboard": "Every dashboard"
+    "dashboardMenu": "Switch dashboard or edit it",
+    "anyHobby": "For every hobby",
+    "category": "Category",
+    "everyCategory": "All"
   },
   "notFound": {
     "title": "Page not found",
@@ -2973,7 +2977,10 @@
     "aiSummary": "Automatic summary (AI)",
     "summarize": "Summarize with AI",
     "summarizing": "Summarizing…",
-    "summarizePremium": "Summarize with AI (Premium)"
+    "summarizePremium": "Summarize with AI (Premium)",
+    "options": "News options",
+    "share": "Share",
+    "copied": "Link copied"
   },
   "reviews": {
     "title": "Reviews",

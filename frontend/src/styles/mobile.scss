@@ -24,23 +24,24 @@ html:has(.shell__bottom-nav) {
       row-gap: 12px;
 
       > .page-title,
-      > h1 {
+      > h1,
+      > :first-child:not(.mat-mdc-button-base) {
         flex-basis: 100%;
       }
 
-      > .mat-mdc-button-base {
-        flex: 1 1 0;
-        min-width: 0;
+      // Se reparten la fila, pero nunca por debajo de su texto: si no caben, bajan (ADR-291)
+      > .mdc-button {
+        flex: 1 1 auto;
       }
 
       > .head-actions {
         display: flex;
         flex: 1 1 100%;
+        flex-wrap: wrap;
         gap: 8px;
 
-        > .mat-mdc-button-base {
-          flex: 1 1 0;
-          min-width: 0;
+        > .mdc-button {
+          flex: 1 1 auto;
         }
       }
     }

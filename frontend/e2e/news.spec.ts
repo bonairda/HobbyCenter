@@ -114,18 +114,41 @@ test('noticias en el dashboard: portada y titulares', async ({ page, request }) 
   expect(b.x).toBeGreaterThan(a.x + a.width);
 });
 
-test('noticias: la «x» de una etiqueta va centrada en su botón', async ({ page }) => {
-  await page.route('**/api/v1/news?*', (r) =>
-    r.fulfill({ json: { content: news, page: 0, size: 20, totalElements: 5, totalPages: 1 } }),
+/** ADR-289: en el móvil la foto va entera y el titular debajo; todo lo demás, en un botón. */
+test('noticias en el móvil: foto arriba, titular debajo y opciones en un menú', async ({
+  page,
+}) => {
+  const list = news.map((n) => ({ ...n, imageUrl: 'https://img.example.com/' + n.id }));
+  await page.route('https://img.example.com/**', (r) =>
+    r.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#48a"/></svg>',
+    }),
   );
+  await page.route('**/api/v1/news?*', (r) =>
+    r.fulfill({ json: { content: list, page: 0, size: 20, totalElements: 5, totalPages: 1 } }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
   await login(page, {
     email: process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test',
     username: '',
   });
   await page.goto('/h/gaming/news');
-  const x = page.getByRole('button', { name: /: Charizard/ });
-  const [button, icon] = [(await x.boundingBox())!, (await x.locator('mat-icon').boundingBox())!];
-  expect(Math.abs(icon.y + icon.height / 2 - (button.y + button.height / 2))).toBeLessThan(1.5);
-  expect(Math.abs(icon.x + icon.width / 2 - (button.x + button.width / 2))).toBeLessThan(1.5);
-  await page.locator('hc-news-card').first().screenshot({ path: 'test-results/news-tag.png' });
+  const lead = page.locator('hc-news-card').first();
+  const [img, title] = [
+    (await lead.locator('img').boundingBox())!,
+    (await lead.locator('.title').boundingBox())!,
+  ];
+  expect(title.y).toBeGreaterThanOrEqual(img.y + img.height);
+  expect(img.width / img.height).toBeCloseTo(16 / 9, 1);
+  const row = page.locator('hc-news-card').nth(1);
+  expect((await row.locator('img').boundingBox())!.x).toBeGreaterThan(
+    (await row.locator('.title').boundingBox())!.x,
+  );
+  await page.screenshot({ path: 'test-results/news-mobile.png' });
+  await lead.getByRole('button', { name: 'Opciones de la noticia' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Compartir' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Relacionar con un item' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Quitar relación: Charizard/ })).toHaveCount(1);
+  await expect(page.getByRole('menuitem', { name: 'Ocultar noticia' })).toBeVisible();
 });

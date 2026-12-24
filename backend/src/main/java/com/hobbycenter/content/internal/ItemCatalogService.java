@@ -232,17 +232,21 @@ class ItemCatalogService implements ItemCatalog {
 		if (hobbyId == null || text == null || text.isBlank()) {
 			return List.of();
 		}
-		// Solo letras y dígitos separados por espacios (sin comodines de LIKE): «Halo» no casa con «Halloween»
+		// Todas las frases seguidas del texto (hasta 15 palabras), buscadas por el índice del título: «Halo» no
+		// casa con «Halloween», y no se recorre el catálogo entero por cada noticia
 		return jdbc.sql("""
-				SELECT id FROM (
-				  SELECT id, trim(regexp_replace(hc_unaccent(lower(title)), '[^a-z0-9]+', ' ', 'g')) AS norm
-				  FROM items
-				  WHERE hobby_id = :hobby AND status = 'PUBLISHED' AND deleted_at IS NULL
-				) i
-				WHERE length(norm) >= 4
-				  AND ' ' || trim(regexp_replace(hc_unaccent(lower(:text)), '[^a-z0-9]+', ' ', 'g')) || ' '
-				      LIKE '% ' || norm || ' %'
-				ORDER BY length(norm) DESC, id
+				WITH words AS (
+				  SELECT string_to_array(
+				    trim(regexp_replace(hc_unaccent(lower(:text)), '[^a-z0-9]+', ' ', 'g')), ' ') AS w
+				), phrases AS (
+				  SELECT DISTINCT array_to_string(w[i\\:i + n], ' ') AS p
+				  FROM words, generate_series(1, cardinality(w)) i, generate_series(0, 14) n
+				  WHERE i + n <= cardinality(w)
+				)
+				SELECT id FROM items
+				WHERE hc_title_words(title) = ANY (ARRAY(SELECT p FROM phrases WHERE length(p) >= 4))
+				  AND hobby_id = :hobby AND status = 'PUBLISHED' AND deleted_at IS NULL
+				ORDER BY length(hc_title_words(title)) DESC, id
 				LIMIT :limit
 				""")
 			.param("hobby", hobbyId)
