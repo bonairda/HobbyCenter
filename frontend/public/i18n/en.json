@@ -5076,6 +5076,7 @@
     "ready": "There is a new version. Tap to update.",
     "updating": "Updating…",
     "wait": "One moment: you will be right back where you were.",
+    "done": "All up to date!",
     "later": "Something is still being saved. Try updating in a moment.",
     "button": "Update to the new version"
   },

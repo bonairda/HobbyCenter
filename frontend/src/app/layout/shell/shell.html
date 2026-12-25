@@ -226,6 +226,7 @@
           routerLink="/"
           class="shell__brand"
           [class.shell__brand--tucked]="canGoBack() && auth.isAuthenticated()"
+          [class.shell__brand--short]="version.ready()"
           aria-label="HobbyCenter"
         >
           <mat-icon aria-hidden="true">hub</mat-icon>

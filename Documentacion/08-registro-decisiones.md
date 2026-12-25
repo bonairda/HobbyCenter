@@ -3530,3 +3530,11 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - En la web: cómo es un hobby (tipos, estados, categorías, webs conectadas) se pide una vez cada 5 minutos, no en cada pantalla. Se olvida al cambiar algo en administración o al entrar con otra cuenta.
   - Contar lo que se tiene de cada hobby es una petición (`GET /me/items/by-hobby`), no una por hobby.
 - **Consecuencias:** cifras en la [bitácora](09-bitacora-fases.md). Un fichero privado nunca se recuerda, ni la dirección de una imagen que se está rehaciendo. Un hobby que recibe su primer item puede tardar un minuto en salir en los menús, y un cambio de administración, 5 minutos en verse en una web ya abierta.
+
+### ADR-311 · Una animación al pasar a la versión nueva <a id="adr-311"></a>
+
+- **Contexto:** al pulsar el icono de versión nueva ([ADR-265](#adr-265)) salía un icono con una barra de carga, y al volver nada decía que ya estaba.
+- **Decisión:** dos actos con el mismo dibujo (`hc-update-scene`). Al irse, una pieza de cada hobby gira y entra en el logo mientras acaba lo que esté a medias. Al volver, el logo salta, suelta estrellas y la app se abre en círculo desde él (`hc-update-arrival`, algo más de un segundo).
+  - Lo recuerda una marca en `sessionStorage` que caduca a los 30 segundos y se usa una vez. Sin ella no se descarga nada de la llegada.
+  - La app carga por debajo: la animación no la retrasa, deja pulsar a través y, si falla, se entra sin ella. Con movimiento reducido se ve el logo quieto.
+- **Consecuencias:** «Actualizando» se ve 1,6 segundos como poco (antes 0,9). En el móvil, el nombre de la barra se esconde mientras está el icono: se pisaban.

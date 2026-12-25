@@ -28,6 +28,7 @@ Plantilla:
 - Pantallas con menos cosas, sobre todo para quien empieza ([ADR-306](08-registro-decisiones.md#adr-306)).
 - Textos más cortos y sin repetir, en español y en inglés; preferencias que se guardan solas y «Mis datos» dentro de «Cuenta y seguridad» ([ADR-307](08-registro-decisiones.md#adr-307)). La V142 lo añade a las novedades.
 - Casillas, interruptores, campos, desplegables y listas con aspecto propio y más compactos ([ADR-308](08-registro-decisiones.md#adr-308)), y el botón central ordenado ([ADR-309](08-registro-decisiones.md#adr-309)). La V143 lo añade a las novedades.
+- Animación al pasar a la versión nueva, al irse y al volver ([ADR-311](08-registro-decisiones.md#adr-311)). La V144 lo añade a las novedades.
 - Categorías de los filtros con su barrita, y fuera más de 20 frases que explicaban lo obvio.
 - Los filtros del catálogo ya no se salen de la pantalla del móvil.
 - Menos trabajo para el servidor ([ADR-310](08-registro-decisiones.md#adr-310)): en el mismo recorrido de 12 pantallas, con las cachés como en el servidor:

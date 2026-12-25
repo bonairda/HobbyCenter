@@ -1,14 +1,15 @@
 import { Component, ElementRef, inject, InjectionToken, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { leaveForNewVersion } from '../../core/updates/arrival-flag';
 import { NewVersion } from '../../core/updates/new-version.service';
+import { UpdateScene } from '../../core/updates/update-scene';
 
 /** Lo que se ve «Actualizando» como poco: menos sería un parpadeo. */
-const SHOW_MS = 900;
+const SHOW_MS = 1600;
 /** Lo que se espera a que acabe lo que está a medias. */
 const PATIENCE_MS = 20_000;
 
@@ -17,18 +18,12 @@ export const RELOAD = new InjectionToken<() => void>('reload', {
 });
 
 /**
- * Icono de «hay versión nueva» en la barra (ADR-265): late hasta que se pulsa y entonces se ve
- * «Actualizando» a pantalla completa mientras se recarga.
+ * Icono de «hay versión nueva» en la barra (ADR-265): late hasta que se pulsa y entonces las piezas de
+ * cada hobby entran en el logo a pantalla completa mientras se recarga (ADR-311).
  */
 @Component({
   selector: 'hc-update-button',
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatTooltipModule,
-    TranslocoDirective,
-  ],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, TranslocoDirective, UpdateScene],
   template: `
     <ng-container *transloco="let t">
       <button
@@ -43,10 +38,9 @@ export const RELOAD = new InjectionToken<() => void>('reload', {
       <span class="cdk-visually-hidden" role="status">{{ t('updates.ready') }}</span>
       <!-- <dialog>: por encima de todo, aunque la barra tenga efecto de cristal -->
       <dialog #screen aria-labelledby="hc-updating" (cancel)="$event.preventDefault()">
-        <mat-icon aria-hidden="true">system_update_alt</mat-icon>
+        <hc-update-scene />
         <h2 id="hc-updating">{{ t('updates.updating') }}</h2>
         <p>{{ t('updates.wait') }}</p>
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('updates.updating')" />
       </dialog>
     </ng-container>
   `,
@@ -82,12 +76,12 @@ export const RELOAD = new InjectionToken<() => void>('reload', {
     }
     dialog[open] {
       display: grid;
+      animation: hc-screen-in 220ms ease both;
     }
-    dialog mat-icon {
-      width: 56px;
-      height: 56px;
-      font-size: 56px;
-      color: var(--mat-sys-primary);
+    @keyframes hc-screen-in {
+      from {
+        opacity: 0;
+      }
     }
     dialog h2 {
       margin: 0;
@@ -98,9 +92,6 @@ export const RELOAD = new InjectionToken<() => void>('reload', {
       color: var(--mat-sys-on-surface-variant);
       white-space: normal;
       font: var(--mat-sys-body-medium);
-    }
-    dialog mat-progress-bar {
-      width: min(280px, 80vw);
     }
   `,
 })
@@ -124,6 +115,7 @@ export class UpdateButton {
       }
       await new Promise((done) => setTimeout(done, 100));
     }
+    leaveForNewVersion();
     this.reload();
   }
 }

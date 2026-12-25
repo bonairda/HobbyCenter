@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { ApplicationRef, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { BackService } from './core/navigation/back.service';
 import { PressFeedback } from './core/theme/press-feedback';
+import { arriveFromUpdate } from './core/updates/arrival-flag';
 import { NewVersion } from './core/updates/new-version.service';
 
 @Component({
@@ -17,5 +18,10 @@ export class App {
     inject(PressFeedback);
     // Pasa a la versión nueva sin tener que cerrar la app (ADR-226)
     inject(NewVersion).watch();
+    // Y si se acaba de pasar a ella, se nota (ADR-311)
+    const app = inject(ApplicationRef);
+    void arriveFromUpdate(async () =>
+      (await import('./core/updates/update-arrival')).showArrival(app),
+    );
   }
 }
