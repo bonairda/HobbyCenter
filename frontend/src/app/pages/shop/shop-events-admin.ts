@@ -19,7 +19,7 @@ import { ShopEventView } from '../../api/models/shop-event-view';
 import { ShopView } from '../../api/models/shop-view';
 import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
-import { Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/states';
 import { ShopEventCard } from './shop-bits';
 

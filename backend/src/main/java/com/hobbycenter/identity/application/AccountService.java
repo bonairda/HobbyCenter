@@ -16,6 +16,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.files.FileCatalog;
+import com.hobbycenter.files.FileCatalog.FilePurpose;
+import com.hobbycenter.shared.profile.AvatarFrames;
 import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.config.IdentityProperties;
@@ -65,10 +68,16 @@ public class AccountService {
 
 	private final ObjectProvider<PersonalDataContributor> contributors;
 
+	private final FileCatalog files;
+
+	private final AvatarFrames frames;
+
 	AccountService(UserRepository users, ProfileRepository profiles, UserSettingsRepository settings,
 			RefreshTokenService refreshTokens, PasswordEncoder passwordEncoder, EntitlementService entitlements,
 			IdentityProperties props, ApplicationEventPublisher events, Clock clock, SocialService social,
-			ObjectProvider<PersonalDataContributor> contributors) {
+			ObjectProvider<PersonalDataContributor> contributors, FileCatalog files, AvatarFrames frames) {
+		this.files = files;
+		this.frames = frames;
 		this.social = social;
 		this.contributors = contributors;
 		this.users = users;
@@ -98,6 +107,32 @@ public class AccountService {
 		Profile profile = profiles.findById(userId).orElseThrow();
 		profile.update(displayName, bio, location, visibility);
 		return profile;
+	}
+
+	/**
+	 * Foto, banner y marco (ADR-314): lo que llegue a null se quita. Las imágenes, subidas por la
+	 * propia persona para eso; el marco, conseguido antes con su logro.
+	 */
+	@Transactional
+	public Profile updateLook(UUID userId, UUID avatar, UUID banner, String frame) {
+		activeUser(userId);
+		Profile profile = profiles.findById(userId).orElseThrow();
+		requireImage(userId, avatar, profile.getAvatarFileId(), FilePurpose.AVATAR);
+		requireImage(userId, banner, profile.getBannerFileId(), FilePurpose.BANNER);
+		if (frame != null && !frame.equals(profile.getAvatarFrame()) && !frames.unlocked(userId, frame)) {
+			throw ApiException.conflict("frame-locked", "That frame has not been unlocked yet");
+		}
+		profile.updateLook(avatar, banner, frame);
+		return profile;
+	}
+
+	private void requireImage(UUID userId, UUID requested, UUID current, FilePurpose purpose) {
+		if (requested == null || requested.equals(current)) {
+			return;
+		}
+		files.find(requested)
+			.filter(f -> f.purpose() == purpose && f.publicFile() && userId.equals(f.ownerId()))
+			.orElseThrow(() -> ApiException.badRequest("invalid-file", "The file cannot be used on the profile"));
 	}
 
 	@Transactional
@@ -186,6 +221,7 @@ public class AccountService {
 		profile.put("displayName", p.getDisplayName());
 		profile.put("bio", p.getBio());
 		profile.put("location", p.getLocation());
+		profile.put("avatarFrame", p.getAvatarFrame());
 		profile.put("visibility", p.getVisibility());
 		data.put("profile", profile);
 		UserSettings s = account.settings();

@@ -1,7 +1,10 @@
 package com.hobbycenter.messaging.internal;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -19,7 +22,14 @@ class DirectInboxSource implements InboxSource {
 
 	private final SocialGraph graph;
 
-	DirectInboxSource(JdbcClient jdbc, SocialGraph graph) {
+	private final MessageItems items;
+
+	/** Hilo con el item del último mensaje, si no llevaba texto. */
+	private record Row(InboxThread thread, UUID itemId) {
+	}
+
+	DirectInboxSource(JdbcClient jdbc, SocialGraph graph, MessageItems items) {
+		this.items = items;
 		this.jdbc = jdbc;
 		this.graph = graph;
 	}
@@ -32,11 +42,12 @@ class DirectInboxSource implements InboxSource {
 	@Override
 	public List<InboxThread> threads(UUID userId, int limit) {
 		var blocked = graph.blockedEitherWay(userId);
-		return jdbc.sql("""
+		List<Row> rows = jdbc.sql("""
 				SELECT c.id, CASE WHEN c.user_low = :u THEN c.user_high ELSE c.user_low END AS other,
-				       m.author_id, CASE WHEN m.deleted_at IS NULL THEN m.body ELSE '' END AS body, m.created_at
+				       m.author_id, CASE WHEN m.deleted_at IS NULL THEN m.body ELSE '' END AS body, m.created_at,
+				       CASE WHEN m.body = '' AND m.deleted_at IS NULL THEN m.item_id END AS item_id
 				FROM dm_conversations c
-				JOIN LATERAL (SELECT author_id, body, created_at, deleted_at FROM dm_messages
+				JOIN LATERAL (SELECT author_id, body, created_at, deleted_at, item_id FROM dm_messages
 				              WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) m ON true
 				WHERE c.user_low = :u OR c.user_high = :u
 				ORDER BY c.last_message_at DESC LIMIT :limit
@@ -45,14 +56,23 @@ class DirectInboxSource implements InboxSource {
 			.param("limit", limit)
 			.query((rs, n) -> {
 				UUID id = rs.getObject("id", UUID.class);
-				return new InboxThread(SOURCE, id, null, rs.getObject("other", UUID.class), excerpt(rs.getString("body")),
+				return new Row(new InboxThread(SOURCE, id, null, rs.getObject("other", UUID.class), excerpt(rs.getString("body")),
 						rs.getObject("author_id", UUID.class), rs.getTimestamp("created_at").toInstant(),
-						"/messages/" + id, "chat");
+						"/messages/" + id, "chat"), rs.getObject("item_id", UUID.class));
 			})
 			.list()
 			.stream()
-			.filter(t -> !blocked.contains(t.otherUserId()))
+			.filter(r -> !blocked.contains(r.thread().otherUserId()))
 			.toList();
+		Map<UUID, MessageItems.MessageItem> found = items
+			.find(rows.stream().map(Row::itemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+		return rows.stream().map(r -> {
+			MessageItems.MessageItem item = r.itemId() == null ? null : found.get(r.itemId());
+			InboxThread t = r.thread();
+			return item == null ? t
+					: new InboxThread(t.source(), t.id(), t.title(), t.otherUserId(), item.title(), t.lastAuthorId(),
+							t.lastAt(), t.route(), t.icon());
+		}).toList();
 	}
 
 	static String excerpt(String body) {

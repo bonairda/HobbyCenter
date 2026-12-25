@@ -14,6 +14,7 @@ import { rateDashboard } from '../../api/fn/dashboards-controller/rate-dashboard
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { ShareButton } from '../../shared/share-button';
 import { Stars } from '../shop/shop-bits';
 import { DashboardView } from './dashboard-view';
 
@@ -26,6 +27,7 @@ import { DashboardView } from './dashboard-view';
     MatButtonToggleModule,
     MatIconModule,
     MatProgressBarModule,
+    ShareButton,
     TranslocoDirective,
     DashboardView,
     Stars,
@@ -68,6 +70,7 @@ import { DashboardView } from './dashboard-view';
               </div>
             }
           </div>
+          <hc-share-button [title]="d.name" [path]="'/d/' + d.id" />
           @if (d.myCopy) {
             <a mat-flat-button [routerLink]="['/dashboards', d.myCopy]">
               <mat-icon>dashboard</mat-icon>{{ t('dashboard.openCopy') }}

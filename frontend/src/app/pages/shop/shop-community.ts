@@ -6,7 +6,8 @@ import { listShopEvents } from '../../api/fn/shop-extras-controller/list-shop-ev
 import { listShopReviews } from '../../api/fn/shop-extras-controller/list-shop-reviews';
 import { ShopEventView } from '../../api/models/shop-event-view';
 import { ShopReviewView } from '../../api/models/shop-review-view';
-import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
+import { AgoPipe } from '../../shared/forum-bits';
 import { Stars, ShopEventCard, signupToggle } from './shop-bits';
 
 /** Eventos y reseñas en la página pública de la tienda. */

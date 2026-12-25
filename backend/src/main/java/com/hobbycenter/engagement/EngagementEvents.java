@@ -39,7 +39,8 @@ public final class EngagementEvents {
 	 * @param metric COMPLETED, ADDED o SESSIONS
 	 * @param hobby slug del hobby del reto (null = todos)
 	 */
-	public record GoalReached(UUID userId, UUID goalId, int year, String metric, int target, String hobby) {
+	public record GoalReached(UUID userId, UUID goalId, int year, String metric, int target, String hobby,
+			java.util.Map<String, String> label) {
 	}
 
 }

@@ -336,7 +336,11 @@
                 <mat-icon>storefront</mat-icon>
               }
             } @else {
-              {{ initial() }}
+              <hc-avatar
+                [url]="me.profile.avatarUrl"
+                [name]="me.profile.displayName || me.username"
+                [frame]="me.profile.avatarFrame"
+              />
             }
           </button>
           <mat-menu #userMenu="matMenu">

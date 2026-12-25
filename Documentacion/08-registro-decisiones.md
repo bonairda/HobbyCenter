@@ -3538,3 +3538,59 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Lo recuerda una marca en `sessionStorage` que caduca a los 30 segundos y se usa una vez. Sin ella no se descarga nada de la llegada.
   - La app carga por debajo: la animación no la retrasa, deja pulsar a través y, si falla, se entra sin ella. Con movimiento reducido se ve el logo quieto.
 - **Consecuencias:** «Actualizando» se ve 1,6 segundos como poco (antes 0,9). En el móvil, el nombre de la barra se esconde mientras está el icono: se pisaban.
+
+### ADR-312 · Cada sección del menú, con su módulo <a id="adr-312"></a>
+
+- **Contexto:** «Listas» de un hobby dependía del módulo Colección. En un hobby de solo seguimiento (anime) desaparecía aunque Listas estuviera encendido, y con ella «Diario» e «Importar mis datos», que también sirven para seguir.
+- **Decisión:**
+  - «Listas» depende de `LISTS`. Una entrada puede salir con cualquiera de dos módulos (`menu_items.alternative_module`): «Diario» e «Importar mis datos», con Colección o con Seguimiento.
+  - Sin Colección no se cuenta lo que se tiene: en series y listas no hay progreso, objetivo ni marcas (`owned` va a null). Lo importado va al seguimiento.
+  - En administración, «Módulos» dice qué trae cada uno, y «Menú» se pone al día al encender o apagar un módulo. Una entrada sin su módulo sale apagada y dice cuál necesita.
+- **Consecuencias:** una entrada nueva se ata a su propio módulo, no al más parecido. Los datos guardados no cambian: vuelven al encender Colección.
+
+### ADR-313 · Mensajes: escribir desde la bandeja y chat nuevo <a id="adr-313"></a>
+
+- **Contexto:** para escribir a alguien había que ir a su perfil: «Nuevo mensaje» llevaba a Amistades. El chat era una caja pequeña dentro de la página y tardaba hasta 10 s en enseñar una respuesta. Pide el propietario (2026-12-25) un diseño mejor y no pasar por el perfil.
+- **Decisión:**
+  - «Nuevo mensaje» abre un selector con las amistades y a quien se sigue, y busca a cualquiera. Al elegir se abre el chat (`/messages/to/:username`), vacío si aún no han hablado. La conversación se crea al enviar el primer mensaje, con las mismas reglas de privacidad y límites ([ADR-094](#adr-094)). El botón del perfil hace lo mismo y desaparece su diálogo.
+  - En el ordenador (desde 1100 px), la lista y el chat a la vez. En el móvil, el chat a pantalla completa y sin la barra de abajo (`html.hc-chatting`).
+  - Se puede responder a un mensaje concreto (`reply_to`, de la misma conversación) y enviar un item (`item_id`), elegido siempre dentro de un hobby y de su juego. El item va como dato y no como enlace: la tarjeta se pinta con lo que hay ahora en el catálogo y no cuenta como enlace para el antispam. «Recomendar» lo usa también.
+  - Los mensajes llegan con el aviso en directo (`chat`, [ADR-225](#adr-225)). La consulta periódica pasa de 10 s a 60 s, por si se corta. Con la pestaña oculta no se piden, para no darlos por leídos.
+- **Descartado:** «Visto». Diría a la otra persona cuándo se ha leído algo sin que nadie lo haya elegido.
+- **Consecuencias:** borrar un mensaje quita también su item; quien lo citaba ve «Mensaje eliminado». Un item retirado sale como «ya no está en el catálogo» y uno fusionado, como el que lo sustituye. Messaging depende ahora de Content y Configuration.
+
+### ADR-314 · Perfil personalizable: foto, banner y marcos por logros <a id="adr-314"></a>
+
+- **Contexto:** el perfil guardaba foto y banner desde la fase 2, pero no había pantalla para ponerlos: todos salían con su inicial y un degradado alto y vacío. Pide el propietario (2026-12-25) personalizarlo y marcos que se desbloqueen con logros.
+- **Decisión:**
+  - Se cambia en el propio perfil, tocando la foto o el banner, y también en Ajustes (`hc-profile-cover`). Antes de subir se encuadra (`hc-crop-dialog`): sale un JPEG de 512×512 o de 1600×400, y una foto del móvil no choca con el límite de tamaño. Un GIF se sube entero para que siga moviéndose.
+  - `PUT /me/profile/look` recibe las tres cosas y lo que falte se quita. Las imágenes tienen que ser de quien las pone y subidas para eso.
+  - El marco que da un logro es un dato (`achievements.frame`); su dibujo está en el código (`avatar-frames.ts`) y solo se descarga si alguien lleva uno. Hay 18, unos generales y otros de cada hobby.
+  - Identity guarda el marco elegido y pregunta si está conseguido con `shared.profile.AvatarFrames`, que contesta Engagement: así Identity no depende de los logros.
+  - El marco sale donde está la persona: cabecera, mensajes, amistades, actividad, foros y reseñas. Todas las caras pasan por `hc-avatar`.
+- **Descartado:** marcos de pago o por plan. Se consiguen usando la app.
+- **Consecuencias:** un logro creado en administración no da marco hasta que se le ponga uno en una migración. Los logros no se pierden, así que un marco conseguido se conserva.
+
+### ADR-315 · Enlaces: con su título en los mensajes y vuelta al sitio tras registrarse <a id="adr-315"></a>
+
+- **Contexto:** en un mensaje solo se podía enviar un item, y un enlace era texto que no llevaba a ninguna parte. Quien abría uno sin cuenta se registraba, confirmaba el email y acababa en el inicio. Pide el propietario (2026-12-25) poder pasar cualquier cosa por el chat, con su título si es de la app.
+- **Decisión:**
+  - «Enviar algo de la app» ofrece items, anuncios, comunidades, temas, listas, dashboards, tiendas y personas, siempre dentro de un hobby. El item sigue yendo como dato ([ADR-313](#adr-313)); lo demás, como enlace.
+  - Un enlace de la app sale como tarjeta con su título y su imagen. Las piden de una vez `POST /links/cards` y las contesta cada módulo con `shared.links.LinkTarget`, que recibe quién mira: lo que no puede ver no sale, y el enlace se queda en texto.
+  - Un enlace de fuera se abre en otra pestaña y no se consulta: el servidor no visita direcciones que pone la gente.
+  - `hc-share-button` está en la página de cada cosa: por mensaje, o con el enlace.
+  - El destino viaja en `returnUrl` por toda la entrada: registro, email de confirmación, contraseña olvidada y Google. Va dentro del enlace del email, así que sirve en otro dispositivo. Solo se aceptan rutas internas, en el servidor y en la web.
+- **Descartado:** vista previa de páginas externas. Obligaría al servidor a visitarlas y diría a esa web quién lee el mensaje.
+- **Consecuencias:** una página nueva que se pueda compartir necesita su `LinkTarget` y su botón. Los enlaces de la propia app no cuentan para el antispam; los de fuera, como hasta ahora.
+
+### ADR-316 · Retos de cada hobby y propios; terminar no es completar <a id="adr-316"></a>
+
+- **Contexto:** los retos eran tres para todos los hobbies: terminar, añadir y anotar. Pide el propietario (2026-12-25) que sean de cada categoría: en videojuegos no es lo mismo completar que terminar.
+- **Decisión:**
+  - Lo que ofrece cada hobby se declara en `config.goals` del módulo `ACHIEVEMENTS`: código, métrica, tipos de contenido que cuentan y sus textos («Leer {n} mangas»). Sin módulo Colección no se ofrece añadir, ni sin Seguimiento terminar.
+  - Métricas: `FINISHED` (acabado), `COMPLETED` (del todo), `ADDED`, `SESSIONS`, `HOURS` (del diario) y `CUSTOM`.
+  - Videojuegos gana el estado «Terminado» (`FINISHED`), antes de «Completado». Los demás hobbies no lo tienen: allí acabar es una sola cosa. Un completado también cuenta como terminado, al revés no (`TrackingStates.done`): vale para retos, logros, estadísticas y Tu año.
+  - El botón rápido de las tarjetas marca «Terminado», que es lo habitual. Steam marca «Completado» con todos los logros, y sube a ese estado un juego terminado.
+  - Un reto propio lleva el nombre que se quiera y se cuenta a mano. Su nombre pasa por `ContentGuard`, porque los retos se ven en el perfil.
+- **Descartado:** otra marca aparte de «100 %» junto al estado: dos sitios para decir lo mismo.
+- **Consecuencias:** los juegos ya marcados siguen en «Completado», porque no se puede saber cuáles eran solo terminados. Los retos que había pasan a `FINISHED` y cuentan lo mismo.

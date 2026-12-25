@@ -3,6 +3,10 @@
 
 export interface ProfileView {
   avatarFileId?: string;
+  avatarFrame?: string;
+  avatarUrl?: string;
+  bannerFileId?: string;
+  bannerUrl?: string;
   bio?: string;
   displayName: string;
   location?: string;

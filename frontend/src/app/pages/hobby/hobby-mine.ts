@@ -81,7 +81,7 @@ const QUEUE = 12;
                   <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
                 </a>
               }
-              @if (has('/collection') || has('/tracking')) {
+              @if (has('/collection/import')) {
                 <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']">
                   <mat-icon>cloud_download</mat-icon>{{ t('importHub.bring') }}
                 </a>
@@ -478,7 +478,11 @@ function unfinished(all: SetSummaryView[]): SetSummaryView[] {
   return all
     .filter(
       (s) =>
-        !s.plain && s.total > 0 && (s.owned ?? 0) < s.total && ((s.owned ?? 0) > 0 || s.follow),
+        !s.plain &&
+        (s.owned ?? null) !== null &&
+        s.total > 0 &&
+        (s.owned ?? 0) < s.total &&
+        ((s.owned ?? 0) > 0 || s.follow),
     )
     .sort(
       (a, b) =>

@@ -386,9 +386,10 @@ public class CollectionImportService {
 				d.clearEdition(), d.forTrade(), d.languages());
 	}
 
-	/** Lo que solo se sigue (un anime) no puede estar en la colección: basta con su estado. */
+	/** Lo que solo se sigue (un anime, o un hobby sin colección) no puede estar en ella: basta con su estado. */
 	private UserItemRequest fit(UserItemRequest d, ItemSummary item) {
-		boolean collectible = catalog.contentType(item.contentTypeId()).map(ContentTypeSummary::collectible).orElse(true);
+		boolean collectible = catalog.contentType(item.contentTypeId()).map(ContentTypeSummary::collectible).orElse(true)
+				&& rules.moduleEnabled(item.hobbyId(), HobbyRules.COLLECTION);
 		return !collectible && Boolean.TRUE.equals(d.inCollection())
 				&& (d.trackingStatus() != null || Boolean.TRUE.equals(d.inWishlist())) ? owned(d, null) : d;
 	}
@@ -487,7 +488,8 @@ public class CollectionImportService {
 	/** Equivalentes de los estados genéricos en los hobbies que los llaman de otra forma. */
 	private static final Map<String, List<String>> STATUS_SYNONYMS = Map.of("IN_PROGRESS",
 			List.of("IN_PROGRESS", "PLAYING", "READING", "WATCHING", "BUILDING", "PAINTING"), "PLANNED",
-			List.of("PLANNED", "BACKLOG", "UNBUILT", "SEALED"), "BACKLOG", List.of("BACKLOG", "PLANNED"));
+			List.of("PLANNED", "BACKLOG", "UNBUILT", "SEALED"), "BACKLOG", List.of("BACKLOG", "PLANNED"), "FINISHED",
+			List.of("COMPLETED"));
 
 	/**
 	 * Un estado genérico (de otra app o de un CSV) en el código del hobby: el mismo si existe; si no,

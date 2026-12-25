@@ -20,12 +20,21 @@ public final class TrackingStates {
 	private static final Map<String, Map<String, String>> LABELS = Map.of(IN_PROGRESS,
 			Map.of("es", "En curso", "en", "In progress"), PLANNED, Map.of("es", "Pendiente", "en", "Planned"));
 
+	public static final String FINISHED = "FINISHED";
+
+	public static final String COMPLETED = "COMPLETED";
+
 	private TrackingStates() {
 	}
 
 	/** Código común de un estado; el mismo si no tiene equivalente. */
 	public static String common(String code) {
 		return code == null ? null : SAME.getOrDefault(code, code);
+	}
+
+	/** Acabado: terminado o, donde es distinto (videojuegos, ADR-316), completado del todo. */
+	public static boolean done(String code) {
+		return COMPLETED.equals(code) || FINISHED.equals(code);
 	}
 
 	/** Todos los códigos que significan ese estado común. */

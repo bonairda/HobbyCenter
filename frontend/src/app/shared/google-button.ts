@@ -1,3 +1,4 @@
+import { safeReturnUrl } from '../core/auth/return-url';
 import { isNativeApp } from '../core/native/platform';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -107,8 +108,9 @@ export class GoogleButton implements OnInit {
   }
 
   protected href(): string {
-    const url = this.returnUrl();
-    const safe = url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
-    return '/api/v1/auth/oauth/google/start?returnUrl=' + encodeURIComponent(safe);
+    return (
+      '/api/v1/auth/oauth/google/start?returnUrl=' +
+      encodeURIComponent(safeReturnUrl(this.returnUrl()))
+    );
   }
 }

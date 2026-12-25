@@ -177,6 +177,9 @@ class NotificationListeners {
 		payload.put("target", e.target());
 		payload.put("year", e.year());
 		payload.put("metric", e.metric());
+		if (e.label() != null) {
+			payload.put("label", e.label());
+		}
 		if (e.hobby() != null) {
 			payload.put("hobby", e.hobby());
 		}

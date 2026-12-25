@@ -153,6 +153,7 @@
     "invalid-attributes": "El item no cumple el schema actual: edítalo antes de publicarlo.",
     "unknown-category": "Categoría desconocida.",
     "unknown-tag": "Tag desconocido.",
+    "frame-locked": "Ese marco aún no lo has desbloqueado.",
     "invalid-file": "Esa imagen no se puede usar.",
     "file-too-large": "La imagen es demasiado grande (máx. 5 MB).",
     "unsupported-file-type": "Solo se aceptan imágenes JPEG, PNG, GIF o WebP.",
@@ -877,7 +878,18 @@
       "archive": "Archivar",
       "confirmDelete": "¿Borrar este hobby?",
       "draftHint": "Borrador: crea un tipo de contenido, publica su schema y activa el hobby para que aparezca en Explorar y en el menú.",
-      "modulesHint": "Los módulos aún no disponibles se pueden dejar preparados: aparecerán cuando lleguen en su fase.",
+      "moduleAbout": {
+        "COLLECTION": "Lo que se tiene: colección, escanear, mazos y su valor",
+        "LISTS": "Listas propias, series y expansiones",
+        "WISHLIST": "Lo que se quiere conseguir",
+        "TRACKING": "Pendiente, en curso o terminado, y por dónde vas",
+        "COMMUNITY": "Comunidades y sus temas",
+        "NEWS": "Noticias de las fuentes del hobby",
+        "MARKETPLACE": "Comprar, vender e intercambiar",
+        "REVIEWS": "Estrellas y reseñas en las fichas",
+        "STATISTICS": "Sus cifras en las estadísticas",
+        "ACHIEVEMENTS": "Logros, retos y metas"
+      },
       "moduleSoon": "Llega en {{phase}}",
       "status": {
         "DRAFT": "Borrador",
@@ -1415,12 +1427,11 @@
       }
     },
     "hobbyMenu": {
-      "lead": "Este menú solo afecta a este hobby. Oculta lo que no tenga sentido (p. ej. «Mercado» o «Escanear»), cambia los textos u ordénalo.",
+      "lead": "Solo cambia en este hobby.",
       "label": "Texto en este hobby",
       "resetLabel": "Volver al texto común",
-      "module": "módulo {{module}}",
-      "moduleOff": "desactivado en este hobby",
-      "shared": "común",
+      "moduleOff": "Necesita el módulo {{module}}",
+      "or": "o",
       "own": "solo de este hobby",
       "up": "Subir",
       "down": "Bajar",
@@ -2022,6 +2033,23 @@
     }
   },
   "profile": {
+    "look": {
+      "photo": "Foto y marco",
+      "changePhoto": "Cambiar foto",
+      "removePhoto": "Quitar foto",
+      "banner": "Banner",
+      "addBanner": "Poner banner",
+      "changeBanner": "Cambiar banner",
+      "removeBanner": "Quitar banner",
+      "frame": "Marco",
+      "noFrame": "Sin marco"
+    },
+    "crop": {
+      "title": "Encuadrar",
+      "move": "Mueve la imagen con las flechas",
+      "zoom": "Acercar",
+      "use": "Usar"
+    },
     "restricted": "Este perfil es privado.",
     "memberSince": "Miembro desde {{date}}",
     "tabs": {
@@ -3757,6 +3785,28 @@
     "banner": "Estás viendo HobbyCenter como @{{user}} · solo lectura · quedan {{minutes}} min",
     "exit": "Salir"
   },
+  "links": {
+    "send": "Enviar algo de la app",
+    "what": "Qué enviar",
+    "search": "Buscar por nombre",
+    "none": "Nada que enviar aquí",
+    "drop": "Quitar el enlace",
+    "share": "Compartir",
+    "byMessage": "Enviar por mensaje",
+    "outside": "Compartir enlace",
+    "copied": "Enlace copiado",
+    "kinds": {
+      "ITEM": "Item",
+      "LISTING": "Anuncio",
+      "COMMUNITY": "Comunidad",
+      "TOPIC": "Tema",
+      "LIST": "Lista",
+      "SET": "Set",
+      "DASHBOARD": "Dashboard",
+      "SHOP": "Tienda",
+      "PERSON": "Perfil"
+    }
+  },
   "messages": {
     "title": "Mensajes",
     "button": "Mensajes: {count, plural, one {# sin leer} other {# sin leer}}",
@@ -3772,7 +3822,7 @@
     "deleted": "Mensaje eliminado",
     "unread": "Sin leer",
     "empty": "Aún no tienes mensajes",
-    "emptyText": "Escribe a alguien desde su perfil, o a quien te vende desde tu compra o reserva.",
+    "emptyText": "Los de tus compras y reservas también salen aquí.",
     "back": "Volver a mensajes",
     "unknownPerson": "Cuenta eliminada",
     "log": "Mensajes de la conversación",
@@ -3784,8 +3834,6 @@
     "send": "Enviar",
     "enterHint": "Intro para enviar, Mayús + Intro para una línea nueva.",
     "sendMessage": "Enviar mensaje",
-    "newTitle": "Mensaje para @{{username}}",
-    "newHint": "Sé amable: cualquiera de las dos personas puede bloquear o reportar la conversación.",
     "cannotReply": {
       "user-blocked": "No puedes escribir en esta conversación porque hay un bloqueo entre vosotros.",
       "user-not-found": "Esta cuenta ya no existe."
@@ -3796,7 +3844,19 @@
       "messages-friends-only": "Solo acepta mensajes de sus amistades",
       "messages-following-only": "Solo acepta mensajes de quien sigue"
     },
-    "new": "Nuevo mensaje"
+    "new": "Nuevo mensaje",
+    "pick": "Elige un chat",
+    "searchPeople": "Buscar a alguien",
+    "nobody": "Nadie con ese nombre",
+    "noFriends": "Aquí saldrán tus amistades y a quien sigues",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "me": "Tú",
+    "reply": "Responder",
+    "dropReply": "No responder a este mensaje",
+    "dropItem": "Quitar el item",
+    "section": "Apartado",
+    "itemGone": "Este item ya no está en el catálogo"
   },
   "wishlistAlert": {
     "notify": "Avisarme cuando esté a la venta",
@@ -3953,17 +4013,23 @@
     "delete": "Borrar el reto",
     "confirmDelete": "¿Borrar este reto?",
     "metricName": {
-      "COMPLETED": "Terminar",
+      "FINISHED": "Terminar",
       "ADDED": "Añadir a la colección",
       "SESSIONS": "Anotar en el diario"
     },
     "metric": {
-      "COMPLETED": "{count, plural, one {Terminar #} other {Terminar #}}",
+      "FINISHED": "{count, plural, one {Terminar #} other {Terminar #}}",
       "ADDED": "{count, plural, one {Añadir # a la colección} other {Añadir # a la colección}}",
-      "SESSIONS": "{count, plural, one {Anotar # vez en el diario} other {Anotar # veces en el diario}}"
+      "SESSIONS": "{count, plural, one {Anotar # vez en el diario} other {Anotar # veces en el diario}}",
+      "COMPLETED": "{count, plural, one {Completar #} other {Completar #}}",
+      "HOURS": "{count, plural, one {Anotar # hora} other {Anotar # horas}}"
     },
     "emptyTitle": "Aún no tienes retos",
-    "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección."
+    "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección.",
+    "own": "Otro, con tu propio nombre",
+    "ownTitle": "Nombre del reto",
+    "more": "Sumar uno",
+    "less": "Quitar uno"
   },
   "releases": {
     "title": "Calendario",

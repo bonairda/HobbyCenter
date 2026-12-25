@@ -28,6 +28,7 @@ import com.hobbycenter.identity.application.SocialService;
 import com.hobbycenter.identity.web.IdentityDtos.ChangePasswordRequest;
 import com.hobbycenter.identity.web.IdentityDtos.DeleteAccountRequest;
 import com.hobbycenter.identity.web.IdentityDtos.MeView;
+import com.hobbycenter.identity.web.IdentityDtos.ProfileLookRequest;
 import com.hobbycenter.identity.web.IdentityDtos.ProfileView;
 import com.hobbycenter.identity.web.IdentityDtos.PublicProfileView;
 import com.hobbycenter.identity.web.IdentityDtos.SettingsView;
@@ -84,6 +85,13 @@ class MeController {
 	ProfileView updateMyProfile(@Valid @RequestBody UpdateProfileRequest request) {
 		return ProfileView.of(accounts.updateProfile(CurrentUser.id(), request.displayName(), request.bio(),
 				request.location(), request.visibility()));
+	}
+
+	/** Foto, banner y marco del perfil (ADR-314). */
+	@PutMapping("/me/profile/look")
+	ProfileView updateMyProfileLook(@Valid @RequestBody ProfileLookRequest request) {
+		return ProfileView.of(accounts.updateLook(CurrentUser.id(), request.avatarFileId(), request.bannerFileId(),
+				request.avatarFrame()));
 	}
 
 	@GetMapping("/me/settings")

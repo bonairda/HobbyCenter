@@ -450,7 +450,8 @@ class ReviewService {
 	private static ReviewView view(Review r, PublicUser author, UUID viewer, ReviewItemView item, Counts counts) {
 		Counts c = counts == null ? new Counts(0, false, 0) : counts;
 		return new ReviewView(r.id(),
-				new ReviewAuthorView(author.username(), author.displayName(), FileCatalog.thumbUrl(author.avatarFileId())),
+				new ReviewAuthorView(author.username(), author.displayName(), FileCatalog.thumbUrl(author.avatarFileId()),
+						author.avatarFrame()),
 				r.rating(), r.title(), r.body(), r.spoilers(), r.createdAt(),
 				r.updatedAt().isAfter(r.createdAt().plusSeconds(60)), r.userId().equals(viewer), item, c.helpful(),
 				c.voted(), c.replies());

@@ -30,6 +30,7 @@ class PeopleController {
 	}
 
 	record AlikePersonView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			String avatarFrame,
 			@Schema(requiredMode = REQUIRED) int shared,
 			@Schema(requiredMode = REQUIRED) List<CollectionItemRef> items) {
 	}
@@ -43,6 +44,7 @@ class PeopleController {
 	}
 
 	record FriendWithItemView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			String avatarFrame,
 			@Schema(requiredMode = REQUIRED) boolean owns, @Schema(requiredMode = REQUIRED) boolean wants, String status,
 			Integer rating) {
 	}
@@ -52,7 +54,8 @@ class PeopleController {
 	List<AlikePersonView> listPeopleLikeMe(@RequestParam String hobby, @RequestParam(required = false) String section) {
 		return people.alike(CurrentUser.id(), hobby, section)
 			.stream()
-			.map(a -> new AlikePersonView(a.user().username(), a.user().displayName(), avatar(a.user()), a.shared(),
+			.map(a -> new AlikePersonView(a.user().username(), a.user().displayName(), avatar(a.user()),
+					a.user().avatarFrame(), a.shared(),
 					a.items()))
 			.toList();
 	}
@@ -70,7 +73,8 @@ class PeopleController {
 	List<FriendWithItemView> listFriendsWithItem(@PathVariable UUID id) {
 		return people.friendsWith(CurrentUser.id(), id)
 			.stream()
-			.map(f -> new FriendWithItemView(f.user().username(), f.user().displayName(), avatar(f.user()), f.owns(),
+			.map(f -> new FriendWithItemView(f.user().username(), f.user().displayName(), avatar(f.user()),
+					f.user().avatarFrame(), f.owns(),
 					f.wants(), f.status(), f.rating()))
 			.toList();
 	}

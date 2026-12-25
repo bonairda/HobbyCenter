@@ -4,6 +4,7 @@
 export interface WidgetGoalView {
   hobby?: string;
   hobbyName?: string;
+  label?: string;
   metric: string;
   progress: number;
   reachedAt?: string;

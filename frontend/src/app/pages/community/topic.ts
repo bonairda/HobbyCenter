@@ -23,7 +23,8 @@ import { threadPosts } from './thread';
 import { setTopicSolution } from '../../api/fn/community-controller/set-topic-solution';
 import { updateTopic } from '../../api/fn/community-controller/update-topic';
 import { votePost } from '../../api/fn/community-controller/vote-post';
-import { AgoPipe, Avatar, VoteControl } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
+import { AgoPipe, VoteControl } from '../../shared/forum-bits';
 import { ForumView } from '../../api/models/forum-view';
 import { CommunityPostView } from '../../api/models/community-post-view';
 import { TopicView } from '../../api/models/topic-view';
@@ -34,6 +35,7 @@ import { Mentions } from '../../shared/mentions';
 import { RichText, SpoilerButton } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
+import { ShareButton } from '../../shared/share-button';
 
 /**
  * Un topic (/c/:slug/t/:topicId): posts paginados (abre en la última página), responder
@@ -57,6 +59,7 @@ import { Dialogs } from '../../shared/dialogs';
     MatIconModule,
     MatInputModule,
     MatMenuModule,
+    ShareButton,
     TranslocoDirective,
   ],
   template: `
@@ -78,6 +81,7 @@ import { Dialogs } from '../../shared/dialogs';
             }
             {{ tp.title }}
           </h1>
+          <hc-share-button [title]="tp.title" [path]="'/c/' + tp.community.slug + '/t/' + tp.id" />
           @if (tp.canModerate || tp.canEditTitle) {
             <button
               mat-icon-button
@@ -150,6 +154,7 @@ import { Dialogs } from '../../shared/dialogs';
                 <header>
                   <hc-avatar
                     [url]="p.author!.avatarUrl"
+                    [frame]="p.author!.avatarFrame"
                     [name]="p.author!.displayName || p.author!.username"
                   />
                   <div class="who-box">

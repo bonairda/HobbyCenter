@@ -71,14 +71,19 @@ public interface CollectionInsights {
 	Stats stats(UUID userId, UUID hobbyId, boolean publicView, java.time.LocalDate today);
 
 	/**
-	 * Lo hecho en un año (retos anuales, ADR-102): items añadidos a la colección, terminados
-	 * (seguimiento {@code COMPLETED}, por fecha de fin o, si no la tiene, de la última modificación) y
-	 * entradas del diario.
+	 * Lo hecho en un año (retos anuales, ADR-102): items añadidos a la colección, acabados
+	 * ({@link TrackingStates#done}, por fecha de fin o, si no la tiene, de la última modificación),
+	 * de ellos los completados del todo, y entradas y minutos del diario.
 	 * @param hobbyId null = todos los hobbies
+	 * @param contentTypes solo de esos tipos (el diario, siempre entero); vacío = todos
 	 */
-	YearCounts yearCounts(UUID userId, UUID hobbyId, int year);
+	YearCounts yearCounts(UUID userId, UUID hobbyId, java.util.Set<UUID> contentTypes, int year);
 
-	record YearCounts(long added, long completed, long sessions) {
+	default YearCounts yearCounts(UUID userId, UUID hobbyId, int year) {
+		return yearCounts(userId, hobbyId, java.util.Set.of(), year);
+	}
+
+	record YearCounts(long added, long finished, long completed, long sessions, long minutes) {
 	}
 
 	/**

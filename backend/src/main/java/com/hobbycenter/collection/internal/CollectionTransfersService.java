@@ -99,7 +99,9 @@ class CollectionTransfersService implements CollectionTransfers {
 			.orElse(List.of());
 		String wanted = CollectionImportService.adaptStatus(status, states);
 		if (wanted == null || wanted.equals(now)
-				|| (now != null && !now.equals(CollectionImportService.adaptStatus("PLANNED", states)))) {
+				|| (now != null && !now.equals(CollectionImportService.adaptStatus("PLANNED", states))
+						// Terminado y ahora con todo hecho: completado (ADR-316)
+						&& !(TrackingStates.FINISHED.equals(now) && TrackingStates.COMPLETED.equals(wanted)))) {
 			return false;
 		}
 		UserItemRequest r = new UserItemRequest(null, false, null, wanted, null, null, null, null, null, null, null, null,
@@ -114,14 +116,14 @@ class CollectionTransfersService implements CollectionTransfers {
 			jdbc.sql("""
 					UPDATE user_items SET
 					  started_at = coalesce(started_at, CASE WHEN :started::date <= coalesce(finished_at, :started::date) THEN :started::date END),
-					  finished_at = CASE WHEN tracking_status = 'COMPLETED' AND finished_at IS NULL
+					  finished_at = CASE WHEN tracking_status IN ('COMPLETED', 'FINISHED') AND finished_at IS NULL
 					                      AND :finished::date >= coalesce(started_at, :started::date, :finished::date)
 					                     THEN :finished::date ELSE finished_at END,
 					  version = version + 1, updated_at = now()
 					WHERE user_id = :u AND item_id = :i AND deleted_at IS NULL
 					  AND tracking_status IS NOT NULL AND tracking_status NOT IN (:planned)
 					  AND (started_at IS NULL AND :started::date <= coalesce(finished_at, :started::date)
-					       OR tracking_status = 'COMPLETED' AND finished_at IS NULL
+					       OR tracking_status IN ('COMPLETED', 'FINISHED') AND finished_at IS NULL
 					          AND :finished::date >= coalesce(started_at, :started::date, :finished::date))
 					""")
 				.param("u", userId)

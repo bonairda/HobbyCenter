@@ -13,6 +13,23 @@ Plantilla:
 
 ---
 
+## Cada cosa en su módulo (0.30.4) — 2026-12-25
+
+**Hecho:**
+- «Listas» sale con su módulo, y «Diario» e «Importar mis datos» con Colección o Seguimiento ([ADR-312](08-registro-decisiones.md#adr-312)). La V145 lo cambia y trae las novedades.
+- Series y listas sin progreso ni marcas en un hobby sin colección.
+- «Módulos» y «Menú» de un hobby en administración: qué trae cada módulo, cuál falta y filas más bajas en el móvil.
+- Mensajes ([ADR-313](08-registro-decisiones.md#adr-313), V146): escribir a cualquiera desde la bandeja, diseño nuevo, responder a uno concreto, enviar un item y llegada al momento.
+- Perfil ([ADR-314](08-registro-decisiones.md#adr-314), V147): foto y banner desde el propio perfil, con encuadre, y 18 marcos que dan los logros. Hasta ahora no había forma de ponerlos.
+- Enlaces ([ADR-315](08-registro-decisiones.md#adr-315)): enviar por mensaje cualquier cosa de la app, tarjetas con su título, botón de compartir en cada página y vuelta al enlace tras registrarse o entrar.
+- Retos ([ADR-316](08-registro-decisiones.md#adr-316), V148): los de cada hobby y propios contados a mano. Videojuegos distingue «Terminado» de «Completado».
+- Directorio de tiendas: una búsqueda ya no la pisa la primera carga si llega tarde.
+- El texto escrito por personas ya no sale con un espacio delante (`hc-rich-text`).
+
+**Deuda:** ninguna.
+
+---
+
 ## Más rápido y más sencillo (0.30.3) — 2026-12-25
 
 **Hecho:**

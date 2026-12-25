@@ -60,6 +60,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { money as formatMoney } from '../../shared/money';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { ShareButton } from '../../shared/share-button';
 import { memberNumber, readNumbers, setPercent } from './set-card';
 
 type Filter = 'all' | 'missing' | 'owned' | 'duplicates';
@@ -100,6 +101,7 @@ interface CopiesChange {
     MatSelectModule,
     MatSlideToggleModule,
     MatTooltipModule,
+    ShareButton,
     TranslocoDirective,
     CoverPlaceholder,
     EmptyState,
@@ -119,6 +121,13 @@ interface CopiesChange {
           <a class="back" mat-button [hcBack]="['/h', hobby(), 'lists']">
             <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
           </a>
+          @if (s.kind !== 'LIST' || s.publicSet) {
+            <hc-share-button
+              class="share"
+              [title]="s.name"
+              [path]="'/h/' + hobby() + '/lists/' + encode(s.key)"
+            />
+          }
           @if (tucks()) {
             <button
               mat-button
@@ -180,7 +189,7 @@ interface CopiesChange {
                 t('sets.money.total')
               }}</span>
             </div>
-            @if (auth.isAuthenticated()) {
+            @if (collects()) {
               <div>
                 <strong>{{ money(p.mine, p.currency) }}</strong><span>{{
                   t('sets.money.mine')
@@ -210,16 +219,20 @@ interface CopiesChange {
               <button mat-flat-button type="button" (click)="follow(false, null, false)">
                 <mat-icon>bookmark_add</mat-icon>{{ t('sets.follow') }}
               </button>
-              <button mat-stroked-button type="button" (click)="follow(true, null, true)">
-                <mat-icon>flag</mat-icon>{{ t('sets.makeGoal') }}
-              </button>
+              @if (collects()) {
+                <button mat-stroked-button type="button" (click)="follow(true, null, true)">
+                  <mat-icon>flag</mat-icon>{{ t('sets.makeGoal') }}
+                </button>
+              }
             } @else {
-              <mat-slide-toggle
-                [checked]="s.follow.goal"
-                (change)="follow($event.checked, s.follow.goalDue ?? null, s.follow.alertOnSale)"
-                >{{ t('sets.isGoal') }}</mat-slide-toggle
-              >
-              @if (s.follow.goal) {
+              @if (collects()) {
+                <mat-slide-toggle
+                  [checked]="s.follow.goal"
+                  (change)="follow($event.checked, s.follow.goalDue ?? null, s.follow.alertOnSale)"
+                  >{{ t('sets.isGoal') }}</mat-slide-toggle
+                >
+              }
+              @if (collects() && s.follow.goal) {
                 <mat-form-field subscriptSizing="dynamic" class="due">
                   <mat-label>{{ t('sets.dueLabel') }}</mat-label>
                   <input
@@ -327,7 +340,7 @@ interface CopiesChange {
 
         @if (members().length) {
           <div class="filters">
-            @if (auth.isAuthenticated()) {
+            @if (collects()) {
               <mat-button-toggle-group
                 hideSingleSelectionIndicator
                 [value]="filter()"
@@ -357,7 +370,7 @@ interface CopiesChange {
             }
           </div>
 
-          @if (auth.isAuthenticated() && !choosing()) {
+          @if (collects() && !choosing()) {
             <form
               class="bulk"
               [class.tucked]="tucked()"
@@ -392,6 +405,7 @@ interface CopiesChange {
               <li
                 class="tile"
                 [class.owned]="!choosing() && m.quantity > 0"
+                [class.plain]="!collects()"
                 [class.pick]="choosing()"
               >
                 @if (choosing()) {
@@ -446,7 +460,7 @@ interface CopiesChange {
                           <mat-icon>add</mat-icon>
                         </button>
                       </div>
-                    } @else {
+                    } @else if (collects()) {
                       <button
                         type="button"
                         class="own"
@@ -615,6 +629,8 @@ interface CopiesChange {
       margin-bottom: 8px;
       .back {
         margin-block: 0;
+        min-width: 0;
+        flex-shrink: 1;
       }
     }
     /* Móvil (ADR-222): recogido tras «Opciones»; en una lista propia, añadir cartas sigue a mano */
@@ -729,8 +745,8 @@ interface CopiesChange {
         cursor: progress;
       }
     }
-    .tile:not(.owned, .pick) .cover img,
-    .tile:not(.owned, .pick) .cover hc-cover-placeholder {
+    .tile:not(.owned, .pick, .plain) .cover img,
+    .tile:not(.owned, .pick, .plain) .cover hc-cover-placeholder {
       opacity: 0.45;
       filter: grayscale(0.7);
     }
@@ -864,6 +880,7 @@ interface CopiesChange {
   `,
 })
 export class SetDetail implements OnDestroy {
+  protected readonly encode = encodeURIComponent;
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
@@ -892,6 +909,8 @@ export class SetDetail implements OnDestroy {
   protected readonly summary = computed<SetSummaryView | null>(() => this.detail()?.set ?? null);
   protected readonly members = computed<SetMemberView[]>(() => this.detail()?.members ?? []);
   protected readonly rarities = computed<SetRarityView[]>(() => this.detail()?.rarities ?? []);
+  /** Se marca lo que se tiene: con sesión y si el hobby lleva colección (ADR-312). */
+  protected readonly collects = computed(() => (this.summary()?.owned ?? null) !== null);
   protected readonly percent = computed(() => setPercent(this.summary() ?? { total: 0 }));
   /** Número de cada item (el suyo o su posición), por id. */
   private readonly numbers = computed(

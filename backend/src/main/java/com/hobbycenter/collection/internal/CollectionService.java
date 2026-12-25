@@ -264,8 +264,8 @@ class CollectionService {
 	}
 
 	private UserItem.State dated(UserItem.State before, UserItem.State next) {
-		boolean was = before != null && COMPLETED.equals(before.trackingStatus());
-		boolean is = COMPLETED.equals(next.trackingStatus());
+		boolean was = before != null && TrackingStates.done(before.trackingStatus());
+		boolean is = TrackingStates.done(next.trackingStatus());
 		if (is && !was && next.finishedAt() == null) {
 			java.time.LocalDate today = java.time.LocalDate.now(clock);
 			return UserItem.withFinish(next, next.startedAt() != null && next.startedAt().isAfter(today) ? next.startedAt()
@@ -341,7 +341,7 @@ class CollectionService {
 		}
 		java.time.LocalDate today = java.time.LocalDate.now(clock);
 		java.time.LocalDate started = now.startedAt() == null && value > 0 ? today : now.startedAt();
-		java.time.LocalDate ended = !"COMPLETED".equals(status) ? null : now.finishedAt() != null ? now.finishedAt() : today;
+		java.time.LocalDate ended = !TrackingStates.done(status) ? null : now.finishedAt() != null ? now.finishedAt() : today;
 		if (started != null && ended != null && ended.isBefore(started)) {
 			ended = started;
 		}

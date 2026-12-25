@@ -60,10 +60,11 @@ class HobbyMenuController {
 	 * @param shared entrada común a todos los hobbies (si no, propia de este)
 	 * @param label texto que se muestra en este hobby (el propio o el común)
 	 * @param customLabel texto propio de este hobby; null = el común
+	 * @param alternativeModule el otro módulo con el que también sale, si lo hay (ADR-312)
 	 */
 	record HobbyMenuEntryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) boolean shared,
 			@Schema(requiredMode = REQUIRED) Map<String, String> label, Map<String, String> customLabel, String icon,
-			@Schema(requiredMode = REQUIRED) String route, String requiredModule,
+			@Schema(requiredMode = REQUIRED) String route, String requiredModule, String alternativeModule,
 			@Schema(requiredMode = REQUIRED) boolean moduleEnabled, @Schema(requiredMode = REQUIRED) int sortOrder,
 			@Schema(requiredMode = REQUIRED) boolean visible,
 			@Schema(requiredMode = REQUIRED, description = "Sección principal: en la barra y destacada en el inicio (ADR-164)") boolean primary) {
@@ -100,7 +101,7 @@ class HobbyMenuController {
 				Map<String, String> custom = o == null ? null : o.label();
 				return new HobbyMenuEntryView(def.id(), def.hobbyId() == null, custom != null ? custom : def.label(),
 						custom, def.icon(), def.route(), def.requiredModule(),
-						def.requiredModule() == null || enabled.contains(def.requiredModule()),
+						def.alternativeModule(), def.availableWith(enabled::contains),
 						o != null && o.sortOrder() != null ? o.sortOrder() : def.sortOrder(),
 						m.isVisible() && (o == null || o.visible()), o != null && Boolean.TRUE.equals(o.primary()));
 			})

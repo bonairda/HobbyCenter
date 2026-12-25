@@ -17,11 +17,13 @@ final class SocialDtos {
 	private SocialDtos() {
 	}
 
-	record UserRef(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+	record UserRef(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			String avatarFrame) {
 
 		static UserRef of(PublicUser u) {
 			return new UserRef(u.username(), u.displayName(),
-					u.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(u.avatarFileId()));
+					u.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(u.avatarFileId()),
+					u.avatarFrame());
 		}
 
 	}

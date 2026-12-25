@@ -116,7 +116,7 @@ class NavigationController {
 		for (HobbySummary hobby : hobbies.activeHobbies()) {
 			Predicate<MenuItemDef> inHobby = def -> "HOBBY".equals(def.scope())
 					&& (def.hobbyId() == null || def.hobbyId().equals(hobby.id()))
-					&& (def.requiredModule() == null || hobby.moduleEnabled(def.requiredModule()));
+					&& def.availableWith(hobby::moduleEnabled);
 			Map<String, String> vars = Map.of(":hobby", hobby.slug());
 			List<NavEntry> entries = tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars);
 			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(), entries,
@@ -175,7 +175,7 @@ class NavigationController {
 			else if (o.visible()) {
 				out.add(new MenuItemDef(d.id(), d.parentId(), d.scope(), d.audience(), d.hobbyId(),
 						o.label() != null ? o.label() : d.label(), d.icon(), d.route(), d.requiredModule(),
-						d.requiredPermission(), d.requiredFeature(), o.sortOrder() != null ? o.sortOrder() : d.sortOrder()));
+						d.alternativeModule(), d.requiredPermission(), d.requiredFeature(), o.sortOrder() != null ? o.sortOrder() : d.sortOrder()));
 			}
 		}
 		return out;

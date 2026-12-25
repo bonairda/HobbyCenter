@@ -26,7 +26,7 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 | email_verified_at | timestamptz | |
 | last_login_at | timestamptz | |
 
-**profiles** [F2] *[A][V]* — `user_id uuid PK FK users`, `display_name varchar(60)`, `bio varchar(500)`, `avatar_file_id uuid`, `banner_file_id uuid`, `location varchar(100)`, `visibility varchar(20)` (`PUBLIC, FRIENDS, PRIVATE`).
+**profiles** [F2] *[A][V]* — `user_id uuid PK FK users`, `display_name varchar(60)`, `bio varchar(500)`, `avatar_file_id uuid`, `banner_file_id uuid`, `avatar_frame varchar(20) null` (marco elegido, V147, [ADR-314](08-registro-decisiones.md#adr-314)), `location varchar(100)`, `visibility varchar(20)` (`PUBLIC, FRIENDS, PRIVATE`).
 
 **user_settings** [F2] *[A]* — `user_id uuid PK FK users`, `language varchar(5)` (`es`), `theme varchar(10)` (`SYSTEM, LIGHT, DARK`), `timezone varchar(50)`, `privacy jsonb` (qué se muestra: colección, wishlist, actividad), `preferences jsonb`.
 
@@ -256,6 +256,8 @@ Implementado en `V19__engagement.sql` ([ADR-049](08-registro-decisiones.md#adr-0
 
 **item_reviews** [F12] *[A][D][V]* — `id` (UUID v7), `item_id`, `hobby_id` (desnormalizado), `user_id` (sin FK, ADR-032), `rating smallint` (1–10), `title` (≤ 150, opcional), `body` (≤ 10000, opcional), `contains_spoilers bool`. Único (`item_id`, `user_id`) entre las no borradas; índices por item y por usuario.
 **achievements** [F12] *[A][V]* — `id`, `code` único (`A-Z0-9_`), `hobby_id null` (null = todos), `name_i18n`, `description_i18n`, `icon`, `rule jsonb` (`{"metric": "COLLECTION_SIZE", "threshold": 25}`; métricas `COLLECTION_SIZE`, `WISHLIST_SIZE`, `COMPLETED`, `REVIEWS`, `COMMUNITY_POSTS`), `points int` (0-1000), `active`, `sort_order`.
+> **V147** añade `achievements.frame varchar(20) null`: el marco que da el logro ([ADR-314](08-registro-decisiones.md#adr-314)).
+
 **user_achievements** [F12] — PK (`user_id`, `achievement_id` FK cascade), `unlocked_at`, `progress jsonb` (`{"value": n}` al desbloquear). Índice por (`user_id`, `unlocked_at`).
 > V19 siembra 9 logros (`FIRST_ITEM`, `COLLECTOR_25`, `COLLECTOR_100`, `WISHFUL_10`, `FINISHER_10`, `FIRST_REVIEW`, `CRITIC_10`, `CONVERSATIONALIST` y `GAMER_10` de Videojuegos), activa los módulos `REVIEWS`, `STATISTICS` y `ACHIEVEMENTS` (en Videojuegos), crea el permiso `achievement.manage`, admite reportes `REVIEW`, el aviso `ACHIEVEMENT_UNLOCKED`, el widget `ACHIEVEMENTS` («Logros», `limit` 1-12) y los menús USER «Estadísticas y logros» y ADMIN «Logros».
 
@@ -449,7 +451,7 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Diario y retos (V70, [ADR-102](08-registro-decisiones.md#adr-102)):**
 - Collection: `activity_logs` (`user_id`, `item_id`, `hobby_id`, `kind` PLAY|READ|WATCH|SESSION, `day`, `duration_minutes`, `players` texto JSON `[{name, winner}]`, `notes`, `visibility`).
-- Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` COMPLETED|ADDED|SESSIONS, `target`, `reached_at`), únicos por persona, año, métrica y hobby.
+- Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` FINISHED|COMPLETED|ADDED|SESSIONS|HOURS|CUSTOM, `kind` = cuál de los del hobby, `title` y `manual_done` en los propios, `target`, `reached_at`), únicos por persona, año, métrica, `kind` y hobby salvo los propios (V148, [ADR-316](08-registro-decisiones.md#adr-316)).
 - Datos iniciales: plantilla de aviso `GOAL_REACHED`, logros `GOAL_REACHED_1` y `GOAL_REACHED_5`, widget `GOALS` y menú «Diario» y «Mis retos».
 
 **Lanzamientos y Tu año (V71, [ADR-103](08-registro-decisiones.md#adr-103)):** sin tablas nuevas. Usan `items.release_date`, `user_items`, `activity_logs`, `item_reviews`, `user_achievements` y `user_goals`. La migración añade al menú «Lanzamientos» (de cada hobby) y «Mi año».
@@ -663,6 +665,14 @@ Solo las novedades de la versión.
 
 Sin tablas nuevas. `hobby_modules.config.progress`: la unidad `PAGE` en libros y cómics, y `parts` en las unidades (`false`: ni se votan ni se suman de una en una). `user_items.progress` recibe los logros que ya había en `steam_games` ([ADR-303](08-registro-decisiones.md#adr-303)).
 
+## 0.30.4 (V145 a V148)
+
+`dm_messages` gana `reply_to` (FK a la misma tabla, `ON DELETE SET NULL`) e `item_id` (item del catálogo, sin FK por ser de otro módulo). `body` puede ir vacío si lleva un item ([ADR-313](08-registro-decisiones.md#adr-313)).
+
+`menu_items` gana `alternative_module` (FK a `modules`, opcional): la entrada sale con `required_module` o con este. «Listas» pasa a depender de `LISTS` ([ADR-312](08-registro-decisiones.md#adr-312)).
+
 ## 0.30.3 (V141 a V144)
 
 Sin tablas nuevas; la V142, la V143 y la V144 solo completan las novedades. «Wishlist» pasa a «Lista de deseos» en los textos en español (`modules`, `menu_items`, `widget_definitions`, `hobbies`, `dashboard_templates` y `achievements`) y «Contacto» queda dentro de «Más opciones» ([ADR-306](08-registro-decisiones.md#adr-306)).
+
+V148: `hobby_modules.config.goals` del módulo `ACHIEVEMENTS`, los retos de cada hobby: `[{code, metric, types, name, one, many}]`, con los textos en `{es, en}` y `{n}` donde va la meta. En `config.states` de Videojuegos, el estado `FINISHED` («Terminado») antes de `COMPLETED` ([ADR-316](08-registro-decisiones.md#adr-316)).

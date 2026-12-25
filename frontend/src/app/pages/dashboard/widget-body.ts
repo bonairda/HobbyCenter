@@ -321,7 +321,7 @@ import { QuickAdd } from '../../shared/quick-add';
                 @for (g of d.goals; track $index) {
                   <li>
                     <span class="goal-name"
-                      >{{ t('goals.metric.' + g.metric, { count: g.target }) }}
+                      >{{ g.label || t('goals.metric.' + g.metric, { count: g.target }) }}
                       @if (g.hobbyName) {
                         · {{ g.hobbyName }}
                       }
@@ -330,7 +330,9 @@ import { QuickAdd } from '../../shared/quick-add';
                     <mat-progress-bar
                       mode="determinate"
                       [value]="goalPercent(g)"
-                      [attr.aria-label]="t('goals.metric.' + g.metric, { count: g.target })"
+                      [attr.aria-label]="
+                        g.label || t('goals.metric.' + g.metric, { count: g.target })
+                      "
                     />
                   </li>
                 }

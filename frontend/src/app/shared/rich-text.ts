@@ -69,7 +69,7 @@ function shortUrl(url: string): string {
       }
       @case ('link') {
         @if (own(p.url); as tree) {
-          <a [routerLink]="tree">{{ p.text }}</a>
+          <a [routerLink]="tree">{{ titles()?.get(p.url) ?? p.text }}</a>
         } @else {
           <a [href]="p.url" target="_blank" rel="noopener noreferrer nofollow ugc">{{ p.text }}</a>
         }
@@ -86,7 +86,7 @@ function shortUrl(url: string): string {
         </ng-container>
       }
       @default {
-        {{ p.text }}
+        <span [textContent]="p.text"></span>
       }
     }
   }`,
@@ -117,6 +117,8 @@ export class RichText {
   readonly text = input<string | null | undefined>('');
   /** Ya separado (el interior de un spoiler). */
   readonly parts = input<TextPart[]>();
+  /** Título de los enlaces que se conocen, por su dirección (ADR-315). */
+  readonly titles = input<ReadonlyMap<string, string>>();
   protected readonly shown = computed(() => this.parts() ?? textParts(this.text() ?? ''));
   protected readonly open = signal<ReadonlySet<number>>(new Set());
 

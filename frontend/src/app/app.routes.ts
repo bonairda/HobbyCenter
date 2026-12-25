@@ -308,12 +308,8 @@ export const routes: Routes = [
       {
         path: 'messages',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/messages/inbox').then((m) => m.Inbox),
-      },
-      {
-        path: 'messages/:id',
-        canActivate: [authGuard],
-        loadComponent: () => import('./pages/messages/conversation').then((m) => m.Conversation),
+        loadChildren: () =>
+          import('./pages/messages/messages.routes').then((m) => m.MESSAGES_ROUTES),
       },
       {
         path: 'support',

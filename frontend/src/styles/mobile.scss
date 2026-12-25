@@ -50,6 +50,13 @@ html:has(.shell__bottom-nav) {
       margin-bottom: 12px;
     }
 
+    // La vuelta con botones al lado: si no caben, se recorta su nombre y no se sale nada
+    .top > .back .mdc-button__label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     // --- Filtros: buscador a lo ancho y el resto de dos en dos --------------------------
     :is(.filters, .bar, .toolbar, .sortbar):not(aside) {
       gap: 10px;
@@ -127,6 +134,18 @@ html:has(.shell__bottom-nav) {
       .mat-mdc-chip {
         flex-shrink: 0;
       }
+    }
+  }
+}
+
+// --- Chat abierto (ADR-313) ------------------------------------------------------------------
+// En el móvil, donde está la barra de abajo se escribe el mensaje.
+@media (max-width: 767.98px) {
+  html.hc-chatting {
+    --hc-bottom-dock: 0px;
+
+    .shell__bottom-nav {
+      display: none;
     }
   }
 }

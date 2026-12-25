@@ -34,13 +34,13 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| POST | `/auth/register` | 🔓 | Registro (email, username, password, language) |
+| POST | `/auth/register` | 🔓 | Registro (email, username, password, language, `returnUrl?`: ruta interna a la que volver, que viaja en el email; [ADR-315](08-registro-decisiones.md#adr-315)) |
 | POST | `/auth/verify-email` | 🔓 | Verifica con token |
-| POST | `/auth/verify-email/resend` | 🔓 | Reenvía la verificación (no revela si el email existe) |
+| POST | `/auth/verify-email/resend` | 🔓 | `{email, returnUrl?}`. Reenvía la verificación (no revela si el email existe) |
 | POST | `/auth/login` | 🔓 | `{identifier, password}` (email o username). Devuelve `{accessToken, tokenType, expiresIn}` + cookie refresh. 401 `invalid-credentials`, 403 `email-not-verified` / `account-suspended` |
 | POST | `/auth/refresh` | 🔓 cookie | Rota refresh, nuevo access |
 | POST | `/auth/logout` | 🔓 cookie | Revoca la familia de refresh y borra la cookie |
-| POST | `/auth/password/forgot` | 🔓 | Envía email de reset |
+| POST | `/auth/password/forgot` | 🔓 | `{email, returnUrl?}`. Envía email de reset |
 | POST | `/auth/password/reset` | 🔓 | Reset con token |
 | GET | `/auth/providers` | 🔓 | Proveedores externos configurados (`["GOOGLE"]` o vacío) |
 | GET | `/auth/oauth/google/start?returnUrl=&link=` | 🔓 | Navegación: redirige a Google (estado en cookie firmada `hc_oauth`). `link` = token de vinculación |
@@ -52,6 +52,7 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 | POST | `/me/oauth/google/link-token` · GET `/me/oauth` · DELETE `/me/oauth/{provider}` | 🔒 | Token de vinculación (5 min), cuentas vinculadas, desvincular (422 `last-login-method` si es la única forma de entrar) |
 | GET | `/me` | 🔐 | Usuario + perfil + roles + entitlements resumidos |
 | PATCH | `/me/profile` | 🔐 | Edita perfil (`displayName`, `bio`, `location`, `visibility`) |
+| PUT | `/me/profile/look` `{avatarFileId?, bannerFileId?, avatarFrame?}` | 🔐 | Foto, banner y marco; lo que falta se quita. 400 `invalid-file` si la imagen no es suya o no es para eso; 409 `frame-locked` si no ha conseguido el marco ([ADR-314](08-registro-decisiones.md#adr-314)) |
 | GET/PATCH | `/me/settings` | 🔐 | Ajustes (`language`, `theme`, `timezone`, `privacy`); el PATCH envía el objeto completo |
 | PUT | `/me/password` | 🔐 | Cambio de contraseña con la actual; cierra el resto de sesiones y devuelve tokens nuevos |
 | GET | `/me/entitlements` | 🔐 | Features efectivas y límites |
@@ -278,7 +279,7 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | PUT · DELETE | `/items/{id}/parts/{number}/rating` | `{rating 1-10}` → cómo queda la parte · quitar mi voto (400 fuera de rango; 422 `module-disabled`) |
 | GET | `/users/{username}/reviews?page=&size=` | 🔓 Reseñas del usuario con el item (`id`, `title`, `hobby`, `coverUrl`); 404 si no se puede ver su perfil |
 | GET | `/users/{username}/stats` | 🔓 `self`, `collection` (null si no la muestra a quien mira: totales, `hobbies` con el módulo `STATISTICS`, `addedPerMonth` de 12 meses, `completedPerYear`, `personalRatings`), `reviews` (resumen de sus notas), `achievements` y `points` |
-| GET | `/users/{username}/achievements` | 🔓 `unlocked`, `total`, `points` y la lista; el propio usuario ve también los pendientes con `progress` (y recibe los que ya cumple); los demás, solo los desbloqueados |
+| GET | `/users/{username}/achievements` | 🔓 `unlocked`, `total`, `points` y la lista; el propio usuario ve también los pendientes con `progress` (y recibe los que ya cumple); los demás, solo los desbloqueados. `frame`: el marco que da |
 | GET · POST | `/admin/achievements` | Logros con `metric`, `threshold`, hobby y nº de usuarios que lo tienen · alta `{code, hobby?, name, description?, icon?, metric, threshold, points?, active?, sortOrder?}` (201; 400 `validation`; 409 `code-taken`) (`achievement.manage`) |
 | PUT · DELETE | `/admin/achievements/{id}` | Editar (el código no cambia) · borrar con sus desbloqueos (204) |
 
@@ -404,7 +405,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?, primary?}` (label null = texto común; `primary`: sección principal, [ADR-164](08-registro-decisiones.md#adr-164)) |
+| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?, primary?}` (label null = texto común; `moduleEnabled` dice si está encendido `requiredModule` o `alternativeModule`; `primary`: sección principal, [ADR-164](08-registro-decisiones.md#adr-164)) |
 | GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
 | POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
 | GET | `/me/shops` | 🔒 | Tiendas de las que eres miembro, con tu papel (ADR-076) |
@@ -530,11 +531,12 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/inbox?source=` | 🔒 | Bandeja única ([ADR-094](08-registro-decisiones.md#adr-094)): hasta 100 hilos `{source, id, title, other, lastBody, lastFromMe, lastAt, route, icon, unread}`; `source`: `DIRECT`, `MARKETPLACE` o `RESERVATION` |
 | GET | `/me/inbox/unread` | 🔒 | `{count}`: hilos con mensajes sin leer |
 | PUT | `/me/inbox/read` `{source, threadId}` | 🔒 | Marca leído un hilo del mercado o de una reserva, y sus avisos en la campana ([ADR-273](08-registro-decisiones.md#adr-273)) |
-| GET | `/users/{username}/messaging` | 🔒 | `{allowed, reason, conversationId}`: si se le puede escribir (`user-blocked`, `messages-closed`, `messages-friends-only`, `messages-following-only`) y la conversación si ya existe |
-| POST | `/conversations` `{username, body}` | 🔒 | Escribe a una persona (abre la conversación o sigue la que había) → 201 `{conversationId}`. 403 con el motivo, 422 `cannot-target-self`, 429 `rate-limited` (20 conversaciones nuevas al día) o `new-account-limit`, 422 `content-blocked`/`too-many-links` |
-| GET | `/conversations/{id}?before=` | 🔒 | `{id, other, canReply, blockedReason, messages: [{id, mine, body, createdAt, deleted}], hasMore}` (50 por página, del más antiguo al más reciente); sin `before` la marca como leída. 404 si no es tuya |
-| POST | `/conversations/{id}/messages` `{body}` | 🔒 | Responde → 201 el mensaje (403 `user-blocked`) |
+| GET | `/users/{username}/messaging` | 🔒 | `{other, allowed, reason, conversationId}`: si se le puede escribir (`user-blocked`, `messages-closed`, `messages-friends-only`, `messages-following-only`) y la conversación si ya existe |
+| POST | `/conversations` `{username, body?, itemId?}` | 🔒 | Escribe a una persona (abre la conversación o sigue la que había) → 201 `{conversationId}`. 403 con el motivo, 422 `cannot-target-self`, 429 `rate-limited` (20 conversaciones nuevas al día) o `new-account-limit`, 422 `content-blocked`/`too-many-links` |
+| GET | `/conversations/{id}?before=` | 🔒 | `{id, other, canReply, blockedReason, messages: [{id, mine, body, createdAt, deleted, item, itemGone, replyTo}], hasMore}` (50 por página, del más antiguo al más reciente); sin `before` la marca como leída. 404 si no es tuya |
+| POST | `/conversations/{id}/messages` `{body?, itemId?, replyTo?}` | 🔒 | Responde → 201 el mensaje (403 `user-blocked`). Hace falta texto o item; 404 si el item no está publicado o `replyTo` es de otra conversación ([ADR-313](08-registro-decisiones.md#adr-313)) |
 | DELETE | `/direct-messages/{id}` | 🔒 | Borra un mensaje propio |
+| POST | `/links/cards` `{urls}` (≤ 30) | 🔒 | Título e imagen de los enlaces de la app: `[{url, route, card: {kind, title, subtitle, imageUrl, priceCents, currency}}]`. Lo de fuera y lo que no se puede ver no sale; 120 por minuto ([ADR-315](08-registro-decisiones.md#adr-315)) |
 | POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
 | PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
 | GET · PUT | `/me/items/{itemId}/wishlist-alert` `{enabled, maxPriceCents?, currency?}` | 🔒 | Alerta de la lista de deseos del item ([ADR-095](08-registro-decisiones.md#adr-095)); sin ajustes, `{enabled: true}` |
@@ -570,8 +572,10 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/me/sets/{key}/wishlist` | 🔐 | Pone en la wishlist lo que falta del set → `{added}` |
 | GET | `/me/journal?hobby=&section=&itemId=&year=` | 🔒 | Mi diario: `{entries: [{id, item, kind, day, durationMinutes, players, notes, visibility}], sessions, minutes}` (hasta 500, [ADR-102](08-registro-decisiones.md#adr-102)) |
 | POST · PUT · DELETE | `/me/journal` · `/me/journal/{id}` | 🔒 | `{itemId, kind, day?, durationMinutes?, players?: [{name, winner}], notes?, visibility?}`; 422 `day-in-future` |
-| GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, metric, target, progress, reachedAt}]}` |
-| POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: COMPLETED\|ADDED\|SESSIONS, target}`; PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
+| GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, label, metric, target, progress, reachedAt}]}`. `label` es el reto con sus palabras; falta en los genéricos |
+| GET | `/goal-kinds?hobby=` | 🔒 | Retos que ofrece un hobby: `[{code, metric, name}]` ([ADR-316](08-registro-decisiones.md#adr-316)) |
+| POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: FINISHED\|COMPLETED\|ADDED\|SESSIONS\|HOURS\|CUSTOM, kind?, title?, target}` (`kind`, uno de los del hobby; `title`, solo en `CUSTOM`); PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
+| PUT | `/me/goals/{id}/count` `{done}` | 🔒 | Por dónde va un reto propio; 422 en los demás |
 | GET | `/hobbies/{slug}/releases?month=yyyy-MM` | 🔓 | Lanzamientos del mes (`ItemCardView[]`, hasta 300; [ADR-103](08-registro-decisiones.md#adr-103)) |
 | GET | `/users/{username}/year/{year}` | 🔓 | Tu año: `{username, year, collectionShown, hobbies[], added, completed, sessions, minutes, finished[], mostLogged[], reviews, reviewAverage, favorites[], achievements[], goalsReached, goals}`; 404 para años futuros |
 | GET | `/me/trades/suggestions?hobby=` | 🔒 | `{offering, wishing, matches: [{user, theyHave[], theyWant[]}]}` (solo mutuas, hasta 50; [ADR-104](08-registro-decisiones.md#adr-104)). `forTrade` se cambia con PUT/PATCH `/me/items/{itemId}` |

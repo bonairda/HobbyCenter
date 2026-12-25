@@ -27,10 +27,18 @@ public interface MenuCatalog {
 	 * @param audience ALL, ANONYMOUS o AUTHENTICATED
 	 * @param hobbyId solo HOBBY: null = se aplica a todos los hobbies
 	 * @param route ':hobby' y ':username' se sustituyen al componer
+	 * @param alternativeModule con requiredModule, vale cualquiera de los dos (ADR-312)
 	 */
 	record MenuItemDef(UUID id, UUID parentId, String scope, String audience, UUID hobbyId, Map<String, String> label,
-			String icon, String route, String requiredModule, String requiredPermission, String requiredFeature,
-			int sortOrder) {
+			String icon, String route, String requiredModule, String alternativeModule, String requiredPermission,
+			String requiredFeature, int sortOrder) {
+
+		/** ¿Está encendido alguno de los módulos que necesita? */
+		public boolean availableWith(java.util.function.Predicate<String> enabled) {
+			return requiredModule == null || enabled.test(requiredModule)
+					|| alternativeModule != null && enabled.test(alternativeModule);
+		}
+
 	}
 
 }

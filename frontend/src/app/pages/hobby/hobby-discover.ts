@@ -15,7 +15,7 @@ import { searchCommunities } from '../../api/fn/community-controller/search-comm
 import { searchItems } from '../../api/fn/items-controller/search-items';
 import { listPeopleLikeMe } from '../../api/fn/people-controller/list-people-like-me';
 import { AlikePersonView } from '../../api/models/alike-person-view';
-import { Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
 import { searchListings } from '../../api/fn/marketplace-controller/search-listings';
 import { listNews } from '../../api/fn/news-controller/list-news';
 import { listHobbyReleases } from '../../api/fn/release-calendar-controller/list-hobby-releases';
@@ -169,7 +169,12 @@ const RAIL = 14;
             </div>
             @for (p of people(); track p.username) {
               <a class="row" [routerLink]="['/u', p.username]">
-                <hc-avatar [url]="p.avatarUrl" [name]="p.displayName || p.username" [size]="44" />
+                <hc-avatar
+                  [url]="p.avatarUrl"
+                  [frame]="p.avatarFrame"
+                  [name]="p.displayName || p.username"
+                  [size]="44"
+                />
                 <span>
                   <strong>{{ p.displayName || p.username }}</strong>
                   <small>{{ t('people.shared', { count: p.shared }) }} · {{ titles(p) }}</small>

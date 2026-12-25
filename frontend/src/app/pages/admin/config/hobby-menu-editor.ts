@@ -9,6 +9,7 @@ import { Api } from '../../../api/api';
 import { listHobbyMenu } from '../../../api/fn/hobby-menu-controller/list-hobby-menu';
 import { updateHobbyMenuEntry } from '../../../api/fn/hobby-menu-controller/update-hobby-menu-entry';
 import { HobbyMenuEntryView } from '../../../api/models/hobby-menu-entry-view';
+import { ModuleCatalogView } from '../../../api/models/module-catalog-view';
 import { problemKey } from '../../../core/errors/problem';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { NavigationService } from '../../../core/navigation/navigation.service';
@@ -34,7 +35,7 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
       <p class="muted">{{ t('admin.hobbyMenu.lead') }}</p>
       <ul class="entries">
         @for (e of entries(); track e.id; let i = $index, last = $last) {
-          <li [class.hidden]="!e.visible">
+          <li [class.hidden]="!e.visible || !e.moduleEnabled">
             <mat-icon class="icon">{{ e.icon || 'link' }}</mat-icon>
             <div class="info">
               @if (editing() === e.id) {
@@ -50,55 +51,55 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
                 </div>
               } @else {
                 <strong>{{ e.label[lang.current()] || e.label['es'] }}</strong>
-                <small>
-                  {{ e.route }}
-                  @if (e.requiredModule) {
-                    · {{ t('admin.hobbyMenu.module', { module: e.requiredModule }) }}
-                    @if (!e.moduleEnabled) {
-                      <span class="warn">({{ t('admin.hobbyMenu.moduleOff') }})</span>
-                    }
-                  }
-                  · {{ e.shared ? t('admin.hobbyMenu.shared') : t('admin.hobbyMenu.own') }}
-                </small>
+                @if (!e.moduleEnabled) {
+                  <small class="warn">{{
+                    t('admin.hobbyMenu.moduleOff', { module: moduleNames(e) })
+                  }}</small>
+                } @else if (!e.shared) {
+                  <small>{{ t('admin.hobbyMenu.own') }}</small>
+                }
               }
             </div>
             @if (canWrite()) {
-              <button
-                mat-icon-button
-                (click)="move(i, -1)"
-                [disabled]="i === 0"
-                [attr.aria-label]="t('admin.hobbyMenu.up')"
-              >
-                <mat-icon>arrow_upward</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                (click)="move(i, 1)"
-                [disabled]="last"
-                [attr.aria-label]="t('admin.hobbyMenu.down')"
-              >
-                <mat-icon>arrow_downward</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                [class.primary]="e.primary"
-                (click)="save(e, { primary: !e.primary })"
-                [attr.aria-pressed]="e.primary"
-                [attr.aria-label]="t('admin.hobbyMenu.primary')"
-                [matTooltip]="t('admin.hobbyMenu.primaryHelp')"
-              >
-                <mat-icon>{{ e.primary ? 'star' : 'star_border' }}</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                (click)="edit(e)"
-                [attr.aria-label]="t('admin.hobbyMenu.rename')"
-                [matTooltip]="t('admin.hobbyMenu.rename')"
-              >
-                <mat-icon>edit</mat-icon>
-              </button>
+              <span class="tools">
+                <button
+                  mat-icon-button
+                  (click)="move(i, -1)"
+                  [disabled]="i === 0"
+                  [attr.aria-label]="t('admin.hobbyMenu.up')"
+                >
+                  <mat-icon>arrow_upward</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  (click)="move(i, 1)"
+                  [disabled]="last"
+                  [attr.aria-label]="t('admin.hobbyMenu.down')"
+                >
+                  <mat-icon>arrow_downward</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  [class.primary]="e.primary"
+                  (click)="save(e, { primary: !e.primary })"
+                  [attr.aria-pressed]="e.primary"
+                  [attr.aria-label]="t('admin.hobbyMenu.primary')"
+                  [matTooltip]="t('admin.hobbyMenu.primaryHelp')"
+                >
+                  <mat-icon>{{ e.primary ? 'star' : 'star_border' }}</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  (click)="edit(e)"
+                  [attr.aria-label]="t('admin.hobbyMenu.rename')"
+                  [matTooltip]="t('admin.hobbyMenu.rename')"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+              </span>
               <mat-slide-toggle
-                [checked]="e.visible"
+                [checked]="e.visible && e.moduleEnabled"
+                [disabled]="!e.moduleEnabled"
                 (change)="save(e, { visible: $event.checked })"
                 [aria-label]="t('admin.hobbyMenu.visible')"
               />
@@ -131,6 +132,22 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
         }
       }
     }
+    .tools {
+      display: flex;
+    }
+    // En el móvil, el nombre y el interruptor arriba y lo demás debajo
+    @media (max-width: 599.98px) {
+      .entries li {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        row-gap: 0;
+      }
+      .tools {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        margin-left: -12px;
+      }
+    }
     .info {
       flex: 1;
       min-width: 0;
@@ -158,6 +175,9 @@ export class HobbyMenuEditor {
 
   readonly hobbyId = input.required<string>();
   readonly canWrite = input(false);
+  readonly modules = input<ModuleCatalogView[]>([]);
+  /** Los módulos del hobby: al encender o apagar uno, el menú se vuelve a leer. */
+  readonly enabled = input<unknown>();
   protected readonly entries = signal<HobbyMenuEntryView[]>([]);
   protected readonly editing = signal<string | null>(null);
   protected draft: I18nText = {};
@@ -165,10 +185,22 @@ export class HobbyMenuEditor {
   constructor() {
     effect(() => {
       const id = this.hobbyId();
+      this.enabled();
       untracked(
         () => void this.api.invoke(listHobbyMenu, { id }).then((list) => this.entries.set(list)),
       );
     });
+  }
+
+  /** Los módulos con los que saldría: «Colección» o «Colección o Seguimiento». */
+  protected moduleNames(e: HobbyMenuEntryView): string {
+    return [e.requiredModule, e.alternativeModule]
+      .filter((code) => !!code)
+      .map((code) => {
+        const name = this.modules().find((m) => m.code === code)?.name as I18nText | undefined;
+        return name?.[this.lang.current()] || name?.['es'] || code;
+      })
+      .join(` ${this.i18n.translate('admin.hobbyMenu.or')} `);
   }
 
   protected edit(e: HobbyMenuEntryView): void {

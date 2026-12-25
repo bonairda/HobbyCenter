@@ -32,8 +32,10 @@ import { AppearanceService } from '../../core/theme/appearance.service';
 import { listRecentTopics } from '../../api/fn/community-controller/list-recent-topics';
 import { RecentTopicView } from '../../api/models/recent-topic-view';
 import { Dialogs } from '../../shared/dialogs';
-import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
+import { AgoPipe } from '../../shared/forum-bits';
 import { EmptyState } from '../../shared/states';
+import { ShareButton } from '../../shared/share-button';
 
 /** Una comunidad (/c/:slug): cabecera, unirse o salir, de qué se habla, foros y administración. */
 @Component({
@@ -52,6 +54,7 @@ import { EmptyState } from '../../shared/states';
     MatInputModule,
     MatMenuModule,
     MatSelectModule,
+    ShareButton,
     TranslocoDirective,
   ],
   template: `
@@ -97,6 +100,7 @@ import { EmptyState } from '../../shared/states';
               </p>
             </div>
             <div class="actions">
+              <hc-share-button [title]="c.name" [path]="'/c/' + c.slug" />
               @if (c.canPost && c.forums.length) {
                 @if (c.forums.length === 1) {
                   <a
@@ -347,6 +351,7 @@ import { EmptyState } from '../../shared/states';
                         <a class="hc-rise" [routerLink]="['/c', c.slug, 't', topic.id]">
                           <hc-avatar
                             [url]="topic.author?.avatarUrl"
+                            [frame]="topic.author?.avatarFrame"
                             [name]="topic.author?.displayName || topic.author?.username || '?'"
                             [size]="36"
                           />

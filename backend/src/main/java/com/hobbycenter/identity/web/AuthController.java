@@ -17,7 +17,7 @@ import com.hobbycenter.identity.application.RefreshTokenService;
 import com.hobbycenter.identity.application.TrustedDevices;
 import com.hobbycenter.identity.domain.User;
 import com.hobbycenter.identity.application.AuthService.Session;
-import com.hobbycenter.identity.web.IdentityDtos.EmailRequest;
+import com.hobbycenter.identity.web.IdentityDtos.AccountLinkRequest;
 import com.hobbycenter.identity.web.IdentityDtos.LoginRequest;
 import com.hobbycenter.identity.web.IdentityDtos.MfaLoginRequest;
 import com.hobbycenter.identity.web.IdentityDtos.MfaTrustedLoginRequest;
@@ -64,7 +64,7 @@ class AuthController {
 	@PostMapping("/register")
 	@ResponseStatus(HttpStatus.CREATED)
 	RegisterResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
-		User user = auth.register(request.email(), request.username(), request.password(), request.language(),
+		User user = auth.register(request.email(), request.username(), request.password(), request.language(), request.returnUrl(),
 				ClientInfo.from(http));
 		return new RegisterResponse(user.getId(), user.getEmail(), user.getUsername(), user.getStatus());
 	}
@@ -77,8 +77,8 @@ class AuthController {
 
 	@PostMapping("/verify-email/resend")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void resendVerification(@Valid @RequestBody EmailRequest request) {
-		auth.resendVerification(request.email());
+	void resendVerification(@Valid @RequestBody AccountLinkRequest request) {
+		auth.resendVerification(request.email(), request.returnUrl());
 	}
 
 	@PostMapping("/login")
@@ -171,8 +171,8 @@ class AuthController {
 
 	@PostMapping("/password/forgot")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void forgotPassword(@Valid @RequestBody EmailRequest request) {
-		auth.forgotPassword(request.email());
+	void forgotPassword(@Valid @RequestBody AccountLinkRequest request) {
+		auth.forgotPassword(request.email(), request.returnUrl());
 	}
 
 	@PostMapping("/password/reset")

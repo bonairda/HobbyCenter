@@ -5,6 +5,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { verifyEmail } from '../../api/fn/auth-controller/verify-email';
+import { keepReturn } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
 
 @Component({
@@ -19,11 +20,15 @@ import { problemCode } from '../../core/errors/problem';
         }
         @case ('ok') {
           <div class="notice success" role="status">{{ t('auth.verify.ok') }}</div>
-          <a mat-flat-button routerLink="/login">{{ t('auth.login.submit') }}</a>
+          <a mat-flat-button routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.login.submit')
+          }}</a>
         }
         @default {
           <div class="notice error" role="alert">{{ t('errors.' + state()) }}</div>
-          <a mat-stroked-button routerLink="/login">{{ t('auth.register.toLogin') }}</a>
+          <a mat-stroked-button routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.register.toLogin')
+          }}</a>
         }
       }
     </section>
@@ -32,6 +37,9 @@ import { problemCode } from '../../core/errors/problem';
 export class VerifyEmail implements OnInit {
   private readonly api = inject(Api);
   readonly token = input<string>();
+  /** A dónde iba quien abrió un enlace sin haber entrado (ADR-315). */
+  readonly returnUrl = input<string>();
+  protected readonly keepReturn = keepReturn;
   protected readonly state = signal<string>('loading');
 
   async ngOnInit(): Promise<void> {

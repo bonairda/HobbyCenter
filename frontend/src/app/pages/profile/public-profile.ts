@@ -1,5 +1,5 @@
 import { OutOf5 } from '../../shared/star-rating';
-import { SmallImage } from '../../shared/small-image';
+import { ProfileCover } from './profile-cover';
 import { KeepTab } from '../../shared/back-link';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -46,11 +46,12 @@ type SocialAction =
 
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
 import { EmptyState } from '../../shared/states';
+import { ShareButton } from '../../shared/share-button';
 @Component({
   selector: 'hc-public-profile',
   imports: [
     OutOf5,
-    SmallImage,
+    ProfileCover,
     HobbyChips,
     KeepTab,
     MessageButton,
@@ -62,6 +63,7 @@ import { EmptyState } from '../../shared/states';
     MatIconModule,
     MatMenuModule,
     MatTabsModule,
+    ShareButton,
     TranslocoDirective,
     ItemCard,
     InCommon,
@@ -73,36 +75,30 @@ import { EmptyState } from '../../shared/states';
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (profile(); as p) {
         <mat-card appearance="outlined" class="card">
-          <div
-            class="banner"
-            [style.background-image]="p.bannerUrl ? 'url(' + p.bannerUrl + ')' : null"
-          ></div>
-          <mat-card-content>
-            <div class="head">
-              @if (p.avatarUrl) {
-                <img class="avatar" [src]="p.avatarUrl | smallImage" alt="" />
-              } @else {
-                <div class="avatar" aria-hidden="true">
-                  {{ (p.displayName || p.username).charAt(0).toUpperCase() }}
-                </div>
+          <hc-profile-cover
+            #cover
+            [name]="p.displayName || p.username"
+            [avatarUrl]="p.avatarUrl"
+            [bannerUrl]="p.bannerUrl"
+            [frame]="p.avatarFrame"
+            [editable]="mine()"
+          >
+            <h1>
+              {{ p.displayName || p.username }}
+              @if (p.supporter) {
+                <a
+                  class="supporter"
+                  routerLink="/premium"
+                  [attr.aria-label]="t('profile.supporter')"
+                  [title]="t('profile.supporter')"
+                >
+                  <mat-icon inline>workspace_premium</mat-icon>
+                </a>
               }
-              <div>
-                <h1>
-                  {{ p.displayName || p.username }}
-                  @if (p.supporter) {
-                    <a
-                      class="supporter"
-                      routerLink="/premium"
-                      [attr.aria-label]="t('profile.supporter')"
-                      [title]="t('profile.supporter')"
-                    >
-                      <mat-icon inline>workspace_premium</mat-icon>
-                    </a>
-                  }
-                </h1>
-                <p class="handle">&#64;{{ p.username }}</p>
-              </div>
-            </div>
+            </h1>
+            <p class="handle">&#64;{{ p.username }}</p>
+          </hc-profile-cover>
+          <mat-card-content>
             @if (p.followers !== undefined && p.followers !== null) {
               <p class="counts">
                 <span class="stat">{{ t('profile.followers', { count: p.followers }) }}</span>
@@ -158,6 +154,10 @@ import { EmptyState } from '../../shared/states';
                 }
                 @if (!r.blocking && !r.blockedBy) {
                   <hc-message-button [username]="p.username" />
+                  <hc-share-button
+                    [title]="p.displayName || p.username"
+                    [path]="'/u/' + p.username"
+                  />
                 }
                 @if (!r.blocking) {
                   <button
@@ -178,11 +178,14 @@ import { EmptyState } from '../../shared/states';
                 }
               </div>
             }
-            @if (auth.isAuthenticated() && p.relation.self) {
+            @if (mine()) {
               <div class="social">
                 <a mat-flat-button routerLink="/settings/profile"
                   ><mat-icon>edit</mat-icon>{{ t('profile.editMine') }}</a
                 >
+                <button mat-stroked-button (click)="cover.chooseFrame()">
+                  <mat-icon>military_tech</mat-icon>{{ t('profile.look.frame') }}
+                </button>
               </div>
             }
             @if (p.restricted) {
@@ -320,37 +323,6 @@ import { EmptyState } from '../../shared/states';
     .card {
       overflow: hidden;
     }
-    /* Portada: la imagen del usuario o un degradado con su color */
-    .banner {
-      height: 160px;
-      background:
-        center / cover no-repeat,
-        linear-gradient(
-          135deg,
-          var(--mat-sys-primary-container),
-          var(--mat-sys-tertiary-container)
-        );
-    }
-    .head {
-      display: flex;
-      gap: 16px;
-      align-items: flex-end;
-      margin-top: -48px;
-    }
-    .avatar {
-      width: 96px;
-      height: 96px;
-      object-fit: cover;
-      border: 4px solid var(--mat-sys-surface);
-      box-shadow: var(--mat-sys-level2);
-      flex: none;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font: var(--mat-sys-headline-medium);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-    }
     h1 {
       font: var(--mat-sys-headline-small);
       margin: 0;
@@ -436,6 +408,9 @@ export class PublicProfile {
   readonly username = input.required<string>();
   protected readonly profile = signal<PublicProfileView | null>(null);
   protected readonly notFound = signal(false);
+  protected readonly mine = computed(
+    () => this.auth.isAuthenticated() && !!this.profile()?.relation.self,
+  );
   protected readonly tabs = ['activity', 'collection', 'wishlist', 'lists', 'dashboards'] as const;
   protected readonly collection = signal<PublicUserItemView[]>([]);
   protected readonly wishlist = signal<PublicUserItemView[]>([]);

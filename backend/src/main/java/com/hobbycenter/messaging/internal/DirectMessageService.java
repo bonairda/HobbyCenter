@@ -44,7 +44,17 @@ public class DirectMessageService {
 
 	static final String DELETED = "";
 
-	record Message(UUID id, UUID authorId, String body, Instant createdAt, boolean deleted) {
+	/** @param itemId item enviado, @param replyTo mensaje al que responde (ADR-313) */
+	record Message(UUID id, UUID authorId, String body, Instant createdAt, boolean deleted, UUID itemId,
+			Quoted replyTo) {
+	}
+
+	/** El mensaje al que se responde, resumido. */
+	record Quoted(UUID id, UUID authorId, String excerpt, boolean deleted, UUID itemId) {
+	}
+
+	/** Lo que se manda: texto, un item o las dos cosas. */
+	record Draft(String body, UUID itemId, UUID replyTo) {
 	}
 
 	/** Conversación vista por una de sus personas. */
@@ -53,7 +63,7 @@ public class DirectMessageService {
 	}
 
 	/** ¿Puede {@code viewer} escribir a {@code other}? Con la conversación si ya existe. */
-	record Availability(boolean allowed, String reason, UUID conversationId) {
+	record Availability(PublicUser other, boolean allowed, String reason, UUID conversationId) {
 	}
 
 	private final JdbcClient jdbc;
@@ -61,6 +71,8 @@ public class DirectMessageService {
 	private final UserDirectory users;
 
 	private final SocialGraph graph;
+
+	private final MessageItems items;
 
 	private final ContentGuard guard;
 
@@ -70,11 +82,12 @@ public class DirectMessageService {
 
 	private final Clock clock;
 
-	DirectMessageService(JdbcClient jdbc, UserDirectory users, SocialGraph graph, ContentGuard guard,
+	DirectMessageService(JdbcClient jdbc, UserDirectory users, SocialGraph graph, MessageItems items, ContentGuard guard,
 			RateLimiter limiter, ApplicationEventPublisher events, Clock clock) {
 		this.jdbc = jdbc;
 		this.users = users;
 		this.graph = graph;
+		this.items = items;
 		this.guard = guard;
 		this.limiter = limiter;
 		this.events = events;
@@ -86,21 +99,21 @@ public class DirectMessageService {
 		PublicUser other = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
 		Optional<UUID> existing = find(viewer, other.id());
 		String reason = reasonNotAllowed(viewer, other, existing.isPresent());
-		return new Availability(reason == null, reason, existing.orElse(null));
+		return new Availability(other, reason == null, reason, existing.orElse(null));
 	}
 
 	/**
 	 * Escribe a una persona: abre la conversación si no existía (con las reglas de su privacidad)
 	 * o sigue la que ya tenían.
 	 */
-	UUID send(UUID authorId, String username, String body) {
+	UUID send(UUID authorId, String username, Draft draft) {
 		PublicUser other = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
 		Optional<UUID> existing = find(authorId, other.id());
 		String reason = reasonNotAllowed(authorId, other, existing.isPresent());
 		if (reason != null) {
 			throw ApiException.forbidden(reason, "You cannot message this person");
 		}
-		String text = text(body);
+		Draft checked = checked(draft, existing.orElse(null));
 		UUID conversation = existing.orElseGet(() -> {
 			if (!limiter.tryAcquire("dm-start:" + authorId, NEW_CONVERSATIONS_PER_DAY, Duration.ofDays(1))) {
 				throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited",
@@ -108,17 +121,17 @@ public class DirectMessageService {
 			}
 			return create(authorId, other.id());
 		});
-		post(conversation, authorId, other.id(), text);
+		post(conversation, authorId, other.id(), checked);
 		return conversation;
 	}
 
 	/** Responde en una conversación propia. */
-	Message reply(UUID conversationId, UUID authorId, String body) {
+	Message reply(UUID conversationId, UUID authorId, Draft draft) {
 		UUID other = otherOf(conversationId, authorId);
 		if (graph.blocked(authorId, other) || users.byId(other).isEmpty()) {
 			throw ApiException.forbidden("user-blocked", "You cannot message this person");
 		}
-		return post(conversationId, authorId, other, text(body));
+		return post(conversationId, authorId, other, checked(draft, conversationId));
 	}
 
 	/**
@@ -129,17 +142,24 @@ public class DirectMessageService {
 		UUID otherId = otherOf(conversationId, viewer);
 		PublicUser other = users.byId(otherId).orElse(null);
 		var query = jdbc.sql("""
-				SELECT id, author_id, body, created_at, deleted_at IS NOT NULL AS deleted FROM dm_messages
-				WHERE conversation_id = :c""" + (before == null ? "" : " AND id < :before") + " ORDER BY id DESC LIMIT :limit")
+				SELECT m.id, m.author_id, m.body, m.created_at, m.deleted_at IS NOT NULL AS deleted, m.item_id,
+				       q.id AS q_id, q.author_id AS q_author, q.body AS q_body, q.deleted_at IS NOT NULL AS q_deleted,
+				       q.item_id AS q_item
+				FROM dm_messages m LEFT JOIN dm_messages q ON q.id = m.reply_to
+				WHERE m.conversation_id = :c""" + (before == null ? "" : " AND m.id < :before")
+				+ " ORDER BY m.id DESC LIMIT :limit")
 			.param("c", conversationId);
 		if (before != null) {
 			query = query.param("before", before);
 		}
 		List<Message> rows = new ArrayList<>(query
 			.param("limit", PAGE + 1)
-			.query((rs, n) -> new Message(rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class),
-					rs.getBoolean("deleted") ? DELETED : rs.getString("body"), rs.getTimestamp("created_at").toInstant(),
-					rs.getBoolean("deleted")))
+			.query((rs, n) -> {
+				boolean deleted = rs.getBoolean("deleted");
+				return new Message(rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class),
+						deleted ? DELETED : rs.getString("body"), rs.getTimestamp("created_at").toInstant(), deleted,
+						deleted ? null : rs.getObject("item_id", UUID.class), deleted ? null : quoted(rs));
+			})
 			.list());
 		boolean hasMore = rows.size() > PAGE;
 		if (hasMore) {
@@ -155,7 +175,7 @@ public class DirectMessageService {
 
 	/** Borra un mensaje propio (queda «mensaje eliminado»). */
 	void deleteOwn(UUID messageId, UUID userId) {
-		int n = jdbc.sql("UPDATE dm_messages SET deleted_at = :now, body = '' WHERE id = :id AND author_id = :u AND deleted_at IS NULL")
+		int n = jdbc.sql("UPDATE dm_messages SET deleted_at = :now, body = '', item_id = NULL WHERE id = :id AND author_id = :u AND deleted_at IS NULL")
 			.param("now", Timestamp.from(clock.instant()))
 			.param("id", messageId)
 			.param("u", userId)
@@ -220,7 +240,8 @@ public class DirectMessageService {
 		return find(from, to).orElseThrow();
 	}
 
-	private Message post(UUID conversationId, UUID authorId, UUID recipientId, String text) {
+	private Message post(UUID conversationId, UUID authorId, UUID recipientId, Draft draft) {
+		String text = draft.body();
 		guard.check(authorId, ContentGuard.Kind.MESSAGE, text);
 		Instant now = clock.instant();
 		UUID id = Ids.newId();
@@ -228,11 +249,16 @@ public class DirectMessageService {
 		Optional<Instant> lastAt = lastMessageAt(conversationId);
 		Optional<Instant> read = InboxService.readUpTo(jdbc, recipientId, DirectInboxSource.SOURCE, conversationId);
 		boolean recipientUpToDate = lastAt.isEmpty() || read.map(r -> !lastAt.get().isAfter(r)).orElse(false);
-		jdbc.sql("INSERT INTO dm_messages (id, conversation_id, author_id, body, created_at) VALUES (:id, :c, :a, :b, :now)")
+		jdbc.sql("""
+				INSERT INTO dm_messages (id, conversation_id, author_id, body, item_id, reply_to, created_at)
+				VALUES (:id, :c, :a, :b, :item, :reply, :now)
+				""")
 			.param("id", id)
 			.param("c", conversationId)
 			.param("a", authorId)
 			.param("b", text)
+			.param("item", draft.itemId(), java.sql.Types.OTHER)
+			.param("reply", draft.replyTo(), java.sql.Types.OTHER)
 			.param("now", Timestamp.from(now))
 			.update();
 		jdbc.sql("UPDATE dm_conversations SET last_message_at = :now WHERE id = :c")
@@ -244,7 +270,7 @@ public class DirectMessageService {
 		if (recipientUpToDate) {
 			events.publishEvent(new DirectMessageSent(recipientId, authorId, conversationId, id));
 		}
-		return new Message(id, authorId, text, now, false);
+		return new Message(id, authorId, text, now, false, draft.itemId(), quoted(draft.replyTo()));
 	}
 
 	/** Fecha del último mensaje de la conversación (vacío si aún no tiene). */
@@ -268,12 +294,44 @@ public class DirectMessageService {
 			.orElseThrow(() -> ApiException.notFound("Conversation"));
 	}
 
-	private static String text(String body) {
-		String text = body == null ? "" : body.strip();
-		if (text.isEmpty() || text.length() > MAX_BODY) {
-			throw ApiException.badRequest("validation", "body: 1-2000 characters");
+	/** Texto o item (o los dos), y solo se responde a un mensaje de la misma conversación. */
+	private Draft checked(Draft draft, UUID conversationId) {
+		String text = draft.body() == null ? "" : draft.body().strip();
+		if ((text.isEmpty() && draft.itemId() == null) || text.length() > MAX_BODY) {
+			throw ApiException.badRequest("validation", "body: 1-2000 characters, or an item");
 		}
-		return text;
+		if (draft.itemId() != null && items.find(List.of(draft.itemId())).isEmpty()) {
+			throw ApiException.notFound("Item");
+		}
+		if (draft.replyTo() != null && (conversationId == null || !contains(conversationId, draft.replyTo()))) {
+			throw ApiException.notFound("Message");
+		}
+		return new Draft(text, draft.itemId(), draft.replyTo());
+	}
+
+	private boolean contains(UUID conversationId, UUID messageId) {
+		return jdbc.sql("SELECT count(*) > 0 FROM dm_messages WHERE id = :id AND conversation_id = :c")
+			.param("id", messageId)
+			.param("c", conversationId)
+			.query(Boolean.class)
+			.single();
+	}
+
+	private Quoted quoted(UUID messageId) {
+		if (messageId == null) {
+			return null;
+		}
+		return jdbc.sql("""
+				SELECT id AS q_id, author_id AS q_author, body AS q_body, deleted_at IS NOT NULL AS q_deleted,
+				       item_id AS q_item FROM dm_messages WHERE id = :id
+				""").param("id", messageId).query((rs, n) -> quoted(rs)).single();
+	}
+
+	private static Quoted quoted(java.sql.ResultSet rs) throws java.sql.SQLException {
+		UUID id = rs.getObject("q_id", UUID.class);
+		return id == null ? null
+				: new Quoted(id, rs.getObject("q_author", UUID.class), DirectInboxSource.excerpt(rs.getString("q_body")),
+						rs.getBoolean("q_deleted"), rs.getObject("q_item", UUID.class));
 	}
 
 }

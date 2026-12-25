@@ -46,11 +46,13 @@ class SocialController {
 		this.limiter = limiter;
 	}
 
-	record UserSummaryView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+	record UserSummaryView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			String avatarFrame) {
 
 		static UserSummaryView of(UserSummary u) {
 			return new UserSummaryView(u.username(), u.displayName(),
-					u.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(u.avatarFileId()));
+					u.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(u.avatarFileId()),
+					u.avatarFrame());
 		}
 
 	}

@@ -345,18 +345,25 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public YearCounts yearCounts(UUID userId, UUID hobbyId, int year) {
+	public YearCounts yearCounts(UUID userId, UUID hobbyId, Set<UUID> contentTypes, int year) {
 		long added = 0;
+		long finished = 0;
 		long completed = 0;
 		for (UserItem u : rows(userId, hobbyId, false)) {
+			if (!contentTypes.isEmpty() && !contentTypes.contains(u.getContentTypeId())) {
+				continue;
+			}
 			if (addedIn(u, year)) {
 				added++;
 			}
 			if (completedIn(u, year)) {
-				completed++;
+				finished++;
+				if (TrackingStates.COMPLETED.equals(u.getTrackingStatus())) {
+					completed++;
+				}
 			}
 		}
-		var query = jdbc.sql("SELECT count(*) FROM activity_logs WHERE user_id = :u AND day >= :from AND day < :to"
+		var query = jdbc.sql("SELECT count(*), coalesce(sum(duration_minutes), 0) FROM activity_logs WHERE user_id = :u AND day >= :from AND day < :to"
 				+ (hobbyId == null ? "" : " AND hobby_id = :h"))
 			.param("u", userId)
 			.param("from", java.sql.Date.valueOf(java.time.LocalDate.of(year, 1, 1)))
@@ -364,7 +371,8 @@ class CollectionInsightsService implements CollectionInsights {
 		if (hobbyId != null) {
 			query = query.param("h", hobbyId);
 		}
-		return new YearCounts(added, completed, query.query(Long.class).single());
+		long[] logged = query.query((rs, n) -> new long[] { rs.getLong(1), rs.getLong(2) }).single();
+		return new YearCounts(added, finished, completed, logged[0], logged[1]);
 	}
 
 	@Override
@@ -450,7 +458,7 @@ class CollectionInsightsService implements CollectionInsights {
 
 	/** Terminado ese año (por fecha de fin o, si no la tiene, de la última modificación). */
 	private static boolean completedIn(UserItem u, int year) {
-		return COMPLETED.equals(u.getTrackingStatus()) && completedDay(u).getYear() == year;
+		return TrackingStates.done(u.getTrackingStatus()) && completedDay(u).getYear() == year;
 	}
 
 	private static java.time.LocalDate completedDay(UserItem u) {
@@ -494,7 +502,7 @@ class CollectionInsightsService implements CollectionInsights {
 				}
 			}
 			long[] c = perHobby.computeIfAbsent(u.getHobbyId(), k -> new long[4]);
-			boolean completed = COMPLETED.equals(u.getTrackingStatus());
+			boolean completed = TrackingStates.done(u.getTrackingStatus());
 			if (u.isInCollection()) {
 				c[0]++;
 				String month = java.time.YearMonth.from(u.getCreatedAt().atZone(java.time.ZoneOffset.UTC)).toString();
@@ -579,9 +587,6 @@ class CollectionInsightsService implements CollectionInsights {
 		valuations.estimates(plain).forEach((id, e) -> out.put(id, new ItemValue(e.valueCents(), e.currency())));
 		return out;
 	}
-
-	/** Código de estado de seguimiento «terminado» (común a los hobbies con seguimiento). */
-	private static final String COMPLETED = "COMPLETED";
 
 	private List<UserItem> rows(UUID userId, UUID hobbyId, String part, boolean publicView) {
 		List<UserItem> rows = rows(userId, hobbyId, publicView);

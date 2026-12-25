@@ -5,6 +5,7 @@ export interface GoalView {
   hobby?: string;
   hobbyName?: string;
   id: string;
+  label?: string;
   metric: string;
   progress: number;
   reachedAt?: string;

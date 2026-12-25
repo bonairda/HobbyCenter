@@ -3,7 +3,9 @@
 
 export interface GoalRequest {
   hobby?: string;
-  metric: 'COMPLETED' | 'ADDED' | 'SESSIONS';
+  kind?: string;
+  metric: 'FINISHED' | 'COMPLETED' | 'ADDED' | 'SESSIONS' | 'HOURS' | 'CUSTOM';
   target: number;
+  title?: string;
   year?: number;
 }

@@ -153,6 +153,7 @@
     "invalid-attributes": "The item does not match the current schema: edit it before publishing.",
     "unknown-category": "Unknown category.",
     "unknown-tag": "Unknown tag.",
+    "frame-locked": "You haven't unlocked that frame yet.",
     "invalid-file": "That image cannot be used.",
     "file-too-large": "The image is too large (max 5 MB).",
     "unsupported-file-type": "Only JPEG, PNG, GIF or WebP images are accepted.",
@@ -877,7 +878,18 @@
       "archive": "Archive",
       "confirmDelete": "Delete this hobby?",
       "draftHint": "Draft: create a content type, publish its schema and activate the hobby so it shows in Explore and in the menu.",
-      "modulesHint": "Modules that are not available yet can be enabled in advance: they will show up when their phase lands.",
+      "moduleAbout": {
+        "COLLECTION": "What people own: collection, scanning, decks and its value",
+        "LISTS": "Personal lists, series and expansions",
+        "WISHLIST": "What people want to get",
+        "TRACKING": "Planned, in progress or finished, and how far along",
+        "COMMUNITY": "Communities and their topics",
+        "NEWS": "News from the hobby’s feeds",
+        "MARKETPLACE": "Buying, selling and trading",
+        "REVIEWS": "Stars and reviews on item pages",
+        "STATISTICS": "Its figures in statistics",
+        "ACHIEVEMENTS": "Achievements, challenges and goals"
+      },
       "moduleSoon": "Coming in {{phase}}",
       "status": {
         "DRAFT": "Draft",
@@ -1415,12 +1427,11 @@
       }
     },
     "hobbyMenu": {
-      "lead": "This menu only affects this hobby. Hide what does not make sense (e.g. “Marketplace” or “Scan”), change the labels or reorder it.",
+      "lead": "Only changes in this hobby.",
       "label": "Label in this hobby",
       "resetLabel": "Back to the shared label",
-      "module": "{{module}} module",
-      "moduleOff": "disabled in this hobby",
-      "shared": "shared",
+      "moduleOff": "Needs the {{module}} module",
+      "or": "or",
       "own": "this hobby only",
       "up": "Move up",
       "down": "Move down",
@@ -2022,6 +2033,23 @@
     }
   },
   "profile": {
+    "look": {
+      "photo": "Photo and frame",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove photo",
+      "banner": "Banner",
+      "addBanner": "Add banner",
+      "changeBanner": "Change banner",
+      "removeBanner": "Remove banner",
+      "frame": "Frame",
+      "noFrame": "No frame"
+    },
+    "crop": {
+      "title": "Adjust",
+      "move": "Move the image with the arrow keys",
+      "zoom": "Zoom in",
+      "use": "Use"
+    },
     "restricted": "This profile is private.",
     "memberSince": "Member since {{date}}",
     "tabs": {
@@ -3757,6 +3785,28 @@
     "banner": "You are viewing HobbyCenter as @{{user}} · read-only · {{minutes}} min left",
     "exit": "Exit"
   },
+  "links": {
+    "send": "Send something from the app",
+    "what": "What to send",
+    "search": "Search by name",
+    "none": "Nothing to send here",
+    "drop": "Remove the link",
+    "share": "Share",
+    "byMessage": "Send as a message",
+    "outside": "Share link",
+    "copied": "Link copied",
+    "kinds": {
+      "ITEM": "Item",
+      "LISTING": "Listing",
+      "COMMUNITY": "Community",
+      "TOPIC": "Topic",
+      "LIST": "List",
+      "SET": "Set",
+      "DASHBOARD": "Dashboard",
+      "SHOP": "Shop",
+      "PERSON": "Profile"
+    }
+  },
   "messages": {
     "title": "Messages",
     "button": "Messages: {count, plural, one {# unread} other {# unread}}",
@@ -3772,7 +3822,7 @@
     "deleted": "Message deleted",
     "unread": "Unread",
     "empty": "No messages yet",
-    "emptyText": "Write to someone from their profile, or to a seller from your purchase or reservation.",
+    "emptyText": "The ones from your orders and reservations show here too.",
     "back": "Back to messages",
     "unknownPerson": "Deleted account",
     "log": "Conversation messages",
@@ -3784,8 +3834,6 @@
     "send": "Send",
     "enterHint": "Enter to send, Shift + Enter for a new line.",
     "sendMessage": "Send message",
-    "newTitle": "Message to @{{username}}",
-    "newHint": "Be kind: either person can block or report the conversation.",
     "cannotReply": {
       "user-blocked": "You can't write in this conversation because one of you blocked the other.",
       "user-not-found": "This account no longer exists."
@@ -3796,7 +3844,19 @@
       "messages-friends-only": "Only accepts messages from friends",
       "messages-following-only": "Only accepts messages from people they follow"
     },
-    "new": "New message"
+    "new": "New message",
+    "pick": "Pick a chat",
+    "searchPeople": "Find someone",
+    "nobody": "Nobody with that name",
+    "noFriends": "Your friends and the people you follow will show here",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "me": "You",
+    "reply": "Reply",
+    "dropReply": "Don’t reply to this message",
+    "dropItem": "Remove the item",
+    "section": "Section",
+    "itemGone": "This item is no longer in the catalogue"
   },
   "wishlistAlert": {
     "notify": "Tell me when it's for sale",
@@ -3953,17 +4013,23 @@
     "delete": "Delete the goal",
     "confirmDelete": "Delete this goal?",
     "metricName": {
-      "COMPLETED": "Finish",
+      "FINISHED": "Finish",
       "ADDED": "Add to the collection",
       "SESSIONS": "Log in the journal"
     },
     "metric": {
-      "COMPLETED": "{count, plural, one {Finish #} other {Finish #}}",
+      "FINISHED": "{count, plural, one {Finish #} other {Finish #}}",
       "ADDED": "{count, plural, one {Add # to the collection} other {Add # to the collection}}",
-      "SESSIONS": "{count, plural, one {Log # time in the journal} other {Log # times in the journal}}"
+      "SESSIONS": "{count, plural, one {Log # time in the journal} other {Log # times in the journal}}",
+      "COMPLETED": "{count, plural, one {Complete #} other {Complete #}}",
+      "HOURS": "{count, plural, one {Log # hour} other {Log # hours}}"
     },
     "emptyTitle": "No goals yet",
-    "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
+    "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection.",
+    "own": "Another one, with your own name",
+    "ownTitle": "Goal name",
+    "more": "Add one",
+    "less": "Take one away"
   },
   "releases": {
     "title": "Calendar",

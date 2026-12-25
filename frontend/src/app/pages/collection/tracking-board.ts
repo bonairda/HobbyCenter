@@ -315,7 +315,7 @@ export class TrackingBoard {
 
   /** Color de la columna: en marcha, el del hobby; terminado, verde; parado o dejado, apagado. */
   protected color(state: string): string | null {
-    if (state === 'COMPLETED' || state === 'PAINTED') return 'var(--hc-done, #4caf7d)';
+    if (['COMPLETED', 'FINISHED', 'PAINTED'].includes(state)) return 'var(--hc-done, #4caf7d)';
     if (state === 'ON_HOLD') return '#d9a441';
     if (state === 'DROPPED') return 'var(--mat-sys-outline)';
     return IN_PROGRESS.includes(state) ? 'var(--hc-hobby-text, var(--mat-sys-primary))' : null;

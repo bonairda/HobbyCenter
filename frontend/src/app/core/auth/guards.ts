@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { safeReturnUrl } from './return-url';
 
 /** Requiere sesión; si no, al login conservando la ruta pedida. */
 export const authGuard: CanActivateFn = (_route, state) => {
@@ -25,9 +26,10 @@ export const memberGuard: CanActivateChildFn = (route, state) =>
 /** Ruta que se ve sin sesión. */
 export const OPEN = { open: true };
 
-/** Pantallas de visitante (login, registro): con sesión se va al inicio. */
-export const guestGuard: CanActivateFn = () =>
-  !inject(AuthService).isAuthenticated() || inject(Router).createUrlTree(['/']);
+/** Pantallas de visitante (login, registro): con sesión se va a donde se iba, o al inicio. */
+export const guestGuard: CanActivateFn = (route) =>
+  !inject(AuthService).isAuthenticated() ||
+  inject(Router).parseUrl(safeReturnUrl(route.queryParams['returnUrl']));
 
 /** Requiere un permiso RBAC (p.ej. admin.access). */
 export const permissionGuard =
