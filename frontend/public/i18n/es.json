@@ -2156,7 +2156,7 @@
     },
     "inCollection": "En tu colección",
     "inWishlist": "En tu wishlist",
-    "rating": "Nota {{value}} de 10 ({{count}} reseñas)",
+    "rating": "{{value}} de 5 estrellas ({{count}} reseñas)",
     "facts": {
       "episodes": "{count, plural, one {# episodio} other {# episodios}}",
       "volumes": "{count, plural, one {# tomo} other {# tomos}}",
@@ -2344,7 +2344,6 @@
     "newListName": "Nombre de la nueva lista",
     "addedToList": "Añadido a «{{name}}»",
     "tracking": "Seguimiento",
-    "noTracking": "Sin seguimiento",
     "progress": "Progreso",
     "priority": "Prioridad",
     "priorities": {
@@ -2986,9 +2985,8 @@
     "title": "Reseñas",
     "count": "{count, plural, one {# reseña} other {# reseñas}}",
     "distribution": "Reparto de notas",
-    "writeMine": "Escribe tu reseña",
     "editMine": "Edita tu reseña",
-    "rating": "Nota de 1 a 10",
+    "rating": "Tu nota en estrellas",
     "reviewTitle": "Título (opcional)",
     "body": "Tu opinión (opcional)",
     "spoilers": "Contiene spoilers",
@@ -2999,7 +2997,6 @@
     "none": "Aún no hay reseñas. ¡Sé el primero!",
     "edited": "editada",
     "showSpoilers": "Mostrar (contiene spoilers)",
-    "ratingOf": "Nota {{rating}} de 10",
     "helpful": "Útil ({{count}})",
     "helpfulCount": "{count, plural, one {A # persona le resulta útil} other {A # personas les resulta útil}}",
     "replies": "Respuestas ({{count}})",
@@ -3008,7 +3005,9 @@
     "deleteReplyConfirm": "¿Borrar esta respuesta?",
     "sortRecent": "Más recientes",
     "sortHelpful": "Más útiles",
-    "notReleased": "Aún no ha salido: podrás escribir tu reseña cuando salga."
+    "notReleased": "Aún no ha salido: podrás escribir tu reseña cuando salga.",
+    "ask": "¿Cuántas estrellas le das?",
+    "addTitle": "Poner un título"
   },
   "stats": {
     "link": "Estadísticas y logros",
@@ -4020,7 +4019,13 @@
         "7": "Una semana antes"
       },
       "notes": "Notas (opcional)"
-    }
+    },
+    "awaited": "Pendientes de salir",
+    "daysLeft": "{count, plural, =0 {¡Hoy!} one {Mañana} other {En # días}}",
+    "forget": "No avisarme de {{title}}",
+    "pending": "Pendiente",
+    "pendingLong": "Pendiente: te avisaremos ese día",
+    "showLess": "Ver menos"
   },
   "year": {
     "kicker": "Tu año en HobbyCenter",
@@ -4331,7 +4336,7 @@
   },
   "itemParts": {
     "range": "Ir a",
-    "lead": "Toca uno para votarlo del 1 al 10 o marcar que vas por ahí.",
+    "lead": "Toca uno para votarlo con estrellas o marcar que vas por ahí.",
     "login": "La nota media de la comunidad. Inicia sesión para votar.",
     "unknown": "Aún no se sabe cuántos hay. Apunta por cuál vas y podrás votarlos.",
     "rateNow": "Votar {{label}} {{number}}",
@@ -4340,7 +4345,8 @@
     "remove": "Quitar mi voto",
     "average": "Nota media {{average}} ({count, plural, one {# voto} other {# votos}})",
     "noVotes": "Sin votos",
-    "mine": "Tu nota: {{rating}}"
+    "mine": "Tu nota: {{rating}}",
+    "vote": "Tu nota en estrellas"
   },
   "contact": {
     "title": "Contacto",
@@ -4728,9 +4734,10 @@
     "add": "Avísame cuando salga",
     "active": "Te avisaremos",
     "for": "Avísame cuando salga «{{title}}»",
-    "on": "Te avisaremos el día que salga",
+    "on": "Te avisaremos el día que salga. Ya está en tu calendario.",
     "off": "Ya no te avisaremos",
-    "soon": "Sale el {{date}}: hasta entonces puedes dejarlo pendiente."
+    "soon": "Sale el {{date}}: hasta entonces puedes dejarlo pendiente.",
+    "see": "Ver"
   },
   "hobbyDashboard": {
     "hint": "Pon aquí uno de tus dashboards.",
@@ -5112,40 +5119,21 @@
     "button": "Actualizar a la versión nueva"
   },
   "fairSale": {
-    "title": "Modo feria: vender",
-    "turnOn": "Modo feria",
-    "turnOff": "Salir del modo feria",
     "badge": "Para vender",
-    "today": "{count, plural, one {Hoy: 1 vendida} other {Hoy: # vendidas}} · {{amount}}",
-    "lead": "Toca las cartas que te compran y cobra. Quedan registradas como vendidas y salen de tu colección.",
-    "pickLead": "Toca las cartas de tu colección que llevas para vender.",
-    "which": "Qué cartas ver",
-    "taken": "Las que llevo",
-    "pick": "Elegir de mi colección",
-    "search": "Buscar en tu colección",
-    "takeOne": "Llevar {{title}}",
     "sellOne": "Vender {{title}}",
-    "nothing": "No hay ninguna con ese nombre.",
-    "empty": "Todavía no tienes nada en tu colección.",
-    "noneTaken": "Elige primero qué cartas llevas para vender.",
-    "selling": "Estás vendiendo",
     "less": "Quitar {{title}}",
     "total": "Cobras",
     "charge": "Cobrar",
-    "noMore": "No tienes más copias",
-    "saved": "Venta registrada: {{amount}}",
-    "fromFair": "¿Solo vendes? Modo feria de tus cartas"
+    "saved": "Venta registrada: {{amount}}"
   },
   "fair": {
     "title": "Modo feria",
-    "lead": "Para cambiar cartas cara a cara: escanea lo que das y lo que recibes, y mira al momento quién sale ganando. No toca tu colección hasta que lo registras.",
-    "fromScan": "¿Vas a cambiar cartas? Modo feria",
+    "lead": "Pon lo que das, lo que recibes o las dos cosas. Si vendes o compras, deja un lado vacío y pon el dinero.",
+    "fromScan": "¿Cambias, vendes o compras? Modo feria",
     "side": "Lo que escaneas ahora",
-    "today": "{count, plural, one {Hoy: 1 intercambio} other {Hoy: # intercambios}}",
+    "today": "{count, plural, one {Hoy: 1 operación} other {Hoy: # operaciones}}",
     "scan": "Escanear cartas",
     "see": "Ver",
-    "start": "Escanea lo que das y cambia a «Recibo»",
-    "oneSide": "Falta el otro lado: cartas o dinero",
     "save": "Registrar intercambio",
     "saveSale": "Registrar venta",
     "saveBuy": "Registrar compra",
@@ -5170,6 +5158,23 @@
       "choose": "Elegir",
       "unknown": "Buscar",
       "failed": "Reintentar"
+    },
+    "inHand": "{{amount}} en dinero",
+    "needPay": "Pon lo que te pagan o añade lo que recibes",
+    "needGive": "Pon lo que pagas o añade lo que das",
+    "scanGiven": "Escanea lo que das",
+    "scanReceived": "Escanea lo que recibes",
+    "charge": "Me pagan",
+    "pay": "Pago",
+    "mine": {
+      "open": "De mi colección",
+      "title": "Lo que doy",
+      "search": "Buscar en tu colección",
+      "add": "Añadir {{title}}",
+      "less": "Quitar {{title}}",
+      "nothing": "No hay ninguno con ese nombre.",
+      "empty": "Todavía no tienes nada en tu colección.",
+      "done": "{count, plural, =0 {Cerrar} one {Listo: 1} other {Listo: #}}"
     }
   },
   "outbox": {
@@ -5270,6 +5275,22 @@
       "save": "Vendido por {{amount}}",
       "saved": "Vendido por {{amount}}, al {{percent}} %",
       "note": "Sale de tu colección y queda en compras y ventas."
+    }
+  },
+  "datePill": {
+    "none": "Poner fecha",
+    "clear": "Quitar la fecha: {{label}}"
+  },
+  "stars": {
+    "value": "{{value}} de 5 estrellas",
+    "none": "Sin nota",
+    "clear": "Quitar mi nota",
+    "words": {
+      "1": "Malo",
+      "2": "Flojo",
+      "3": "Está bien",
+      "4": "Muy bueno",
+      "5": "Imprescindible"
     }
   }
 }

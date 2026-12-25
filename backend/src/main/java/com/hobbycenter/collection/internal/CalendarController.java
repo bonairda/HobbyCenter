@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.collection.internal.CalendarService.Note;
 import com.hobbycenter.collection.internal.CalendarService.NoteData;
+import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
 
@@ -36,8 +37,11 @@ class CalendarController {
 
 	private final CalendarService service;
 
-	CalendarController(CalendarService service) {
+	private final ReleaseReminderService reminders;
+
+	CalendarController(CalendarService service, ReleaseReminderService reminders) {
 		this.service = service;
+		this.reminders = reminders;
 	}
 
 	/** @param time hora ({@code HH:mm}), si la tiene; {@code remindBefore}: 0, 1 o 7 días antes */
@@ -61,6 +65,13 @@ class CalendarController {
 		catch (DateTimeParseException ex) {
 			throw ApiException.badRequest("validation", "month: yyyy-MM expected");
 		}
+	}
+
+	/** Lo que tiene «Avísame cuando salga», de cualquier mes y por fecha (ADR-301). */
+	@GetMapping("/reminders")
+	List<CollectionItemRef> listAwaitedReleases(@PathVariable String hobby,
+			@RequestParam(required = false) String section) {
+		return reminders.pending(CurrentUser.id(), hobby, section);
 	}
 
 	@PostMapping

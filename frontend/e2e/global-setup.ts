@@ -79,6 +79,21 @@ export default async function globalSetup(): Promise<void> {
     if (!related.ok()) throw new Error(`No se pudo crear la expansión: ${await related.text()}`);
     process.env['E2E_EXPANSION_TITLE'] = expansionTitle;
 
+    // Un juego que sale en dos meses, para la campanita (ADR-301)
+    const soon = new Date(releasedAt);
+    soon.setDate(soon.getDate() + 60);
+    const upcoming = await api.post('/api/v1/admin/items', {
+      headers: auth,
+      data: {
+        hobby: 'gaming',
+        type: 'GAME',
+        title: 'Próximo E2E ' + Date.now().toString(36),
+        releaseDate: soon.toLocaleDateString('sv-SE'),
+      },
+    });
+    if (!upcoming.ok()) throw new Error(`No se pudo crear el próximo: ${await upcoming.text()}`);
+    process.env['E2E_UPCOMING_ID'] = (await upcoming.json()).id as string;
+
     // Un anime de tres episodios, para apuntar por dónde se va y votarlos (ADR-121)
     const anime = await api.post('/api/v1/admin/items', {
       headers: auth,

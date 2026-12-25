@@ -3,8 +3,10 @@ package com.hobbycenter.collection.internal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionEvents.WishlistItemAvailable;
 import com.hobbycenter.collection.WishlistAlerts.Kind;
+import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.shared.web.ApiException;
@@ -32,17 +35,20 @@ class ReleaseReminderService {
 
 	private final ItemRefs refs;
 
+	private final HobbyRules rules;
+
 	private final WishlistAlertService alerts;
 
 	private final ApplicationEventPublisher events;
 
 	private final Clock clock;
 
-	ReleaseReminderService(JdbcClient jdbc, ItemCatalog items, ItemRefs refs, WishlistAlertService alerts,
-			ApplicationEventPublisher events, Clock clock) {
+	ReleaseReminderService(JdbcClient jdbc, ItemCatalog items, ItemRefs refs, HobbyRules rules,
+			WishlistAlertService alerts, ApplicationEventPublisher events, Clock clock) {
 		this.jdbc = jdbc;
 		this.items = items;
 		this.refs = refs;
+		this.rules = rules;
 		this.alerts = alerts;
 		this.events = events;
 		this.clock = clock;
@@ -78,6 +84,21 @@ class ReleaseReminderService {
 			.param("u", userId)
 			.param("i", itemId)
 			.update();
+	}
+
+	/** Lo que espera la persona en un hobby, por fecha: sale en su calendario (ADR-301). */
+	@Transactional(readOnly = true)
+	List<CollectionItemRef> pending(UUID userId, String hobbySlug, String section) {
+		UUID hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby")).id();
+		List<ItemSummary> waiting = items.find(of(userId))
+			.values()
+			.stream()
+			.filter(i -> i.published() && i.releaseDate() != null && i.hobbyId().equals(hobby))
+			.sorted(Comparator.comparing(ItemSummary::releaseDate).thenComparing(ItemRefs::title))
+			.toList();
+		Set<UUID> shown = section == null || section.isBlank() ? null
+				: items.inSection(waiting.stream().map(ItemSummary::id).toList(), section);
+		return waiting.stream().filter(i -> shown == null || shown.contains(i.id())).map(refs::ref).toList();
 	}
 
 	/** Items con recordatorio puesto (para marcar las tarjetas). */

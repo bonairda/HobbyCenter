@@ -31,7 +31,6 @@ import { GENERAL, HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby
 import { onPhone } from '../../shared/screen';
 import { MoneyDelta } from '../../shared/money-delta';
 import { periodLabel, periodShort } from '../../shared/money-period';
-import { FairSale } from './fair-sale';
 import { LedgerNav } from './ledger-nav';
 import { LedgerReport } from './ledger-report';
 import { DealTag, percentOf } from './deal';
@@ -49,14 +48,11 @@ type Show = 'all' | 'open' | 'sold';
  * Compras y ventas (/ledger y /shop/:slug/ledger, ADR-197): lo que se compra y se vende, y cuánto se
  * ha ganado o perdido. Lo elegido (año, hobby) va en la dirección.
  */
-const FAIR = 'hc.ledger.fair';
-
 @Component({
   selector: 'hc-ledger',
   imports: [
     DealTag,
     SmallImage,
-    FairSale,
     CoverPlaceholder,
     DatePipe,
     MatButtonModule,
@@ -78,41 +74,34 @@ const FAIR = 'hc.ledger.fair';
     <ng-container *transloco="let t">
       <div class="head">
         <h1 class="page-title">
-          {{ t(selling() ? 'fairSale.title' : 'ledger.title') }}
+          {{ t('ledger.title') }}
         </h1>
         <div class="actions">
-          @if (!slug() && (fair() || !phone())) {
-            <button
-              mat-stroked-button
-              [attr.aria-pressed]="fair()"
-              [class.fair-on]="fair()"
-              (click)="setFair(!fair())"
-            >
-              <mat-icon>festival</mat-icon>{{ t(fair() ? 'fairSale.turnOff' : 'fairSale.turnOn') }}
-            </button>
+          @if (!phone() && fair(); as h) {
+            <a mat-stroked-button [routerLink]="['/h', h, 'fair']">
+              <mat-icon>handshake</mat-icon>{{ t('fair.title') }}
+            </a>
           }
-          @if (!slug() && !fair() && !phone()) {
+          @if (!slug() && !phone()) {
             <button mat-button (click)="bring()">
               <mat-icon>move_to_inbox</mat-icon>{{ t('ledger.bring') }}
             </button>
           }
-          @if (!selling()) {
-            @if (!phone()) {
-              <button mat-stroked-button (click)="buyMany()">
-                <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.new') }}
-              </button>
-              <button mat-stroked-button (click)="sellMany()">
-                <mat-icon>sell</mat-icon>{{ t('ledger.trades.sellMany') }}
-              </button>
-            }
-            <button mat-stroked-button (click)="add(true)">
-              <mat-icon>point_of_sale</mat-icon>{{ t('ledger.addSale') }}
+          @if (!phone()) {
+            <button mat-stroked-button (click)="buyMany()">
+              <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.new') }}
+            </button>
+            <button mat-stroked-button (click)="sellMany()">
+              <mat-icon>sell</mat-icon>{{ t('ledger.trades.sellMany') }}
             </button>
           }
+          <button mat-stroked-button (click)="add(true)">
+            <mat-icon>point_of_sale</mat-icon>{{ t('ledger.addSale') }}
+          </button>
           <button mat-flat-button (click)="add(false)">
             <mat-icon>add_shopping_cart</mat-icon>{{ t('ledger.addBuy') }}
           </button>
-          @if (phone() && !selling()) {
+          @if (phone()) {
             <!-- Lo que se usa menos, recogido (ADR-257) -->
             <button
               mat-icon-button
@@ -128,22 +117,22 @@ const FAIR = 'hc.ledger.fair';
               <button mat-menu-item (click)="sellMany()">
                 <mat-icon>sell</mat-icon>{{ t('ledger.trades.sellMany') }}
               </button>
-              @if (!slug() && !fair()) {
+              @if (!slug()) {
                 <button mat-menu-item (click)="bring()">
                   <mat-icon>move_to_inbox</mat-icon>{{ t('ledger.bring') }}
                 </button>
-                <button mat-menu-item (click)="setFair(true)">
-                  <mat-icon>festival</mat-icon>{{ t('fairSale.turnOn') }}
-                </button>
+                @if (fair(); as h) {
+                  <a mat-menu-item [routerLink]="['/h', h, 'fair']">
+                    <mat-icon>handshake</mat-icon>{{ t('fair.title') }}
+                  </a>
+                }
               }
             </mat-menu>
           }
         </div>
       </div>
-      @if (!selling()) {
-        <hc-ledger-nav [slug]="slug()" />
-        <p class="lead">{{ t(slug() ? 'ledger.leadShop' : 'ledger.lead') }}</p>
-      }
+      <hc-ledger-nav [slug]="slug()" />
+      <p class="lead">{{ t(slug() ? 'ledger.leadShop' : 'ledger.lead') }}</p>
 
       @if (failed(); as key) {
         <p class="notice error">
@@ -157,7 +146,7 @@ const FAIR = 'hc.ledger.fair';
       @if (stats(); as s) {
         <div class="pickers">
           <hc-hobby-chips [filter]="filter" />
-          @if (s.years.length && !selling()) {
+          @if (s.years.length) {
             <mat-chip-listbox
               class="hc-scroll-chips"
               [attr.aria-label]="t('ledger.when')"
@@ -180,7 +169,7 @@ const FAIR = 'hc.ledger.fair';
               }
             </mat-chip-listbox>
           }
-          @if (s.currencies.length > 1 && !selling()) {
+          @if (s.currencies.length > 1) {
             <mat-chip-listbox
               class="hc-scroll-chips"
               [attr.aria-label]="t('attributeForm.currency')"
@@ -199,13 +188,7 @@ const FAIR = 'hc.ledger.fair';
           }
         </div>
 
-        @if (selling()) {
-          <hc-fair-sale [hobby]="hobby()" (changed)="changed()" />
-        }
-
-        @if (empty() && selling()) {
-          <!-- Nada que contar todavía: solo la feria -->
-        } @else if (empty()) {
+        @if (empty()) {
           <section class="panel start">
             <mat-icon aria-hidden="true">currency_exchange</mat-icon>
             <h2>{{ t('ledger.emptyTitle') }}</h2>
@@ -511,9 +494,6 @@ const FAIR = 'hc.ledger.fair';
         }
       }
     }
-    .fair-on {
-      background: var(--mat-sys-secondary-container);
-    }
     .head {
       justify-content: space-between;
     }
@@ -755,8 +735,8 @@ export class Ledger {
   });
   protected readonly year = computed(() => Number(this.params().get('year')) || null);
   private readonly currency = computed(() => this.params().get('currency') ?? undefined);
-  /** Vender en modo feria (ADR-232): sigue puesto en este dispositivo hasta que se quita. */
-  protected readonly fair = signal(localStorage.getItem(FAIR) === '1');
+  /** El hobby del modo feria (ADR-300): el que se está mirando. */
+  protected readonly fair = computed(() => (this.slug() ? '' : this.hobby()));
 
   protected readonly stats = signal<LedgerStatsView | null>(null);
   protected readonly lots = signal<LedgerLotView[]>([]);
@@ -822,10 +802,6 @@ export class Ledger {
     });
     const sell = this.route.snapshot.queryParamMap.get('sell');
     if (sell) void this.sellMine(sell);
-    if (this.route.snapshot.queryParamMap.has('fair')) {
-      this.go({ fair: null });
-      this.setFair(true);
-    }
     // Desde «Añadir»: directo a la compra conjunta
     if (this.route.snapshot.queryParamMap.has('buy')) {
       this.go({ buy: null });
@@ -850,14 +826,6 @@ export class Ledger {
 
   protected month(start: string): string {
     return periodLabel(start, 'MONTH', this.language.current());
-  }
-
-  protected readonly selling = computed(() => this.fair() && !this.slug());
-
-  protected setFair(on: boolean): void {
-    this.fair.set(on);
-    if (on) localStorage.setItem(FAIR, '1');
-    else localStorage.removeItem(FAIR);
   }
 
   protected go(queryParams: Record<string, string | number | null>): void {

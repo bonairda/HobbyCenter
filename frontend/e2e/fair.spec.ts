@@ -39,12 +39,16 @@ test('modo feria: escanear lo que recibo y apuntar el intercambio @mobile', asyn
   await page.getByRole('button', { name: 'Ver', exact: true }).click();
 
   // Lo que no está en el catálogo se escribe
+  // En el móvil se ve un lado cada vez (ADR-300)
+  await page.getByRole('radio', { name: /Doy/ }).click();
   const given = page.getByRole('combobox', { name: 'Añadir lo que doy' });
   await given.fill('Carta vieja');
   await given.press('Enter');
   await page.getByLabel('Precio de Carta vieja').fill('5');
+  await page.getByRole('radio', { name: /Recibo/ }).click();
   await page.getByLabel('Precio de Carta MAGIC E2E').fill('8');
   await expect(page.locator('form .verdict')).toContainText('3,00');
+  await page.getByRole('button', { name: 'Más datos' }).click();
   await page.getByLabel('Evento o lugar').fill('Feria E2E');
 
   // A medias no se pierde
@@ -55,9 +59,8 @@ test('modo feria: escanear lo que recibo y apuntar el intercambio @mobile', asyn
     fullPage: true,
   });
   await page.getByRole('button', { name: 'Registrar intercambio' }).click();
-  await expect(page.getByText('Hoy: 1 intercambio')).toBeVisible();
+  await expect(page.getByText('Hoy: 1 operación')).toBeVisible();
   await expect(page.locator('hc-ledger-lines li')).toHaveCount(0);
-  await expect(page.getByLabel('Evento o lugar')).toHaveValue('Feria E2E');
 
   await page.goto('/ledger/trades');
   await expect(page.getByText('Feria E2E')).toBeVisible();

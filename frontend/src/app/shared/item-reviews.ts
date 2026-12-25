@@ -1,9 +1,9 @@
+import { byStar, OutOf5, StarRating } from './star-rating';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,14 +33,14 @@ const PAGE = 10;
 @Component({
   selector: 'hc-item-reviews',
   imports: [
+    OutOf5,
+    StarRating,
     ReviewSocial,
     DatePipe,
-    DecimalPipe,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
@@ -53,77 +53,99 @@ const PAGE = 10;
       @if (data(); as d) {
         <section class="reviews" id="reviews">
           <h2>{{ t('reviews.title') }}</h2>
-          <div class="summary">
-            <div class="avg">
-              @if (d.summary.average !== undefined && d.summary.average !== null) {
-                <span
-                  ><strong>{{ d.summary.average | number: '1.1-1' : language.current() }}</strong
-                  ><span class="muted">/10</span></span
-                >
-              } @else {
-                <strong>—</strong>
-              }
-              <span class="muted small">{{ t('reviews.count', { count: d.summary.count }) }}</span>
-            </div>
-            @if (d.summary.count) {
+          @if (d.summary.count) {
+            <div class="summary">
+              <div class="avg">
+                <strong>{{ d.summary.average | outOf5: language.current() : 1 }}</strong>
+                <hc-rating [value]="d.summary.average" />
+                <span class="muted small">{{
+                  t('reviews.count', { count: d.summary.count })
+                }}</span>
+              </div>
               <ol class="bars" [attr.aria-label]="t('reviews.distribution')">
-                @for (n of reversed(d.summary.distribution); track $index) {
+                @for (n of stars(d.summary.distribution); track $index) {
                   <li>
-                    <span class="label">{{ 10 - $index }}</span>
-                    <span class="bar"
+                    <span class="visually-hidden">{{
+                      t('stars.value', { value: 5 - $index })
+                    }}</span>
+                    <span class="label" aria-hidden="true">{{ 5 - $index }}</span>
+                    <span class="bar" aria-hidden="true"
                       ><span [style.width.%]="percent(n, d.summary.count)"></span
                     ></span>
-                    <span class="muted small">{{ n }}</span>
+                    <span class="muted">{{ n }}</span>
                   </li>
                 }
               </ol>
-            }
-          </div>
+            </div>
+          }
 
           @if (!d.canReview && auth.isAuthenticated() && upcoming()) {
             <p class="notice info">{{ t('reviews.notReleased') }}</p>
           }
           @if (d.canReview) {
             @if (editing() || !d.mine) {
-              <form class="box" (submit)="$event.preventDefault(); save()">
-                <h3>{{ t(d.mine ? 'reviews.editMine' : 'reviews.writeMine') }}</h3>
-                <mat-button-toggle-group
-                  name="rating"
-                  [(ngModel)]="rating"
-                  [attr.aria-label]="t('reviews.rating')"
-                  class="rating"
-                >
-                  @for (n of scale; track n) {
-                    <mat-button-toggle [value]="n">{{ n }}</mat-button-toggle>
-                  }
-                </mat-button-toggle-group>
-                <mat-form-field>
-                  <mat-label>{{ t('reviews.reviewTitle') }}</mat-label>
-                  <input matInput name="title" [(ngModel)]="title" maxlength="150" />
-                </mat-form-field>
-                <mat-form-field>
-                  <mat-label>{{ t('reviews.body') }}</mat-label>
-                  <textarea
-                    matInput
-                    name="body"
-                    [(ngModel)]="body"
-                    rows="5"
-                    maxlength="10000"
-                  ></textarea>
-                </mat-form-field>
-                <mat-checkbox name="spoilers" [(ngModel)]="spoilers" [disabled]="!body.trim()">{{
-                  t('reviews.spoilers')
-                }}</mat-checkbox>
-                <div class="actions">
-                  <button mat-flat-button type="submit" [disabled]="!rating">
-                    {{ t('reviews.publish') }}
-                  </button>
-                  @if (d.mine) {
-                    <button mat-button type="button" (click)="editing.set(false)">
-                      {{ t('common.cancel') }}
-                    </button>
+              <form class="write" (submit)="$event.preventDefault(); save()">
+                <!-- Primero la nota, de un toque; lo de contar algo sale después (ADR-299) -->
+                <p class="ask">{{ t(d.mine ? 'reviews.editMine' : 'reviews.ask') }}</p>
+                <div class="pick">
+                  <hc-rating
+                    class="big"
+                    [pickable]="true"
+                    [label]="t('reviews.rating')"
+                    [(value)]="rating"
+                  />
+                  @if (rating) {
+                    <strong aria-hidden="true">{{ t('stars.words.' + word(rating)) }}</strong>
                   }
                 </div>
+                @if (rating) {
+                  <div class="more" animate.enter="hc-unfold">
+                    @if (titled || title) {
+                      <mat-form-field>
+                        <mat-label>{{ t('reviews.reviewTitle') }}</mat-label>
+                        <input matInput name="title" [(ngModel)]="title" maxlength="150" />
+                      </mat-form-field>
+                    }
+                    <mat-form-field>
+                      <mat-label>{{ t('reviews.body') }}</mat-label>
+                      <textarea
+                        matInput
+                        name="body"
+                        [(ngModel)]="body"
+                        rows="2"
+                        maxlength="10000"
+                      ></textarea>
+                    </mat-form-field>
+                    <div class="extras">
+                      @if (!titled && !title) {
+                        <button mat-button type="button" (click)="titled = true">
+                          <mat-icon>title</mat-icon>{{ t('reviews.addTitle') }}
+                        </button>
+                      }
+                      @if (body.trim()) {
+                        <mat-checkbox name="spoilers" [(ngModel)]="spoilers">{{
+                          t('reviews.spoilers')
+                        }}</mat-checkbox>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (rating || d.mine) {
+                  <div class="actions">
+                    <button mat-flat-button type="submit" [disabled]="!rating">
+                      {{ t('reviews.publish') }}
+                    </button>
+                    @if (d.mine) {
+                      <button mat-button type="button" (click)="editing.set(false)">
+                        {{ t('common.cancel') }}
+                      </button>
+                    } @else {
+                      <button mat-button type="button" (click)="rating = null">
+                        {{ t('common.cancel') }}
+                      </button>
+                    }
+                  </div>
+                }
               </form>
             } @else {
               <div class="mine">
@@ -164,7 +186,7 @@ const PAGE = 10;
               }
             </article>
           } @empty {
-            @if (!d.mine) {
+            @if (!d.mine && !d.canReview) {
               <p class="muted">{{ t('reviews.none') }}</p>
             }
           }
@@ -183,10 +205,8 @@ const PAGE = 10;
 
         <ng-template #review let-r>
           <header class="rhead">
-            <span class="score" [attr.aria-label]="t('reviews.ratingOf', { rating: r.rating })">{{
-              r.rating
-            }}</span>
             <div>
+              <hc-rating [value]="r.rating" />
               @if (r.title) {
                 <strong class="rtitle">{{ r.title }}</strong>
               }
@@ -237,7 +257,7 @@ const PAGE = 10;
     .summary {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px 32px;
+      gap: 12px 24px;
       align-items: center;
       margin-bottom: 16px;
     }
@@ -249,33 +269,30 @@ const PAGE = 10;
       }
     }
     .bars {
-      list-style: none;
-      padding: 0;
+      flex: 1 1 200px;
+      max-width: 360px;
       margin: 0;
-      flex: 1 1 240px;
+      padding: 0;
+      list-style: none;
       li {
         display: grid;
-        grid-template-columns: 20px 1fr 28px;
+        grid-template-columns: 12px 1fr 28px;
         gap: 8px;
         align-items: center;
         font: var(--mat-sys-label-small);
       }
-      .label {
-        text-align: right;
-      }
     }
     .bar {
       height: 6px;
+      overflow: hidden;
       border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-surface-container-high);
-      overflow: hidden;
       span {
         display: block;
         height: 100%;
-        background: var(--mat-sys-primary);
+        background: var(--hc-star);
       }
     }
-    .box,
     .mine {
       display: flex;
       flex-direction: column;
@@ -284,15 +301,34 @@ const PAGE = 10;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-radius);
     }
-    .box h3 {
-      margin: 0 0 12px;
+    .ask {
+      margin: 0 0 4px;
       font: var(--mat-sys-title-small);
     }
-    .rating {
-      margin-bottom: 16px;
+    .pick {
+      display: flex;
       flex-wrap: wrap;
-      align-self: flex-start;
-      max-width: 100%;
+      align-items: center;
+      gap: 4px 16px;
+      strong {
+        font: var(--mat-sys-title-medium);
+      }
+    }
+    .write {
+      margin: 8px 0 16px;
+    }
+    .more {
+      margin-top: 16px;
+      mat-form-field {
+        width: 100%;
+      }
+    }
+    .extras {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      margin-left: -8px;
     }
     .actions {
       display: flex;
@@ -314,17 +350,6 @@ const PAGE = 10;
         display: flex;
         flex-direction: column;
       }
-    }
-    .score {
-      flex: 0 0 auto;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font: var(--mat-sys-title-medium);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
     }
     .rbody {
       white-space: pre-line;
@@ -355,9 +380,10 @@ export class ItemReviews {
   protected readonly data = signal<ItemReviewsView | null>(null);
   protected readonly editing = signal(false);
   protected readonly revealed = signal<string[]>([]);
-  protected readonly scale = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   protected readonly page = computed(() => this.data()?.page ?? 0);
-  protected rating: number | null = null;
+  protected rating: number | null | undefined = null;
+  /** Se ha pedido poner un título. */
+  protected titled = false;
   protected title = '';
   protected body = '';
   protected spoilers = false;
@@ -390,8 +416,14 @@ export class ItemReviews {
     this.load(0);
   }
 
-  protected reversed(values: number[]): number[] {
-    return [...values].reverse();
+  /** De cinco estrellas a una. */
+  protected stars(distribution: number[]): number[] {
+    return byStar(distribution).reverse();
+  }
+
+  /** Lo que se está diciendo con esa nota, de 1 a 5. */
+  protected word(rating: number): number {
+    return Math.ceil(rating / 2);
   }
 
   protected percent(n: number, total: number): number {
@@ -440,6 +472,7 @@ export class ItemReviews {
       .then(() => {
         this.rating = null;
         this.title = '';
+        this.titled = false;
         this.body = '';
         this.spoilers = false;
         this.load(0);

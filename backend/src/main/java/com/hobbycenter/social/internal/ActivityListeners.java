@@ -18,6 +18,7 @@ import com.hobbycenter.engagement.EngagementEvents.ReviewPublished;
 import com.hobbycenter.engagement.EngagementEvents.ReviewRemoved;
 import com.hobbycenter.identity.events.IdentityEvents.UserBlocked;
 import com.hobbycenter.identity.events.IdentityEvents.UserFollowed;
+import com.hobbycenter.shared.text.Stars;
 import com.hobbycenter.social.internal.ActivityStore.Verb;
 
 /**
@@ -100,7 +101,7 @@ class ActivityListeners {
 	@ApplicationModuleListener
 	void on(ReviewPublished e) {
 		if (e.created()) {
-			String stars = "★ " + e.rating() + "/10";
+			String stars = Stars.of(e.rating());
 			store.insert(e.userId(), Verb.REVIEWED, "ITEM", e.itemId(), e.hobbyId(),
 					Map.of("statusLabel", Map.of("es", stars, "en", stars), "rating", e.rating()), true, clock.instant());
 		}

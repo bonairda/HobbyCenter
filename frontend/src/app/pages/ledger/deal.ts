@@ -308,6 +308,16 @@ export class DealTag {
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-medium);
     }
+    /* En el móvil, el texto arriba y los porcentajes en una sola fila */
+    @media (max-width: 599.98px) {
+      span {
+        flex-basis: 100%;
+      }
+      button {
+        flex: 1 1 0;
+        padding: 0 4px;
+      }
+    }
   `,
 })
 export class DealBalance {

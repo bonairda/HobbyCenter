@@ -238,6 +238,8 @@ test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, r
   await row.getByRole('button', { name: 'Reservar' }).click();
   await row.getByRole('button', { name: 'Enviar' }).click();
   await buyerPage.getByRole('button', { name: 'Ver' }).click();
+  // En la reserva, no en la ficha: allí «Pendiente» es también un estado de seguimiento
+  await expect(buyerPage).toHaveURL(/\/reservations\//);
   await expect(buyerPage.getByText('Pendiente')).toBeVisible();
 
   // Dos mensajes seguidos: un solo pie con quién y la hora

@@ -473,11 +473,10 @@ export class TradesBook {
     return hobby && hobby !== GENERAL ? hobby : '';
   });
   private readonly hobbies = this.navigation.hobbies;
-  /** El hobby de cartas (el elegido, si lo es) para el modo feria (ADR-227). */
-  protected readonly fair = computed(() => {
-    const cards = this.hobbies().filter((h) => h.sections?.length);
-    return (cards.find((h) => h.slug === this.hobby()) ?? cards[0])?.slug;
-  });
+  /** El hobby del modo feria (ADR-300): el que se está mirando o, sin él, el de cartas. */
+  protected readonly fair = computed(
+    () => this.hobby() || this.hobbies().find((h) => h.sections?.length)?.slug,
+  );
   protected readonly stats = signal<LedgerTradeStatsView | null>(null);
   protected readonly trades = signal<LedgerTradeView[]>([]);
   protected readonly total = signal(0);

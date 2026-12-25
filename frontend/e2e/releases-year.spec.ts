@@ -47,6 +47,30 @@ test('tu año: cuenta lo anotado y lo ven los demás', async ({ page, request, b
   await other.close();
 });
 
+/** La campanita avisa y además queda en el calendario como pendiente (ADR-301). */
+test('campanita: lo que espero está en mi calendario @mobile', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
+  await page.goto(`/h/gaming/items/${process.env['E2E_UPCOMING_ID']}`);
+  const saved = page.waitForResponse((r) => r.url().endsWith('/release-reminder') && r.ok());
+  await page.getByRole('button', { name: 'Avísame cuando salga' }).click();
+  await saved;
+  await page.getByRole('button', { name: 'Ver', exact: true }).click();
+  await expect(page).toHaveURL(/\/h\/gaming\/releases\?month=/);
+  const awaited = page.getByRole('region', { name: 'Pendientes de salir' });
+  await expect(awaited).toContainText('Próximo E2E');
+  await expect(awaited).toContainText('En 60 días');
+  await page.getByRole('radio', { name: 'Calendario' }).click();
+  await expect(page.locator('table.calendar .release.bell')).toContainText('Próximo E2E');
+  await page.screenshot({
+    path: `test-results/awaited-${test.info().project.name}.png`,
+    fullPage: true,
+  });
+  // Al quitarla, se va del calendario
+  await awaited.getByRole('button', { name: /No avisarme de Próximo E2E/ }).click();
+  await expect(awaited).toHaveCount(0);
+  await expect(page.locator('table.calendar .release.bell')).toHaveCount(0);
+});
+
 /** Pulsar cualquier parte de un día añade un recordatorio, en el calendario y en la lista (ADR-255). */
 test('calendario: pulsar un día añade un recordatorio @mobile', async ({ page, request }) => {
   await login(page, await registerVerified(request));

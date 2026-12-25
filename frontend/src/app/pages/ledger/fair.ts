@@ -27,12 +27,14 @@ import { MyItems } from '../../core/collection/my-items.service';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Dialogs } from '../../shared/dialogs';
 import { money } from '../../shared/money';
 import { CardCamera, TakeCard } from '../../shared/scan/card-camera';
 import { CardScans, ScanEntry, TradeSide } from '../../shared/scan/card-scans.service';
 import { openCardSearch } from '../scan/card-result';
+import { openFairMine } from './fair-mine';
 import { emptyDraft, keepDraft, lineOf, restoreDraft } from './fair-draft';
 import { cents, today } from './day';
 import { DealBalance, DealPrice, DealTag, tradePercent } from './deal';
@@ -49,9 +51,10 @@ import {
 } from './trade-dialog';
 
 /**
- * Modo feria (/h/:hobby/fair, ADR-227): un intercambio cara a cara. Se escanea lo que doy y lo que
- * recibo, se ve al momento quién sale ganando y si lo que me ofrecen ya lo tengo o lo busco, y se
- * apunta como cualquier otro intercambio (ADR-203). Escanear aquí no toca la colección.
+ * Modo feria (/h/:hobby/fair, ADR-227): una mesa para cambiar, vender o comprar cara a cara (ADR-300).
+ * Se pone lo que doy, lo que recibo o las dos cosas; con un lado vacío, lo que falta es dinero. Se ve al
+ * momento quién sale ganando y si lo que me ofrecen ya lo tengo o lo busco, y se apunta como cualquier
+ * intercambio, venta o compra (ADR-203). Hasta registrarlo no toca la colección.
  */
 @Component({
   selector: 'hc-fair',
@@ -75,26 +78,20 @@ import {
   ],
   template: `
     <ng-container *transloco="let t">
-      <h1 class="page-title">
-        {{ t('fair.title') }}{{ place()?.label ? ' · ' + place()?.label : '' }}
-      </h1>
+      <h1 class="page-title">{{ t('fair.title') }} · {{ name() }}</h1>
       @if (day(); as d) {
         <a class="day" routerLink="/ledger/trades">
           <mat-icon aria-hidden="true">today</mat-icon>
           {{ t('fair.today', { count: d.count }) }}
-          @if (d.cents !== null) {
+          @if (d.cents) {
             <strong [class.up]="d.cents > 0" [class.down]="d.cents < 0">{{
-              signed(d.cents)
+              t('fair.inHand', { amount: signed(d.cents) })
             }}</strong>
           }
         </a>
-      } @else {
+      } @else if (!given().length && !received().length) {
         <p class="lead">{{ t('fair.lead') }}</p>
       }
-
-      <a class="day" routerLink="/ledger" [queryParams]="{ fair: 1, hobby: hobby() }">
-        <mat-icon aria-hidden="true">sell</mat-icon>{{ t('fairSale.fromFair') }}
-      </a>
 
       <div class="hc-scan-stage" [class.full]="camera.full()">
         <mat-button-toggle-group
@@ -149,16 +146,18 @@ import {
           }
         </hc-card-camera>
 
-        <p class="verdict" role="status">
-          @if (verdict(); as v) {
-            <strong [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
-              t(v.key, { amount: v.amount })
-            }}</strong>
-            <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
-          } @else {
-            {{ t(given().length || received().length ? 'fair.oneSide' : 'fair.start') }}
-          }
-        </p>
+        @if (camera.on() || (!kind() && (given().length || received().length))) {
+          <p class="verdict" role="status">
+            @if (verdict(); as v) {
+              <strong [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
+                t(v.key, { amount: v.amount })
+              }}</strong>
+              <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
+            } @else {
+              {{ t(hint()) }}
+            }
+          </p>
+        }
 
         <div [class]="camera.on() ? 'save-bar' : 'buttons'">
           @if (camera.on()) {
@@ -177,12 +176,24 @@ import {
               <mat-icon>search</mat-icon>
             </button>
           } @else {
-            <button mat-flat-button (click)="camera.start()">
-              <mat-icon>photo_camera</mat-icon>{{ t('fair.scan') }}
-            </button>
+            @if (cards()) {
+              <button mat-stroked-button (click)="camera.start()">
+                <mat-icon>photo_camera</mat-icon>{{ t('fair.scan') }}
+              </button>
+            }
+            @if (side() === 'GIVEN') {
+              <button mat-stroked-button (click)="fromMine()">
+                <mat-icon>inventory_2</mat-icon>{{ t('fair.mine.open') }}
+              </button>
+            }
             @if (given().length || received().length || pending().length) {
-              <button mat-button (click)="clear()">
-                <mat-icon>delete_sweep</mat-icon>{{ t('fair.clear') }}
+              <button
+                mat-icon-button
+                class="clear"
+                (click)="clear()"
+                [attr.aria-label]="t('fair.clear')"
+              >
+                <mat-icon>delete_sweep</mat-icon>
               </button>
             }
           }
@@ -227,8 +238,9 @@ import {
       }
 
       <form (ngSubmit)="save()">
-        <div class="table">
-          <section class="box">
+        <!-- En el móvil, un lado cada vez: el que se ha elegido arriba (ADR-300) -->
+        <div class="table" [class.receiving]="side() === 'RECEIVED'">
+          <section class="box giving">
             <h2>
               {{ t('ledger.trades.give') }} <span>{{ fmt(sums().given) }}</span>
             </h2>
@@ -240,21 +252,8 @@ import {
               [section]="place()?.code ?? ''"
               [tag]="tagGiven"
             />
-            <mat-form-field class="cash" subscriptSizing="dynamic">
-              <mat-label>{{ t('ledger.trades.cashGiven') }}</mat-label>
-              <input
-                matInput
-                type="number"
-                name="cashGiven"
-                min="0"
-                step="0.01"
-                inputmode="decimal"
-                [ngModel]="cashGiven()"
-                (ngModelChange)="cashGiven.set($event)"
-              />
-            </mat-form-field>
           </section>
-          <section class="box">
+          <section class="box getting">
             <h2>
               {{ t('ledger.trades.get') }} <span>{{ fmt(sums().received) }}</span>
             </h2>
@@ -266,87 +265,131 @@ import {
               [section]="place()?.code ?? ''"
               [tag]="tagReceived"
             />
-            <mat-form-field class="cash" subscriptSizing="dynamic">
-              <mat-label>{{ t('ledger.trades.cashReceived') }}</mat-label>
-              <input
-                matInput
-                type="number"
-                name="cashReceived"
-                min="0"
-                step="0.01"
-                inputmode="decimal"
-                [ngModel]="cashReceived()"
-                (ngModelChange)="cashReceived.set($event)"
-              />
-            </mat-form-field>
           </section>
         </div>
 
-        @if (received().length && priced()) {
-          <hc-deal-balance
-            [given]="table().given"
-            [received]="table().received"
-            [percent]="percent()"
-            (cashChange)="balance($event)"
-          />
-        } @else if (given().length && !received().length && priced()) {
-          <hc-deal-price
-            [label]="t('ledger.trades.soldFor')"
-            [value]="table().given"
-            [currency]="currency()"
-            [(price)]="cashReceived"
-          />
+        @if (given().length && received().length) {
+          <section class="box money">
+            @if (priced()) {
+              <hc-deal-balance
+                [given]="table().given"
+                [received]="table().received"
+                [percent]="percent()"
+                (cashChange)="balance($event)"
+              />
+            }
+            <div class="two">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('ledger.trades.cashGiven') }}</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  name="cashGiven"
+                  min="0"
+                  step="0.01"
+                  inputmode="decimal"
+                  [ngModel]="cashGiven()"
+                  (ngModelChange)="cashGiven.set($event)"
+                />
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('ledger.trades.cashReceived') }}</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  name="cashReceived"
+                  min="0"
+                  step="0.01"
+                  inputmode="decimal"
+                  [ngModel]="cashReceived()"
+                  (ngModelChange)="cashReceived.set($event)"
+                />
+              </mat-form-field>
+            </div>
+          </section>
+        } @else if (given().length) {
+          <section class="box money">
+            <hc-deal-price
+              [label]="t('fair.charge')"
+              [value]="priced() ? table().given : null"
+              [currency]="currency()"
+              [(price)]="cashReceived"
+            />
+          </section>
+        } @else if (received().length) {
+          <section class="box money">
+            <hc-deal-price
+              kind="buy"
+              [label]="t('fair.pay')"
+              [value]="priced() ? table().received : null"
+              [currency]="currency()"
+              [(price)]="cashGiven"
+            />
+          </section>
         }
 
-        <div class="grid">
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>{{ t('ledger.trades.place') }}</mat-label>
-            <input
-              matInput
-              name="place"
-              maxlength="120"
-              [ngModel]="where()"
-              (ngModelChange)="where.set($event)"
-            />
-          </mat-form-field>
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>{{ t('ledger.trades.person') }}</mat-label>
-            <input
-              matInput
-              name="person"
-              maxlength="120"
-              [ngModel]="person()"
-              (ngModelChange)="person.set($event)"
-            />
-          </mat-form-field>
-        </div>
-        <mat-checkbox
-          name="collection"
-          [ngModel]="collection()"
-          (ngModelChange)="collection.set($event)"
-          >{{ t('ledger.trades.updateCollection') }}</mat-checkbox
-        >
-        <mat-checkbox
-          name="accounts"
-          [disabled]="!countable()"
-          [ngModel]="counted()"
-          (ngModelChange)="accounts.set($event)"
-          >{{ t('ledger.trades.inAccounts') }}</mat-checkbox
-        >
-        @if (error(); as e) {
-          <p class="down" role="alert">{{ t(e) }}</p>
-        }
-        <div class="save-bar">
-          @if (verdict(); as v) {
-            <strong class="verdict" [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
-              t(v.key, { amount: v.amount })
-            }}</strong>
-            <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
-          }
-          <button mat-flat-button type="submit" [disabled]="!kind() || busy() || !!reading()">
-            <mat-icon>handshake</mat-icon>{{ t(saveKey()) }}
+        @if (given().length || received().length) {
+          <button
+            mat-button
+            type="button"
+            [attr.aria-expanded]="more()"
+            (click)="more.set(!more())"
+          >
+            <mat-icon>{{ more() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ t('deal.more')
+            }}{{ !more() && where() ? ' · ' + where() : '' }}
           </button>
-        </div>
+          @if (more()) {
+            <div class="grid">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('ledger.trades.place') }}</mat-label>
+                <input
+                  matInput
+                  name="place"
+                  maxlength="120"
+                  [ngModel]="where()"
+                  (ngModelChange)="where.set($event)"
+                />
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('ledger.trades.person') }}</mat-label>
+                <input
+                  matInput
+                  name="person"
+                  maxlength="120"
+                  [ngModel]="person()"
+                  (ngModelChange)="person.set($event)"
+                />
+              </mat-form-field>
+            </div>
+            <mat-checkbox
+              name="collection"
+              [ngModel]="collection()"
+              (ngModelChange)="collection.set($event)"
+              >{{ t('ledger.trades.updateCollection') }}</mat-checkbox
+            >
+            <mat-checkbox
+              name="accounts"
+              [disabled]="!countable()"
+              [ngModel]="counted()"
+              (ngModelChange)="accounts.set($event)"
+              >{{ t('ledger.trades.inAccounts') }}</mat-checkbox
+            >
+          }
+          @if (error(); as e) {
+            <p class="down" role="alert">{{ t(e) }}</p>
+          }
+          <div class="save-bar">
+            @if (verdict(); as v) {
+              <strong class="verdict" [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
+                t(v.key, { amount: v.amount })
+              }}</strong>
+              <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
+            }
+            <button mat-flat-button type="submit" [disabled]="!kind() || busy() || !!reading()">
+              <mat-icon>handshake</mat-icon>{{ t(saveKey()) }}
+            </button>
+          </div>
+        }
       </form>
     </ng-container>
   `,
@@ -503,21 +546,43 @@ import {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
       gap: 12px;
     }
-    .cash {
-      width: 180px;
+    /* En un móvil, solo el lado elegido: el otro está a un toque, con lo que suma */
+    @media (max-width: 599.98px) {
+      .table:not(.receiving) > .getting,
+      .table.receiving > .giving {
+        display: none;
+      }
+      .side {
+        width: 100%;
+      }
+      .buttons > :not(.clear) {
+        flex: 1 1 auto;
+      }
+    }
+    .money {
       margin-top: 12px;
+    }
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin: 16px 0 8px;
+      gap: 16px 12px;
+      margin: 8px 0;
     }
     mat-checkbox {
       display: block;
     }
-    form .save-bar .verdict {
-      flex: 1 1 auto;
+    form .save-bar {
+      .verdict {
+        flex: 1 1 auto;
+      }
+      button {
+        flex: 1 1 200px;
+      }
     }
   `,
 })
@@ -535,6 +600,7 @@ export class Fair {
   private readonly store = new LedgerStore(this.api, null);
   protected readonly scans = inject(CardScans);
 
+  private readonly navigation = inject(NavigationService);
   readonly hobby = input.required<string>();
   protected readonly place = computed(() => this.sections.current(this.hobby()));
   private readonly key = computed(
@@ -557,8 +623,17 @@ export class Fair {
   protected readonly accounts = signal<boolean | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Los intercambios de hoy de este hobby; null si aún no hay. */
-  protected readonly day = signal<{ count: number; cents: number | null } | null>(null);
+  protected readonly more = signal(false);
+  /** Lo que se puede escanear son cartas: los hobbies que se dividen en juegos. */
+  protected readonly cards = computed(() => this.sections.of(this.hobby()).length > 0);
+  protected readonly name = computed(
+    () =>
+      this.place()?.label ??
+      this.navigation.hobbies().find((h) => h.slug === this.hobby())?.name ??
+      '',
+  );
+  /** Lo apuntado hoy en este hobby y el dinero que ha dejado; null si aún no hay nada. */
+  protected readonly day = signal<{ count: number; cents: number } | null>(null);
 
   protected readonly entries = computed(() =>
     this.scans
@@ -578,17 +653,22 @@ export class Fair {
     return last && [...this.given(), ...this.received()].find((l) => l.scan === last.id);
   });
 
+  /** Con un lado vacío solo cuenta el dinero que viene por él: el otro no se ve ni se escribe. */
+  private readonly cash = computed(() => ({
+    given: this.received().length ? this.cashGiven() : null,
+    received: this.given().length ? this.cashReceived() : null,
+  }));
   protected readonly sums = computed(() => ({
-    given: sideTotal(this.given(), this.cashGiven()),
-    received: sideTotal(this.received(), this.cashReceived()),
+    given: sideTotal(this.given(), this.cash().given),
+    received: sideTotal(this.received(), this.cash().received),
   }));
   /** Se sabe lo que vale todo. */
   protected readonly priced = computed(() => allPriced([...this.given(), ...this.received()]));
   protected readonly kind = computed(() =>
-    tradeKind(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
+    tradeKind(this.given(), this.received(), this.cash().given, this.cash().received),
   );
   protected readonly table = computed(() =>
-    tableOf(this.given(), this.received(), this.cashGiven(), this.cashReceived()),
+    tableOf(this.given(), this.received(), this.cash().given, this.cash().received),
   );
   /** A qué porcentaje sale (ADR-295). */
   protected readonly percent = computed(() =>
@@ -598,6 +678,15 @@ export class Fair {
     const kind = this.kind();
     return kind === 'sale' ? 'fair.saveSale' : kind === 'purchase' ? 'fair.saveBuy' : 'fair.save';
   });
+  protected readonly hint = computed(() =>
+    this.given().length
+      ? 'fair.needPay'
+      : this.received().length
+        ? 'fair.needGive'
+        : this.side() === 'GIVEN'
+          ? 'fair.scanGiven'
+          : 'fair.scanReceived',
+  );
   protected readonly countable = computed(() => this.kind() !== 'trade' || this.priced());
   protected readonly counted = computed(
     () => this.countable() && countsByDefault(this.kind(), this.accounts(), this.preferences),
@@ -688,6 +777,14 @@ export class Fair {
     if (e.state === 'failed') return this.scans.retry(e.id);
     if (e.state === 'repeated') return void this.scans.another(e);
     this.search(e);
+  }
+
+  protected fromMine(): void {
+    openFairMine(this.dialog, {
+      hobby: this.hobby(),
+      section: this.place()?.code,
+      lines: this.given,
+    });
   }
 
   protected byHand(): void {
@@ -797,8 +894,8 @@ export class Fair {
         currency: this.currency(),
         place: this.where().trim() || undefined,
         person: this.person().trim() || undefined,
-        givenCashCents: cents(this.cashGiven()) ?? 0,
-        receivedCashCents: cents(this.cashReceived()) ?? 0,
+        givenCashCents: cents(this.cash().given) ?? 0,
+        receivedCashCents: cents(this.cash().received) ?? 0,
         inAccounts: this.counted(),
         updateCollection: this.collection(),
         lines: tradeLines(this.given(), this.received(), this.hobby()),
@@ -819,12 +916,13 @@ export class Fair {
     try {
       const { content } = await this.store.trades({ hobby, page: 0, size: 50 });
       const now = content.filter((x) => x.tradedOn === today());
-      const known = now.filter((x) => x.currency === currency && x.differenceCents != null);
       this.day.set(
         now.length
           ? {
               count: now.length,
-              cents: known.length ? known.reduce((sum, x) => sum + x.differenceCents!, 0) : null,
+              cents: now
+                .filter((x) => x.currency === currency)
+                .reduce((sum, x) => sum + x.receivedCashCents - x.givenCashCents, 0),
             }
           : null,
       );

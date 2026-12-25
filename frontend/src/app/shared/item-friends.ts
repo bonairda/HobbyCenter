@@ -1,3 +1,4 @@
+import { StarRating } from './star-rating';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -9,7 +10,7 @@ import { Avatar } from './forum-bits';
 /** Las amistades que tienen, siguen o quieren este item (ADR-193). Sin ninguna, no sale. */
 @Component({
   selector: 'hc-item-friends',
-  imports: [Avatar, RouterLink, TranslocoDirective],
+  imports: [StarRating, Avatar, RouterLink, TranslocoDirective],
   template: `
     @if (friends().length) {
       <section *transloco="let t">
@@ -28,7 +29,7 @@ import { Avatar } from './forum-bits';
                       {{ t(f.owns ? 'people.owns' : 'people.wants') }}
                     }
                     @if (f.rating) {
-                      · {{ f.rating }}/10
+                      · <hc-rating [value]="f.rating" />
                     }
                   </small>
                 </span>

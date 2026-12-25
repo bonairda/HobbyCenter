@@ -1,5 +1,5 @@
+import { OutOf5, StarRating } from '../../shared/star-rating';
 import { shareLink } from '../../shared/files';
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,7 +34,8 @@ export function hasContent(r: YearReviewView): boolean {
 @Component({
   selector: 'hc-year-review',
   imports: [
-    DecimalPipe,
+    OutOf5,
+    StarRating,
     HobbyChips,
     RouterLink,
     MatButtonModule,
@@ -148,7 +149,7 @@ export function hasContent(r: YearReviewView): boolean {
                   @for (i of r.favorites; track i.id) {
                     <li>
                       <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
-                      <span class="muted">★ {{ i.rating }}/10</span>
+                      <hc-rating [value]="i.rating" />
                     </li>
                   }
                 </ol>
@@ -156,7 +157,7 @@ export function hasContent(r: YearReviewView): boolean {
                   <p class="muted">
                     {{
                       t(isSelf() ? 'year.myAverage' : 'year.average', {
-                        avg: (r.reviewAverage | number: '1.0-1' : language.current()),
+                        avg: (r.reviewAverage | outOf5: language.current()),
                       })
                     }}
                   </p>

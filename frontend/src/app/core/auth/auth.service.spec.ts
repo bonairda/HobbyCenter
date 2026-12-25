@@ -53,6 +53,22 @@ describe('AuthService session hint', () => {
     }
   });
 
+  it('forgets «view as someone» only when the server refuses it', async () => {
+    const key = 'hc-impersonation';
+    const saved = JSON.stringify({ token: 't', username: 'ana', until: Date.now() + 60_000 });
+    for (const [status, kept] of [
+      [0, true],
+      [401, false],
+    ] as const) {
+      sessionStorage.setItem(key, saved);
+      api.on(me, () => Promise.reject(new HttpErrorResponse({ status })));
+      await auth.init();
+      expect(sessionStorage.getItem(key) !== null).toBe(kept);
+      expect(auth.accessToken()).toBeNull();
+    }
+    sessionStorage.removeItem(key);
+  });
+
   it('waits for its turn when another tab is renewing the session', async () => {
     let done = () => {};
     const other = new Promise<void>((resolve) => (done = resolve));

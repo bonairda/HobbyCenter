@@ -71,7 +71,7 @@ class PersonasFlowTests {
 	@Test
 	void theDayAddsUp() {
 		LoggedIn ana = auth.registerVerifyAndLogin();
-		String today = LocalDate.now().toString();
+		String today = LocalDate.now(java.time.ZoneOffset.UTC).toString();
 		send(ana, HttpMethod.POST, LEDGER + "/lots", "{\"title\":\"Caja\",\"quantity\":2,\"buyCents\":3000}");
 		send(ana, HttpMethod.POST, LEDGER + "/lots",
 				"{\"title\":\"Carta\",\"buyCents\":1000,\"boughtOn\":\"2024-01-02\",\"sellCents\":1800,\"costsCents\":100}");

@@ -126,7 +126,7 @@ class ValuationTests {
 		jdbc.sql("UPDATE user_subscriptions SET plan_id = (SELECT id FROM plans WHERE code = 'PREMIUM') WHERE user_id = (SELECT id FROM users WHERE username = :u)")
 			.param("u", ana.username())
 			.update();
-		java.time.LocalDate thisYear = java.time.LocalDate.now().withDayOfYear(1);
+		java.time.LocalDate thisYear = java.time.LocalDate.now(java.time.ZoneOffset.UTC).withDayOfYear(1);
 		buy(ana, 1000, 2, thisYear);
 		buy(ana, 500, 1, thisYear.minusYears(1));
 		send(ana, "PUT", "/api/v1/me/items/" + item("Sin precio " + UUID.randomUUID()), "{\"inCollection\":true}");

@@ -1,3 +1,4 @@
+import { StarRating } from './star-rating';
 import {
   Component,
   computed,
@@ -40,6 +41,7 @@ export function partRanges(count: number, size: number): string[] {
 @Component({
   selector: 'hc-item-parts',
   imports: [
+    StarRating,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -84,7 +86,7 @@ export function partRanges(count: number, size: number): string[] {
                       ? t('itemParts.yourVote', {
                           label: d.label,
                           number: c.number,
-                          rating: c.mine,
+                          rating: format(c.mine),
                         })
                       : t('itemParts.rateNow', { label: d.label, number: c.number })
                   }}
@@ -107,7 +109,7 @@ export function partRanges(count: number, size: number): string[] {
                     }}</span>
                     @if (p.mine) {
                       <span class="mine" aria-hidden="true"
-                        ><mat-icon>star</mat-icon>{{ p.mine }}</span
+                        ><mat-icon>star</mat-icon>{{ format(p.mine) }}</span
                       >
                     }
                   </button>
@@ -120,11 +122,22 @@ export function partRanges(count: number, size: number): string[] {
               <button mat-menu-item (click)="reach.emit(part.number)">
                 <mat-icon>flag</mat-icon>{{ t('itemParts.here') }}
               </button>
-              @for (r of ratings; track r) {
-                <button mat-menu-item (click)="rate(part, r)">
-                  <mat-icon>{{ part.mine === r ? 'star' : 'star_border' }}</mat-icon>{{ r }}/10
-                </button>
-              }
+              <!-- Las estrellas, dentro del menú: elegir una lo cierra; con el teclado no, para poder ir pasando -->
+              <div
+                class="vote"
+                role="presentation"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.key !== 'Escape' && $event.stopPropagation()"
+              >
+                <hc-rating
+                  class="big"
+                  [pickable]="true"
+                  [label]="t('itemParts.vote')"
+                  [value]="part.mine"
+                  (valueChange)="$event && rate(part, $event)"
+                  (picked)="menu.closed.emit('click')"
+                />
+              </div>
               @if (part.mine) {
                 <button mat-menu-item (click)="rate(part, null)">
                   <mat-icon>delete</mat-icon>{{ t('itemParts.remove') }}
@@ -137,6 +150,9 @@ export function partRanges(count: number, size: number): string[] {
     </ng-container>
   `,
   styles: `
+    .vote {
+      padding: 8px 16px;
+    }
     .head {
       display: flex;
       flex-wrap: wrap;
@@ -219,7 +235,6 @@ export class ItemParts {
   /** «Voy por aquí» en uno de la lista. */
   readonly reach = output<number>();
 
-  protected readonly ratings = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
   protected readonly data = signal<ItemPartsView | null>(null);
   protected readonly ranges = computed(() => {
     const d = this.data();
@@ -275,7 +290,7 @@ export class ItemParts {
   }
 
   protected format(value: number | undefined): string {
-    return (value ?? 0).toLocaleString(this.language.current(), { maximumFractionDigits: 1 });
+    return ((value ?? 0) / 2).toLocaleString(this.language.current(), { maximumFractionDigits: 1 });
   }
 
   /** Lo que lee un lector de pantalla: el número, la nota media y el voto propio. */
@@ -289,7 +304,8 @@ export class ItemParts {
           })
         : this.transloco.translate('itemParts.noVotes'),
     );
-    if (p.mine) bits.push(this.transloco.translate('itemParts.mine', { rating: p.mine }));
+    if (p.mine)
+      bits.push(this.transloco.translate('itemParts.mine', { rating: this.format(p.mine) }));
     return bits.join('. ');
   }
 }

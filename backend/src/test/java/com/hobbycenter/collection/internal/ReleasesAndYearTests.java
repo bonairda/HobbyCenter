@@ -161,6 +161,14 @@ class ReleasesAndYearTests {
 		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", "/api/v1/me/items/ids", null)), "$.reminders"))
 			.containsExactly(item.toString());
 
+		// Y está en su calendario, solo en el de su hobby (ADR-301)
+		String waiting = "/api/v1/me/hobbies/gaming/calendar/reminders";
+		assertThat(send(ana, "GET", waiting, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].id").asArray().containsExactly(item.toString());
+			assertThat(json).extractingPath("$[0].releaseDate").isEqualTo(release.toString());
+		});
+		assertThat(send(ana, "GET", waiting.replace("gaming", "books"), null)).bodyJson().extractingPath("$").asArray().isEmpty();
+
 		// Antes de salir, nada; aunque el servidor estuviera apagado ese día, avisa al siguiente
 		assertThat(releaseAlerts.run(release.minusDays(1))).isZero();
 		assertThat(releaseAlerts.run(release.plusDays(1))).isEqualTo(1);

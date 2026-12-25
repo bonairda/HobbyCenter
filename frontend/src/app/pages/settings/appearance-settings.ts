@@ -138,7 +138,7 @@ type ChoiceKey = keyof typeof CHOICES;
             <div class="pv-cover"><mat-icon>sports_esports</mat-icon></div>
             <strong>{{ t('settings.appearance.previewItem') }}</strong>
             <small class="card-type">{{ t('settings.appearance.previewType') }}</small>
-            <small class="card-rating"><mat-icon class="filled">star</mat-icon> 8,7</small>
+            <small class="card-rating"><mat-icon class="filled">star</mat-icon> 4,4</small>
             <small class="card-price">24,90 €</small>
           </div>
           <div class="pv-text">

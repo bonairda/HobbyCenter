@@ -42,7 +42,7 @@ class LedgerFlowTests {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
 		LoggedIn ana = auth.registerVerifyAndLogin();
 		LoggedIn bob = auth.registerVerifyAndLogin();
-		String today = LocalDate.now().toString();
+		String today = LocalDate.now(java.time.ZoneOffset.UTC).toString();
 
 		// Sin día de compra, el de hoy
 		String box = add(ana, MINE, "{\"title\":\"Caja de sobres\",\"hobby\":\"gaming\",\"quantity\":3,\"buyCents\":1000}");
@@ -86,7 +86,7 @@ class LedgerFlowTests {
 			assertThat(json).extractingPath("$.months[11].profitCents").isEqualTo(467);
 			assertThat(json).extractingPath("$.best[0].title").isEqualTo("Caja de sobres");
 			assertThat(json).extractingPath("$.worst[0].title").isEqualTo("Carta cara");
-			assertThat(json).extractingPath("$.years").asArray().contains(LocalDate.now().getYear(), 2024);
+			assertThat(json).extractingPath("$.years").asArray().contains(LocalDate.now(java.time.ZoneOffset.UTC).getYear(), 2024);
 		});
 		assertThat(send(ana, HttpMethod.GET, MINE + "/stats?year=2024", null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.profitCents").isEqualTo(-3000);
@@ -123,7 +123,7 @@ class LedgerFlowTests {
 	@Test
 	void worksWithTheCollection() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
-		String today = LocalDate.now().toString();
+		String today = LocalDate.now(java.time.ZoneOffset.UTC).toString();
 		String item = item();
 
 		// Al ponerlo en la colección sin fecha, se apunta la de hoy

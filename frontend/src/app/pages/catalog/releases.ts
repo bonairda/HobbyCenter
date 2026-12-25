@@ -8,13 +8,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listCalendarNotes } from '../../api/fn/calendar-controller/list-calendar-notes';
+import { listAwaitedReleases } from '../../api/fn/calendar-controller/list-awaited-releases';
 import { listHobbyReleases } from '../../api/fn/release-calendar-controller/list-hobby-releases';
 import { CalendarNoteView } from '../../api/models/calendar-note-view';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
+import { ReleaseReminders } from '../../core/collection/release-reminders.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { CalendarNoteData, CalendarNoteDialog } from '../../shared/calendar-note-dialog';
+import { SmallImage } from '../../shared/small-image';
 import { ItemCard } from '../../shared/item-card';
 import { SkeletonGrid } from '../../shared/states';
 
@@ -27,6 +30,38 @@ export interface CalendarDay {
   entries: ReleaseEntry[];
   /** Lo que se ha apuntado la persona (ADR-244). */
   notes: CalendarNoteView[];
+  /** Lo que espera con la campanita puesta (ADR-301): va aparte, delante del resto. */
+  awaited: Awaited[];
+}
+
+/** Algo que aún no ha salido y de lo que se ha pedido aviso. */
+export interface Awaited {
+  id: string;
+  hobby: string;
+  title: string;
+  releaseDate?: string;
+  coverUrl?: string;
+  detail?: string;
+}
+
+/**
+ * Lo que se espera, por fecha: lo que dice el servidor y lo recién marcado en la lista de este mes; sin lo
+ * que ya no tiene la campanita.
+ */
+export function awaitedFrom(
+  known: Awaited[],
+  month: Awaited[],
+  marked: ReadonlySet<string>,
+): Awaited[] {
+  const all = new Map([...month, ...known].filter((i) => marked.has(i.id)).map((i) => [i.id, i]));
+  return [...all.values()]
+    .filter((i) => i.releaseDate)
+    .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!) || a.title.localeCompare(b.title));
+}
+
+/** Días de una fecha (aaaa-mm-dd) a otra. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
 /** Lo que sale un día: un item suelto o, en las cartas, un set entero. */
@@ -88,6 +123,7 @@ export function calendarWeeks(
   month: string,
   items: ItemCardView[],
   notes: CalendarNoteView[] = [],
+  awaited: Awaited[] = [],
 ): CalendarDay[][] {
   const [y, m] = month.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -98,19 +134,23 @@ export function calendarWeeks(
     items: [],
     entries: [],
     notes: [],
+    awaited: [],
   }));
+  const waiting = new Set(awaited.map((i) => i.id));
   for (let d = 1; d <= days; d++) {
     const date = `${month}-${String(d).padStart(2, '0')}`;
-    const today = items.filter((i) => i.releaseDate === date);
+    const today = items.filter((i) => i.releaseDate === date && !waiting.has(i.id));
     cells.push({
       date,
       day: d,
       items: today,
       entries: groupBySet(today),
       notes: notes.filter((n) => n.day === date),
+      awaited: awaited.filter((i) => i.releaseDate === date),
     });
   }
-  while (cells.length % 7) cells.push({ date: null, day: null, items: [], entries: [], notes: [] });
+  while (cells.length % 7)
+    cells.push({ date: null, day: null, items: [], entries: [], notes: [], awaited: [] });
   const weeks: CalendarDay[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
@@ -128,6 +168,7 @@ export function calendarWeeks(
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
+    SmallImage,
     TranslocoDirective,
     ItemCard,
     SkeletonGrid,
@@ -136,6 +177,51 @@ export function calendarWeeks(
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('releases.title') }}</h1>
       <p class="lead">{{ t('releases.lead') }}</p>
+      @if (awaited().length) {
+        <!-- Lo pendiente, sea del mes que sea: se ve sin ir pasando meses (ADR-301) -->
+        <section class="awaited" aria-labelledby="awaited-title">
+          <h2 id="awaited-title">
+            <mat-icon aria-hidden="true">notifications_active</mat-icon>{{ t('releases.awaited') }}
+          </h2>
+          <ul>
+            @for (i of awaitedAll() ? awaited() : awaited().slice(0, 4); track i.id) {
+              <li animate.leave="hc-leave-row">
+                <a [routerLink]="['/h', i.hobby, 'items', i.id]">
+                  <span class="cover">
+                    @if (i.coverUrl) {
+                      <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
+                    } @else {
+                      <mat-icon aria-hidden="true">event</mat-icon>
+                    }
+                  </span>
+                  <span class="what">
+                    <strong>{{ i.title }}</strong>
+                    <small>{{ dayName(i.releaseDate!) }}</small>
+                  </span>
+                  <span class="left">{{ t('releases.daysLeft', { count: left(i) }) }}</span>
+                </a>
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="reminders.toggle(i.id)"
+                  [attr.aria-label]="t('releases.forget', { title: i.title })"
+                >
+                  <mat-icon>notifications_off</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+          @if (awaited().length > 4) {
+            <button mat-button type="button" (click)="awaitedAll.set(!awaitedAll())">
+              {{
+                awaitedAll()
+                  ? t('releases.showLess')
+                  : t('releases.showAll', { count: awaited().length })
+              }}
+            </button>
+          }
+        </section>
+      }
       <div class="bar">
         <button
           mat-icon-button
@@ -171,7 +257,7 @@ export function calendarWeeks(
       </div>
 
       <!-- El calendario se dibuja siempre, aunque no salga nada ese mes (ADR-178) -->
-      @if (!loading() && items().length === 0 && notes().length === 0) {
+      @if (!loading() && items().length === 0 && notes().length === 0 && !days().length) {
         <p class="nothing" role="status">
           <mat-icon aria-hidden="true">event_busy</mat-icon>
           <span>{{ t('releases.emptyText') }}</span>
@@ -210,6 +296,13 @@ export function calendarWeeks(
                       <button type="button" class="release note" (click)="note(n.day, n)">
                         {{ n.time }} {{ n.title }}
                       </button>
+                    }
+                    @for (i of c.awaited; track i.id) {
+                      <a class="release bell" [routerLink]="['/h', i.hobby, 'items', i.id]"
+                        ><mat-icon inline aria-hidden="true">notifications_active</mat-icon
+                        ><span class="visually-hidden">{{ t('releases.pending') }}: </span
+                        >{{ i.title }}</a
+                      >
                     }
                     @for (e of c.entries; track e.key) {
                       @let i = e.items[0];
@@ -256,6 +349,15 @@ export function calendarWeeks(
                     }
                   </span>
                 </button>
+              }
+              @for (i of d.awaited; track i.id) {
+                <a class="note-row bell" [routerLink]="['/h', i.hobby, 'items', i.id]">
+                  <mat-icon aria-hidden="true">notifications_active</mat-icon>
+                  <span>
+                    <strong>{{ i.title }}</strong>
+                    <small>{{ t('releases.pendingLong') }}</small>
+                  </span>
+                </a>
               }
               @for (e of d.entries; track e.key) {
                 @if (e.set) {
@@ -416,6 +518,96 @@ export function calendarWeeks(
       background: var(--mat-sys-primary);
       color: var(--mat-sys-on-primary);
     }
+    .release.bell {
+      background: var(--mat-sys-tertiary);
+      color: var(--mat-sys-on-tertiary);
+      font-weight: 600;
+      mat-icon {
+        margin-right: 2px;
+        vertical-align: text-bottom;
+      }
+    }
+    .awaited {
+      max-width: 640px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 4px;
+        font: var(--mat-sys-title-medium);
+        mat-icon {
+          color: var(--mat-sys-tertiary);
+        }
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      a {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 6px 0;
+        color: inherit;
+        text-decoration: none;
+      }
+      .cover {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 36px;
+        height: 48px;
+        overflow: hidden;
+        border-radius: var(--hc-radius-sm);
+        background: var(--mat-sys-surface-container-high);
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+        }
+      }
+      .what {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        strong {
+          overflow: hidden;
+          font: var(--mat-sys-title-small);
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        small {
+          color: var(--mat-sys-on-surface-variant);
+          &::first-letter {
+            text-transform: uppercase;
+          }
+        }
+      }
+      .left {
+        flex: none;
+        font: var(--mat-sys-label-large);
+      }
+    }
+    .note-row.bell {
+      box-sizing: border-box;
+      border-left-color: var(--mat-sys-tertiary);
+      text-decoration: none;
+      mat-icon {
+        color: var(--mat-sys-tertiary);
+      }
+    }
     .note-row {
       display: flex;
       align-items: center;
@@ -515,6 +707,7 @@ export class Releases {
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   protected readonly mine = inject(MyItems);
+  protected readonly reminders = inject(ReleaseReminders);
   private readonly sections = inject(HobbySections);
   private readonly dialog = inject(MatDialog);
   readonly hobby = input.required<string>();
@@ -533,13 +726,21 @@ export class Releases {
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly notes = signal<CalendarNoteView[]>([]);
   protected readonly loading = signal(true);
+  private readonly asked = signal<Awaited[]>([]);
+  /** Lo que se espera con la campanita, por fecha; al quitarla se va solo. */
+  protected readonly awaited = computed(() =>
+    awaitedFrom(this.asked(), this.items(), this.mine.reminders()).filter(
+      (i) => i.releaseDate! >= this.today,
+    ),
+  );
+  protected readonly awaitedAll = signal(false);
   protected readonly weeks = computed(() =>
-    calendarWeeks(this.month(), this.items(), this.notes()),
+    calendarWeeks(this.month(), this.items(), this.notes(), this.awaited()),
   );
   protected readonly days = computed(() =>
     this.weeks()
       .flat()
-      .filter((c) => c.items.length || c.notes.length),
+      .filter((c) => c.items.length || c.notes.length || c.awaited.length),
   );
   /** El mes en curso empieza en la lista por hoy; lo anterior, al pedirlo. */
   protected readonly past = signal(false);
@@ -570,10 +771,26 @@ export class Releases {
     });
     effect(() => {
       const hobby = this.hobby();
+      const section = this.section();
+      untracked(() => {
+        this.api
+          .invoke(listAwaitedReleases, { hobby, section })
+          .then((all) => {
+            if (hobby === this.hobby() && section === this.section()) this.asked.set(all);
+          })
+          .catch(() => this.asked.set([]));
+      });
+    });
+    effect(() => {
+      const hobby = this.hobby();
       const month = this.month();
       const section = this.section();
       untracked(() => this.load(hobby, month, section));
     });
+  }
+
+  protected left(i: Awaited): number {
+    return daysBetween(this.today, i.releaseDate!);
   }
 
   /** Sets desplegados en la lista. */
