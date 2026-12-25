@@ -45,6 +45,30 @@ class AuthFlowTests {
 		auth = new AuthTestSupport(mvc, mail);
 	}
 
+	private String lastMail(String to) {
+		return mail.sent().stream().filter(m -> m.to().equals(to)).reduce((a, b) -> b).orElseThrow().textBody();
+	}
+
+	/** Quien se registra desde un enlace que le pasaron vuelve a él desde el correo; a otra web, nunca (ADR-315). */
+	@Test
+	void theEmailRemembersWhereToGoBack() {
+		String email = AuthTestSupport.uniqueUsername() + "@test.hobbycenter";
+		String register = """
+				{"email":"%s","username":"%s","password":"%s","language":"es","acceptTerms":true,"returnUrl":"/c/pokemon?x=1"}
+				""".formatted(email, AuthTestSupport.uniqueUsername(), AuthTestSupport.PASSWORD);
+		assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(register))
+			.hasStatus(HttpStatus.CREATED);
+		assertThat(lastMail(email)).contains("&returnUrl=%2Fc%2Fpokemon%3Fx%3D1");
+
+		assertThat(mvc.post()
+			.uri("/api/v1/auth/verify-email/resend")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"%s\",\"returnUrl\":\"//example.com\"}".formatted(email)))
+			.hasStatus2xxSuccessful();
+		assertThat(lastMail(email)).contains("/verify-email?token=")
+			.doesNotContain("returnUrl");
+	}
+
 	@Test
 	void fullRegistrationAndSessionFlow() {
 		String username = AuthTestSupport.uniqueUsername();

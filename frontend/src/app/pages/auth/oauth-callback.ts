@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../core/auth/auth.service';
+import { safeReturnUrl } from '../../core/auth/return-url';
 
 /**
  * Vuelta del login con Google (/auth/callback): el backend ya dejó la cookie de refresh;
@@ -29,9 +30,6 @@ export class OAuthCallback implements OnInit {
       await this.router.navigate(['/login'], { queryParams: { oauthError: 'oauth-failed' } });
       return;
     }
-    const url = this.returnUrl();
-    await this.router.navigateByUrl(
-      url && url.startsWith('/') && !url.startsWith('//') ? url : '/',
-    );
+    await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
   }
 }

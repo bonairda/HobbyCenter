@@ -5,7 +5,7 @@ import { getActiveHobby } from '../../api/fn/public-config-controller/get-active
 import { TrackingStateView } from '../../api/models/tracking-state-view';
 
 /** Estados equivalentes entre hobbies (como `collection.TrackingStates`, ADR-132). */
-const SAME: Record<string, 'IN_PROGRESS' | 'PLANNED'> = {
+const SAME: Record<string, 'IN_PROGRESS' | 'COMPLETED' | 'PLANNED'> = {
   IN_PROGRESS: 'IN_PROGRESS',
   PLAYING: 'IN_PROGRESS',
   READING: 'IN_PROGRESS',
@@ -16,6 +16,8 @@ const SAME: Record<string, 'IN_PROGRESS' | 'PLANNED'> = {
   BACKLOG: 'PLANNED',
   UNBUILT: 'PLANNED',
   SEALED: 'PLANNED',
+  // Donde terminar no es completar (videojuegos, ADR-316), el botón rápido es el de terminar
+  FINISHED: 'COMPLETED',
 };
 
 /** ¿Es el «pendiente» de algún hobby? Lo único que admite lo que aún no ha salido (ADR-178). */
@@ -116,7 +118,8 @@ export function otherState(states: TrackingStateView[], code: string): QuickStat
         kind: 'OTHER',
         code,
         label: found.label,
-        icon: { ON_HOLD: 'pause_circle', DROPPED: 'cancel' }[code] ?? 'flag',
+        icon:
+          { ON_HOLD: 'pause_circle', DROPPED: 'cancel', COMPLETED: 'emoji_events' }[code] ?? 'flag',
       }
     : null;
 }

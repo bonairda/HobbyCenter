@@ -451,7 +451,7 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Diario y retos (V70, [ADR-102](08-registro-decisiones.md#adr-102)):**
 - Collection: `activity_logs` (`user_id`, `item_id`, `hobby_id`, `kind` PLAY|READ|WATCH|SESSION, `day`, `duration_minutes`, `players` texto JSON `[{name, winner}]`, `notes`, `visibility`).
-- Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` COMPLETED|ADDED|SESSIONS, `target`, `reached_at`), únicos por persona, año, métrica y hobby.
+- Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` FINISHED|COMPLETED|ADDED|SESSIONS|HOURS|CUSTOM, `kind` = cuál de los del hobby, `title` y `manual_done` en los propios, `target`, `reached_at`), únicos por persona, año, métrica, `kind` y hobby salvo los propios (V148, [ADR-316](08-registro-decisiones.md#adr-316)).
 - Datos iniciales: plantilla de aviso `GOAL_REACHED`, logros `GOAL_REACHED_1` y `GOAL_REACHED_5`, widget `GOALS` y menú «Diario» y «Mis retos».
 
 **Lanzamientos y Tu año (V71, [ADR-103](08-registro-decisiones.md#adr-103)):** sin tablas nuevas. Usan `items.release_date`, `user_items`, `activity_logs`, `item_reviews`, `user_achievements` y `user_goals`. La migración añade al menú «Lanzamientos» (de cada hobby) y «Mi año».
@@ -665,7 +665,7 @@ Solo las novedades de la versión.
 
 Sin tablas nuevas. `hobby_modules.config.progress`: la unidad `PAGE` en libros y cómics, y `parts` en las unidades (`false`: ni se votan ni se suman de una en una). `user_items.progress` recibe los logros que ya había en `steam_games` ([ADR-303](08-registro-decisiones.md#adr-303)).
 
-## 0.30.4 (V145 y V146)
+## 0.30.4 (V145 a V148)
 
 `dm_messages` gana `reply_to` (FK a la misma tabla, `ON DELETE SET NULL`) e `item_id` (item del catálogo, sin FK por ser de otro módulo). `body` puede ir vacío si lleva un item ([ADR-313](08-registro-decisiones.md#adr-313)).
 
@@ -674,3 +674,5 @@ Sin tablas nuevas. `hobby_modules.config.progress`: la unidad `PAGE` en libros y
 ## 0.30.3 (V141 a V144)
 
 Sin tablas nuevas; la V142, la V143 y la V144 solo completan las novedades. «Wishlist» pasa a «Lista de deseos» en los textos en español (`modules`, `menu_items`, `widget_definitions`, `hobbies`, `dashboard_templates` y `achievements`) y «Contacto» queda dentro de «Más opciones» ([ADR-306](08-registro-decisiones.md#adr-306)).
+
+V148: `hobby_modules.config.goals` del módulo `ACHIEVEMENTS`, los retos de cada hobby: `[{code, metric, types, name, one, many}]`, con los textos en `{es, en}` y `{n}` donde va la meta. En `config.states` de Videojuegos, el estado `FINISHED` («Terminado») antes de `COMPLETED` ([ADR-316](08-registro-decisiones.md#adr-316)).

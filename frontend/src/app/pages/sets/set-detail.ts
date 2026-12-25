@@ -60,6 +60,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { money as formatMoney } from '../../shared/money';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { ShareButton } from '../../shared/share-button';
 import { memberNumber, readNumbers, setPercent } from './set-card';
 
 type Filter = 'all' | 'missing' | 'owned' | 'duplicates';
@@ -100,6 +101,7 @@ interface CopiesChange {
     MatSelectModule,
     MatSlideToggleModule,
     MatTooltipModule,
+    ShareButton,
     TranslocoDirective,
     CoverPlaceholder,
     EmptyState,
@@ -119,6 +121,13 @@ interface CopiesChange {
           <a class="back" mat-button [hcBack]="['/h', hobby(), 'lists']">
             <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
           </a>
+          @if (s.kind !== 'LIST' || s.publicSet) {
+            <hc-share-button
+              class="share"
+              [title]="s.name"
+              [path]="'/h/' + hobby() + '/lists/' + encode(s.key)"
+            />
+          }
           @if (tucks()) {
             <button
               mat-button
@@ -620,6 +629,8 @@ interface CopiesChange {
       margin-bottom: 8px;
       .back {
         margin-block: 0;
+        min-width: 0;
+        flex-shrink: 1;
       }
     }
     /* Móvil (ADR-222): recogido tras «Opciones»; en una lista propia, añadir cartas sigue a mano */
@@ -869,6 +880,7 @@ interface CopiesChange {
   `,
 })
 export class SetDetail implements OnDestroy {
+  protected readonly encode = encodeURIComponent;
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);

@@ -184,7 +184,7 @@ class WidgetDataService {
 						.stream()
 						// El panel de un hobby enseña sus retos, no los de todos
 						.filter(g -> hobby == null || hobby.slug().equals(g.hobby()))
-						.map(g -> new WidgetGoalView(g.metric(), g.hobby(),
+						.map(g -> new WidgetGoalView(g.metric(), g.label() == null ? null : I18n.resolve(g.label()), g.hobby(),
 								g.hobbyName() == null ? null : I18n.resolve(g.hobbyName()), g.target(), g.progress(),
 								g.reachedAt()))
 						.toList());

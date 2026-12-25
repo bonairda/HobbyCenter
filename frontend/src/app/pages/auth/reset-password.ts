@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { resetPassword } from '../../api/fn/auth-controller/reset-password';
+import { keepReturn } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
 import { PASSWORD_MIN } from './register';
 
@@ -25,7 +26,9 @@ import { PASSWORD_MIN } from './register';
       <h1>{{ t('auth.reset.title') }}</h1>
       @if (done()) {
         <div class="notice success" role="status">{{ t('auth.reset.done') }}</div>
-        <a mat-flat-button routerLink="/login">{{ t('auth.login.submit') }}</a>
+        <a mat-flat-button routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+          t('auth.login.submit')
+        }}</a>
       } @else {
         @if (error(); as code) {
           <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
@@ -68,6 +71,9 @@ import { PASSWORD_MIN } from './register';
 export class ResetPassword {
   private readonly api = inject(Api);
   readonly token = input<string>();
+  /** A dónde iba quien abrió un enlace sin haber entrado (ADR-315). */
+  readonly returnUrl = input<string>();
+  protected readonly keepReturn = keepReturn;
   protected readonly passwordMin = PASSWORD_MIN;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     password: [

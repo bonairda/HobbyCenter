@@ -221,6 +221,8 @@ export type { UpdateGoal$Params as UpdateGoal$Params } from './fn/engagement-con
 export { updateGoal as updateGoal } from './fn/engagement-controller/update-goal';
 export type { DeleteGoal$Params as DeleteGoal$Params } from './fn/engagement-controller/delete-goal';
 export { deleteGoal as deleteGoal } from './fn/engagement-controller/delete-goal';
+export type { CountGoal$Params as CountGoal$Params } from './fn/engagement-controller/count-goal';
+export { countGoal as countGoal } from './fn/engagement-controller/count-goal';
 export type { SaveMyReview$Params as SaveMyReview$Params } from './fn/engagement-controller/save-my-review';
 export { saveMyReview as saveMyReview } from './fn/engagement-controller/save-my-review';
 export type { DeleteMyReview$Params as DeleteMyReview$Params } from './fn/engagement-controller/delete-my-review';
@@ -259,6 +261,8 @@ export type { GetItemReviews$Params as GetItemReviews$Params } from './fn/engage
 export { getItemReviews as getItemReviews } from './fn/engagement-controller/get-item-reviews';
 export type { GetItemParts$Params as GetItemParts$Params } from './fn/engagement-controller/get-item-parts';
 export { getItemParts as getItemParts } from './fn/engagement-controller/get-item-parts';
+export type { ListGoalKinds$Params as ListGoalKinds$Params } from './fn/engagement-controller/list-goal-kinds';
+export { listGoalKinds as listGoalKinds } from './fn/engagement-controller/list-goal-kinds';
 export type { DeleteReviewReply$Params as DeleteReviewReply$Params } from './fn/engagement-controller/delete-review-reply';
 export { deleteReviewReply as deleteReviewReply } from './fn/engagement-controller/delete-review-reply';
 export type { GetMySteam$Params as GetMySteam$Params } from './fn/steam-controller/get-my-steam';
@@ -1075,6 +1079,8 @@ export type { CancelDonation$Params as CancelDonation$Params } from './fn/donati
 export { cancelDonation as cancelDonation } from './fn/donations-controller/cancel-donation';
 export type { ListDonationsWaitingForMe$Params as ListDonationsWaitingForMe$Params } from './fn/donations-controller/list-donations-waiting-for-me';
 export { listDonationsWaitingForMe as listDonationsWaitingForMe } from './fn/donations-controller/list-donations-waiting-for-me';
+export type { ResolveLinkCards$Params as ResolveLinkCards$Params } from './fn/links-controller/resolve-link-cards';
+export { resolveLinkCards as resolveLinkCards } from './fn/links-controller/resolve-link-cards';
 export type { SearchItems$Params as SearchItems$Params } from './fn/items-controller/search-items';
 export { searchItems as searchItems } from './fn/items-controller/search-items';
 export type { ProposeItem$Params as ProposeItem$Params } from './fn/items-controller/propose-item';

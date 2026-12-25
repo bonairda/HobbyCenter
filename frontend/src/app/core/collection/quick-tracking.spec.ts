@@ -25,6 +25,19 @@ describe('quick tracking buttons', () => {
     expect(pick([])).toEqual([]);
   });
 
+  it('finishing a game is the quick button; completing it, only when it is the current state', () => {
+    const states = [
+      { code: 'PLAYING', label: 'Jugando' },
+      { code: 'FINISHED', label: 'Terminado' },
+      { code: 'COMPLETED', label: 'Completado' },
+    ];
+    expect(pick(states).map((s) => s.label)).toEqual(['Jugando', 'Terminado']);
+    expect(otherState(states, 'COMPLETED')).toMatchObject({
+      label: 'Completado',
+      icon: 'emoji_events',
+    });
+  });
+
   it('has a button for what is on hold or dropped, only when it is the current state', () => {
     const states = [{ code: 'ON_HOLD', label: 'En pausa' }] as TrackingStateView[];
     expect(otherState(states, 'ON_HOLD')).toEqual({

@@ -192,7 +192,7 @@ class IntegrationFlowTests {
 		assertThat(send(ana, "GET", "/api/v1/hobbies/gaming/tracking-states", null)).bodyJson()
 			.extractingPath("$[*].code")
 			.asArray()
-			.containsExactly("PLAYING", "BACKLOG", "ON_HOLD", "COMPLETED", "DROPPED");
+			.containsExactly("PLAYING", "BACKLOG", "ON_HOLD", "FINISHED", "COMPLETED", "DROPPED");
 		// Con todos los hobbies, un estado por nombre: «Jugando», «Leyendo»… van aparte (ADR-172)
 		assertThat(send(ana, "GET", "/api/v1/widgets/tracking-states", null)).bodyJson()
 			.extractingPath("$[*].code")

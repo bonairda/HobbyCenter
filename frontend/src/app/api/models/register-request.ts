@@ -6,5 +6,6 @@ export interface RegisterRequest {
   email: string;
   language: string;
   password: string;
+  returnUrl?: string;
   username: string;
 }

@@ -8,6 +8,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -24,11 +26,12 @@ import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.engagement.EngagementEvents.GoalReached;
 import com.hobbycenter.engagement.internal.EngagementDtos.Metric;
 import com.hobbycenter.shared.Ids;
+import com.hobbycenter.shared.safety.ContentGuard;
 import com.hobbycenter.shared.web.ApiException;
 
 /**
- * Retos anuales (ADR-102): «terminar 30», «añadir 20», «anotar 50 sesiones» en un año, de un
- * hobby o de todos. El progreso se calcula al leer con lo que da Collection; cuando llega un evento
+ * Retos anuales (ADR-102): los que ofrece cada hobby («terminar 30 juegos», «leer 12 mangas»,
+ * {@link GoalKind}) o uno propio, con el nombre que se quiera y contado a mano (ADR-316). El progreso se calcula al leer con lo que da Collection; cuando llega un evento
  * que puede cambiarlo se comprueba si se ha cumplido, y entonces se avisa y cuenta para los logros.
  * Un reto cumplido sigue cumplido aunque la cifra baje.
  */
@@ -40,20 +43,30 @@ class GoalService {
 
 	enum GoalMetric {
 
-		/** Items terminados (seguimiento COMPLETED). */
+		/** Items acabados: terminados o completados. */
+		FINISHED,
+		/** Items completados del todo (en videojuegos no es lo mismo que terminarlos). */
 		COMPLETED,
 		/** Items añadidos a la colección. */
 		ADDED,
 		/** Entradas del diario. */
-		SESSIONS
+		SESSIONS,
+		/** Horas anotadas en el diario. */
+		HOURS,
+		/** Uno propio: se cuenta a mano. */
+		CUSTOM
 
 	}
 
-	record Goal(UUID id, UUID userId, int year, UUID hobbyId, GoalMetric metric, int target, Instant reachedAt) {
+	record Goal(UUID id, UUID userId, int year, UUID hobbyId, GoalMetric metric, String kind, String title,
+			int manualDone, int target, Instant reachedAt) {
 	}
 
-	/** @param hobby slug (null = todos los hobbies) */
-	record GoalProgress(Goal goal, String hobby, Map<String, String> hobbyName, long progress) {
+	/**
+	 * @param hobby slug (null = todos los hobbies)
+	 * @param label el reto con todas sus palabras (i18n); null en los genéricos
+	 */
+	record GoalProgress(Goal goal, String hobby, Map<String, String> hobbyName, long progress, Map<String, String> label) {
 	}
 
 	private final JdbcClient jdbc;
@@ -68,14 +81,17 @@ class GoalService {
 
 	private final Clock clock;
 
+	private final ContentGuard guard;
+
 	GoalService(JdbcClient jdbc, CollectionInsights collection, HobbyCatalog hobbies, AchievementService achievements,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, ContentGuard guard) {
 		this.jdbc = jdbc;
 		this.collection = collection;
 		this.hobbies = hobbies;
 		this.achievements = achievements;
 		this.events = events;
 		this.clock = clock;
+		this.guard = guard;
 	}
 
 	int currentYear() {
@@ -93,12 +109,22 @@ class GoalService {
 			.map(g -> {
 				HobbySummary h = g.hobbyId() == null ? null : byId.get(g.hobbyId());
 				return new GoalProgress(g, h == null ? null : h.slug(), h == null ? null : h.name(),
-						progress(g, counts));
+						progress(g, h, counts), label(g, h));
 			})
 			.toList();
 	}
 
-	GoalProgress create(UUID userId, Integer year, String hobby, GoalMetric metric, int target) {
+	/** Los retos que ofrece un hobby. */
+	@Transactional(readOnly = true)
+	List<GoalKind> kinds(String hobby) {
+		return GoalKind.of(hobbies.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")));
+	}
+
+	/**
+	 * @param kind uno de los que ofrece el hobby (y entonces la métrica es la suya); null = genérico o propio
+	 * @param title el nombre de uno propio ({@code CUSTOM})
+	 */
+	GoalProgress create(UUID userId, Integer year, String hobby, GoalMetric metric, String kind, String title, int target) {
 		int y = year == null ? currentYear() : year;
 		if (y < currentYear() - 1 || y > currentYear() + 1) {
 			throw ApiException.badRequest("validation", "year: last, this or next year");
@@ -107,22 +133,36 @@ class GoalService {
 			throw ApiException.badRequest("validation", "metric: required");
 		}
 		validTarget(target);
-		UUID hobbyId = hobby == null || hobby.isBlank() ? null
-				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElseThrow(() -> ApiException.notFound("Hobby"));
+		HobbySummary chosen = hobby == null || hobby.isBlank() ? null
+				: hobbies.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby"));
+		UUID hobbyId = chosen == null ? null : chosen.id();
+		if (kind != null && (chosen == null
+				|| GoalKind.of(chosen).stream().noneMatch(k -> k.code().equals(kind) && k.metric() == metric))) {
+			throw ApiException.badRequest("validation", "kind: not a goal of that hobby");
+		}
+		String name = title == null ? "" : title.strip();
+		if (metric == GoalMetric.CUSTOM) {
+			if (name.isEmpty() || name.length() > 80) {
+				throw ApiException.badRequest("validation", "title: 1-80 characters");
+			}
+			guard.check(userId, ContentGuard.Kind.JOURNAL, name);
+		}
 		if (goals(userId, y).size() >= MAX_GOALS_PER_YEAR) {
 			throw ApiException.unprocessable("too-many-goals", "Up to 20 goals per year");
 		}
 		UUID id = Ids.newId();
 		try {
 			jdbc.sql("""
-					INSERT INTO user_goals (id, user_id, year, hobby_id, metric, target, created_at)
-					VALUES (:id, :u, :y, :h, :m, :t, :now)
+					INSERT INTO user_goals (id, user_id, year, hobby_id, metric, kind, title, target, created_at)
+					VALUES (:id, :u, :y, :h, :m, :k, :title, :t, :now)
 					""")
 				.param("id", id)
 				.param("u", userId)
 				.param("y", y)
 				.param("h", hobbyId)
 				.param("m", metric.name())
+				.param("k", kind)
+				.param("title", metric == GoalMetric.CUSTOM ? name : null)
 				.param("t", target)
 				.param("now", Timestamp.from(clock.instant()))
 				.update();
@@ -146,6 +186,19 @@ class GoalService {
 		return one(userId, id);
 	}
 
+	/** Por dónde va uno propio. */
+	GoalProgress count(UUID userId, UUID id, int done) {
+		if (done < 0 || done > 100_000) {
+			throw ApiException.badRequest("validation", "done: 0-100000");
+		}
+		if (find(userId, id).metric() != GoalMetric.CUSTOM) {
+			throw ApiException.unprocessable("validation", "Only your own goals are counted by hand");
+		}
+		jdbc.sql("UPDATE user_goals SET manual_done = :d WHERE id = :id").param("d", done).param("id", id).update();
+		evaluate(userId);
+		return one(userId, id);
+	}
+
 	void delete(UUID userId, UUID id) {
 		find(userId, id);
 		jdbc.sql("DELETE FROM user_goals WHERE id = :id").param("id", id).update();
@@ -160,20 +213,22 @@ class GoalService {
 		if (open.isEmpty()) {
 			return;
 		}
+		Map<UUID, HobbySummary> byId = hobbies.activeHobbies()
+			.stream()
+			.collect(Collectors.toMap(HobbySummary::id, h -> h));
 		Map<String, YearCounts> counts = new HashMap<>();
 		boolean any = false;
 		for (Goal g : open) {
-			if (progress(g, counts) >= g.target()) {
+			HobbySummary h = g.hobbyId() == null ? null : byId.get(g.hobbyId());
+			if (progress(g, h, counts) >= g.target()) {
 				int updated = jdbc.sql("UPDATE user_goals SET reached_at = :now WHERE id = :id AND reached_at IS NULL")
 					.param("now", Timestamp.from(clock.instant()))
 					.param("id", g.id())
 					.update();
 				if (updated > 0) {
 					any = true;
-					String hobby = g.hobbyId() == null ? null
-							: hobbies.activeHobbies().stream().filter(h -> h.id().equals(g.hobbyId()))
-								.map(HobbySummary::slug).findFirst().orElse(null);
-					events.publishEvent(new GoalReached(userId, g.id(), g.year(), g.metric().name(), g.target(), hobby));
+					events.publishEvent(new GoalReached(userId, g.id(), g.year(), g.metric().name(), g.target(),
+							h == null ? null : h.slug(), label(g, h)));
 				}
 			}
 		}
@@ -183,7 +238,7 @@ class GoalService {
 	}
 
 	List<Map<String, Object>> export(UUID userId) {
-		return jdbc.sql("SELECT year, hobby_id, metric, target, reached_at, created_at FROM user_goals WHERE user_id = :u ORDER BY year, created_at")
+		return jdbc.sql("SELECT year, hobby_id, metric, title, manual_done, target, reached_at, created_at FROM user_goals WHERE user_id = :u ORDER BY year, created_at")
 			.param("u", userId)
 			.query()
 			.listOfRows();
@@ -195,10 +250,32 @@ class GoalService {
 
 	// --- Internos -----------------------------------------------------------------------
 
-	private long progress(Goal g, Map<String, YearCounts> cache) {
-		// Los retos de un mismo hobby y año comparten recuento
-		YearCounts c = cache.computeIfAbsent(g.year() + "/" + g.hobbyId(), k -> collection.yearCounts(g.userId(), g.hobbyId(), g.year()));
+	private static java.util.Optional<GoalKind> kind(Goal g, HobbySummary hobby) {
+		return g.kind() == null || hobby == null ? java.util.Optional.empty()
+				: GoalKind.of(hobby).stream().filter(k -> k.code().equals(g.kind())).findFirst();
+	}
+
+	private static Map<String, String> label(Goal g, HobbySummary hobby) {
+		return g.title() != null ? Map.of("es", g.title(), "en", g.title())
+				: kind(g, hobby).map(k -> k.label(g.target())).orElse(null);
+	}
+
+	private long progress(Goal g, HobbySummary hobby, Map<String, YearCounts> cache) {
+		if (g.metric() == GoalMetric.CUSTOM) {
+			return g.manualDone();
+		}
+		Set<UUID> types = kind(g, hobby).map(k -> k.types()
+			.stream()
+			.flatMap(t -> hobbies.contentType(hobby.slug(), t).stream())
+			.map(HobbyCatalog.ContentTypeSummary::id)
+			.collect(Collectors.toCollection(TreeSet::new))).orElseGet(TreeSet::new);
+		// Los retos de un mismo hobby, tipo y año comparten recuento
+		YearCounts c = cache.computeIfAbsent(g.year() + "/" + g.hobbyId() + "/" + types,
+				k -> collection.yearCounts(g.userId(), g.hobbyId(), types, g.year()));
 		return switch (g.metric()) {
+			case FINISHED -> c.finished();
+			case HOURS -> c.minutes() / 60;
+			case CUSTOM -> g.manualDone();
 			case COMPLETED -> c.completed();
 			case ADDED -> c.added();
 			case SESSIONS -> c.sessions();
@@ -239,7 +316,8 @@ class GoalService {
 	private Goal map(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
 		Timestamp reached = rs.getTimestamp("reached_at");
 		return new Goal(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getInt("year"),
-				rs.getObject("hobby_id", UUID.class), GoalMetric.valueOf(rs.getString("metric")), rs.getInt("target"),
+				rs.getObject("hobby_id", UUID.class), GoalMetric.valueOf(rs.getString("metric")), rs.getString("kind"),
+				rs.getString("title"), rs.getInt("manual_done"), rs.getInt("target"),
 				reached == null ? null : reached.toInstant());
 	}
 

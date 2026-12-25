@@ -21,8 +21,11 @@ public interface EngagementCatalog {
 	/** Retos del año en curso de la persona, con su progreso (widget «Mis retos», ADR-102). */
 	List<GoalSummary> currentGoals(UUID userId);
 
-	/** @param hobbyName nombre i18n del hobby; null si el reto es de todos */
-	record GoalSummary(String metric, String hobby, Map<String, String> hobbyName, int target, long progress,
+	/**
+	 * @param hobbyName nombre i18n del hobby; null si el reto es de todos
+	 * @param label el reto con todas sus palabras (i18n); null en los genéricos
+	 */
+	record GoalSummary(String metric, Map<String, String> label, String hobby, Map<String, String> hobbyName, int target, long progress,
 			java.time.Instant reachedAt) {
 	}
 

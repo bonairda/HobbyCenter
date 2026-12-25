@@ -23,6 +23,7 @@ import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ShopContext } from '../../core/shops/shop-context.service';
 import { Dialogs } from '../../shared/dialogs';
+import { ShareButton } from '../../shared/share-button';
 import { EmptyState } from '../../shared/states';
 import { ShopCatalog } from './shop-extras';
 import { Stars } from './shop-bits';
@@ -34,7 +35,7 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
 /** Cabecera común: logo, nombre, insignia y ciudad. */
 @Component({
   selector: 'hc-shop-header',
-  imports: [SmallImage, DecimalPipe, MatIconModule, TranslocoDirective, Stars],
+  imports: [SmallImage, DecimalPipe, MatIconModule, TranslocoDirective, Stars, ShareButton],
   template: `
     @let s = shop();
     <header class="head" *transloco="let t">
@@ -62,9 +63,13 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
           <p class="muted"><mat-icon inline>place</mat-icon> {{ place() }}</p>
         }
       </div>
+      <hc-share-button class="share" [title]="s.name" [path]="'/s/' + s.slug" />
     </header>
   `,
   styles: `
+    .share {
+      margin-inline-start: auto;
+    }
     .head {
       display: flex;
       align-items: center;

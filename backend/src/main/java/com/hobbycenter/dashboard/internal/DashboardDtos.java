@@ -257,7 +257,7 @@ final class DashboardDtos {
 	}
 
 	/** Reto anual (widget «Mis retos», ADR-102). @param hobbyName null si es de todos los hobbies */
-	record WidgetGoalView(@Schema(requiredMode = REQUIRED) String metric, String hobby, String hobbyName,
+	record WidgetGoalView(@Schema(requiredMode = REQUIRED) String metric, String label, String hobby, String hobbyName,
 			@Schema(requiredMode = REQUIRED) int target, @Schema(requiredMode = REQUIRED) long progress,
 			java.time.Instant reachedAt) {
 	}

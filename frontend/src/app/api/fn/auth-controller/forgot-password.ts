@@ -7,10 +7,10 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { EmailRequest } from '../../models/email-request';
+import { AccountLinkRequest } from '../../models/account-link-request';
 
 export interface ForgotPassword$Params {
-      body: EmailRequest
+      body: AccountLinkRequest
 }
 
 export function forgotPassword(http: HttpClient, rootUrl: string, params: ForgotPassword$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {

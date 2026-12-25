@@ -12,6 +12,7 @@ import { Api } from '../../api/api';
 import { GoogleButton } from '../../shared/google-button';
 import { resendVerification } from '../../api/fn/auth-controller/resend-verification';
 import { AuthService } from '../../core/auth/auth.service';
+import { keepReturn, safeReturnUrl } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
 import { isNativeApp } from '../../core/native/platform';
 
@@ -142,8 +143,12 @@ import { isNativeApp } from '../../core/native/platform';
         <hc-google-button [returnUrl]="returnUrl()" />
 
         <div class="links">
-          <a routerLink="/forgot-password">{{ t('auth.login.forgot') }}</a>
-          <a routerLink="/register">{{ t('auth.login.noAccount') }}</a>
+          <a routerLink="/forgot-password" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.login.forgot')
+          }}</a>
+          <a routerLink="/register" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.login.noAccount')
+          }}</a>
           <a routerLink="/contact">{{ t('contact.title') }}</a>
         </div>
       }
@@ -165,6 +170,7 @@ export class Login {
   /** Una sección pidió volver a entrar con el código. */
   readonly reauth = input<string>();
 
+  protected readonly keepReturn = keepReturn;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     identifier: ['', Validators.required],
     password: ['', Validators.required],
@@ -192,7 +198,7 @@ export class Login {
     this.loading.set(true);
     const trusted = await this.auth.completeTrusted(token).catch(() => false);
     this.loading.set(false);
-    if (trusted) await this.router.navigateByUrl(this.safeReturnUrl());
+    if (trusted) await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
     else this.mfaToken.set(token);
   }
 
@@ -207,7 +213,7 @@ export class Login {
     try {
       const { code, remember } = this.mfaForm.getRawValue();
       await this.auth.completeMfa(token, code.trim(), remember);
-      await this.router.navigateByUrl(this.safeReturnUrl());
+      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
     } catch (e) {
       const code = problemCode(e);
       this.error.set(code);
@@ -246,7 +252,7 @@ export class Login {
         this.mfaToken.set(step.mfaToken);
         return;
       }
-      await this.router.navigateByUrl(this.safeReturnUrl());
+      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
     } catch (e) {
       this.error.set(problemCode(e));
     } finally {
@@ -258,15 +264,11 @@ export class Login {
     const identifier = this.form.controls.identifier.value;
     if (identifier.includes('@')) {
       await this.api
-        .invoke(resendVerification, { body: { email: identifier } })
+        .invoke(resendVerification, {
+          body: { email: identifier, ...keepReturn(this.returnUrl()) },
+        })
         .catch(() => undefined);
     }
     this.resent.set(true);
-  }
-
-  /** Solo rutas internas (evita redirecciones abiertas). */
-  private safeReturnUrl(): string {
-    const url = this.returnUrl();
-    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
   }
 }

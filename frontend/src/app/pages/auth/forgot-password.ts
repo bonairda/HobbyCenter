@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, input } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { forgotPassword } from '../../api/fn/auth-controller/forgot-password';
+import { keepReturn } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
 
 @Component({
@@ -24,7 +25,9 @@ import { problemCode } from '../../core/errors/problem';
       <h1>{{ t('auth.forgot.title') }}</h1>
       @if (sent()) {
         <div class="notice success" role="status">{{ t('auth.forgot.sent') }}</div>
-        <a mat-stroked-button routerLink="/login">{{ t('auth.register.toLogin') }}</a>
+        <a mat-stroked-button routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+          t('auth.register.toLogin')
+        }}</a>
       } @else {
         <p class="lead">{{ t('auth.forgot.subtitle') }}</p>
         @if (error(); as code) {
@@ -42,7 +45,9 @@ import { problemCode } from '../../core/errors/problem';
           </div>
         </form>
         <div class="links">
-          <a routerLink="/login">{{ t('auth.register.toLogin') }}</a>
+          <a routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.register.toLogin')
+          }}</a>
         </div>
       }
     </section>
@@ -50,6 +55,9 @@ import { problemCode } from '../../core/errors/problem';
 })
 export class ForgotPassword {
   private readonly api = inject(Api);
+  /** A dónde iba quien abrió un enlace sin haber entrado (ADR-315). */
+  readonly returnUrl = input<string>();
+  protected readonly keepReturn = keepReturn;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
   });
@@ -64,7 +72,9 @@ export class ForgotPassword {
     }
     this.loading.set(true);
     try {
-      await this.api.invoke(forgotPassword, { body: this.form.getRawValue() });
+      await this.api.invoke(forgotPassword, {
+        body: { ...this.form.getRawValue(), ...keepReturn(this.returnUrl()) },
+      });
       this.sent.set(true);
     } catch (e) {
       this.error.set(problemCode(e));

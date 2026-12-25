@@ -181,6 +181,40 @@ class MessagingFlowTests {
 		});
 	}
 
+	/** Un enlace a la app sale con su título solo para quien puede verlo; los de fuera se ignoran (ADR-315). */
+	@Test
+	void linkCards() {
+		String slug = "cartas" + UUID.randomUUID().toString().substring(0, 8);
+		UUID community = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO communities (id, slug, name, visibility, owner_id, member_count, created_at, updated_at)
+				SELECT :id, :slug, 'Cartas de siempre', 'PUBLIC', id, 1, now(), now() FROM users WHERE username = :u""")
+			.param("id", community)
+			.param("slug", slug)
+			.param("u", ana.username())
+			.update();
+		String listed = JsonPath.read(body(send(ana, "POST", "/api/v1/me/lists",
+				"{\"name\":\"Mis joyas\",\"visibility\":\"PRIVATE\"}")), "$.id");
+		UUID azul = item("Azul enlazado");
+		String ask = "{\"urls\":[\"/c/%s\",\"/lists/%s\",\"/u/%s\",\"http://localhost:4200/h/juegos-de-mesa/items/%s?x=1\",\"https://example.com/c/%s\",\"/marketplace/nada\",\"//example.com/u/a\"]}"
+			.formatted(slug, listed, ana.username(), azul, slug);
+
+		String mine = body(send(ana, "POST", "/api/v1/links/cards", ask));
+		assertThat(JsonPath.<List<String>>read(mine, "$[*].card.title")).contains("Cartas de siempre", "Mis joyas",
+				"Azul enlazado")
+			.hasSize(4);
+		assertThat(JsonPath.<List<String>>read(mine, "$[*].route")).contains("/h/juegos-de-mesa/items/" + azul + "?x=1");
+
+		// La lista es privada: a otra persona no se le dice ni cómo se llama
+		String others = body(send(bob, "POST", "/api/v1/links/cards", ask));
+		assertThat(JsonPath.<List<String>>read(others, "$[*].card.title")).contains("Cartas de siempre", "Azul enlazado")
+			.doesNotContain("Mis joyas");
+		assertThat(mvc.post()
+			.uri("/api/v1/links/cards")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(ask)).hasStatus(HttpStatus.UNAUTHORIZED);
+	}
+
 	private UUID item(String title) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

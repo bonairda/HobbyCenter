@@ -2,6 +2,7 @@ import { Avatar } from '../../shared/avatar';
 import { SmallImage } from '../../shared/small-image';
 import {
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   effect,
@@ -34,23 +35,28 @@ import { DirectMessageView } from '../../api/models/direct-message-view';
 import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { LINK_ICONS, LinkCardsService, sayLinks } from '../../core/links/link-cards.service';
 import { MessagesService } from '../../core/messages/messages.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 import { Dialogs } from '../../shared/dialogs';
-import { RichText } from '../../shared/rich-text';
+import { LinkCard } from '../../shared/link-card';
+import { RichText, textParts } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 import { EmptyState } from '../../shared/states';
-import { SendItemDialog } from './send-item-dialog';
+import { SendDialog, Sending } from './send-dialog';
 
 // Lo nuevo llega por el aviso en directo; esto es solo por si se corta (ADR-272)
 const POLL_MS = 60_000;
+/** Direcciones de un mensaje (las de un spoiler no se adelantan). */
+const urlsOf = (body: string) => textParts(body).flatMap((p) => (p.kind === 'link' ? [p.url] : []));
 const side = (m: DirectMessageView) => String(m.mine);
 
 /**
  * Chat con otra persona (/messages/:id, ADR-094) o con alguien a quien aún no se ha escrito
  * (/messages/to/:username, ADR-313): la conversación se crea al enviar el primer mensaje. Los nuevos
- * llegan al momento. Se puede responder a uno concreto y enviar un item del catálogo.
+ * llegan al momento. Se puede responder a uno concreto y enviar un item del catálogo o cualquier otra
+ * cosa de la app, que va como enlace y sale con su título (ADR-315).
  */
 @Component({
   selector: 'hc-conversation',
@@ -58,6 +64,7 @@ const side = (m: DirectMessageView) => String(m.mine);
     Avatar,
     SmallImage,
     EmptyState,
+    LinkCard,
     RichText,
     DatePipe,
     FormsModule,
@@ -134,7 +141,7 @@ const side = (m: DirectMessageView) => String(m.mine);
                 @if (m.replyTo; as q) {
                   <button type="button" class="quote" (click)="goTo(q.id)">
                     <strong>{{ q.mine ? t('messages.me') : name(conv) }}</strong>
-                    <span>{{ q.deleted ? t('messages.deleted') : q.text }}</span>
+                    <span>{{ q.deleted ? t('messages.deleted') : say(q.text) }}</span>
                   </button>
                 }
                 @if (m.item; as item) {
@@ -156,8 +163,13 @@ const side = (m: DirectMessageView) => String(m.mine);
                 }
                 @if (m.deleted) {
                   <em>{{ t('messages.deleted') }}</em>
-                } @else if (m.body) {
-                  <p><hc-rich-text [text]="m.body" /></p>
+                } @else if (shown().get(m.id); as s) {
+                  @if (s.text) {
+                    <p><hc-rich-text [text]="s.text" [titles]="titles()" /></p>
+                  }
+                  @for (l of s.cards; track l.url) {
+                    <hc-link-card class="linked" [link]="l" />
+                  }
                 }
                 @if (ends(conv.messages, i)) {
                   <time [attr.datetime]="m.createdAt">{{
@@ -201,7 +213,7 @@ const side = (m: DirectMessageView) => String(m.mine);
               <mat-icon aria-hidden="true">reply</mat-icon>
               <span class="what">
                 <strong>{{ q.mine ? t('messages.me') : name(conv) }}</strong>
-                <span>{{ q.body || q.item?.title }}</span>
+                <span>{{ say(q.body) || q.item?.title }}</span>
               </span>
               <button
                 mat-icon-button
@@ -234,13 +246,39 @@ const side = (m: DirectMessageView) => String(m.mine);
               </button>
             </div>
           }
+          @if (link(); as route) {
+            <div class="attached">
+              @if (cards.cards().get(route); as l) {
+                @if (l.card.imageUrl; as url) {
+                  <img [src]="url | smallImage" alt="" />
+                } @else {
+                  <mat-icon aria-hidden="true">{{ icons[l.card.kind] ?? 'link' }}</mat-icon>
+                }
+                <span class="what">
+                  <strong>{{ l.card.title }}</strong>
+                  <span>{{ t('links.kinds.' + l.card.kind) }}</span>
+                </span>
+              } @else {
+                <mat-icon aria-hidden="true">link</mat-icon>
+                <span class="what">{{ say(origin + route) }}</span>
+              }
+              <button
+                mat-icon-button
+                type="button"
+                (click)="link.set(null)"
+                [attr.aria-label]="t('links.drop')"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
           <form class="composer" (ngSubmit)="send()">
             <button
               mat-icon-button
               type="button"
-              (click)="pickItem()"
-              [matTooltip]="t('messages.sendItem')"
-              [attr.aria-label]="t('messages.sendItem')"
+              (click)="pick()"
+              [matTooltip]="t('links.send')"
+              [attr.aria-label]="t('links.send')"
             >
               <mat-icon>add</mat-icon>
             </button>
@@ -260,7 +298,7 @@ const side = (m: DirectMessageView) => String(m.mine);
             <button
               type="submit"
               class="send"
-              [disabled]="sending() || (!draft.trim() && !item())"
+              [disabled]="sending() || (!draft.trim() && !item() && !link())"
               [attr.aria-label]="t('messages.send')"
             >
               <mat-icon>send</mat-icon>
@@ -437,6 +475,11 @@ const side = (m: DirectMessageView) => String(m.mine);
     .item:hover strong {
       text-decoration: underline;
     }
+    .linked + .linked,
+    p + .linked {
+      display: block;
+      margin-top: 6px;
+    }
     .more {
       flex: none;
       opacity: 0.6;
@@ -549,6 +592,31 @@ export class Conversation {
   /** Mensaje al que se responde e item que se va a enviar. */
   protected readonly replying = signal<DirectMessageView | null>(null);
   protected readonly item = signal<ItemSuggestionView | null>(null);
+  /** Ruta de la app que se va a enviar como enlace. */
+  protected readonly link = signal<string | null>(null);
+  protected readonly cards = inject(LinkCardsService);
+  protected readonly icons = LINK_ICONS;
+  protected readonly origin = location.origin;
+  protected readonly titles = computed(
+    () => new Map([...this.cards.cards()].map(([url, l]) => [url, l.card.title])),
+  );
+  /** Cada mensaje con las tarjetas de sus enlaces a la app; un enlace que va solo en su línea ya lo dice la tarjeta. */
+  protected readonly shown = computed(() => {
+    const cards = this.cards.cards();
+    return new Map(
+      (this.c()?.messages ?? []).map((m) => [
+        m.id,
+        {
+          cards: [...new Set(urlsOf(m.body))].flatMap((u) => cards.get(u) ?? []),
+          text: m.body
+            .split('\n')
+            .filter((line) => !cards.has(line.trim()))
+            .join('\n')
+            .trim(),
+        },
+      ]),
+    );
+  });
   /** Mensaje citado al que se acaba de ir. */
   protected readonly found = signal<string | null>(null);
   protected draft: string = (history.state as { text?: string } | null)?.text ?? '';
@@ -564,10 +632,12 @@ export class Conversation {
         this.notFound.set(false);
         this.replying.set(null);
         this.item.set(null);
+        this.attach((history.state as { link?: string } | null)?.link ?? null);
         if (id) void this.load(id, true);
         else if (username) void this.start(username);
       });
     });
+    effect(() => this.cards.load((this.c()?.messages ?? []).flatMap((m) => urlsOf(m.body))));
     // Un mensaje nuevo llega al momento; con la pestaña oculta, al volver a ella (si no, quedaría leído)
     const refresh = () => {
       const id = this.id();
@@ -608,7 +678,7 @@ export class Conversation {
   private open(id: string): Promise<boolean> {
     return this.router.navigate(['/messages', id], {
       replaceUrl: true,
-      state: { text: this.draft },
+      state: { text: this.draft, link: this.link() ?? undefined },
     });
   }
 
@@ -633,15 +703,26 @@ export class Conversation {
     this.focus();
   }
 
-  protected pickItem(): void {
+  protected pick(): void {
     this.dialog
-      .open<SendItemDialog, void, ItemSuggestionView>(SendItemDialog)
+      .open<SendDialog, void, Sending>(SendDialog)
       .afterClosed()
-      .subscribe((i) => {
-        if (!i) return;
-        this.item.set(i);
+      .subscribe((s) => {
+        if (!s) return;
+        if (s.item) this.item.set(s.item);
+        if (s.route) this.attach(s.route);
         this.focus();
       });
+  }
+
+  private attach(route: string | null): void {
+    this.link.set(route);
+    if (route) this.cards.load([route]);
+  }
+
+  /** Los enlaces a la app, dichos con palabras. */
+  protected say(text: string | undefined): string {
+    return sayLinks(text ?? '', (kind) => this.i18n.translate('links.kinds.' + kind));
   }
 
   /** Al mensaje citado, si está cargado. */
@@ -716,7 +797,8 @@ export class Conversation {
   }
 
   protected async send(): Promise<void> {
-    const body = this.draft.trim();
+    const link = this.link();
+    const body = [this.draft.trim(), link && location.origin + link].filter(Boolean).join('\n');
     const item = this.item();
     const current = this.c();
     if ((!body && !item) || !current || this.sending()) return;
@@ -727,6 +809,7 @@ export class Conversation {
           body: { username: current.other!.username, body, itemId: item?.id },
         });
         this.draft = '';
+        this.link.set(null);
         await this.open(r.conversationId);
         return;
       }
@@ -737,6 +820,9 @@ export class Conversation {
       this.draft = '';
       this.item.set(null);
       this.replying.set(null);
+      // Enviado: al recargar no vuelve a salir
+      if (link) history.replaceState({ ...history.state, link: undefined }, '');
+      this.link.set(null);
       // Lo que haya llegado mientras tanto se queda
       this.c.update((c) =>
         c && c.id === current.id && !c.messages.some((x) => x.id === m.id)

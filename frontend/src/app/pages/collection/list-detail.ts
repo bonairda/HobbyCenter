@@ -41,6 +41,7 @@ import { openListShare } from '../../shared/list-share-dialog';
  */
 import { EmptyState } from '../../shared/states';
 import { QuickAdd } from '../../shared/quick-add';
+import { ShareButton } from '../../shared/share-button';
 @Component({
   selector: 'hc-list-detail',
   imports: [
@@ -54,6 +55,7 @@ import { QuickAdd } from '../../shared/quick-add';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    ShareButton,
     TranslocoDirective,
     ReportButton,
     ListDonations,
@@ -122,6 +124,9 @@ import { QuickAdd } from '../../shared/quick-add';
               }
             </div>
             <div class="actions">
+              @if (l.visibility !== 'PRIVATE') {
+                <hc-share-button [title]="l.name" [path]="'/lists/' + l.id" />
+              }
               @if (l.mine) {
                 <button mat-flat-button (click)="share(l)">
                   <mat-icon>group_add</mat-icon>{{ t('listShare.share') }}

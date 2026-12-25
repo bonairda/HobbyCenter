@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { sayLinks } from '../../core/links/link-cards.service';
 import { Api } from '../../api/api';
 import { listMyInbox } from '../../api/fn/messaging-controller/list-my-inbox';
 import { InboxThreadView } from '../../api/models/inbox-thread-view';
@@ -88,7 +89,7 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
                     @if (th.lastFromMe) {
                       <span class="me">{{ t('messages.you') }}</span>
                     }
-                    {{ th.lastBody || t('messages.deleted') }}
+                    {{ say(th.lastBody) || t('messages.deleted') }}
                   </span>
                 </span>
                 @if (th.unread && !current(th)) {
@@ -222,6 +223,8 @@ export class Inbox {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslocoService);
+  protected readonly say = (text: string) =>
+    sayLinks(text, (kind) => this.i18n.translate('links.kinds.' + kind));
   /** El chat abierto al lado, si lo hay. */
   readonly selected = input<{ id: () => string | undefined } | null>(null);
   protected readonly filters = computed<Choice[]>(() => {

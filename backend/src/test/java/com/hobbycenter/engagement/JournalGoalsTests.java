@@ -101,6 +101,51 @@ class JournalGoalsTests {
 			.isEqualTo(0);
 	}
 
+	/** Cada hobby ofrece los suyos: terminar un juego no es completarlo; y uno propio se cuenta a mano (ADR-316). */
+	@Test
+	void goalsOfAHobbyAndYourOwn() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", "/api/v1/goal-kinds?hobby=gaming", null)), "$[*].code"))
+			.startsWith("FINISH", "COMPLETE");
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", "/api/v1/goal-kinds?hobby=tcg", null)), "$[*].metric"))
+			.containsOnly("ADDED");
+
+		String finish = "{\"hobby\":\"gaming\",\"metric\":\"FINISHED\",\"kind\":\"FINISH\",\"target\":3}";
+		assertThat(send(ana, "POST", "/api/v1/me/goals", finish)).hasStatus(201)
+			.bodyJson()
+			.extractingPath("$.label")
+			.isEqualTo("Finish 3 games");
+		assertThat(send(ana, "POST", "/api/v1/me/goals", finish)).hasStatus(409);
+		assertThat(send(ana, "POST", "/api/v1/me/goals", finish.replace("FINISHED", "COMPLETED").replace("FINISH\"", "COMPLETE\"")))
+			.hasStatus(201);
+		assertThat(send(ana, "POST", "/api/v1/me/goals", finish.replace("\"FINISH\"", "\"READ\""))).hasStatus(400);
+
+		// Uno terminado y otro completado: los dos están terminados, solo uno completado
+		for (String status : List.of("FINISHED", "COMPLETED")) {
+			UUID game = item("Juego " + status);
+			jdbc.sql("UPDATE items SET content_type_id = t.id, hobby_id = t.hobby_id FROM content_types t JOIN hobbies h ON h.id = t.hobby_id WHERE items.id = :i AND h.slug = 'gaming' AND t.code = 'GAME'")
+				.param("i", game)
+				.update();
+			assertThat(send(ana, "PUT", "/api/v1/me/items/" + game, "{\"trackingStatus\":\"%s\"}".formatted(status)))
+				.hasStatus2xxSuccessful()
+				.bodyJson()
+				.extractingPath("$.finishedAt")
+				.isNotNull();
+		}
+		String mine = body(send(ana, "GET", "/api/v1/me/goals", null));
+		assertThat(JsonPath.<List<Integer>>read(mine, "$.goals[?(@.metric == 'FINISHED')].progress")).containsExactly(2);
+		assertThat(JsonPath.<List<Integer>>read(mine, "$.goals[?(@.metric == 'COMPLETED')].progress")).containsExactly(1);
+
+		assertThat(send(ana, "POST", "/api/v1/me/goals", "{\"hobby\":\"gaming\",\"metric\":\"CUSTOM\",\"target\":2}"))
+			.hasStatus(400);
+		String own = body(send(ana, "POST", "/api/v1/me/goals",
+				"{\"hobby\":\"gaming\",\"metric\":\"CUSTOM\",\"title\":\"Pasarme un juego sin morir\",\"target\":2}"));
+		assertThat(JsonPath.<String>read(own, "$.label")).isEqualTo("Pasarme un juego sin morir");
+		String count = "/api/v1/me/goals/" + JsonPath.<String>read(own, "$.id") + "/count";
+		assertThat(send(ana, "PUT", count, "{\"done\":1}")).bodyJson().extractingPath("$.reachedAt").isNull();
+		assertThat(send(ana, "PUT", count, "{\"done\":2}")).bodyJson().extractingPath("$.reachedAt").isNotNull();
+	}
+
 	private UUID item(String title) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

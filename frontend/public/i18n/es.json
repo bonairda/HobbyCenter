@@ -3785,6 +3785,28 @@
     "banner": "Estás viendo HobbyCenter como @{{user}} · solo lectura · quedan {{minutes}} min",
     "exit": "Salir"
   },
+  "links": {
+    "send": "Enviar algo de la app",
+    "what": "Qué enviar",
+    "search": "Buscar por nombre",
+    "none": "Nada que enviar aquí",
+    "drop": "Quitar el enlace",
+    "share": "Compartir",
+    "byMessage": "Enviar por mensaje",
+    "outside": "Compartir enlace",
+    "copied": "Enlace copiado",
+    "kinds": {
+      "ITEM": "Item",
+      "LISTING": "Anuncio",
+      "COMMUNITY": "Comunidad",
+      "TOPIC": "Tema",
+      "LIST": "Lista",
+      "SET": "Set",
+      "DASHBOARD": "Dashboard",
+      "SHOP": "Tienda",
+      "PERSON": "Perfil"
+    }
+  },
   "messages": {
     "title": "Mensajes",
     "button": "Mensajes: {count, plural, one {# sin leer} other {# sin leer}}",
@@ -3832,11 +3854,8 @@
     "me": "Tú",
     "reply": "Responder",
     "dropReply": "No responder a este mensaje",
-    "sendItem": "Enviar un item",
     "dropItem": "Quitar el item",
     "section": "Apartado",
-    "searchItem": "Buscar por título",
-    "noItems": "Nada con ese título",
     "itemGone": "Este item ya no está en el catálogo"
   },
   "wishlistAlert": {
@@ -3994,17 +4013,23 @@
     "delete": "Borrar el reto",
     "confirmDelete": "¿Borrar este reto?",
     "metricName": {
-      "COMPLETED": "Terminar",
+      "FINISHED": "Terminar",
       "ADDED": "Añadir a la colección",
       "SESSIONS": "Anotar en el diario"
     },
     "metric": {
-      "COMPLETED": "{count, plural, one {Terminar #} other {Terminar #}}",
+      "FINISHED": "{count, plural, one {Terminar #} other {Terminar #}}",
       "ADDED": "{count, plural, one {Añadir # a la colección} other {Añadir # a la colección}}",
-      "SESSIONS": "{count, plural, one {Anotar # vez en el diario} other {Anotar # veces en el diario}}"
+      "SESSIONS": "{count, plural, one {Anotar # vez en el diario} other {Anotar # veces en el diario}}",
+      "COMPLETED": "{count, plural, one {Completar #} other {Completar #}}",
+      "HOURS": "{count, plural, one {Anotar # hora} other {Anotar # horas}}"
     },
     "emptyTitle": "Aún no tienes retos",
-    "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección."
+    "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección.",
+    "own": "Otro, con tu propio nombre",
+    "ownTitle": "Nombre del reto",
+    "more": "Sumar uno",
+    "less": "Quitar uno"
   },
   "releases": {
     "title": "Calendario",

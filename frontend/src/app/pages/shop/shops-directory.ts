@@ -330,13 +330,20 @@ export class ShopsDirectory {
     );
   }
 
+  /** La última búsqueda: una respuesta anterior que llega tarde no la pisa. */
+  private asked = 0;
+
   private load(params: { q?: string; lat?: number; lng?: number }): void {
+    const asked = ++this.asked;
     this.loading.set(true);
     this.api
       .invoke(listShops, params)
-      .then((s) => this.shops.set(s))
-      .catch(() => this.shops.set([]))
-      .finally(() => this.loading.set(false));
+      .catch(() => [])
+      .then((s) => {
+        if (asked !== this.asked) return;
+        this.shops.set(s);
+        this.loading.set(false);
+      });
   }
 
   protected toggle(e: ShopEventView): void {

@@ -488,7 +488,8 @@ public class CollectionImportService {
 	/** Equivalentes de los estados genéricos en los hobbies que los llaman de otra forma. */
 	private static final Map<String, List<String>> STATUS_SYNONYMS = Map.of("IN_PROGRESS",
 			List.of("IN_PROGRESS", "PLAYING", "READING", "WATCHING", "BUILDING", "PAINTING"), "PLANNED",
-			List.of("PLANNED", "BACKLOG", "UNBUILT", "SEALED"), "BACKLOG", List.of("BACKLOG", "PLANNED"));
+			List.of("PLANNED", "BACKLOG", "UNBUILT", "SEALED"), "BACKLOG", List.of("BACKLOG", "PLANNED"), "FINISHED",
+			List.of("COMPLETED"));
 
 	/**
 	 * Un estado genérico (de otra app o de un CSV) en el código del hobby: el mismo si existe; si no,

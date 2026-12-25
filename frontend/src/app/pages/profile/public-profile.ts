@@ -46,6 +46,7 @@ type SocialAction =
 
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
 import { EmptyState } from '../../shared/states';
+import { ShareButton } from '../../shared/share-button';
 @Component({
   selector: 'hc-public-profile',
   imports: [
@@ -62,6 +63,7 @@ import { EmptyState } from '../../shared/states';
     MatIconModule,
     MatMenuModule,
     MatTabsModule,
+    ShareButton,
     TranslocoDirective,
     ItemCard,
     InCommon,
@@ -152,6 +154,10 @@ import { EmptyState } from '../../shared/states';
                 }
                 @if (!r.blocking && !r.blockedBy) {
                   <hc-message-button [username]="p.username" />
+                  <hc-share-button
+                    [title]="p.displayName || p.username"
+                    [path]="'/u/' + p.username"
+                  />
                 }
                 @if (!r.blocking) {
                   <button

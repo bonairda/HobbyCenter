@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.shared.search.SearchProvider;
 
@@ -59,8 +61,11 @@ final class CommunitySearchProviders {
 
 		private final JdbcClient jdbc;
 
-		Topics(JdbcClient jdbc) {
+		private final HobbyCatalog hobbies;
+
+		Topics(JdbcClient jdbc, HobbyCatalog hobbies) {
 			this.jdbc = jdbc;
+			this.hobbies = hobbies;
 		}
 
 		@Override
@@ -70,14 +75,23 @@ final class CommunitySearchProviders {
 
 		@Override
 		public List<SearchHit> search(String query, UUID viewer, int limit) {
+			return search(query, null, viewer, limit);
+		}
+
+		/** Con un hobby, los de sus comunidades y los de las que no son de ninguno. */
+		@Override
+		public List<SearchHit> search(String query, String hobby, UUID viewer, int limit) {
+			UUID only = hobby == null ? null : hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(null);
 			return jdbc.sql("""
 					SELECT t.id, t.title, c.slug, c.name FROM topics t JOIN communities c ON c.id = t.community_id
 					WHERE t.deleted_at IS NULL""" + " AND " + READABLE + """
 					  AND hc_unaccent(lower(t.title)) LIKE hc_unaccent(:q)
+					  AND (CAST(:hobby AS uuid) IS NULL OR c.hobby_id IS NULL OR c.hobby_id = :hobby)
 					ORDER BY t.last_post_at DESC LIMIT :limit
 					""")
 				.param("viewer", viewer == null ? new UUID(0, 0) : viewer)
 				.param("q", like(query))
+				.param("hobby", only, java.sql.Types.OTHER)
 				.param("limit", limit)
 				.query((rs, n) -> new SearchHit(rs.getObject("id", UUID.class).toString(), rs.getString("title"),
 						rs.getString("name"), null, "forum", "/c/" + rs.getString("slug") + "/t/" + rs.getObject("id", UUID.class)))

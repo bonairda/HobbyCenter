@@ -109,7 +109,8 @@ public class AuthService {
 	}
 
 	@Transactional
-	public User register(String email, String username, String password, String language, ClientInfo client) {
+	public User register(String email, String username, String password, String language, String returnUrl,
+			ClientInfo client) {
 		if (!systemSettings.getBoolean(SystemSettings.REGISTRATION_OPEN, true)) {
 			throw ApiException.forbidden("registration-closed", "Registration is temporarily closed");
 		}
@@ -127,7 +128,7 @@ public class AuthService {
 		profiles.save(new Profile(user.getId(), normalizedUsername));
 		settings.save(new UserSettings(user.getId(), language, DEFAULT_TIMEZONE));
 		entitlements.assignDefaultPlan(user.getId());
-		sendVerification(user, language);
+		sendVerification(user, language, returnUrl);
 		events.publishEvent(new UserRegistered(user.getId(), user.getUsername(), language, client.ip(),
 				client.userAgent()));
 		return user;
@@ -146,10 +147,10 @@ public class AuthService {
 
 	/** Reenvía la verificación. No revela si el email existe. */
 	@Transactional
-	public void resendVerification(String email) {
+	public void resendVerification(String email, String returnUrl) {
 		users.findActiveByEmail(User.normalizeEmail(email))
 			.filter(u -> u.getStatus() == UserStatus.PENDING_VERIFICATION)
-			.ifPresent(u -> sendVerification(u, languageOf(u.getId())));
+			.ifPresent(u -> sendVerification(u, languageOf(u.getId()), returnUrl));
 	}
 
 	/**
@@ -228,14 +229,14 @@ public class AuthService {
 
 	/** Siempre responde igual, exista o no el email (evita enumeración). */
 	@Transactional
-	public void forgotPassword(String email) {
+	public void forgotPassword(String email, String returnUrl) {
 		users.findActiveByEmail(User.normalizeEmail(email)).filter(User::canAuthenticate).ifPresent(user -> {
 			Instant now = clock.instant();
 			emailTokens.invalidateAll(user.getId(), EmailToken.Type.RESET_PASSWORD, now);
 			String raw = TokenHasher.newToken();
 			emailTokens.save(new EmailToken(user.getId(), EmailToken.Type.RESET_PASSWORD, TokenHasher.hash(raw),
 					now.plus(props.resetPasswordTtl()), now));
-			mails.sendPasswordReset(user.getEmail(), user.getUsername(), languageOf(user.getId()), raw);
+			mails.sendPasswordReset(user.getEmail(), user.getUsername(), languageOf(user.getId()), raw, returnUrl);
 		});
 	}
 
@@ -254,13 +255,13 @@ public class AuthService {
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "unauthenticated", "Account not active"));
 	}
 
-	private void sendVerification(User user, String language) {
+	private void sendVerification(User user, String language, String returnUrl) {
 		Instant now = clock.instant();
 		emailTokens.invalidateAll(user.getId(), EmailToken.Type.VERIFY_EMAIL, now);
 		String raw = TokenHasher.newToken();
 		emailTokens.save(new EmailToken(user.getId(), EmailToken.Type.VERIFY_EMAIL, TokenHasher.hash(raw),
 				now.plus(props.verifyEmailTtl()), now));
-		mails.sendVerification(user.getEmail(), user.getUsername(), language, raw);
+		mails.sendVerification(user.getEmail(), user.getUsername(), language, raw, returnUrl);
 	}
 
 	private EmailToken consume(String raw, EmailToken.Type type) {

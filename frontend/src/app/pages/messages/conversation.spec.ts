@@ -6,6 +6,7 @@ import { replyInConversation } from '../../api/fn/messaging-controller/reply-in-
 import { deleteDirectMessage } from '../../api/fn/messaging-controller/delete-direct-message';
 import { getMessagingAvailability } from '../../api/fn/messaging-controller/get-messaging-availability';
 import { sendDirectMessage } from '../../api/fn/messaging-controller/send-direct-message';
+import { resolveLinkCards } from '../../api/fn/links-controller/resolve-link-cards';
 import { DirectConversationView } from '../../api/models/direct-conversation-view';
 import { MessagesService } from '../../core/messages/messages.service';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -24,6 +25,9 @@ const msg = (id: string, mine: boolean, body: string) => ({
 interface ConversationInternals {
   c: () => DirectConversationView;
   draft: string;
+  attach: (route: string) => void;
+  link: () => string | null;
+  shown: () => Map<string, { text: string; cards: { route: string }[] }>;
   replyTo: (m: { id: string }) => void;
   loadOlder: () => Promise<void>;
   load: (id: string, scroll: boolean) => Promise<void>;
@@ -98,6 +102,28 @@ describe('Conversation', () => {
     expect(c.draft).toBe('');
     await c.send();
     expect(api.callsTo(replyInConversation)).toHaveLength(1);
+    fixture.destroy();
+  });
+
+  it('sends a link of the app and shows it as a card instead of its address', async () => {
+    const own = location.origin + '/c/pokemon';
+    api.on(resolveLinkCards, (p) =>
+      p.body.urls
+        .filter((u: string) => u === '/c/pokemon')
+        .map((url: string) => ({ url, route: url, card: { kind: 'COMMUNITY', title: 'Pokémon' } })),
+    );
+    const { fixture, c } = await create();
+    c.attach('/c/pokemon');
+    c.draft = 'Mira';
+    await c.send();
+    expect(api.callsTo(replyInConversation)).toEqual([
+      { id: 'c1', body: { body: `Mira\n${own}` } },
+    ]);
+    expect(c.link()).toBeNull();
+    await fixture.whenStable();
+    const sent = c.shown().get('0005')!;
+    expect(sent.text).toBe('Mira');
+    expect(sent.cards.map((x) => x.route)).toEqual(['/c/pokemon']);
     fixture.destroy();
   });
 

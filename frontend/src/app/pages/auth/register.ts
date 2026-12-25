@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -20,6 +20,7 @@ import { GoogleButton } from '../../shared/google-button';
 import { register } from '../../api/fn/auth-controller/register';
 import { resendVerification } from '../../api/fn/auth-controller/resend-verification';
 import { LanguageService } from '../../core/i18n/language.service';
+import { keepReturn } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
 
 export const PASSWORD_MIN = 10;
@@ -54,7 +55,9 @@ function sameAsPassword(confirm: AbstractControl): ValidationErrors | null {
           <button mat-stroked-button type="button" (click)="resend(email)" [disabled]="resent()">
             {{ resent() ? t('auth.verify.resent') : t('auth.verify.resend') }}
           </button>
-          <a mat-button routerLink="/login">{{ t('auth.register.toLogin') }}</a>
+          <a mat-button routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.register.toLogin')
+          }}</a>
         </div>
       } @else {
         <h1>{{ t('auth.register.title') }}</h1>
@@ -136,9 +139,11 @@ function sameAsPassword(confirm: AbstractControl): ValidationErrors | null {
             </button>
           </div>
         </form>
-        <hc-google-button />
+        <hc-google-button [returnUrl]="returnUrl()" />
         <div class="links">
-          <a routerLink="/login">{{ t('auth.register.haveAccount') }}</a>
+          <a routerLink="/login" [queryParams]="keepReturn(returnUrl())">{{
+            t('auth.register.haveAccount')
+          }}</a>
         </div>
       }
     </section>
@@ -148,6 +153,9 @@ export class Register {
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
 
+  /** A dónde iba quien abrió un enlace sin haber entrado (ADR-315). */
+  readonly returnUrl = input<string>();
+  protected readonly keepReturn = keepReturn;
   protected readonly passwordMin = PASSWORD_MIN;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -182,7 +190,14 @@ export class Register {
     try {
       const { email, username, password, acceptTerms } = this.form.getRawValue();
       const res = await this.api.invoke(register, {
-        body: { email, username, password, acceptTerms, language: this.language.current() },
+        body: {
+          email,
+          username,
+          password,
+          acceptTerms,
+          language: this.language.current(),
+          ...keepReturn(this.returnUrl()),
+        },
       });
       this.registeredEmail.set(res.email);
     } catch (e) {
@@ -193,7 +208,9 @@ export class Register {
   }
 
   async resend(email: string): Promise<void> {
-    await this.api.invoke(resendVerification, { body: { email } }).catch(() => undefined);
+    await this.api
+      .invoke(resendVerification, { body: { email, ...keepReturn(this.returnUrl()) } })
+      .catch(() => undefined);
     this.resent.set(true);
   }
 }

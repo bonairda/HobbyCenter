@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.collection.CollectionInsights.StatusCount;
 import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
@@ -53,8 +54,6 @@ import tools.jackson.databind.json.JsonMapper;
 class AchievementService {
 
 	static final String MODULE = "ACHIEVEMENTS";
-
-	private static final String COMPLETED = "COMPLETED";
 
 	private final JdbcClient jdbc;
 
@@ -176,7 +175,7 @@ class AchievementService {
 			case WISHLIST_SIZE -> collection.summary(userId, a.hobbyId(), false).wishlistCount();
 			case COMPLETED -> collection.statusCounts(userId, a.hobbyId(), false)
 				.stream()
-				.filter(s -> s.code().equals(COMPLETED))
+				.filter(s -> TrackingStates.done(s.code()))
 				.mapToLong(StatusCount::count)
 				.sum();
 			case REVIEWS -> reviews.count(userId, a.hobbyId());

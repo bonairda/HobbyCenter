@@ -32,14 +32,20 @@ class IdentityMails {
 		this.templates = templates;
 	}
 
-	void sendVerification(String to, String username, String language, String token) {
-		send(AccountEmailTemplates.VERIFY_EMAIL, to, username, language,
-				props.frontendUrl() + "/verify-email?token=" + encode(token));
+	/** @param returnUrl ruta de la app que quería ver al registrarse o entrar (ADR-315) */
+	void sendVerification(String to, String username, String language, String token, String returnUrl) {
+		send(AccountEmailTemplates.VERIFY_EMAIL, to, username, language, link("/verify-email", token, returnUrl));
 	}
 
-	void sendPasswordReset(String to, String username, String language, String token) {
-		send(AccountEmailTemplates.PASSWORD_RESET, to, username, language,
-				props.frontendUrl() + "/reset-password?token=" + encode(token));
+	void sendPasswordReset(String to, String username, String language, String token, String returnUrl) {
+		send(AccountEmailTemplates.PASSWORD_RESET, to, username, language, link("/reset-password", token, returnUrl));
+	}
+
+	/** Solo se acepta volver a una ruta nuestra. */
+	private String link(String path, String token, String returnUrl) {
+		String back = GoogleOAuthService.safeReturnUrl(returnUrl);
+		return props.frontendUrl() + path + "?token=" + encode(token)
+				+ (back.equals("/") ? "" : "&returnUrl=" + encode(back));
 	}
 
 	void sendNewSignIn(String to, String username, String language, String device) {

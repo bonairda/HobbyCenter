@@ -166,12 +166,14 @@ class EngagementController {
 	// --- Retos anuales (ADR-102) ---------------------------------------------------------------
 
 	/**
-	 * @param metric COMPLETED (terminar), ADDED (añadir a la colección) o SESSIONS (anotar en el diario)
+	 * @param metric FINISHED (acabar), COMPLETED (completar del todo), ADDED (añadir a la colección), SESSIONS y
+	 * HOURS (anotar en el diario) o CUSTOM (propio, contado a mano)
+	 * @param label el reto con todas sus palabras; null en los genéricos
 	 * @param hobby slug; null = todos los hobbies
 	 */
 	record GoalView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID id,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int year,
-			String hobby, String hobbyName,
+			String hobby, String hobbyName, String label,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String metric,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long progress,
@@ -182,13 +184,35 @@ class EngagementController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<GoalView> goals) {
 	}
 
-	/** @param year por defecto, el actual */
+	/**
+	 * @param year por defecto, el actual
+	 * @param kind uno de los que ofrece el hobby ({@code /goal-kinds})
+	 * @param title nombre de uno propio (CUSTOM)
+	 */
 	record GoalRequest(Integer year, String hobby,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) GoalService.GoalMetric metric,
+			String kind, String title,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target) {
 	}
 
 	record GoalTargetRequest(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target) {
+	}
+
+	record GoalCountRequest(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int done) {
+	}
+
+	/** Un reto de los que ofrece un hobby (ADR-316). */
+	record GoalKindView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String code,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) GoalService.GoalMetric metric,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String name) {
+	}
+
+	@GetMapping("/goal-kinds")
+	List<GoalKindView> listGoalKinds(@org.springframework.web.bind.annotation.RequestParam String hobby) {
+		return goals.kinds(hobby)
+			.stream()
+			.map(k -> new GoalKindView(k.code(), k.metric(), com.hobbycenter.shared.i18n.I18n.resolve(k.name())))
+			.toList();
 	}
 
 	@GetMapping("/me/goals")
@@ -200,12 +224,18 @@ class EngagementController {
 	@PostMapping("/me/goals")
 	@org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
 	GoalView createGoal(@RequestBody GoalRequest r) {
-		return goalView(goals.create(CurrentUser.id(), r.year(), r.hobby(), r.metric(), r.target()));
+		return goalView(goals.create(CurrentUser.id(), r.year(), r.hobby(), r.metric(), r.kind(), r.title(), r.target()));
 	}
 
 	@PutMapping("/me/goals/{id}")
 	GoalView updateGoal(@PathVariable UUID id, @RequestBody GoalTargetRequest r) {
 		return goalView(goals.update(CurrentUser.id(), id, r.target()));
+	}
+
+	/** Por dónde va un reto propio. */
+	@PutMapping("/me/goals/{id}/count")
+	GoalView countGoal(@PathVariable UUID id, @RequestBody GoalCountRequest r) {
+		return goalView(goals.count(CurrentUser.id(), id, r.done()));
 	}
 
 	@DeleteMapping("/me/goals/{id}")
@@ -226,6 +256,7 @@ class EngagementController {
 	private static GoalView goalView(GoalService.GoalProgress p) {
 		GoalService.Goal g = p.goal();
 		return new GoalView(g.id(), g.year(), p.hobby(), p.hobbyName() == null ? null : com.hobbycenter.shared.i18n.I18n.resolve(p.hobbyName()),
+				p.label() == null ? null : com.hobbycenter.shared.i18n.I18n.resolve(p.label()),
 				g.metric().name(), g.target(), p.progress(), g.reachedAt());
 	}
 

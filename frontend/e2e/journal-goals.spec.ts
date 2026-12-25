@@ -10,12 +10,29 @@ test('diario y retos: anotar una partida cumple el reto de sesiones', async ({ p
   await login(page, account);
 
   // Reto: anotar 1 vez en el diario
-  await page.goto('/goals');
+  await page.goto('/goals?hobby=gaming');
   await page.getByLabel('Reto').click();
-  await page.getByRole('option', { name: 'Anotar en el diario' }).click();
+  await expect(page.getByRole('option', { name: 'Terminar juegos' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Completar juegos al 100 %' })).toBeVisible();
+  await page.getByRole('option', { name: 'Anotar partidas' }).click();
   await page.getByLabel('Meta').fill('1');
   await page.getByRole('button', { name: 'Ponerme el reto' }).click();
   await expect(page.locator('hc-goal-list')).toContainText('0 / 1');
+
+  // Y uno propio, que se cuenta a mano
+  await page.getByLabel('Reto', { exact: true }).click();
+  await page.getByRole('option', { name: 'Otro, con tu propio nombre' }).click();
+  await page.getByLabel('Nombre del reto').fill('Pasarme uno sin morir');
+  await page.getByRole('button', { name: 'Ponerme el reto' }).click();
+  const own = page.locator('hc-goal-list li', { hasText: 'Pasarme uno sin morir' });
+  await expect(own).toContainText('0 / 1');
+  await own.getByRole('button', { name: 'Sumar uno' }).click();
+  await expect(own).toHaveClass(/done/);
+  // Y se puede seguir poniendo otros
+  await page.getByLabel('Reto', { exact: true }).click();
+  await page.getByRole('option', { name: 'Terminar juegos' }).click();
+  await page.getByRole('button', { name: 'Ponerme el reto' }).click();
+  await expect(page.locator('hc-goal-list li', { hasText: 'Terminar 1 juego' })).toBeVisible();
 
   // Anotar una partida con quién y quién ganó
   await page.goto(`/h/gaming/items/${ITEM_ID}`);
@@ -40,7 +57,9 @@ test('diario y retos: anotar una partida cumple el reto de sesiones', async ({ p
   // El reto queda cumplido
   await expect(async () => {
     await page.goto('/goals');
-    await expect(page.locator('hc-goal-list li.done')).toContainText('1 / 1', { timeout: 1000 });
+    await expect(
+      page.locator('hc-goal-list li.done', { hasText: 'Anotar 1 partida' }),
+    ).toContainText('1 / 1', { timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await page.screenshot({ path: 'test-results/goals.png', fullPage: true });
 });

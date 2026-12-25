@@ -324,7 +324,8 @@ export class Notifications implements OnInit {
       // Reto anual cumplido (ADR-102)
       goal:
         n.type === 'GOAL_REACHED'
-          ? this.i18n.translate('goals.metric.' + n.payload['metric'], {
+          ? this.localized(n.payload['label']) ||
+            this.i18n.translate('goals.metric.' + n.payload['metric'], {
               count: n.payload['target'],
             })
           : '',

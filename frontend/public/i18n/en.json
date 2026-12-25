@@ -3785,6 +3785,28 @@
     "banner": "You are viewing HobbyCenter as @{{user}} · read-only · {{minutes}} min left",
     "exit": "Exit"
   },
+  "links": {
+    "send": "Send something from the app",
+    "what": "What to send",
+    "search": "Search by name",
+    "none": "Nothing to send here",
+    "drop": "Remove the link",
+    "share": "Share",
+    "byMessage": "Send as a message",
+    "outside": "Share link",
+    "copied": "Link copied",
+    "kinds": {
+      "ITEM": "Item",
+      "LISTING": "Listing",
+      "COMMUNITY": "Community",
+      "TOPIC": "Topic",
+      "LIST": "List",
+      "SET": "Set",
+      "DASHBOARD": "Dashboard",
+      "SHOP": "Shop",
+      "PERSON": "Profile"
+    }
+  },
   "messages": {
     "title": "Messages",
     "button": "Messages: {count, plural, one {# unread} other {# unread}}",
@@ -3832,11 +3854,8 @@
     "me": "You",
     "reply": "Reply",
     "dropReply": "Don’t reply to this message",
-    "sendItem": "Send an item",
     "dropItem": "Remove the item",
     "section": "Section",
-    "searchItem": "Search by title",
-    "noItems": "Nothing with that title",
     "itemGone": "This item is no longer in the catalogue"
   },
   "wishlistAlert": {
@@ -3994,17 +4013,23 @@
     "delete": "Delete the goal",
     "confirmDelete": "Delete this goal?",
     "metricName": {
-      "COMPLETED": "Finish",
+      "FINISHED": "Finish",
       "ADDED": "Add to the collection",
       "SESSIONS": "Log in the journal"
     },
     "metric": {
-      "COMPLETED": "{count, plural, one {Finish #} other {Finish #}}",
+      "FINISHED": "{count, plural, one {Finish #} other {Finish #}}",
       "ADDED": "{count, plural, one {Add # to the collection} other {Add # to the collection}}",
-      "SESSIONS": "{count, plural, one {Log # time in the journal} other {Log # times in the journal}}"
+      "SESSIONS": "{count, plural, one {Log # time in the journal} other {Log # times in the journal}}",
+      "COMPLETED": "{count, plural, one {Complete #} other {Complete #}}",
+      "HOURS": "{count, plural, one {Log # hour} other {Log # hours}}"
     },
     "emptyTitle": "No goals yet",
-    "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
+    "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection.",
+    "own": "Another one, with your own name",
+    "ownTitle": "Goal name",
+    "more": "Add one",
+    "less": "Take one away"
   },
   "releases": {
     "title": "Calendar",

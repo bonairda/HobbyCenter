@@ -40,10 +40,11 @@ final class IdentityDtos {
 
 	// --- Auth -------------------------------------------------------------------
 
+	/** @param returnUrl ruta de la app a la que llevar cuando confirme el correo y entre (ADR-315) */
 	record RegisterRequest(@NotBlank @Email @Size(max = 254) String email,
 			@NotBlank @Pattern(regexp = USERNAME_PATTERN) String username,
 			@NotBlank @Size(min = 10, max = 128) String password, @NotNull @Pattern(regexp = LANG_PATTERN) String language,
-			@AssertTrue boolean acceptTerms) {
+			@AssertTrue boolean acceptTerms, @Size(max = 500) String returnUrl) {
 	}
 
 	record RegisterResponse(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String email,
@@ -53,7 +54,8 @@ final class IdentityDtos {
 	record TokenRequest(@NotBlank String token) {
 	}
 
-	record EmailRequest(@NotBlank @Email String email) {
+	/** Pedir un correo con enlace (confirmar la cuenta o cambiar la contraseña). */
+	record AccountLinkRequest(@NotBlank @Email String email, @Size(max = 500) String returnUrl) {
 	}
 
 	record LoginRequest(@NotBlank String identifier, @NotBlank String password) {

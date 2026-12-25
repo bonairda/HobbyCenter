@@ -50,6 +50,13 @@ html:has(.shell__bottom-nav) {
       margin-bottom: 12px;
     }
 
+    // La vuelta con botones al lado: si no caben, se recorta su nombre y no se sale nada
+    .top > .back .mdc-button__label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     // --- Filtros: buscador a lo ancho y el resto de dos en dos --------------------------
     :is(.filters, .bar, .toolbar, .sortbar):not(aside) {
       gap: 10px;

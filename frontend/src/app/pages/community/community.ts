@@ -35,6 +35,7 @@ import { Dialogs } from '../../shared/dialogs';
 import { Avatar } from '../../shared/avatar';
 import { AgoPipe } from '../../shared/forum-bits';
 import { EmptyState } from '../../shared/states';
+import { ShareButton } from '../../shared/share-button';
 
 /** Una comunidad (/c/:slug): cabecera, unirse o salir, de qué se habla, foros y administración. */
 @Component({
@@ -53,6 +54,7 @@ import { EmptyState } from '../../shared/states';
     MatInputModule,
     MatMenuModule,
     MatSelectModule,
+    ShareButton,
     TranslocoDirective,
   ],
   template: `
@@ -98,6 +100,7 @@ import { EmptyState } from '../../shared/states';
               </p>
             </div>
             <div class="actions">
+              <hc-share-button [title]="c.name" [path]="'/c/' + c.slug" />
               @if (c.canPost && c.forums.length) {
                 @if (c.forums.length === 1) {
                   <a

@@ -35,6 +35,7 @@ import { Mentions } from '../../shared/mentions';
 import { RichText, SpoilerButton } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
+import { ShareButton } from '../../shared/share-button';
 
 /**
  * Un topic (/c/:slug/t/:topicId): posts paginados (abre en la última página), responder
@@ -58,6 +59,7 @@ import { Dialogs } from '../../shared/dialogs';
     MatIconModule,
     MatInputModule,
     MatMenuModule,
+    ShareButton,
     TranslocoDirective,
   ],
   template: `
@@ -79,6 +81,7 @@ import { Dialogs } from '../../shared/dialogs';
             }
             {{ tp.title }}
           </h1>
+          <hc-share-button [title]="tp.title" [path]="'/c/' + tp.community.slug + '/t/' + tp.id" />
           @if (tp.canModerate || tp.canEditTitle) {
             <button
               mat-icon-button

@@ -34,6 +34,7 @@ import { Dialogs } from '../../shared/dialogs';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { CounterRequest } from '../../api/models/counter-request';
+import { ShareButton } from '../../shared/share-button';
 import { CounterData, CounterDialog } from './counter-dialog';
 import { OfferItems } from './offer-items';
 
@@ -60,6 +61,7 @@ function round(price: number | null, units: number): number | null {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    ShareButton,
     TranslocoDirective,
     ReportButton,
     OfferItems,
@@ -117,6 +119,7 @@ function round(price: number | null, units: number): number | null {
                 {{ price(l.priceCents, l.currency) }}
               }
               <span class="chip">{{ t('market.types.' + l.type) }}</span>
+              <hc-share-button [title]="l.item.title" [path]="'/marketplace/' + l.id" />
             </p>
             <dl class="facts">
               @if (l.editionLabel) {

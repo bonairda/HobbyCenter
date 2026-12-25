@@ -213,7 +213,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 ## Messaging <a id="messaging"></a>
 
-- **Fase 24 ([ADR-094](08-registro-decisiones.md#adr-094)).** Conversaciones de dos personas (una por pareja) y la bandeja única. Un mensaje puede responder a otro y llevar un item, que se pide a `ItemCatalog` ([ADR-313](08-registro-decisiones.md#adr-313)).
+- **Fase 24 ([ADR-094](08-registro-decisiones.md#adr-094)).** Conversaciones de dos personas (una por pareja) y la bandeja única. Un mensaje puede responder a otro y llevar un item, que se pide a `ItemCatalog` ([ADR-313](08-registro-decisiones.md#adr-313)). Las tarjetas de un enlace las da cada módulo con `shared.links.LinkTarget`, según lo que puede ver quien mira ([ADR-315](08-registro-decisiones.md#adr-315)).
 - **Reglas:**
   - empezar una conversación depende de la privacidad de quien recibe (todos, a quien sigue, amistades o nadie);
   - los bloqueos la cortan;
@@ -239,6 +239,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Invariantes:** una reseña por usuario e item, solo en items publicados de hobbies con `REVIEWS`, nota 1-10; un logro se desbloquea una sola vez y no se pierde; la regla es métrica + umbral; a otros usuarios no se les muestra lo que su privacidad oculta.
 - **Implementado (Fase 12, [ADR-049](08-registro-decisiones.md#adr-049)):** reseñas con nota media y reparto, spoilers ocultos, reseñas de un usuario, reportar y borrar; logros por reglas sobre 5 métricas con evaluación por eventos y al consultar, avisos, administración y 9 logros iniciales; estadísticas personales (por hobby, por mes, por año, puntuaciones); widget «Logros»; actividad `REVIEWED`.
 - **API pública:** `EngagementCatalog` (reseña visible y su borrado, para Moderation; últimos logros, para Dashboard) y eventos `ReviewPublished`, `ReviewRemoved` y `AchievementUnlocked`.
+- **Retos ([ADR-316](08-registro-decisiones.md#adr-316)):** los que ofrece un hobby (`GoalKind`) salen de la configuración del módulo `ACHIEVEMENTS`; los propios (`CUSTOM`) se cuentan a mano. El recuento lo da `CollectionInsights.yearCounts`.
 - **Marcos ([ADR-314](08-registro-decisiones.md#adr-314)):** un logro puede dar un marco para la foto. `AchievementFrames` contesta a Identity (`shared.profile.AvatarFrames`) si alguien lo ha conseguido.
 - **Datos personales:** exporta reseñas y logros; al anonimizar los borra.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos), Content (`ItemCatalog`), Collection (eventos y `CollectionInsights`), Community (eventos y `CommunityCatalog.postCount`) y Files. Social, Notification, Moderation y Dashboard dependen de él.

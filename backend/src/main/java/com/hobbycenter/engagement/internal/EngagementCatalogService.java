@@ -58,7 +58,7 @@ class EngagementCatalogService implements EngagementCatalog {
 	public List<GoalSummary> currentGoals(UUID userId) {
 		return goals.list(userId, goals.currentYear())
 			.stream()
-			.map(p -> new GoalSummary(p.goal().metric().name(), p.hobby(), p.hobbyName(), p.goal().target(),
+			.map(p -> new GoalSummary(p.goal().metric().name(), p.label(), p.hobby(), p.hobbyName(), p.goal().target(),
 					p.progress(), p.goal().reachedAt()))
 			.toList();
 	}
