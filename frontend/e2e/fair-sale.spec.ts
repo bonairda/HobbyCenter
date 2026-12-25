@@ -6,26 +6,20 @@ test('modo feria: vender de mi colección y cobrar @mobile', async ({ page, requ
   const project = test.info().project.name;
   const me = await registerVerified(request);
   const headers = await memberHeaders(request, me);
-  const found = await request.get('/api/v1/items?hobby=tcg&section=MAGIC&size=12', { headers });
-  const cards = ((await found.json()) as { content: { id: string; title: string }[] }).content;
-  const one = cards[0];
-  const two = cards.find((c) => c.title !== one.title) ?? cards[1];
-  for (const [card, quantity] of [
-    [one, 2],
-    [two, 1],
-  ] as const) {
-    const saved = await request.patch(`/api/v1/me/items/${card.id}`, {
-      headers,
-      data: { inCollection: true, quantity },
-    });
-    expect(saved.ok()).toBeTruthy();
-  }
+  // La carta de las pruebas (global-setup): el catálogo del CI no tiene otras
+  const found = await request.get('/api/v1/items?hobby=tcg&q=Carta MAGIC E2E&size=1', { headers });
+  const one = ((await found.json()) as { content: { id: string; title: string }[] }).content[0];
+  const saved = await request.patch(`/api/v1/me/items/${one.id}`, {
+    headers,
+    data: { inCollection: true, quantity: 2 },
+  });
+  expect(saved.ok()).toBeTruthy();
 
   await login(page, me);
   await page.goto('/h/tcg/fair?section=MAGIC');
   await page.getByRole('button', { name: 'De mi colección' }).click();
   const mine = page.getByRole('dialog');
-  await expect(mine.locator('li')).toHaveCount(2);
+  await expect(mine.locator('li')).toHaveCount(1);
   const card = mine.getByRole('button', { name: `Añadir ${one.title}` });
   await card.click();
   await card.click();
