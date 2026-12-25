@@ -877,7 +877,18 @@
       "archive": "Archive",
       "confirmDelete": "Delete this hobby?",
       "draftHint": "Draft: create a content type, publish its schema and activate the hobby so it shows in Explore and in the menu.",
-      "modulesHint": "Modules that are not available yet can be enabled in advance: they will show up when their phase lands.",
+      "moduleAbout": {
+        "COLLECTION": "What people own: collection, scanning, decks and its value",
+        "LISTS": "Personal lists, series and expansions",
+        "WISHLIST": "What people want to get",
+        "TRACKING": "Planned, in progress or finished, and how far along",
+        "COMMUNITY": "Communities and their topics",
+        "NEWS": "News from the hobby’s feeds",
+        "MARKETPLACE": "Buying, selling and trading",
+        "REVIEWS": "Stars and reviews on item pages",
+        "STATISTICS": "Its figures in statistics",
+        "ACHIEVEMENTS": "Achievements, challenges and goals"
+      },
       "moduleSoon": "Coming in {{phase}}",
       "status": {
         "DRAFT": "Draft",
@@ -1415,12 +1426,11 @@
       }
     },
     "hobbyMenu": {
-      "lead": "This menu only affects this hobby. Hide what does not make sense (e.g. “Marketplace” or “Scan”), change the labels or reorder it.",
+      "lead": "Only changes in this hobby.",
       "label": "Label in this hobby",
       "resetLabel": "Back to the shared label",
-      "module": "{{module}} module",
-      "moduleOff": "disabled in this hobby",
-      "shared": "shared",
+      "moduleOff": "Needs the {{module}} module",
+      "or": "or",
       "own": "this hobby only",
       "up": "Move up",
       "down": "Move down",

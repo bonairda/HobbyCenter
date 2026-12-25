@@ -89,13 +89,12 @@
       <!-- Módulos -->
       <mat-tab [label]="t('admin.hobbies.tabs.modules')">
         <div class="tab">
-          <p class="muted">{{ t('admin.hobbies.modulesHint') }}</p>
           <div class="list">
             @for (m of modules(); track m.code) {
               <div class="row">
                 <div class="info">
                   <strong>{{ label(m.name) }}</strong>
-                  <span class="slug">{{ m.code }}</span>
+                  <small class="muted">{{ t('admin.hobbies.moduleAbout.' + m.code) }}</small>
                 </div>
                 @if (!m.available) {
                   <span class="status">{{
@@ -127,7 +126,12 @@
       <!-- Menú propio del hobby -->
       <mat-tab [label]="t('admin.hobbies.tabs.menu')">
         <div class="tab">
-          <hc-hobby-menu-editor [hobbyId]="id()" [canWrite]="canWrite" />
+          <hc-hobby-menu-editor
+            [hobbyId]="id()"
+            [canWrite]="canWrite"
+            [modules]="modules()"
+            [enabled]="hobby()?.modules ?? []"
+          />
         </div>
       </mat-tab>
 

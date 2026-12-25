@@ -49,6 +49,9 @@ class MenuItem {
 
 	private String requiredModule;
 
+	/** Solo lo ponen las migraciones: con {@link #requiredModule}, vale cualquiera de los dos. */
+	private String alternativeModule;
+
 	private String requiredPermission;
 
 	private String requiredFeature;
@@ -102,7 +105,7 @@ class MenuItem {
 
 	MenuItemDef toDef() {
 		return new MenuItemDef(id, parentId, scope, audience, hobbyId, labelI18n, icon, route, requiredModule,
-				requiredPermission, requiredFeature, sortOrder);
+				alternativeModule, requiredPermission, requiredFeature, sortOrder);
 	}
 
 	UUID getId() {

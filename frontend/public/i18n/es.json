@@ -877,7 +877,18 @@
       "archive": "Archivar",
       "confirmDelete": "¿Borrar este hobby?",
       "draftHint": "Borrador: crea un tipo de contenido, publica su schema y activa el hobby para que aparezca en Explorar y en el menú.",
-      "modulesHint": "Los módulos aún no disponibles se pueden dejar preparados: aparecerán cuando lleguen en su fase.",
+      "moduleAbout": {
+        "COLLECTION": "Lo que se tiene: colección, escanear, mazos y su valor",
+        "LISTS": "Listas propias, series y expansiones",
+        "WISHLIST": "Lo que se quiere conseguir",
+        "TRACKING": "Pendiente, en curso o terminado, y por dónde vas",
+        "COMMUNITY": "Comunidades y sus temas",
+        "NEWS": "Noticias de las fuentes del hobby",
+        "MARKETPLACE": "Comprar, vender e intercambiar",
+        "REVIEWS": "Estrellas y reseñas en las fichas",
+        "STATISTICS": "Sus cifras en las estadísticas",
+        "ACHIEVEMENTS": "Logros, retos y metas"
+      },
       "moduleSoon": "Llega en {{phase}}",
       "status": {
         "DRAFT": "Borrador",
@@ -1415,12 +1426,11 @@
       }
     },
     "hobbyMenu": {
-      "lead": "Este menú solo afecta a este hobby. Oculta lo que no tenga sentido (p. ej. «Mercado» o «Escanear»), cambia los textos u ordénalo.",
+      "lead": "Solo cambia en este hobby.",
       "label": "Texto en este hobby",
       "resetLabel": "Volver al texto común",
-      "module": "módulo {{module}}",
-      "moduleOff": "desactivado en este hobby",
-      "shared": "común",
+      "moduleOff": "Necesita el módulo {{module}}",
+      "or": "o",
       "own": "solo de este hobby",
       "up": "Subir",
       "down": "Bajar",

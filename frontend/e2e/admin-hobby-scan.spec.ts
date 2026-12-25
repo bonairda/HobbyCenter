@@ -21,10 +21,26 @@ test('hobby nuevo: sin escaneo, «Escanear» sale oculto en su menú', async ({ 
   await expect(page).toHaveURL(/\/admin\/hobbies\/[0-9a-f-]+/);
 
   await page.getByRole('tab', { name: 'Menú' }).click();
-  const scan = page.locator('li', { hasText: '/h/:hobby/scan' });
+  const entry = (name: string) =>
+    page.locator('hc-hobby-menu-editor li', { has: page.getByText(name, { exact: true }) });
+  const scan = entry('Escanear');
   await expect(scan.getByRole('switch', { name: 'Visible en este hobby' })).not.toBeChecked();
-  const catalog = page.locator('li', { hasText: '/h/:hobby/catalog ' });
+  const catalog = entry('Catálogo');
   await expect(catalog.getByRole('switch', { name: 'Visible en este hobby' })).toBeChecked();
+
+  // Cada entrada sigue a su módulo, y el menú se entera al cambiarlo (ADR-312)
+  const module = async (name: string, on: boolean) => {
+    await page.getByRole('tab', { name: 'Módulos' }).click();
+    const toggle = page.getByRole('switch', { name, exact: true });
+    if ((await toggle.isChecked()) !== on) await toggle.click();
+    await expect(toggle).toBeChecked({ checked: on });
+  };
+  await module('Listas', true);
+  await module('Colección', false);
+  await page.getByRole('tab', { name: 'Menú' }).click();
+  await expect(entry('Mi colección')).toContainText('Necesita el módulo Colección');
+  await expect(entry('Listas')).not.toContainText('Necesita');
+  await expect(entry('Listas').getByRole('switch')).toBeChecked();
 
   // Es un borrador: se borra para no dejar un hobby por cada ejecución
   await page.getByRole('button', { name: 'Borrar' }).click();

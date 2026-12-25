@@ -3538,3 +3538,12 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Lo recuerda una marca en `sessionStorage` que caduca a los 30 segundos y se usa una vez. Sin ella no se descarga nada de la llegada.
   - La app carga por debajo: la animación no la retrasa, deja pulsar a través y, si falla, se entra sin ella. Con movimiento reducido se ve el logo quieto.
 - **Consecuencias:** «Actualizando» se ve 1,6 segundos como poco (antes 0,9). En el móvil, el nombre de la barra se esconde mientras está el icono: se pisaban.
+
+### ADR-312 · Cada sección del menú, con su módulo <a id="adr-312"></a>
+
+- **Contexto:** «Listas» de un hobby dependía del módulo Colección. En un hobby de solo seguimiento (anime) desaparecía aunque Listas estuviera encendido, y con ella «Diario» e «Importar mis datos», que también sirven para seguir.
+- **Decisión:**
+  - «Listas» depende de `LISTS`. Una entrada puede salir con cualquiera de dos módulos (`menu_items.alternative_module`): «Diario» e «Importar mis datos», con Colección o con Seguimiento.
+  - Sin Colección no se cuenta lo que se tiene: en series y listas no hay progreso, objetivo ni marcas (`owned` va a null). Lo importado va al seguimiento.
+  - En administración, «Módulos» dice qué trae cada uno, y «Menú» se pone al día al encender o apagar un módulo. Una entrada sin su módulo sale apagada y dice cuál necesita.
+- **Consecuencias:** una entrada nueva se ata a su propio módulo, no al más parecido. Los datos guardados no cambian: vuelven al encender Colección.

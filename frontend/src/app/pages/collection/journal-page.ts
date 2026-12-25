@@ -1,4 +1,5 @@
 import { keepSignals } from '../../core/navigation/back.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -132,9 +133,15 @@ export function byMonth(
             [title]="t('journal.emptyTitle')"
             [text]="t('journal.emptyText')"
           >
-            <a mat-flat-button [routerLink]="['/h', hobby(), 'collection']">{{
-              t('journal.toCollection')
-            }}</a>
+            @if (navigation.hobbyHas(hobby(), '/collection')) {
+              <a mat-flat-button [routerLink]="['/h', hobby(), 'collection']">{{
+                t('journal.toCollection')
+              }}</a>
+            } @else {
+              <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
+                t('shelf.goToCatalog')
+              }}</a>
+            }
           </hc-empty-state>
         }
       }
@@ -205,6 +212,7 @@ export function byMonth(
   `,
 })
 export class JournalPage {
+  protected readonly navigation = inject(NavigationService);
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly dialog = inject(MatDialog);

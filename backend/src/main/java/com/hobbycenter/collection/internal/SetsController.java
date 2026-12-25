@@ -47,7 +47,7 @@ class SetsController {
 	/**
 	 * @param key clave del set para la URL ({@code card:…}, {@code series:…} o {@code list:…})
 	 * @param kind CARD, SERIES o LIST (set propio)
-	 * @param owned cuántos tiene quien mira (null sin sesión)
+	 * @param owned cuántos tiene quien mira (null sin sesión o si el hobby no lleva colección)
 	 * @param duplicates copias de más (repetidas) de quien mira (null sin sesión)
 	 * @param owner dueño de un set propio
 	 * @param mine es un set propio de quien mira
@@ -215,12 +215,15 @@ class SetsController {
 
 	private SetSummaryView summary(Progress p, Map<UUID, ItemSummary> items) {
 		SetService.SetInfo s = p.set();
-		String slug = rules.activeHobby(s.hobbyId()).map(HobbySummary::slug).orElse(null);
+		HobbySummary hobby = rules.activeHobby(s.hobbyId()).orElse(null);
+		String slug = hobby == null ? null : hobby.slug();
+		// Sin el módulo Colección no se cuenta lo que se tiene (ADR-312)
+		boolean collects = hobby != null && hobby.moduleEnabled(HobbyRules.COLLECTION);
 		ItemSummary cover = s.coverItemId() == null ? null : items.get(s.coverItemId());
 		SetService.Follow f = p.follow();
 		return new SetSummaryView(s.key().format(), s.key().kind().name(), s.name(), s.description(), slug, s.group(),
-				sets.groupLabel(s), cover == null ? null : refs.ref(cover), s.releasedOn(), s.total(), p.owned(),
-				p.duplicates(),
+				sets.groupLabel(s), cover == null ? null : refs.ref(cover), s.releasedOn(), s.total(),
+				collects ? p.owned() : null, collects ? p.duplicates() : null,
 				f == null ? null : new SetFollowView(f.goal(), f.goalDue(), f.alertOnSale(), f.completedAt()), p.ownerUsername(),
 				p.mine(), s.publicSet(), p.plain());
 	}

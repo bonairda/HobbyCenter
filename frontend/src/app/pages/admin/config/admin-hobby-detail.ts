@@ -241,7 +241,7 @@ export class AdminHobbyDetail implements OnInit {
 
   async toggleModule(code: string, enabled: boolean): Promise<void> {
     const current = this.moduleSetting(code);
-    await this.run(async () =>
+    await this.run(async () => {
       this.setHobby(
         await this.api.invoke(setHobbyModule, {
           id: this.id(),
@@ -252,8 +252,9 @@ export class AdminHobbyDetail implements OnInit {
             requiredFeature: current?.requiredFeature,
           },
         }),
-      ),
-    );
+      );
+      await this.navigation.refresh();
+    });
   }
 
   // --- Tipos de contenido --------------------------------------------------------------

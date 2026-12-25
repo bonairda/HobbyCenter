@@ -386,9 +386,10 @@ public class CollectionImportService {
 				d.clearEdition(), d.forTrade(), d.languages());
 	}
 
-	/** Lo que solo se sigue (un anime) no puede estar en la colección: basta con su estado. */
+	/** Lo que solo se sigue (un anime, o un hobby sin colección) no puede estar en ella: basta con su estado. */
 	private UserItemRequest fit(UserItemRequest d, ItemSummary item) {
-		boolean collectible = catalog.contentType(item.contentTypeId()).map(ContentTypeSummary::collectible).orElse(true);
+		boolean collectible = catalog.contentType(item.contentTypeId()).map(ContentTypeSummary::collectible).orElse(true)
+				&& rules.moduleEnabled(item.hobbyId(), HobbyRules.COLLECTION);
 		return !collectible && Boolean.TRUE.equals(d.inCollection())
 				&& (d.trackingStatus() != null || Boolean.TRUE.equals(d.inWishlist())) ? owned(d, null) : d;
 	}

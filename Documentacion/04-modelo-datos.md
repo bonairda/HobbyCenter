@@ -663,6 +663,10 @@ Solo las novedades de la versión.
 
 Sin tablas nuevas. `hobby_modules.config.progress`: la unidad `PAGE` en libros y cómics, y `parts` en las unidades (`false`: ni se votan ni se suman de una en una). `user_items.progress` recibe los logros que ya había en `steam_games` ([ADR-303](08-registro-decisiones.md#adr-303)).
 
+## 0.30.4 (V145)
+
+`menu_items` gana `alternative_module` (FK a `modules`, opcional): la entrada sale con `required_module` o con este. «Listas» pasa a depender de `LISTS` ([ADR-312](08-registro-decisiones.md#adr-312)).
+
 ## 0.30.3 (V141 a V144)
 
 Sin tablas nuevas; la V142, la V143 y la V144 solo completan las novedades. «Wishlist» pasa a «Lista de deseos» en los textos en español (`modules`, `menu_items`, `widget_definitions`, `hobbies`, `dashboard_templates` y `achievements`) y «Contacto» queda dentro de «Más opciones» ([ADR-306](08-registro-decisiones.md#adr-306)).

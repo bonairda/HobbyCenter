@@ -404,7 +404,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?, primary?}` (label null = texto común; `primary`: sección principal, [ADR-164](08-registro-decisiones.md#adr-164)) |
+| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?, primary?}` (label null = texto común; `moduleEnabled` dice si está encendido `requiredModule` o `alternativeModule`; `primary`: sección principal, [ADR-164](08-registro-decisiones.md#adr-164)) |
 | GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
 | POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
 | GET | `/me/shops` | 🔒 | Tiendas de las que eres miembro, con tu papel (ADR-076) |

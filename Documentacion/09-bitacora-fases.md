@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## Cada cosa en su módulo (0.30.4) — 2026-12-25
+
+**Hecho:**
+- «Listas» sale con su módulo, y «Diario» e «Importar mis datos» con Colección o Seguimiento ([ADR-312](08-registro-decisiones.md#adr-312)). La V145 lo cambia y trae las novedades.
+- Series y listas sin progreso ni marcas en un hobby sin colección.
+- «Módulos» y «Menú» de un hobby en administración: qué trae cada módulo, cuál falta y filas más bajas en el móvil.
+
+**Deuda:** ninguna.
+
+---
+
 ## Más rápido y más sencillo (0.30.3) — 2026-12-25
 
 **Hecho:**

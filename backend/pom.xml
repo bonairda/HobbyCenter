@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.hobbycenter</groupId>
 	<artifactId>hobbycenter</artifactId>
-	<version>0.30.3</version>
+	<version>0.30.4</version>
 	<name>hobbycenter</name>
 	<description>HobbyCenter backend</description>
 	<properties>

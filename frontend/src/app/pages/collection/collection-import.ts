@@ -22,6 +22,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { applyCollectionImport } from '../../api/fn/collection-controller/apply-collection-import';
 import { listImportSources } from '../../api/fn/collection-controller/list-import-sources';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
@@ -95,8 +96,13 @@ const RETRIES = 10;
               {{ t('collectionImport.doneErrors', { count: r.errors.length }) }}
             </p>
           }
-          <a mat-flat-button [routerLink]="['/h', hobby(), fromList() ? 'tracking' : 'collection']">
-            {{ t(fromList() ? 'collectionImport.seeTracking' : 'collectionImport.seeCollection') }}
+          <a
+            mat-flat-button
+            [routerLink]="['/h', hobby(), toTracking() ? 'tracking' : 'collection']"
+          >
+            {{
+              t(toTracking() ? 'collectionImport.seeTracking' : 'collectionImport.seeCollection')
+            }}
           </a>
         </section>
       } @else if (preview(); as p) {
@@ -124,7 +130,7 @@ const RETRIES = 10;
           }}</span>
         </p>
         <p class="hint">{{ t('collectionImport.reviewLead') }}</p>
-        @if (fromList()) {
+        @if (fromList() && collects()) {
           <mat-checkbox [checked]="toCollection()" (change)="toCollection.set($event.checked)">
             {{ t('collectionImport.toCollection') }}
           </mat-checkbox>
@@ -431,6 +437,7 @@ const RETRIES = 10;
 })
 export class CollectionImport {
   private readonly api = inject(Api);
+  private readonly navigation = inject(NavigationService);
   private readonly sections = inject(HobbySections);
   private readonly myItems = inject(MyItems);
   private readonly route = inject(ActivatedRoute);
@@ -460,6 +467,11 @@ export class CollectionImport {
   /** Lo que se revisa viene de otra web, no de un fichero. */
   protected readonly fromList = signal(false);
   protected readonly toCollection = signal(false);
+  /** El hobby puede llevar solo seguimiento (ADR-312). */
+  protected readonly collects = computed(() =>
+    this.navigation.hobbyHas(this.hobby(), '/collection'),
+  );
+  protected readonly toTracking = computed(() => this.fromList() || !this.collects());
   protected readonly sourceName = computed(
     () => this.sources().find((s) => s.code === this.preview()?.source)?.name ?? '',
   );

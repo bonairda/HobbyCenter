@@ -177,6 +177,60 @@ class NavigationTests {
 			});
 	}
 
+	/** Un hobby de solo seguimiento conserva sus listas, su diario y la importación (ADR-312). */
+	@Test
+	void eachEntryFollowsItsOwnModule() {
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn user = auth.registerVerifyAndLogin();
+		String hobby = jdbc.sql("SELECT id::text FROM hobbies WHERE slug = 'comics'").query(String.class).single();
+		String routes = "$.hobbies[?(@.slug == 'comics')].items[*].route";
+		try {
+			module(admin, hobby, "COLLECTION", false);
+			assertThat(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, user.bearer())).bodyJson()
+				.extractingPath(routes)
+				.asArray()
+				.contains("/h/comics/lists", "/h/comics/journal", "/h/comics/collection/import")
+				.doesNotContain("/h/comics/collection", "/h/comics/scan");
+			assertThat(mvc.get()
+				.uri("/api/v1/admin/hobbies/{id}/menu", hobby)
+				.header(HttpHeaders.AUTHORIZATION, admin.bearer())).bodyJson()
+				.extractingPath("$[?(@.route == '/h/:hobby/lists' || @.route == '/h/:hobby/scan')].moduleEnabled")
+				.asArray()
+				.containsExactlyInAnyOrder(true, false);
+			// Y sus listas no cuentan lo que se tiene
+			assertThat(mvc.post()
+				.uri("/api/v1/me/lists")
+				.header(HttpHeaders.AUTHORIZATION, user.bearer())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"Por leer\",\"ranked\":false,\"visibility\":\"PRIVATE\",\"hobby\":\"comics\",\"set\":true}"))
+				.hasStatus2xxSuccessful();
+			assertThat(mvc.get().uri("/api/v1/me/sets?hobby=comics").header(HttpHeaders.AUTHORIZATION, user.bearer()))
+				.bodyJson()
+				.satisfies(json -> {
+					assertThat(json).extractingPath("$[0].name").isEqualTo("Por leer");
+					assertThat(json).extractingPath("$[0].owned").isNull();
+				});
+
+			module(admin, hobby, "LISTS", false);
+			assertThat(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, user.bearer())).bodyJson()
+				.extractingPath(routes)
+				.asArray()
+				.doesNotContain("/h/comics/lists");
+		}
+		finally {
+			module(admin, hobby, "COLLECTION", true);
+			module(admin, hobby, "LISTS", true);
+		}
+	}
+
+	private void module(LoggedIn admin, String hobby, String code, boolean enabled) {
+		assertThat(mvc.put()
+			.uri("/api/v1/admin/hobbies/{id}/modules/{code}", hobby, code)
+			.header(HttpHeaders.AUTHORIZATION, admin.bearer())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"enabled\":" + enabled + ",\"config\":{}}")).hasStatusOk();
+	}
+
 	@Test
 	void featureGatedEntriesFollowEntitlements() {
 		LoggedIn admin = auth.admin(jdbc);
