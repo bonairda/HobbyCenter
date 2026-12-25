@@ -1,6 +1,15 @@
 import { keepSignals } from '../core/navigation/back.service';
 import { HobbySections } from '../core/navigation/hobby-sections.service';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -205,6 +214,8 @@ export class ExternalImport {
   readonly initialQuery = input('');
   /** Impresión leída en el pie de una carta (ADR-127): se busca sola, esa y no otra. */
   readonly print = input<ScanReadingView | null>(null);
+  /** Con una sola fuente, busca sin esperar a que se pulse. */
+  readonly auto = input(false, { transform: booleanAttribute });
   /** Solo este proveedor (administración de una integración); null = todos los del hobby. */
   readonly provider = input<string | null>(null);
 
@@ -274,7 +285,7 @@ export class ExternalImport {
     });
     effect(() => {
       const providers = this.shownProviders();
-      if (!this.print() || !this.initialQuery() || providers.length !== 1) return;
+      if (!(this.print() || this.auto()) || !this.initialQuery() || providers.length !== 1) return;
       untracked(() => {
         if (!this.searched().includes(providers[0].code)) this.search(providers[0].code);
       });

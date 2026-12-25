@@ -1,6 +1,5 @@
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -23,7 +22,6 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
     EmptyState,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatIconModule,
     TranslocoDirective,
   ],
@@ -38,16 +36,14 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       <div class="grid">
         @for (h of hobbies(); track h.slug) {
           <div class="tile-wrap">
-            <a class="tile" [routerLink]="['/h', h.slug]">
-              <mat-card appearance="outlined" [style.border-top-color]="h.color">
-                <mat-card-content>
-                  <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>
-                  <h2>{{ h.name }}</h2>
-                  @if (h.description) {
-                    <p>{{ h.description }}</p>
-                  }
-                </mat-card-content>
-              </mat-card>
+            <a class="tile" [routerLink]="['/h', h.slug]" [style.--tint]="h.color || null">
+              <mat-icon aria-hidden="true">{{ h.icon || 'interests' }}</mat-icon>
+              <span class="what">
+                <strong>{{ h.name }}</strong>
+                @if (h.description) {
+                  <span class="about">{{ h.description }}</span>
+                }
+              </span>
             </a>
             @if (auth.isAuthenticated()) {
               @let on = followed.has(h.slug);
@@ -68,22 +64,19 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
     </ng-container>
   `,
   styles: `
-    .lead {
-      color: var(--mat-sys-on-surface-variant);
-      margin: -8px 0 24px;
-    }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+      gap: 10px;
     }
     .tile-wrap {
       position: relative;
     }
     .star {
       position: absolute;
-      top: 12px;
-      right: 8px;
+      top: 50%;
+      right: 4px;
+      transform: translateY(-50%);
       color: var(--mat-sys-on-surface-variant);
       &.on {
         color: #f5b301;
@@ -93,27 +86,51 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       }
     }
     .tile {
-      display: block;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       height: 100%;
+      min-height: 72px;
+      padding: 10px 56px 10px 10px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
       text-decoration: none;
       color: inherit;
+      background: linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--tint, var(--mat-sys-primary)) 12%, transparent),
+        transparent 60%
+      );
+      &:hover {
+        border-color: var(--tint, var(--mat-sys-primary));
+      }
+      > mat-icon {
+        flex: none;
+        width: 48px;
+        height: 48px;
+        font-size: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: var(--hc-radius-sm);
+        background: color-mix(in srgb, var(--tint, var(--mat-sys-primary)) 18%, transparent);
+        color: var(--tint, var(--mat-sys-primary));
+      }
     }
-    mat-card {
-      height: 100%;
-      border-top: 4px solid var(--mat-sys-primary);
+    .what {
+      min-width: 0;
     }
-    mat-icon {
-      font-size: 36px;
-      width: 36px;
-      height: 36px;
+    strong {
+      display: block;
+      font: var(--mat-sys-title-medium);
     }
-    h2 {
-      font: var(--mat-sys-title-large);
-      margin: 8px 0 4px;
-    }
-    p {
+    .about {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
-      margin: 0;
     }
   `,
 })

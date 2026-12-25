@@ -136,6 +136,9 @@ class SocialExtrasTests {
 					.containsExactly("Outer Wilds " + ana.username());
 			});
 
+		// El logro del primer item llega un momento después: con la cuenta ya borrada dejaría un aviso suelto
+		await(ana, "/api/v1/me/notifications", b -> b.contains("ACHIEVEMENT_UNLOCKED"));
+
 		// Exportación con los datos sociales, de actividad y de notificaciones
 		MvcTestResult export = send(ana, "POST", "/api/v1/me/export", null);
 		assertThat(export).hasStatusOk().bodyJson().satisfies(json -> {

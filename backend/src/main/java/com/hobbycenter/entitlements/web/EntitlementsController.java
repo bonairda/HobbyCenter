@@ -68,6 +68,22 @@ class EntitlementsController {
 		return userEntitlements(userId);
 	}
 
+	/** «Desbloquear todo»: todas las features sin límites (ADR-319). */
+	@org.springframework.web.bind.annotation.PutMapping("/admin/users/{userId}/entitlements/all")
+	@PreAuthorize("hasAuthority('admin.entitlement.grant')")
+	AdminUserEntitlements unlockEverything(@PathVariable UUID userId) {
+		entitlements.unlockAll(userId, CurrentUser.id());
+		return userEntitlements(userId);
+	}
+
+	/** Deshace «Desbloquear todo»; el plan y las concesiones sueltas se quedan. */
+	@org.springframework.web.bind.annotation.DeleteMapping("/admin/users/{userId}/entitlements/all")
+	@PreAuthorize("hasAuthority('admin.entitlement.grant')")
+	AdminUserEntitlements lockAgain(@PathVariable UUID userId) {
+		entitlements.undoUnlockAll(userId, CurrentUser.id());
+		return userEntitlements(userId);
+	}
+
 	/**
 	 * @param plan código del plan (FREE, PREMIUM…)
 	 * @param endsAt fin del plan de pago (null = sin fin); se ignora para el gratuito

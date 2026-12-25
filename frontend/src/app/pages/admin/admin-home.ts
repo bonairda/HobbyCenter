@@ -14,6 +14,7 @@ import { AdminMetric } from '../../api/models/admin-metric';
 import { AdminTrend } from '../../api/models/admin-trend';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
+import { AdminQuick } from './admin-quick';
 
 /** Días de cada periodo de las tendencias (se piden dos para comparar). */
 const PERIOD = 30;
@@ -36,6 +37,7 @@ interface TrendCard {
 @Component({
   selector: 'hc-admin-home',
   imports: [
+    AdminQuick,
     DecimalPipe,
     RouterLink,
     MatButtonModule,
@@ -53,6 +55,8 @@ interface TrendCard {
           <a mat-flat-button routerLink="/admin/setup">{{ t('admin.setup.title') }}</a>
         </div>
       }
+
+      <hc-admin-quick />
 
       @if (!loaded()) {
         <div class="cards" aria-hidden="true">

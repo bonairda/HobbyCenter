@@ -13,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -51,7 +52,13 @@ export function goalPercent(g: { progress: number; target: number }): number {
 /** Lista de retos con su progreso (la usan Mis retos y el perfil). */
 @Component({
   selector: 'hc-goal-list',
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, TranslocoDirective],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressBarModule,
+    TranslocoDirective,
+  ],
   template: `
     <ul class="goals" *transloco="let t">
       @for (g of goals(); track g.id) {
@@ -90,19 +97,19 @@ export function goalPercent(g: { progress: number; target: number }): number {
               <button
                 mat-icon-button
                 type="button"
-                (click)="edit.emit(g)"
-                [attr.aria-label]="t('goals.editTarget')"
+                [matMenuTriggerFor]="menu"
+                [attr.aria-label]="t('goals.options')"
               >
-                <mat-icon>edit</mat-icon>
+                <mat-icon>more_vert</mat-icon>
               </button>
-              <button
-                mat-icon-button
-                type="button"
-                (click)="remove.emit(g)"
-                [attr.aria-label]="t('goals.delete')"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
+              <mat-menu #menu="matMenu">
+                <button mat-menu-item (click)="edit.emit(g)">
+                  <mat-icon>edit</mat-icon>{{ t('goals.editTarget') }}
+                </button>
+                <button mat-menu-item (click)="remove.emit(g)">
+                  <mat-icon>delete</mat-icon>{{ t('goals.delete') }}
+                </button>
+              </mat-menu>
             }
           </div>
           <mat-progress-bar

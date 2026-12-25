@@ -28,6 +28,12 @@ test('diario y retos: anotar una partida cumple el reto de sesiones', async ({ p
   await expect(own).toContainText('0 / 1');
   await own.getByRole('button', { name: 'Sumar uno' }).click();
   await expect(own).toHaveClass(/done/);
+  // Cambiar la meta y borrar, en su menú
+  await own.getByRole('button', { name: 'Opciones del reto' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Cambiar la meta' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Borrar el reto' }).click();
+  await page.getByRole('dialog').getByRole('button').last().click();
+  await expect(own).toHaveCount(0);
   // Y se puede seguir poniendo otros
   await page.getByLabel('Reto', { exact: true }).click();
   await page.getByRole('option', { name: 'Terminar juegos' }).click();

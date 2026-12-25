@@ -179,6 +179,34 @@ class IntegrationsController {
 		return JobView.of(service.startJob(code, r.type(), r.limit(), Boolean.TRUE.equals(r.all()), CurrentUser.id()));
 	}
 
+	/** Trae lo nuevo de todas las fuentes en uso, en segundo plano (ADR-318). */
+	@PostMapping("/admin/integrations/sync")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	@PreAuthorize("hasAuthority('integration.manage')")
+	QuickRunView syncAllIntegrations() {
+		return QuickRunView.of(service.syncAll(CurrentUser.id()));
+	}
+
+	/** Vuelve a poner en marcha las importaciones que se quedaron a medias (ADR-318). */
+	@PostMapping("/admin/integrations/resume")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	@PreAuthorize("hasAuthority('integration.manage')")
+	QuickRunView resumeStuckIntegrations() {
+		return QuickRunView.of(service.resumeStuck(CurrentUser.id()));
+	}
+
+	/**
+	 * @param running ya estaban importando
+	 * @param failed no se han podido lanzar
+	 */
+	record QuickRunView(@Schema(requiredMode = REQUIRED) int started, @Schema(requiredMode = REQUIRED) int running,
+			@Schema(requiredMode = REQUIRED) int failed) {
+
+		static QuickRunView of(IntegrationService.QuickRun r) {
+			return new QuickRunView(r.started(), r.running(), r.failed());
+		}
+	}
+
 	/** Detiene una importación en cola o en curso; lo ya importado se queda. */
 	@PostMapping("/admin/integrations/{code}/jobs/{jobId}/cancel")
 	@ResponseStatus(HttpStatus.NO_CONTENT)

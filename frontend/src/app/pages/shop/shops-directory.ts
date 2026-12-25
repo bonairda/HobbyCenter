@@ -104,14 +104,16 @@ import { Stars, ShopEventCard, signupToggle } from './shop-bits';
                   }
                 </strong>
                 <span class="muted small">
-                  {{ s.city || '—' }}
+                  @if (s.city) {
+                    {{ s.city }} ·
+                  }
                   @if (s.distanceKm != null) {
-                    ·
                     {{
                       t('shopsDir.km', { km: (s.distanceKm | number: '1.0-1' : lang.current()) })
                     }}
+                    ·
                   }
-                  · {{ t('shopsDir.products', { count: s.products }) }}
+                  {{ t('shopsDir.products', { count: s.products }) }}
                 </span>
                 @if (s.ratingCount) {
                   <span class="rating"

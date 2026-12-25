@@ -213,7 +213,11 @@ test('«Sale pronto» no se desplaza de lado y la fecha se ve entera', async ({ 
   await login(page, admin);
   await page.goto('/h/gaming');
   const rail = page.locator('.rail', { has: page.locator('.dated') });
-  await expect(rail).toBeVisible();
+  // Se pide al bajar (ADR-320)
+  await expect(async () => {
+    await page.locator('.shell__content').evaluate((e) => (e.scrollTop = e.scrollHeight));
+    await expect(rail).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 15000 });
   // Solo hacia abajo (ADR-241)
   expect(await rail.evaluate((r) => r.scrollWidth - r.clientWidth)).toBeLessThanOrEqual(1);
   const cut = await rail
@@ -225,7 +229,7 @@ test('«Sale pronto» no se desplaza de lado y la fecha se ve entera', async ({ 
 test.describe('escanear en el móvil (ADR-151)', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 640 } });
 
-  test('móvil: en las cartas, escanear es lo primero del botón grande y abre la cámara', async ({
+  test('móvil: en las cartas, escanear está en el botón grande y abre la cámara', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -303,7 +307,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await expect(page.locator('hc-hobby-tabs').getByRole('searchbox')).toBeVisible();
     await expect(page.locator('hc-hobby-tabs .section')).toContainText('Pokémon');
     await quick.click();
-    await expect(page.getByRole('menuitem').first()).toContainText('Escanear');
+    await expect(page.getByRole('menuitem', { name: 'Escanear' })).toBeVisible();
     await page.getByRole('menuitem', { name: 'Cambiar' }).click();
     await expect(page).toHaveURL(/\/h\/tcg\/choose/);
   });

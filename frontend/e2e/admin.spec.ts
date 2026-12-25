@@ -297,3 +297,32 @@ test('envíos a grupos: borrador con segmento, recuento, prueba y envío', async
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
   await expect(row).toContainText(/Programado|Enviando|Enviado/);
 });
+
+test.describe('acciones rápidas', () => {
+  // El service worker respondería antes que la simulación
+  test.use({ serviceWorkers: 'block' });
+
+  test('importar noticias, reanudar y desbloquear de un toque @mobile', async ({ page }) => {
+    // Sin salir a internet: lo que hacen de verdad lo prueba el backend (ADR-318)
+    await page.route('**/api/v1/admin/news-sources/fetch', (r) =>
+      r.fulfill({ json: { sources: 3, created: 4, failed: ['Zona Negativa'] } }),
+    );
+    await page.route('**/api/v1/admin/integrations/resume', (r) =>
+      r.fulfill({ json: { started: 0, running: 1, failed: 0 } }),
+    );
+    await page.goto('/admin');
+    const quick = page.locator('hc-admin-quick');
+    await quick.getByRole('button', { name: 'Importar noticias' }).click();
+    await expect(quick).toContainText('4 noticias nuevas. No responden: Zona Negativa.');
+    await quick.getByRole('button', { name: 'Reanudar lo atascado' }).click();
+    await expect(quick).toContainText('No había nada atascado. 1 ya estaba importando.');
+
+    await quick.getByRole('button', { name: 'Desbloquear todo en mi cuenta' }).click();
+    await expect(quick).toContainText('Tienes todas las funciones, sin límites.');
+    await page.screenshot({ path: 'test-results/admin-quick.png' });
+    await quick.getByRole('button', { name: 'Volver a mi plan' }).click();
+    await expect(
+      quick.getByRole('button', { name: 'Desbloquear todo en mi cuenta' }),
+    ).toBeVisible();
+  });
+});

@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { listMyListings } from '../../api/fn/marketplace-controller/list-my-listings';
@@ -16,12 +16,14 @@ import { ListingSummaryView } from '../../api/models/listing-summary-view';
 import { OfferView } from '../../api/models/offer-view';
 import { TransactionView } from '../../api/models/transaction-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { EmptyState } from '../../shared/states';
 import { money } from './market-utils';
 
-/** Mis compras y ventas (/marketplace/me): mis anuncios, ofertas y transacciones. */
+/** Mis anuncios y ofertas (/marketplace/me): mis anuncios, ofertas y transacciones. */
 @Component({
   selector: 'hc-my-market',
   imports: [
+    EmptyState,
     SmallImage,
     HobbyChips,
     KeepTab,
@@ -45,7 +47,7 @@ import { money } from './market-utils';
       </header>
       <hc-hobby-chips [filter]="filter" />
       <mat-tab-group hcKeepTab animationDuration="0ms">
-        <mat-tab [label]="t('market.tabs.transactions') + ' (' + deals().length + ')'">
+        <mat-tab [label]="tab('transactions', deals().length)">
           <ul class="list">
             @for (x of deals(); track x.id) {
               <li>
@@ -72,14 +74,15 @@ import { money } from './market-utils';
                 </a>
               </li>
             } @empty {
-              <li class="empty-item">
-                <p class="muted">{{ t('market.noTransactions') }}</p>
-                <a mat-stroked-button routerLink="/marketplace">{{ t('market.browse') }}</a>
+              <li>
+                <hc-empty-state compact icon="handshake" [title]="t('market.noTransactions')">
+                  <a mat-stroked-button routerLink="/marketplace">{{ t('market.browse') }}</a>
+                </hc-empty-state>
               </li>
             }
           </ul>
         </mat-tab>
-        <mat-tab [label]="t('market.tabs.offers') + ' (' + pendingOffers() + ')'">
+        <mat-tab [label]="tab('offers', pendingOffers())">
           <ul class="list">
             @for (o of bids(); track o.id) {
               <li>
@@ -116,14 +119,15 @@ import { money } from './market-utils';
                 </a>
               </li>
             } @empty {
-              <li class="empty-item">
-                <p class="muted">{{ t('market.noOffers') }}</p>
-                <a mat-stroked-button routerLink="/marketplace">{{ t('market.browse') }}</a>
+              <li>
+                <hc-empty-state compact icon="local_offer" [title]="t('market.noOffers')">
+                  <a mat-stroked-button routerLink="/marketplace">{{ t('market.browse') }}</a>
+                </hc-empty-state>
               </li>
             }
           </ul>
         </mat-tab>
-        <mat-tab [label]="t('market.tabs.listings') + ' (' + ads().length + ')'">
+        <mat-tab [label]="tab('listings', ads().length)">
           <ul class="list">
             @for (l of ads(); track l.id) {
               <li>
@@ -146,11 +150,12 @@ import { money } from './market-utils';
                 </a>
               </li>
             } @empty {
-              <li class="empty-item">
-                <p class="muted">{{ t('market.noListings') }}</p>
-                <a mat-stroked-button routerLink="/marketplace/sell">{{
-                  t('market.sellSomething')
-                }}</a>
+              <li>
+                <hc-empty-state compact icon="sell" [title]="t('market.noListings')">
+                  <a mat-stroked-button routerLink="/marketplace/sell">{{
+                    t('market.sellSomething')
+                  }}</a>
+                </hc-empty-state>
               </li>
             }
           </ul>
@@ -159,12 +164,6 @@ import { money } from './market-utils';
     </ng-container>
   `,
   styles: `
-    .empty-item {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-    }
     .head .page-title {
       margin-inline-end: auto;
     }
@@ -225,6 +224,7 @@ import { money } from './market-utils';
   `,
 })
 export class MyMarket implements OnInit {
+  private readonly i18n = inject(TranslocoService);
   private readonly api = inject(Api);
   protected readonly language = inject(LanguageService);
   protected readonly listings = signal<ListingSummaryView[]>([]);
@@ -261,5 +261,10 @@ export class MyMarket implements OnInit {
 
   protected price(cents: number, currency: string): string {
     return money(cents, currency, this.language.current());
+  }
+
+  /** Con cuántos hay, si hay: sin ceros caben las tres en un móvil. */
+  protected tab(name: string, count: number): string {
+    return this.i18n.translate('market.tabs.' + name) + (count ? ` (${count})` : '');
   }
 }

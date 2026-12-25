@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink, UrlTree } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -107,16 +107,26 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
         <hc-skeleton-grid [count]="5" layout="list" />
       }
       <ul class="list">
-        @for (n of items(); track n.id) {
+        @for (row of rows(); track row.n.id) {
+          @let n = row.n;
+          @if (row.day) {
+            <li class="day">
+              <h2>{{ row.day }}</h2>
+            </li>
+          }
           <li [class.unread]="!n.read">
             <mat-icon class="icon" aria-hidden="true">{{ icon(n.type) }}</mat-icon>
             <div class="text">
-              <a [routerLink]="link(n)" [queryParams]="query(n)">{{ t(textKey(n), params(n)) }}</a>
+              <a [routerLink]="link(n)" [queryParams]="query(n)">{{
+                row.count > 1
+                  ? t('notifications.manyMessages', { actor: params(n)['actor'], count: row.count })
+                  : t(textKey(n), params(n))
+              }}</a>
               @if (n.payload['reason'] && !inText(n)) {
                 <span class="reason">«{{ n.payload['reason'] }}»</span>
               }
               <span class="when">{{
-                n.createdAt | date: 'medium' : undefined : language.current()
+                n.createdAt | date: 'shortTime' : undefined : language.current()
               }}</span>
               @if (n.type === 'FRIEND_REQUEST' && waiting().has(requestId(n))) {
                 <div class="actions">
@@ -173,6 +183,15 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
     li.unread {
       background: var(--mat-sys-surface-container);
     }
+    li.day {
+      border: 0;
+      padding: 20px 12px 4px;
+      h2 {
+        margin: 0;
+        font: var(--mat-sys-title-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
     .icon {
       color: var(--mat-sys-primary);
     }
@@ -223,6 +242,28 @@ export class Notifications implements OnInit {
   private readonly counter = inject(NotificationService);
   protected readonly language = inject(LanguageService);
   protected readonly items = signal<NotificationView[]>([]);
+  /** Por días, y los mensajes de una misma conversación en un día, en una sola línea. */
+  protected readonly rows = computed(() => {
+    const lang = this.language.current();
+    const rows: { n: NotificationView; count: number; day: string | null }[] = [];
+    const chats = new Map<string, { count: number }>();
+    let last = '';
+    for (const n of this.items()) {
+      const date = new Date(n.createdAt);
+      const key = date.toDateString();
+      const chat = `${key} ${n.payload['conversationId']}`;
+      const same = n.type === 'DIRECT_MESSAGE' ? chats.get(chat) : undefined;
+      if (same) {
+        same.count++;
+        continue;
+      }
+      const row = { n, count: 1, day: key === last ? null : this.dayName(date, lang) };
+      last = key;
+      rows.push(row);
+      if (n.type === 'DIRECT_MESSAGE') chats.set(chat, row);
+    }
+    return rows;
+  });
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(false);
   /** Solicitudes de amistad que aún esperan respuesta: solo esas enseñan los botones. */
@@ -249,6 +290,21 @@ export class Notifications implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  private dayName(date: Date, lang: string): string {
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) return this.i18n.translate('messages.today');
+    if (date.toDateString() === yesterday.toDateString())
+      return this.i18n.translate('messages.yesterday');
+    return date.toLocaleDateString(lang, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+    });
   }
 
   protected requestId(n: NotificationView): string {

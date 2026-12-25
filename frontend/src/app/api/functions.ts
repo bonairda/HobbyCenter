@@ -657,6 +657,10 @@ export type { GetUserSubscription$Params as GetUserSubscription$Params } from '.
 export { getUserSubscription as getUserSubscription } from './fn/entitlements-controller/get-user-subscription';
 export type { UpdateUserSubscription$Params as UpdateUserSubscription$Params } from './fn/entitlements-controller/update-user-subscription';
 export { updateUserSubscription as updateUserSubscription } from './fn/entitlements-controller/update-user-subscription';
+export type { UnlockEverything$Params as UnlockEverything$Params } from './fn/entitlements-controller/unlock-everything';
+export { unlockEverything as unlockEverything } from './fn/entitlements-controller/unlock-everything';
+export type { LockAgain$Params as LockAgain$Params } from './fn/entitlements-controller/lock-again';
+export { lockAgain as lockAgain } from './fn/entitlements-controller/lock-again';
 export type { UpdatePlanFeature$Params as UpdatePlanFeature$Params } from './fn/entitlements-controller/update-plan-feature';
 export { updatePlanFeature as updatePlanFeature } from './fn/entitlements-controller/update-plan-feature';
 export type { UserEntitlements$Params as UserEntitlements$Params } from './fn/entitlements-controller/user-entitlements';
@@ -807,6 +811,8 @@ export type { CreateNewsSource$Params as CreateNewsSource$Params } from './fn/ne
 export { createNewsSource as createNewsSource } from './fn/news-controller/create-news-source';
 export type { FetchNewsSource$Params as FetchNewsSource$Params } from './fn/news-controller/fetch-news-source';
 export { fetchNewsSource as fetchNewsSource } from './fn/news-controller/fetch-news-source';
+export type { FetchAllNewsSources$Params as FetchAllNewsSources$Params } from './fn/news-controller/fetch-all-news-sources';
+export { fetchAllNewsSources as fetchAllNewsSources } from './fn/news-controller/fetch-all-news-sources';
 export type { ListNews$Params as ListNews$Params } from './fn/news-controller/list-news';
 export { listNews as listNews } from './fn/news-controller/list-news';
 export type { HideNews$Params as HideNews$Params } from './fn/news-controller/hide-news';
@@ -861,6 +867,10 @@ export type { CancelIntegrationJob$Params as CancelIntegrationJob$Params } from 
 export { cancelIntegrationJob as cancelIntegrationJob } from './fn/integrations-controller/cancel-integration-job';
 export type { ImportExternalItems$Params as ImportExternalItems$Params } from './fn/integrations-controller/import-external-items';
 export { importExternalItems as importExternalItems } from './fn/integrations-controller/import-external-items';
+export type { SyncAllIntegrations$Params as SyncAllIntegrations$Params } from './fn/integrations-controller/sync-all-integrations';
+export { syncAllIntegrations as syncAllIntegrations } from './fn/integrations-controller/sync-all-integrations';
+export type { ResumeStuckIntegrations$Params as ResumeStuckIntegrations$Params } from './fn/integrations-controller/resume-stuck-integrations';
+export { resumeStuckIntegrations as resumeStuckIntegrations } from './fn/integrations-controller/resume-stuck-integrations';
 export type { ListIntegrationProviders$Params as ListIntegrationProviders$Params } from './fn/integrations-controller/list-integration-providers';
 export { listIntegrationProviders as listIntegrationProviders } from './fn/integrations-controller/list-integration-providers';
 export type { SearchExternalCatalog$Params as SearchExternalCatalog$Params } from './fn/integrations-controller/search-external-catalog';

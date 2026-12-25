@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -147,7 +148,12 @@ class GoalService {
 			}
 			guard.check(userId, ContentGuard.Kind.JOURNAL, name);
 		}
-		if (goals(userId, y).size() >= MAX_GOALS_PER_YEAR) {
+		List<Goal> mine = goals(userId, y);
+		if (metric == GoalMetric.CUSTOM && mine.stream()
+			.anyMatch(g -> Objects.equals(g.hobbyId(), hobbyId) && name.equalsIgnoreCase(g.title()))) {
+			throw ApiException.conflict("goal-exists", "You already have that goal for that year");
+		}
+		if (mine.size() >= MAX_GOALS_PER_YEAR) {
 			throw ApiException.unprocessable("too-many-goals", "Up to 20 goals per year");
 		}
 		UUID id = Ids.newId();

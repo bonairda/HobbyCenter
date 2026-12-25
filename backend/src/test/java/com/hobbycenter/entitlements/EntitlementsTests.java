@@ -124,6 +124,34 @@ class EntitlementsTests {
 	}
 
 	@Test
+	void everythingCanBeUnlockedAndUndone() {
+		LoggedIn user = auth.registerVerifyAndLogin();
+		LoggedIn admin = loginAdmin();
+		String all = "/api/v1/admin/users/" + jdbc.sql("SELECT id::text FROM users WHERE username = :u")
+			.param("u", user.username())
+			.query(String.class)
+			.single() + "/entitlements/all";
+		assertThat(mvc.put().uri(all).header(HttpHeaders.AUTHORIZATION, user.bearer())).hasStatus(HttpStatus.FORBIDDEN);
+		// Repetirlo no deja concesiones dobles
+		assertThat(mvc.put().uri(all).header(HttpHeaders.AUTHORIZATION, admin.bearer())).hasStatusOk();
+		assertThat(mvc.put().uri(all).header(HttpHeaders.AUTHORIZATION, admin.bearer())).hasStatusOk()
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.effective.features[*].enabled").asArray().doesNotContain(false);
+				assertThat(json).extractingPath("$.grants[?(@.featureKey == 'collection.max_items')]").asArray().hasSize(1);
+			});
+		assertThat(mvc.get().uri("/api/v1/test/add-item").header(HttpHeaders.AUTHORIZATION, user.bearer())).hasStatusOk();
+
+		assertThat(mvc.delete().uri(all).header(HttpHeaders.AUTHORIZATION, admin.bearer())).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.grants")
+			.asArray()
+			.isEmpty();
+		assertThat(mvc.get().uri("/api/v1/test/add-item").header(HttpHeaders.AUTHORIZATION, user.bearer()))
+			.hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
 	void unknownFeatureCannotBeGranted() {
 		LoggedIn admin = loginAdmin();
 		String adminId = jdbc.sql("SELECT id::text FROM users WHERE email = :e AND deleted_at IS NULL")

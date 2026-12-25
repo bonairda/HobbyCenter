@@ -6,6 +6,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listImportSources } from '../../api/fn/collection-controller/list-import-sources';
 import { ImportListSourceView } from '../../api/models/import-list-source-view';
+import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 
@@ -44,7 +45,6 @@ export const FILES = [
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('importHub.title') }}</h1>
-      <p class="lead">{{ t('importHub.lead') }}</p>
 
       <fieldset>
         <legend>{{ t('importHub.what') }}</legend>
@@ -236,6 +236,7 @@ export const FILES = [
 export class ImportHub {
   private readonly api = inject(Api);
   private readonly navigation = inject(NavigationService);
+  private readonly followed = inject(FollowedHobbies);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -244,12 +245,14 @@ export class ImportHub {
   private readonly slug = signal(this.route.snapshot.queryParamMap.get('hobby'));
   private readonly from = signal(this.route.snapshot.queryParamMap.get('from'));
 
-  /** Hobbies con colección: a los que se puede traer algo. */
-  protected readonly hobbies = computed(() =>
-    this.navigation
+  /** Hobbies con colección: a los que se puede traer algo; primero los que sigue. */
+  protected readonly hobbies = computed(() => {
+    const mine = this.followed.slugs();
+    return this.navigation
       .nav()
-      .hobbies.filter((h) => this.navigation.hobbyHas(h.slug, '/collection/import')),
-  );
+      .hobbies.filter((h) => this.navigation.hobbyHas(h.slug, '/collection/import'))
+      .sort((a, b) => Number(mine.includes(b.slug)) - Number(mine.includes(a.slug)));
+  });
   protected readonly hobby = computed(() => {
     const all = this.hobbies();
     return all.find((h) => h.slug === this.slug()) ?? (all.length === 1 ? all[0] : undefined);

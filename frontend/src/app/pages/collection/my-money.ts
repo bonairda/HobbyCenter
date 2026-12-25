@@ -115,15 +115,17 @@ interface Row {
             <div class="tile main">
               <span>{{ t('money.spent') }}</span>
               <strong>{{ fmt(d.spentCents) }}</strong>
-              <hc-money-delta
-                [now]="d.spentCents"
-                [before]="d.previousCents"
-                [currency]="d.currency"
-              >
-                {{ t('money.vs.' + d.period + (d.current ? '.same' : '.whole')) }}
-              </hc-money-delta>
+              @if (d.spentCents || d.previousCents) {
+                <hc-money-delta
+                  [now]="d.spentCents"
+                  [before]="d.previousCents"
+                  [currency]="d.currency"
+                >
+                  {{ t('money.vs.' + d.period + (d.current ? '.same' : '.whole')) }}
+                </hc-money-delta>
+              }
             </div>
-            @if (d.yearAgoCents !== undefined && d.yearAgoCents !== null) {
+            @if (d.yearAgoCents) {
               <div class="tile">
                 <span>{{ t('money.yearAgo') }}</span>
                 <strong>{{ fmt(d.yearAgoCents) }}</strong>
@@ -135,13 +137,13 @@ interface Row {
                 >
               </div>
             }
-            <div class="tile">
-              <span>{{ t('money.average.' + d.period) }}</span>
-              <strong>{{
-                d.averageCents === undefined || d.averageCents === null ? '—' : fmt(d.averageCents)
-              }}</strong>
-              <small>{{ t('money.paidTotal', { total: fmt(d.totalPaidCents) }) }}</small>
-            </div>
+            @if (d.averageCents || d.totalPaidCents) {
+              <div class="tile">
+                <span>{{ t('money.average.' + d.period) }}</span>
+                <strong>{{ d.averageCents ? fmt(d.averageCents) : '—' }}</strong>
+                <small>{{ t('money.paidTotal', { total: fmt(d.totalPaidCents) }) }}</small>
+              </div>
+            }
             <div class="tile">
               <span>{{ t(d.current ? 'money.worth' : 'money.worthThen') }}</span>
               <strong>{{ worth() ? fmt(worth()!) : '—' }}</strong>
@@ -172,17 +174,19 @@ interface Row {
             }
           </section>
 
-          <section class="panel">
-            <h2>{{ t('money.spentBy.' + d.period) }}</h2>
-            <hc-money-chart
-              [points]="spentPoints()"
-              [currency]="d.currency"
-              [selected]="d.start"
-              [reference]="average()"
-              [pickable]="true"
-              (picked)="go({ at: $event })"
-            />
-          </section>
+          @if (d.totalPaidCents || d.spentCents) {
+            <section class="panel">
+              <h2>{{ t('money.spentBy.' + d.period) }}</h2>
+              <hc-money-chart
+                [points]="spentPoints()"
+                [currency]="d.currency"
+                [selected]="d.start"
+                [reference]="average()"
+                [pickable]="true"
+                (picked)="go({ at: $event })"
+              />
+            </section>
+          }
           <section class="panel">
             <h2>{{ t('money.worthBy') }}</h2>
             @if (knownWorth() > 1) {

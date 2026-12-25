@@ -3,6 +3,9 @@ package com.hobbycenter.news.internal;
 import java.util.List;
 import java.util.UUID;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -110,6 +113,23 @@ class NewsController {
 	@PreAuthorize("hasAuthority('news.manage')")
 	void deleteNewsSource(@PathVariable UUID id) {
 		service.delete(id);
+	}
+
+	/**
+	 * @param sources fuentes leídas
+	 * @param created noticias nuevas
+	 * @param failed nombres de las que han fallado
+	 */
+	record NewsFetchAllView(@Schema(requiredMode = REQUIRED) int sources, @Schema(requiredMode = REQUIRED) int created,
+			@Schema(requiredMode = REQUIRED) List<String> failed) {
+	}
+
+	/** Lee ahora todas las fuentes activas (ADR-318). */
+	@PostMapping("/admin/news-sources/fetch")
+	@PreAuthorize("hasAuthority('news.manage')")
+	NewsFetchAllView fetchAllNewsSources() {
+		NewsService.FetchAll r = service.fetchAll();
+		return new NewsFetchAllView(r.sources(), r.created(), r.failed());
 	}
 
 	/** Importa la fuente ahora (aunque esté inactiva) y devuelve el resultado. */
