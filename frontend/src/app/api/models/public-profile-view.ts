@@ -4,6 +4,7 @@
 import { RelationView } from '../models/relation-view';
 export interface PublicProfileView {
   avatarFileId?: string;
+  avatarFrame?: string;
   avatarUrl?: string;
   bannerUrl?: string;
   bio?: string;

@@ -14,13 +14,12 @@ import { listMyFriends } from '../api/fn/social-controller/list-my-friends';
 import { UserSummaryView } from '../api/models/user-summary-view';
 import { problemCode } from '../core/errors/problem';
 
-/** @param url dirección completa del item, que va en el mensaje */
 export interface RecommendData {
   title: string;
-  url: string;
+  itemId: string;
 }
 
-/** Recomendar un item a una amistad: se le manda por mensaje, con su enlace (ADR-193). */
+/** Recomendar un item a una amistad: se le manda por mensaje, con el item (ADR-193 y ADR-313). */
 @Component({
   selector: 'hc-recommend-dialog',
   imports: [
@@ -108,7 +107,8 @@ export class RecommendDialog {
       .invoke(sendDirectMessage, {
         body: {
           username: this.username,
-          body: (this.text.trim() + '\n' + this.data.url).trim(),
+          body: this.text.trim(),
+          itemId: this.data.itemId,
         },
       })
       .then(() => {

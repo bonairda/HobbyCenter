@@ -3,6 +3,7 @@
 
 import { CollectionItemRef } from '../models/collection-item-ref';
 export interface AlikePersonView {
+  avatarFrame?: string;
   avatarUrl?: string;
   displayName?: string;
   items: Array<CollectionItemRef>;

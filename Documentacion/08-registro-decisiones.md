@@ -3547,3 +3547,26 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Sin Colección no se cuenta lo que se tiene: en series y listas no hay progreso, objetivo ni marcas (`owned` va a null). Lo importado va al seguimiento.
   - En administración, «Módulos» dice qué trae cada uno, y «Menú» se pone al día al encender o apagar un módulo. Una entrada sin su módulo sale apagada y dice cuál necesita.
 - **Consecuencias:** una entrada nueva se ata a su propio módulo, no al más parecido. Los datos guardados no cambian: vuelven al encender Colección.
+
+### ADR-313 · Mensajes: escribir desde la bandeja y chat nuevo <a id="adr-313"></a>
+
+- **Contexto:** para escribir a alguien había que ir a su perfil: «Nuevo mensaje» llevaba a Amistades. El chat era una caja pequeña dentro de la página y tardaba hasta 10 s en enseñar una respuesta. Pide el propietario (2026-12-25) un diseño mejor y no pasar por el perfil.
+- **Decisión:**
+  - «Nuevo mensaje» abre un selector con las amistades y a quien se sigue, y busca a cualquiera. Al elegir se abre el chat (`/messages/to/:username`), vacío si aún no han hablado. La conversación se crea al enviar el primer mensaje, con las mismas reglas de privacidad y límites ([ADR-094](#adr-094)). El botón del perfil hace lo mismo y desaparece su diálogo.
+  - En el ordenador (desde 1100 px), la lista y el chat a la vez. En el móvil, el chat a pantalla completa y sin la barra de abajo (`html.hc-chatting`).
+  - Se puede responder a un mensaje concreto (`reply_to`, de la misma conversación) y enviar un item (`item_id`), elegido siempre dentro de un hobby y de su juego. El item va como dato y no como enlace: la tarjeta se pinta con lo que hay ahora en el catálogo y no cuenta como enlace para el antispam. «Recomendar» lo usa también.
+  - Los mensajes llegan con el aviso en directo (`chat`, [ADR-225](#adr-225)). La consulta periódica pasa de 10 s a 60 s, por si se corta. Con la pestaña oculta no se piden, para no darlos por leídos.
+- **Descartado:** «Visto». Diría a la otra persona cuándo se ha leído algo sin que nadie lo haya elegido.
+- **Consecuencias:** borrar un mensaje quita también su item; quien lo citaba ve «Mensaje eliminado». Un item retirado sale como «ya no está en el catálogo» y uno fusionado, como el que lo sustituye. Messaging depende ahora de Content y Configuration.
+
+### ADR-314 · Perfil personalizable: foto, banner y marcos por logros <a id="adr-314"></a>
+
+- **Contexto:** el perfil guardaba foto y banner desde la fase 2, pero no había pantalla para ponerlos: todos salían con su inicial y un degradado alto y vacío. Pide el propietario (2026-12-25) personalizarlo y marcos que se desbloqueen con logros.
+- **Decisión:**
+  - Se cambia en el propio perfil, tocando la foto o el banner, y también en Ajustes (`hc-profile-cover`). Antes de subir se encuadra (`hc-crop-dialog`): sale un JPEG de 512×512 o de 1600×400, y una foto del móvil no choca con el límite de tamaño. Un GIF se sube entero para que siga moviéndose.
+  - `PUT /me/profile/look` recibe las tres cosas y lo que falte se quita. Las imágenes tienen que ser de quien las pone y subidas para eso.
+  - El marco que da un logro es un dato (`achievements.frame`); su dibujo está en el código (`avatar-frames.ts`) y solo se descarga si alguien lleva uno. Hay 18, unos generales y otros de cada hobby.
+  - Identity guarda el marco elegido y pregunta si está conseguido con `shared.profile.AvatarFrames`, que contesta Engagement: así Identity no depende de los logros.
+  - El marco sale donde está la persona: cabecera, mensajes, amistades, actividad, foros y reseñas. Todas las caras pasan por `hc-avatar`.
+- **Descartado:** marcos de pago o por plan. Se consiguen usando la app.
+- **Consecuencias:** un logro creado en administración no da marco hasta que se le ponga uno en una migración. Los logros no se pierden, así que un marco conseguido se conserva.

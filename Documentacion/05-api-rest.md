@@ -52,6 +52,7 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 | POST | `/me/oauth/google/link-token` · GET `/me/oauth` · DELETE `/me/oauth/{provider}` | 🔒 | Token de vinculación (5 min), cuentas vinculadas, desvincular (422 `last-login-method` si es la única forma de entrar) |
 | GET | `/me` | 🔐 | Usuario + perfil + roles + entitlements resumidos |
 | PATCH | `/me/profile` | 🔐 | Edita perfil (`displayName`, `bio`, `location`, `visibility`) |
+| PUT | `/me/profile/look` `{avatarFileId?, bannerFileId?, avatarFrame?}` | 🔐 | Foto, banner y marco; lo que falta se quita. 400 `invalid-file` si la imagen no es suya o no es para eso; 409 `frame-locked` si no ha conseguido el marco ([ADR-314](08-registro-decisiones.md#adr-314)) |
 | GET/PATCH | `/me/settings` | 🔐 | Ajustes (`language`, `theme`, `timezone`, `privacy`); el PATCH envía el objeto completo |
 | PUT | `/me/password` | 🔐 | Cambio de contraseña con la actual; cierra el resto de sesiones y devuelve tokens nuevos |
 | GET | `/me/entitlements` | 🔐 | Features efectivas y límites |
@@ -278,7 +279,7 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | PUT · DELETE | `/items/{id}/parts/{number}/rating` | `{rating 1-10}` → cómo queda la parte · quitar mi voto (400 fuera de rango; 422 `module-disabled`) |
 | GET | `/users/{username}/reviews?page=&size=` | 🔓 Reseñas del usuario con el item (`id`, `title`, `hobby`, `coverUrl`); 404 si no se puede ver su perfil |
 | GET | `/users/{username}/stats` | 🔓 `self`, `collection` (null si no la muestra a quien mira: totales, `hobbies` con el módulo `STATISTICS`, `addedPerMonth` de 12 meses, `completedPerYear`, `personalRatings`), `reviews` (resumen de sus notas), `achievements` y `points` |
-| GET | `/users/{username}/achievements` | 🔓 `unlocked`, `total`, `points` y la lista; el propio usuario ve también los pendientes con `progress` (y recibe los que ya cumple); los demás, solo los desbloqueados |
+| GET | `/users/{username}/achievements` | 🔓 `unlocked`, `total`, `points` y la lista; el propio usuario ve también los pendientes con `progress` (y recibe los que ya cumple); los demás, solo los desbloqueados. `frame`: el marco que da |
 | GET · POST | `/admin/achievements` | Logros con `metric`, `threshold`, hobby y nº de usuarios que lo tienen · alta `{code, hobby?, name, description?, icon?, metric, threshold, points?, active?, sortOrder?}` (201; 400 `validation`; 409 `code-taken`) (`achievement.manage`) |
 | PUT · DELETE | `/admin/achievements/{id}` | Editar (el código no cambia) · borrar con sus desbloqueos (204) |
 
@@ -530,10 +531,10 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/inbox?source=` | 🔒 | Bandeja única ([ADR-094](08-registro-decisiones.md#adr-094)): hasta 100 hilos `{source, id, title, other, lastBody, lastFromMe, lastAt, route, icon, unread}`; `source`: `DIRECT`, `MARKETPLACE` o `RESERVATION` |
 | GET | `/me/inbox/unread` | 🔒 | `{count}`: hilos con mensajes sin leer |
 | PUT | `/me/inbox/read` `{source, threadId}` | 🔒 | Marca leído un hilo del mercado o de una reserva, y sus avisos en la campana ([ADR-273](08-registro-decisiones.md#adr-273)) |
-| GET | `/users/{username}/messaging` | 🔒 | `{allowed, reason, conversationId}`: si se le puede escribir (`user-blocked`, `messages-closed`, `messages-friends-only`, `messages-following-only`) y la conversación si ya existe |
-| POST | `/conversations` `{username, body}` | 🔒 | Escribe a una persona (abre la conversación o sigue la que había) → 201 `{conversationId}`. 403 con el motivo, 422 `cannot-target-self`, 429 `rate-limited` (20 conversaciones nuevas al día) o `new-account-limit`, 422 `content-blocked`/`too-many-links` |
-| GET | `/conversations/{id}?before=` | 🔒 | `{id, other, canReply, blockedReason, messages: [{id, mine, body, createdAt, deleted}], hasMore}` (50 por página, del más antiguo al más reciente); sin `before` la marca como leída. 404 si no es tuya |
-| POST | `/conversations/{id}/messages` `{body}` | 🔒 | Responde → 201 el mensaje (403 `user-blocked`) |
+| GET | `/users/{username}/messaging` | 🔒 | `{other, allowed, reason, conversationId}`: si se le puede escribir (`user-blocked`, `messages-closed`, `messages-friends-only`, `messages-following-only`) y la conversación si ya existe |
+| POST | `/conversations` `{username, body?, itemId?}` | 🔒 | Escribe a una persona (abre la conversación o sigue la que había) → 201 `{conversationId}`. 403 con el motivo, 422 `cannot-target-self`, 429 `rate-limited` (20 conversaciones nuevas al día) o `new-account-limit`, 422 `content-blocked`/`too-many-links` |
+| GET | `/conversations/{id}?before=` | 🔒 | `{id, other, canReply, blockedReason, messages: [{id, mine, body, createdAt, deleted, item, itemGone, replyTo}], hasMore}` (50 por página, del más antiguo al más reciente); sin `before` la marca como leída. 404 si no es tuya |
+| POST | `/conversations/{id}/messages` `{body?, itemId?, replyTo?}` | 🔒 | Responde → 201 el mensaje (403 `user-blocked`). Hace falta texto o item; 404 si el item no está publicado o `replyTo` es de otra conversación ([ADR-313](08-registro-decisiones.md#adr-313)) |
 | DELETE | `/direct-messages/{id}` | 🔒 | Borra un mensaje propio |
 | POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
 | PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |

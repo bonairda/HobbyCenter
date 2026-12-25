@@ -1,5 +1,4 @@
-import { SmallImage } from './small-image';
-import { Component, computed, inject, input, output, Pipe, PipeTransform } from '@angular/core';
+import { Component, inject, input, output, Pipe, PipeTransform } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../core/i18n/language.service';
@@ -25,45 +24,6 @@ export class AgoPipe implements PipeTransform {
       year: 'numeric',
     });
   }
-}
-
-/** Avatar redondo con la foto o la inicial. */
-@Component({
-  selector: 'hc-avatar',
-  imports: [SmallImage],
-  template: `
-    @if (url()) {
-      <img [src]="url() | smallImage" alt="" />
-    } @else {
-      {{ initial() }}
-    }
-  `,
-  host: { 'aria-hidden': 'true', '[style.--size.px]': 'size()' },
-  styles: `
-    :host {
-      width: var(--size, 36px);
-      height: var(--size, 36px);
-      flex: none;
-      border-radius: 50%;
-      display: inline-grid;
-      place-items: center;
-      overflow: hidden;
-      font-weight: 600;
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-    }
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  `,
-})
-export class Avatar {
-  readonly url = input<string | null | undefined>();
-  readonly name = input<string | null | undefined>();
-  readonly size = input(36);
-  protected readonly initial = computed(() => (this.name() ?? '?').charAt(0).toUpperCase());
 }
 
 /**

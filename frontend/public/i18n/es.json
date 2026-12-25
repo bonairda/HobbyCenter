@@ -153,6 +153,7 @@
     "invalid-attributes": "El item no cumple el schema actual: edítalo antes de publicarlo.",
     "unknown-category": "Categoría desconocida.",
     "unknown-tag": "Tag desconocido.",
+    "frame-locked": "Ese marco aún no lo has desbloqueado.",
     "invalid-file": "Esa imagen no se puede usar.",
     "file-too-large": "La imagen es demasiado grande (máx. 5 MB).",
     "unsupported-file-type": "Solo se aceptan imágenes JPEG, PNG, GIF o WebP.",
@@ -2032,6 +2033,23 @@
     }
   },
   "profile": {
+    "look": {
+      "photo": "Foto y marco",
+      "changePhoto": "Cambiar foto",
+      "removePhoto": "Quitar foto",
+      "banner": "Banner",
+      "addBanner": "Poner banner",
+      "changeBanner": "Cambiar banner",
+      "removeBanner": "Quitar banner",
+      "frame": "Marco",
+      "noFrame": "Sin marco"
+    },
+    "crop": {
+      "title": "Encuadrar",
+      "move": "Mueve la imagen con las flechas",
+      "zoom": "Acercar",
+      "use": "Usar"
+    },
     "restricted": "Este perfil es privado.",
     "memberSince": "Miembro desde {{date}}",
     "tabs": {
@@ -3782,7 +3800,7 @@
     "deleted": "Mensaje eliminado",
     "unread": "Sin leer",
     "empty": "Aún no tienes mensajes",
-    "emptyText": "Escribe a alguien desde su perfil, o a quien te vende desde tu compra o reserva.",
+    "emptyText": "Los de tus compras y reservas también salen aquí.",
     "back": "Volver a mensajes",
     "unknownPerson": "Cuenta eliminada",
     "log": "Mensajes de la conversación",
@@ -3794,8 +3812,6 @@
     "send": "Enviar",
     "enterHint": "Intro para enviar, Mayús + Intro para una línea nueva.",
     "sendMessage": "Enviar mensaje",
-    "newTitle": "Mensaje para @{{username}}",
-    "newHint": "Sé amable: cualquiera de las dos personas puede bloquear o reportar la conversación.",
     "cannotReply": {
       "user-blocked": "No puedes escribir en esta conversación porque hay un bloqueo entre vosotros.",
       "user-not-found": "Esta cuenta ya no existe."
@@ -3806,7 +3822,22 @@
       "messages-friends-only": "Solo acepta mensajes de sus amistades",
       "messages-following-only": "Solo acepta mensajes de quien sigue"
     },
-    "new": "Nuevo mensaje"
+    "new": "Nuevo mensaje",
+    "pick": "Elige un chat",
+    "searchPeople": "Buscar a alguien",
+    "nobody": "Nadie con ese nombre",
+    "noFriends": "Aquí saldrán tus amistades y a quien sigues",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "me": "Tú",
+    "reply": "Responder",
+    "dropReply": "No responder a este mensaje",
+    "sendItem": "Enviar un item",
+    "dropItem": "Quitar el item",
+    "section": "Apartado",
+    "searchItem": "Buscar por título",
+    "noItems": "Nada con ese título",
+    "itemGone": "Este item ya no está en el catálogo"
   },
   "wishlistAlert": {
     "notify": "Avisarme cuando esté a la venta",

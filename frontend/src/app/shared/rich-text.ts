@@ -86,7 +86,7 @@ function shortUrl(url: string): string {
         </ng-container>
       }
       @default {
-        {{ p.text }}
+        <span [textContent]="p.text"></span>
       }
     }
   }`,

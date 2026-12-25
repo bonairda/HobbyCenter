@@ -11,6 +11,7 @@ import { Api } from '../../api/api';
 import { updateMyProfile } from '../../api/fn/me-controller/update-my-profile';
 import { ProfileView } from '../../api/models/profile-view';
 import { AuthService } from '../../core/auth/auth.service';
+import { ProfileCover } from '../profile/profile-cover';
 import { problemKey } from '../../core/errors/problem';
 
 @Component({
@@ -23,8 +24,10 @@ import { problemKey } from '../../core/errors/problem';
     MatInputModule,
     MatSelectModule,
     TranslocoDirective,
+    ProfileCover,
   ],
   template: `
+    <hc-profile-cover class="cover" [name]="form.controls.displayName.value" editable />
     <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" *transloco="let t">
       <mat-form-field>
         <mat-label>{{ t('settings.profile.displayName') }}</mat-label>
@@ -59,6 +62,14 @@ import { problemKey } from '../../core/errors/problem';
         </div>
       }
     </form>
+  `,
+  styles: `
+    .cover {
+      display: block;
+      margin-bottom: 20px;
+      overflow: hidden;
+      border-radius: var(--hc-radius);
+    }
   `,
 })
 export class ProfileSettings {

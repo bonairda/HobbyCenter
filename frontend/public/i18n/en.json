@@ -153,6 +153,7 @@
     "invalid-attributes": "The item does not match the current schema: edit it before publishing.",
     "unknown-category": "Unknown category.",
     "unknown-tag": "Unknown tag.",
+    "frame-locked": "You haven't unlocked that frame yet.",
     "invalid-file": "That image cannot be used.",
     "file-too-large": "The image is too large (max 5 MB).",
     "unsupported-file-type": "Only JPEG, PNG, GIF or WebP images are accepted.",
@@ -2032,6 +2033,23 @@
     }
   },
   "profile": {
+    "look": {
+      "photo": "Photo and frame",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove photo",
+      "banner": "Banner",
+      "addBanner": "Add banner",
+      "changeBanner": "Change banner",
+      "removeBanner": "Remove banner",
+      "frame": "Frame",
+      "noFrame": "No frame"
+    },
+    "crop": {
+      "title": "Adjust",
+      "move": "Move the image with the arrow keys",
+      "zoom": "Zoom in",
+      "use": "Use"
+    },
     "restricted": "This profile is private.",
     "memberSince": "Member since {{date}}",
     "tabs": {
@@ -3782,7 +3800,7 @@
     "deleted": "Message deleted",
     "unread": "Unread",
     "empty": "No messages yet",
-    "emptyText": "Write to someone from their profile, or to a seller from your purchase or reservation.",
+    "emptyText": "The ones from your orders and reservations show here too.",
     "back": "Back to messages",
     "unknownPerson": "Deleted account",
     "log": "Conversation messages",
@@ -3794,8 +3812,6 @@
     "send": "Send",
     "enterHint": "Enter to send, Shift + Enter for a new line.",
     "sendMessage": "Send message",
-    "newTitle": "Message to @{{username}}",
-    "newHint": "Be kind: either person can block or report the conversation.",
     "cannotReply": {
       "user-blocked": "You can't write in this conversation because one of you blocked the other.",
       "user-not-found": "This account no longer exists."
@@ -3806,7 +3822,22 @@
       "messages-friends-only": "Only accepts messages from friends",
       "messages-following-only": "Only accepts messages from people they follow"
     },
-    "new": "New message"
+    "new": "New message",
+    "pick": "Pick a chat",
+    "searchPeople": "Find someone",
+    "nobody": "Nobody with that name",
+    "noFriends": "Your friends and the people you follow will show here",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "me": "You",
+    "reply": "Reply",
+    "dropReply": "Don’t reply to this message",
+    "sendItem": "Send an item",
+    "dropItem": "Remove the item",
+    "section": "Section",
+    "searchItem": "Search by title",
+    "noItems": "Nothing with that title",
+    "itemGone": "This item is no longer in the catalogue"
   },
   "wishlistAlert": {
     "notify": "Tell me when it's for sale",

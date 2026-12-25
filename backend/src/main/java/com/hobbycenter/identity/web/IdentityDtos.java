@@ -75,11 +75,13 @@ final class IdentityDtos {
 	// --- Me ---------------------------------------------------------------------
 
 	record ProfileView(@Schema(requiredMode = REQUIRED) String displayName, String bio, String location,
-			@Schema(requiredMode = REQUIRED) ProfileVisibility visibility, UUID avatarFileId) {
+			@Schema(requiredMode = REQUIRED) ProfileVisibility visibility, UUID avatarFileId, String avatarUrl,
+			UUID bannerFileId, String bannerUrl, String avatarFrame) {
 
 		static ProfileView of(Profile p) {
 			return new ProfileView(p.getDisplayName(), p.getBio(), p.getLocation(), p.getVisibility(),
-					p.getAvatarFileId());
+					p.getAvatarFileId(), com.hobbycenter.files.FileCatalog.thumbUrl(p.getAvatarFileId()),
+					p.getBannerFileId(), com.hobbycenter.files.FileCatalog.url(p.getBannerFileId()), p.getAvatarFrame());
 		}
 
 	}
@@ -422,6 +424,10 @@ final class IdentityDtos {
 	}
 
 	/** @param currentPassword obligatoria si la cuenta ya tiene contraseña */
+	/** Lo que se ve arriba del perfil (ADR-314); null = quitarlo. */
+	record ProfileLookRequest(UUID avatarFileId, UUID bannerFileId, @Size(max = 20) String avatarFrame) {
+	}
+
 	record ChangePasswordRequest(String currentPassword,
 			@NotBlank @Size(min = 10, max = 128) String newPassword) {
 	}
@@ -439,7 +445,7 @@ final class IdentityDtos {
 			UUID avatarFileId, String bio, String location, @Schema(requiredMode = REQUIRED) boolean restricted,
 			Instant memberSince, Long followers, Long following, Long friends,
 			@Schema(requiredMode = REQUIRED) RelationView relation, @Schema(requiredMode = REQUIRED) boolean supporter,
-			String avatarUrl, String bannerUrl) {
+			String avatarUrl, String bannerUrl, String avatarFrame) {
 
 		static PublicProfileView of(Account a, boolean visible, SocialService.Counts counts,
 				SocialService.Relation relation, boolean supporter) {
@@ -449,10 +455,10 @@ final class IdentityDtos {
 				return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), p.getAvatarFileId(), p.getBio(),
 						p.getLocation(), false, a.user().getCreatedAt(), counts.followers(), counts.following(),
 						counts.friends(), r, supporter, com.hobbycenter.files.FileCatalog.thumbUrl(p.getAvatarFileId()),
-						com.hobbycenter.files.FileCatalog.url(p.getBannerFileId()));
+						com.hobbycenter.files.FileCatalog.url(p.getBannerFileId()), p.getAvatarFrame());
 			}
 			return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), null, null, null, true, null, null,
-					null, null, r, supporter, null, null);
+					null, null, r, supporter, null, null, null);
 		}
 
 	}

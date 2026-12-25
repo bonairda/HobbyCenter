@@ -3,6 +3,7 @@ package com.hobbycenter.messaging;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -31,6 +33,9 @@ class MessagingFlowTests {
 
 	@Autowired
 	RecordingEmailSender mail;
+
+	@Autowired
+	JdbcClient jdbc;
 
 	LoggedIn ana;
 
@@ -125,6 +130,65 @@ class MessagingFlowTests {
 			.isEqualTo(false);
 		List<Object> bobInbox = JsonPath.read(body(send(bob, "GET", "/api/v1/me/inbox", null)), "$");
 		assertThat(bobInbox).isEmpty();
+	}
+
+	/** Enviar un item, responder a un mensaje concreto y lo que se ve cuando ya no están (ADR-313). */
+	@Test
+	void itemsAndReplies() {
+		UUID item = item("Catan de viaje");
+		assertThat(send(ana, "GET", "/api/v1/users/" + bob.username() + "/messaging", null)).bodyJson()
+			.extractingPath("$.other.username")
+			.isEqualTo(bob.username());
+		// Ni vacío ni con un item que no existe
+		assertThat(send(ana, "POST", "/api/v1/conversations", "{\"username\":\"%s\",\"body\":\" \"}".formatted(bob.username())))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(ana, "POST", "/api/v1/conversations",
+				"{\"username\":\"%s\",\"itemId\":\"%s\"}".formatted(bob.username(), UUID.randomUUID())))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		String conversation = JsonPath.read(body(send(ana, "POST", "/api/v1/conversations",
+				"{\"username\":\"%s\",\"itemId\":\"%s\"}".formatted(bob.username(), item))), "$.conversationId");
+		// En la bandeja, un mensaje con solo un item enseña su título
+		assertThat(send(bob, "GET", "/api/v1/me/inbox", null)).bodyJson()
+			.extractingPath("$[0].lastBody")
+			.isEqualTo("Catan de viaje");
+		String uri = "/api/v1/conversations/" + conversation;
+		String first = JsonPath.read(body(send(bob, "GET", uri, null)), "$.messages[0].id");
+		assertThat(send(bob, "POST", uri + "/messages",
+				"{\"body\":\"¡Me lo quedo!\",\"replyTo\":\"%s\"}".formatted(first)))
+			.hasStatus(HttpStatus.CREATED)
+			.bodyJson()
+			.extractingPath("$.replyTo.text")
+			.isEqualTo("Catan de viaje");
+		assertThat(send(ana, "GET", uri, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.messages[0].item.title").isEqualTo("Catan de viaje");
+			assertThat(json).extractingPath("$.messages[1].replyTo.id").isEqualTo(first);
+			assertThat(json).extractingPath("$.messages[1].replyTo.mine").isEqualTo(true);
+		});
+		// No se responde a un mensaje de otra conversación
+		String other = JsonPath.read(body(send(ana, "POST", "/api/v1/conversations",
+				"{\"username\":\"%s\",\"body\":\"Hola\"}".formatted(carol.username()))), "$.conversationId");
+		assertThat(send(ana, "POST", "/api/v1/conversations/" + other + "/messages",
+				"{\"body\":\"x\",\"replyTo\":\"%s\"}".formatted(first)))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		// Un item retirado deja de verse, y lo borrado no se cita
+		jdbc.sql("UPDATE items SET status = 'REJECTED' WHERE id = :id").param("id", item).update();
+		assertThat(send(bob, "GET", uri, null)).bodyJson().extractingPath("$.messages[0].itemGone").isEqualTo(true);
+		assertThat(send(ana, "DELETE", "/api/v1/direct-messages/" + first, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(bob, "GET", uri, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.messages[0].itemGone").isEqualTo(false);
+			assertThat(json).extractingPath("$.messages[1].replyTo.deleted").isEqualTo(true);
+			assertThat(json).extractingPath("$.messages[1].replyTo.text").isEqualTo("");
+		});
+	}
+
+	private UUID item(String title) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				SELECT :id, t.hobby_id, t.id, 1, :title, 'dm-' || :id, 'USER', 'PUBLISHED'
+				FROM content_types t WHERE t.id = CAST('01900000-0000-7000-8000-000000000702' AS uuid)
+				""").param("id", id).param("title", title).update();
+		return id;
 	}
 
 	private static String body(MvcTestResult result) {

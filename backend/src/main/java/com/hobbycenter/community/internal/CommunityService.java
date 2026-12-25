@@ -1228,7 +1228,7 @@ class CommunityService {
 
 	static CommunityUserRef userRef(PublicUser u) {
 		return u == null ? null : new CommunityUserRef(u.username(), u.displayName(),
-				u.avatarFileId() == null ? null : FileCatalog.thumbUrl(u.avatarFileId()));
+				u.avatarFileId() == null ? null : FileCatalog.thumbUrl(u.avatarFileId()), u.avatarFrame());
 	}
 
 	private static CommunityMembershipView membership(Member m) {

@@ -17,7 +17,8 @@ final class EngagementDtos {
 
 	// --- Reseñas -----------------------------------------------------------------------------
 
-	record ReviewAuthorView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+	record ReviewAuthorView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			String avatarFrame) {
 	}
 
 	/** Item reseñado (en las reseñas de un usuario). */
@@ -128,7 +129,7 @@ final class EngagementDtos {
 	 */
 	record AchievementView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
 			String description, @Schema(requiredMode = REQUIRED) String icon, @Schema(requiredMode = REQUIRED) int points,
-			String hobby, @Schema(requiredMode = REQUIRED) int threshold, Long progress, Instant unlockedAt) {
+			String hobby, @Schema(requiredMode = REQUIRED) int threshold, Long progress, Instant unlockedAt, String frame) {
 	}
 
 	/**

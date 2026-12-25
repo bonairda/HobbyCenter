@@ -51,10 +51,11 @@ public class SocialService {
 	}
 
 	/** Usuario resumido para listas. */
-	public record UserSummary(UUID id, String username, String displayName, UUID avatarFileId) {
+	public record UserSummary(UUID id, String username, String displayName, UUID avatarFileId,
+			String avatarFrame) {
 
 		static UserSummary of(PublicUser u) {
-			return new UserSummary(u.id(), u.username(), u.displayName(), u.avatarFileId());
+			return new UserSummary(u.id(), u.username(), u.displayName(), u.avatarFileId(), u.avatarFrame());
 		}
 
 	}

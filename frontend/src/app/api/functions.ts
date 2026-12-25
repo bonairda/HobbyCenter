@@ -311,6 +311,8 @@ export type { SaveItemLanguagePrice$Params as SaveItemLanguagePrice$Params } fro
 export { saveItemLanguagePrice as saveItemLanguagePrice } from './fn/item-prices-controller/save-item-language-price';
 export type { ListItemLanguagePrices$Params as ListItemLanguagePrices$Params } from './fn/item-prices-controller/list-item-language-prices';
 export { listItemLanguagePrices as listItemLanguagePrices } from './fn/item-prices-controller/list-item-language-prices';
+export type { UpdateMyProfileLook$Params as UpdateMyProfileLook$Params } from './fn/me-controller/update-my-profile-look';
+export { updateMyProfileLook as updateMyProfileLook } from './fn/me-controller/update-my-profile-look';
 export type { UpdateMyPreferences$Params as UpdateMyPreferences$Params } from './fn/me-controller/update-my-preferences';
 export { updateMyPreferences as updateMyPreferences } from './fn/me-controller/update-my-preferences';
 export type { ChangePassword$Params as ChangePassword$Params } from './fn/me-controller/change-password';

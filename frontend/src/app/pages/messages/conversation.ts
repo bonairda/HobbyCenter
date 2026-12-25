@@ -1,5 +1,5 @@
+import { Avatar } from '../../shared/avatar';
 import { SmallImage } from '../../shared/small-image';
-import { BackLink } from '../../shared/back-link';
 import {
   Component,
   DestroyRef,
@@ -11,68 +11,81 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { getMessagingAvailability } from '../../api/fn/messaging-controller/get-messaging-availability';
+import { sendDirectMessage } from '../../api/fn/messaging-controller/send-direct-message';
 import { deleteDirectMessage } from '../../api/fn/messaging-controller/delete-direct-message';
 import { getConversation } from '../../api/fn/messaging-controller/get-conversation';
 import { replyInConversation } from '../../api/fn/messaging-controller/reply-in-conversation';
 import { DirectConversationView } from '../../api/models/direct-conversation-view';
 import { DirectMessageView } from '../../api/models/direct-message-view';
+import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { MessagesService } from '../../core/messages/messages.service';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 import { Dialogs } from '../../shared/dialogs';
 import { RichText } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
+import { EmptyState } from '../../shared/states';
+import { SendItemDialog } from './send-item-dialog';
 
-const POLL_MS = 10_000;
+// Lo nuevo llega por el aviso en directo; esto es solo por si se corta (ADR-272)
+const POLL_MS = 60_000;
 const side = (m: DirectMessageView) => String(m.mine);
 
 /**
- * Conversación con otra persona (/messages/:id, ADR-094). Los mensajes nuevos llegan cada 10 s
- * con la pestaña visible. Los propios se pueden borrar y los de la otra persona, reportar.
+ * Chat con otra persona (/messages/:id, ADR-094) o con alguien a quien aún no se ha escrito
+ * (/messages/to/:username, ADR-313): la conversación se crea al enviar el primer mensaje. Los nuevos
+ * llegan al momento. Se puede responder a uno concreto y enviar un item del catálogo.
  */
 @Component({
   selector: 'hc-conversation',
   imports: [
+    Avatar,
     SmallImage,
-    BackLink,
+    EmptyState,
     RichText,
     DatePipe,
     FormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
+    MatTooltipModule,
+    TextFieldModule,
     TranslocoDirective,
   ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
-        <h1>{{ t('notFound.title') }}</h1>
-        <a mat-button hcBack="/messages">{{ t('messages.back') }}</a>
+        <hc-empty-state icon="forum" [title]="t('notFound.title')">
+          <a mat-flat-button routerLink="/messages">{{ t('messages.back') }}</a>
+        </hc-empty-state>
       } @else if (c(); as conv) {
-        <header class="head">
+        <header class="with">
           @if (conv.other; as o) {
             <a class="who" [routerLink]="['/u', o.username]">
-              @if (o.avatarUrl) {
-                <img class="avatar" [src]="o.avatarUrl | smallImage" alt="" />
-              }
+              <hc-avatar
+                [url]="o.avatarUrl"
+                [name]="o.displayName || o.username"
+                [frame]="o.avatarFrame"
+                [size]="40"
+              />
               <span>
                 <h1>{{ o.displayName || '@' + o.username }}</h1>
                 <small>&#64;{{ o.username }}</small>
@@ -83,27 +96,72 @@ const side = (m: DirectMessageView) => String(m.mine);
           }
         </header>
 
-        <div class="log" #log role="log" [attr.aria-label]="t('messages.log')">
+        <div class="log" #log role="log" tabindex="0" [attr.aria-label]="t('messages.log')">
           @if (conv.hasMore) {
             <button mat-button type="button" class="older" (click)="loadOlder()">
               {{ t('messages.older') }}
             </button>
           }
           @for (m of conv.messages; track m.id; let i = $index) {
-            <div class="msg" [class.mine]="m.mine" [class.cont]="continues(conv.messages, i)">
+            @if (newDay(conv.messages, i)) {
+              <p class="day">
+                @switch (daysAgo(m.createdAt)) {
+                  @case (0) {
+                    {{ t('messages.today') }}
+                  }
+                  @case (1) {
+                    {{ t('messages.yesterday') }}
+                  }
+                  @default {
+                    {{ m.createdAt | date: 'mediumDate' : undefined : language.current() }}
+                  }
+                }
+              </p>
+            }
+            <div
+              class="msg"
+              [id]="'m-' + m.id"
+              [class.mine]="m.mine"
+              [class.cont]="continues(conv.messages, i)"
+              [class.found]="found() === m.id"
+            >
               <div
                 class="bubble"
                 [class.deleted]="m.deleted"
+                [class.last]="ends(conv.messages, i)"
                 [title]="m.createdAt | date: 'medium' : undefined : language.current()"
               >
+                @if (m.replyTo; as q) {
+                  <button type="button" class="quote" (click)="goTo(q.id)">
+                    <strong>{{ q.mine ? t('messages.me') : name(conv) }}</strong>
+                    <span>{{ q.deleted ? t('messages.deleted') : q.text }}</span>
+                  </button>
+                }
+                @if (m.item; as item) {
+                  <a class="item" [routerLink]="['/h', item.hobby, 'items', item.id]">
+                    @if (item.coverUrl) {
+                      <img [src]="item.coverUrl" alt="" />
+                    } @else {
+                      <mat-icon aria-hidden="true">image</mat-icon>
+                    }
+                    <span>
+                      <strong>{{ item.title }}</strong>
+                      @if (item.year) {
+                        <small>{{ item.year }}</small>
+                      }
+                    </span>
+                  </a>
+                } @else if (m.itemGone) {
+                  <em>{{ t('messages.itemGone') }}</em>
+                }
                 @if (m.deleted) {
                   <em>{{ t('messages.deleted') }}</em>
-                } @else {
+                } @else if (m.body) {
                   <p><hc-rich-text [text]="m.body" /></p>
                 }
                 @if (ends(conv.messages, i)) {
                   <time [attr.datetime]="m.createdAt">{{
-                    m.createdAt | date: 'short' : undefined : language.current()
+                    m.createdAt | date: 'shortTime' : undefined : language.current()
                   }}</time>
                 }
               </div>
@@ -117,6 +175,11 @@ const side = (m: DirectMessageView) => String(m.mine);
                   <mat-icon>more_vert</mat-icon>
                 </button>
                 <mat-menu #menu="matMenu">
+                  @if (conv.canReply) {
+                    <button mat-menu-item (click)="replyTo(m)">
+                      <mat-icon>reply</mat-icon>{{ t('messages.reply') }}
+                    </button>
+                  }
                   @if (m.mine) {
                     <button mat-menu-item (click)="remove(m)">
                       <mat-icon>delete</mat-icon>{{ t('messages.delete') }}
@@ -133,31 +196,84 @@ const side = (m: DirectMessageView) => String(m.mine);
         </div>
 
         @if (conv.canReply) {
+          @if (replying(); as q) {
+            <div class="attached">
+              <mat-icon aria-hidden="true">reply</mat-icon>
+              <span class="what">
+                <strong>{{ q.mine ? t('messages.me') : name(conv) }}</strong>
+                <span>{{ q.body || q.item?.title }}</span>
+              </span>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="replying.set(null)"
+                [attr.aria-label]="t('messages.dropReply')"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
+          @if (item(); as i) {
+            <div class="attached">
+              @if (i.coverUrl) {
+                <img [src]="i.coverUrl | smallImage" alt="" />
+              } @else {
+                <mat-icon aria-hidden="true">image</mat-icon>
+              }
+              <span class="what">
+                <strong>{{ i.title }}</strong>
+                <span>{{ i.detail || i.contentTypeName }}</span>
+              </span>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="item.set(null)"
+                [attr.aria-label]="t('messages.dropItem')"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
           <form class="composer" (ngSubmit)="send()">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ t('messages.write') }}</mat-label>
-              <textarea
-                matInput
-                name="body"
-                [(ngModel)]="draft"
-                maxlength="2000"
-                rows="2"
-                (keydown.enter)="onEnter($event)"
-              ></textarea>
-            </mat-form-field>
             <button
-              mat-flat-button
+              mat-icon-button
+              type="button"
+              (click)="pickItem()"
+              [matTooltip]="t('messages.sendItem')"
+              [attr.aria-label]="t('messages.sendItem')"
+            >
+              <mat-icon>add</mat-icon>
+            </button>
+            <textarea
+              #box
+              name="body"
+              cdkTextareaAutosize
+              cdkAutosizeMinRows="1"
+              cdkAutosizeMaxRows="6"
+              [(ngModel)]="draft"
+              maxlength="2000"
+              [placeholder]="t('messages.write')"
+              [attr.aria-label]="t('messages.write')"
+              [title]="t('messages.enterHint')"
+              (keydown.enter)="onEnter($event)"
+            ></textarea>
+            <button
               type="submit"
-              [disabled]="sending() || !draft.trim()"
+              class="send"
+              [disabled]="sending() || (!draft.trim() && !item())"
               [attr.aria-label]="t('messages.send')"
             >
               <mat-icon>send</mat-icon>
             </button>
           </form>
-          <p class="hint small keys">{{ t('messages.enterHint') }}</p>
         } @else {
           <p class="notice info">
-            {{ t('messages.cannotReply.' + (conv.blockedReason ?? 'user-blocked')) }}
+            {{
+              t(
+                (conv.id ? 'messages.cannotReply.' : 'messages.notAllowed.') +
+                  (conv.blockedReason ?? 'user-blocked')
+              )
+            }}
           </p>
         }
       } @else {
@@ -167,61 +283,79 @@ const side = (m: DirectMessageView) => String(m.mine);
   `,
   styles: `
     :host {
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
     }
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
+    .with {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
     .who {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 10px;
+      max-width: 100%;
       color: inherit;
       text-decoration: none;
     }
-    .who h1 {
+    .who > span:last-child {
+      min-width: 0;
+    }
+    h1 {
       margin: 0;
-      font-size: 1.2rem;
+      font-size: 1.1rem;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
     }
     .who small {
       color: var(--mat-sys-on-surface-variant);
     }
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
     .log {
+      flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 8px 0;
-      min-height: 200px;
-      max-height: 60vh;
+      padding: 8px 4px;
       overflow-y: auto;
+      overflow-x: hidden;
+    }
+    /* Con pocos mensajes, abajo, junto a donde se escribe */
+    .log > :first-child {
+      margin-top: auto;
+    }
+    .log > * {
+      flex-shrink: 0;
     }
     .older {
       align-self: center;
+    }
+    .day {
+      align-self: center;
+      margin: 8px 0 4px;
+      padding: 2px 10px;
+      border-radius: var(--hc-control-radius);
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-label-medium);
     }
     .msg {
       display: flex;
       align-items: center;
       gap: 2px;
-      max-width: min(85%, 640px);
+      max-width: min(88%, 560px);
     }
     .msg.cont {
-      margin-top: -6px;
+      margin-top: -5px;
     }
     .msg.mine {
       align-self: flex-end;
       flex-direction: row-reverse;
     }
     .bubble {
+      min-width: 0;
       padding: 8px 12px;
       border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-high);
@@ -230,6 +364,17 @@ const side = (m: DirectMessageView) => String(m.mine);
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
     }
+    /* La esquina que apunta a quien escribe */
+    .bubble.last {
+      border-end-start-radius: 0;
+    }
+    .mine .bubble.last {
+      border-end-start-radius: var(--hc-radius);
+      border-end-end-radius: 0;
+    }
+    .found .bubble {
+      outline: 2px solid var(--mat-sys-primary);
+    }
     .bubble p {
       margin: 0;
       white-space: pre-wrap;
@@ -237,33 +382,149 @@ const side = (m: DirectMessageView) => String(m.mine);
     }
     .bubble time {
       display: block;
-      font-size: 0.72rem;
-      opacity: 0.75;
       margin-top: 2px;
+      font-size: 0.72rem;
+      text-align: end;
+      opacity: 0.8;
     }
     .bubble.deleted {
       opacity: 0.7;
     }
+    .quote {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      margin-bottom: 6px;
+      padding: 4px 8px;
+      border: 0;
+      border-inline-start: 3px solid var(--mat-sys-primary);
+      border-radius: var(--hc-radius-sm);
+      background: color-mix(in srgb, currentColor 9%, transparent);
+      color: inherit;
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: start;
+      cursor: pointer;
+    }
+    .quote span,
+    .what span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .item img {
+      flex: none;
+      width: 84px;
+      height: 112px;
+      object-fit: contain;
+    }
+    .item span {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-wrap: anywhere;
+    }
+    .item:hover strong {
+      text-decoration: underline;
+    }
     .more {
+      flex: none;
       opacity: 0.6;
     }
+    .attached {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 4px 4px 4px 12px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-surface-container);
+      font-size: 0.9rem;
+    }
+    .attached > mat-icon {
+      flex: none;
+      color: var(--mat-sys-primary);
+    }
+    .attached img {
+      flex: none;
+      width: 32px;
+      height: 44px;
+      object-fit: contain;
+    }
+    .what {
+      flex: 1;
+      min-width: 0;
+    }
+    .what > span {
+      -webkit-line-clamp: 1;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    /* Todo en una pieza: añadir, escribir y enviar */
     .composer {
       display: flex;
-      gap: 8px;
       align-items: flex-end;
+      gap: 4px;
       margin-top: 8px;
+      padding: 4px;
+      border-radius: var(--hc-radius);
+      background: var(--hc-field);
+      box-shadow: var(--hc-field-edge);
     }
-    .composer mat-form-field {
+    .composer:focus-within {
+      box-shadow: inset 0 0 0 2px var(--mat-sys-primary);
+    }
+    .composer textarea {
       flex: 1;
+      min-width: 0;
+      /* cdkTextareaAutosize mide el alto sin el margen interior */
+      box-sizing: content-box;
+      padding: 12px 4px;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: none;
+      color: inherit;
+      font: var(--mat-sys-body-large);
     }
-    .small {
-      font-size: 0.8rem;
+    .composer textarea::placeholder {
+      color: var(--mat-sys-on-surface-variant);
+      opacity: 1;
     }
-    /* En el móvil no hay «Mayús + Intro» */
-    @media (pointer: coarse) {
-      .keys {
-        display: none;
-      }
+    .send {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin: 2px;
+      border: 0;
+      border-radius: var(--hc-control-radius);
+      background: var(--hc-spark);
+      color: var(--mat-sys-on-primary);
+      cursor: pointer;
+    }
+    .send:disabled {
+      background: none;
+      color: var(--mat-sys-on-surface-variant);
+      opacity: 0.6;
+      cursor: default;
+    }
+    .send:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+    .notice {
+      margin: 8px 0 0;
     }
   `,
 })
@@ -276,26 +537,124 @@ export class Conversation {
   private readonly inbox = inject(MessagesService);
   protected readonly language = inject(LanguageService);
 
-  readonly id = input.required<string>();
+  private readonly notifications = inject(NotificationService);
+  private readonly router = inject(Router);
+
+  readonly id = input<string>();
+  /** Alguien con quien aún no hay conversación. */
+  readonly username = input<string>();
   protected readonly c = signal<DirectConversationView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly sending = signal(false);
-  protected draft = '';
+  /** Mensaje al que se responde e item que se va a enviar. */
+  protected readonly replying = signal<DirectMessageView | null>(null);
+  protected readonly item = signal<ItemSuggestionView | null>(null);
+  /** Mensaje citado al que se acaba de ir. */
+  protected readonly found = signal<string | null>(null);
+  protected draft: string = (history.state as { text?: string } | null)?.text ?? '';
+  private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
 
   constructor() {
     effect(() => {
       const id = this.id();
+      const username = this.username();
       untracked(() => {
         this.c.set(null);
         this.notFound.set(false);
-        void this.load(id, true);
+        this.replying.set(null);
+        this.item.set(null);
+        if (id) void this.load(id, true);
+        else if (username) void this.start(username);
       });
     });
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && this.c()) void this.load(this.id(), false);
-    }, POLL_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    // Un mensaje nuevo llega al momento; con la pestaña oculta, al volver a ella (si no, quedaría leído)
+    const refresh = () => {
+      const id = this.id();
+      if (id && document.visibilityState === 'visible' && this.c()) void this.load(id, false);
+    };
+    effect(() => {
+      this.notifications.chats();
+      untracked(refresh);
+    });
+    const timer = setInterval(refresh, POLL_MS);
+    document.addEventListener('visibilitychange', refresh);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    });
+  }
+
+  /** Chat con alguien nuevo: vacío, o el que ya hubiera. */
+  private async start(username: string): Promise<void> {
+    try {
+      const a = await this.api.invoke(getMessagingAvailability, { username });
+      if (this.username() !== username) return;
+      if (a.conversationId) return void this.open(a.conversationId);
+      this.c.set({
+        id: '',
+        other: a.other,
+        canReply: a.allowed,
+        blockedReason: a.reason,
+        messages: [],
+        hasMore: false,
+      });
+      this.focus();
+    } catch {
+      this.notFound.set(true);
+    }
+  }
+
+  private open(id: string): Promise<boolean> {
+    return this.router.navigate(['/messages', id], {
+      replaceUrl: true,
+      state: { text: this.draft },
+    });
+  }
+
+  protected name(conv: DirectConversationView): string {
+    return conv.other?.displayName || conv.other?.username || '';
+  }
+
+  protected newDay(list: DirectMessageView[], i: number): boolean {
+    return (
+      i === 0 ||
+      new Date(list[i].createdAt).toDateString() !== new Date(list[i - 1].createdAt).toDateString()
+    );
+  }
+
+  protected daysAgo(at: string): number {
+    const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    return Math.round((day(new Date()) - day(new Date(at))) / 86_400_000);
+  }
+
+  protected replyTo(m: DirectMessageView): void {
+    this.replying.set(m);
+    this.focus();
+  }
+
+  protected pickItem(): void {
+    this.dialog
+      .open<SendItemDialog, void, ItemSuggestionView>(SendItemDialog)
+      .afterClosed()
+      .subscribe((i) => {
+        if (!i) return;
+        this.item.set(i);
+        this.focus();
+      });
+  }
+
+  /** Al mensaje citado, si está cargado. */
+  protected goTo(id: string): void {
+    const el = document.getElementById('m-' + id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    this.found.set(id);
+    setTimeout(() => this.found.set(null), 1500);
+  }
+
+  private focus(): void {
+    setTimeout(() => this.box()?.nativeElement.focus());
   }
 
   protected continues(list: DirectMessageView[], i: number): boolean {
@@ -310,6 +669,7 @@ export class Conversation {
   private async load(id: string, scroll: boolean): Promise<void> {
     try {
       const latest = await this.api.invoke(getConversation, { id });
+      if (this.id() !== id) return;
       const current = this.c();
       const before = current?.messages.length ?? 0;
       if (current && current.id === latest.id) {
@@ -326,7 +686,9 @@ export class Conversation {
         this.c.set(latest);
       }
       this.inbox.refresh();
-      if (scroll || (this.c()?.messages.length ?? 0) > before) this.scrollToEnd();
+      const more = (this.c()?.messages.length ?? 0) > before;
+      if (scroll || more) this.scrollToEnd();
+      if (more) this.inbox.touched.update((n) => n + 1);
     } catch {
       if (!this.c()) this.notFound.set(true);
     }
@@ -355,13 +717,33 @@ export class Conversation {
 
   protected async send(): Promise<void> {
     const body = this.draft.trim();
+    const item = this.item();
     const current = this.c();
-    if (!body || !current || this.sending()) return;
+    if ((!body && !item) || !current || this.sending()) return;
     this.sending.set(true);
     try {
-      const m = await this.api.invoke(replyInConversation, { id: current.id, body: { body } });
+      if (!current.id) {
+        const r = await this.api.invoke(sendDirectMessage, {
+          body: { username: current.other!.username, body, itemId: item?.id },
+        });
+        this.draft = '';
+        await this.open(r.conversationId);
+        return;
+      }
+      const m = await this.api.invoke(replyInConversation, {
+        id: current.id,
+        body: { body, itemId: item?.id, replyTo: this.replying()?.id },
+      });
       this.draft = '';
-      this.c.set({ ...current, messages: [...current.messages, m] });
+      this.item.set(null);
+      this.replying.set(null);
+      // Lo que haya llegado mientras tanto se queda
+      this.c.update((c) =>
+        c && c.id === current.id && !c.messages.some((x) => x.id === m.id)
+          ? { ...c, messages: [...c.messages, m] }
+          : c,
+      );
+      this.inbox.touched.update((n) => n + 1);
       this.scrollToEnd();
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
@@ -383,7 +765,9 @@ export class Conversation {
         this.c.set({
           ...current,
           messages: current.messages.map((x) =>
-            x.id === m.id ? { ...x, deleted: true, body: '' } : x,
+            x.id === m.id
+              ? { ...x, deleted: true, body: '', item: undefined, replyTo: undefined }
+              : x,
           ),
         });
       }

@@ -17,7 +17,8 @@ import { ForumPageView } from '../../api/models/forum-page-view';
 import { problemKey } from '../../core/errors/problem';
 import { Mentions } from '../../shared/mentions';
 import { SpoilerButton } from '../../shared/rich-text';
-import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
+import { AgoPipe } from '../../shared/forum-bits';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
 const PAGE = 20;
@@ -143,6 +144,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
                   <span class="meta">
                     <hc-avatar
                       [url]="tp.author.avatarUrl"
+                      [frame]="tp.author.avatarFrame"
                       [name]="tp.author.displayName || tp.author.username"
                       [size]="20"
                     />

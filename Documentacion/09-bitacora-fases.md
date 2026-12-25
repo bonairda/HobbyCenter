@@ -19,6 +19,9 @@ Plantilla:
 - «Listas» sale con su módulo, y «Diario» e «Importar mis datos» con Colección o Seguimiento ([ADR-312](08-registro-decisiones.md#adr-312)). La V145 lo cambia y trae las novedades.
 - Series y listas sin progreso ni marcas en un hobby sin colección.
 - «Módulos» y «Menú» de un hobby en administración: qué trae cada módulo, cuál falta y filas más bajas en el móvil.
+- Mensajes ([ADR-313](08-registro-decisiones.md#adr-313), V146): escribir a cualquiera desde la bandeja, diseño nuevo, responder a uno concreto, enviar un item y llegada al momento.
+- Perfil ([ADR-314](08-registro-decisiones.md#adr-314), V147): foto y banner desde el propio perfil, con encuadre, y 18 marcos que dan los logros. Hasta ahora no había forma de ponerlos.
+- El texto escrito por personas ya no sale con un espacio delante (`hc-rich-text`).
 
 **Deuda:** ninguna.
 

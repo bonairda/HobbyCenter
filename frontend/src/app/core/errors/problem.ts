@@ -54,6 +54,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'file-too-large',
   'forbidden',
   'forum-not-empty',
+  'frame-locked',
   'friend-request-exists',
   'hobby-active',
   'hobby-not-ready',

@@ -1201,7 +1201,7 @@ export class ItemDetail {
 
   protected recommend(i: ItemDetailView): void {
     this.dialog.open<RecommendDialog, RecommendData>(RecommendDialog, {
-      data: { title: i.title, url: `${location.origin}/h/${i.hobby}/items/${i.id}` },
+      data: { title: i.title, itemId: i.id },
     });
   }
 

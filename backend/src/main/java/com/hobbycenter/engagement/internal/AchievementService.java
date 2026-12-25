@@ -89,7 +89,8 @@ class AchievementService {
 	}
 
 	record Achievement(UUID id, String code, UUID hobbyId, Map<String, String> name, Map<String, String> description,
-			String icon, Metric metric, int threshold, int points, boolean active, int sortOrder) {
+			String icon, Metric metric, int threshold, int points, boolean active, int sortOrder,
+			String frame) {
 	}
 
 	private Achievement map(ResultSet rs, int n) throws SQLException {
@@ -105,7 +106,7 @@ class AchievementService {
 		return new Achievement(rs.getObject("id", UUID.class), rs.getString("code"), rs.getObject("hobby_id", UUID.class),
 				strings(readMap(rs.getString("name_i18n"))), strings(readMap(rs.getString("description_i18n"))),
 				rs.getString("icon"), metric, threshold, rs.getInt("points"), rs.getBoolean("active"),
-				rs.getInt("sort_order"));
+				rs.getInt("sort_order"), rs.getString("frame"));
 	}
 
 	private List<Achievement> all() {
@@ -234,7 +235,8 @@ class AchievementService {
 			}
 			Long progress = self ? Math.min(value(owner.id(), a, cache), a.threshold()) : null;
 			views.add(new AchievementView(a.code(), I18n.resolve(a.name()), blankToNull(I18n.resolve(a.description())),
-					a.icon(), a.points(), a.hobbyId() == null ? null : slugs.get(a.hobbyId()), a.threshold(), progress, at));
+					a.icon(), a.points(), a.hobbyId() == null ? null : slugs.get(a.hobbyId()), a.threshold(), progress, at,
+					a.frame()));
 		}
 		// Primero los desbloqueados (más recientes arriba), luego el resto en su orden
 		views.sort((x, y) -> {

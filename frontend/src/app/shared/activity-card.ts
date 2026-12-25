@@ -1,3 +1,4 @@
+import { Avatar } from './avatar';
 import { SmallImage } from './small-image';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -41,6 +42,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
 @Component({
   selector: 'hc-activity-card',
   imports: [
+    Avatar,
     SmallImage,
     CoverPlaceholder,
     Mentions,
@@ -67,11 +69,12 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             aria-hidden="true"
             tabindex="-1"
           >
-            @if (a.actor.avatarUrl) {
-              <img [src]="a.actor.avatarUrl | smallImage" alt="" />
-            } @else {
-              {{ (a.actor.displayName || a.actor.username).charAt(0).toUpperCase() }}
-            }
+            <hc-avatar
+              [url]="a.actor.avatarUrl"
+              [name]="a.actor.displayName || a.actor.username"
+              [frame]="a.actor.avatarFrame"
+              [size]="40"
+            />
           </a>
           <div class="line">
             <a class="who" [routerLink]="['/u', a.actor.username]">{{
@@ -251,23 +254,6 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       display: flex;
       gap: 12px;
       align-items: flex-start;
-    }
-    .avatar {
-      width: 40px;
-      height: 40px;
-      flex: none;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-      text-decoration: none;
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
     }
     .line {
       flex: 1;

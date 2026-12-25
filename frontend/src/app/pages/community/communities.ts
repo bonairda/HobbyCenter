@@ -23,7 +23,8 @@ import { RecentTopicView } from '../../api/models/recent-topic-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { GENERAL, HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
-import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
+import { AgoPipe } from '../../shared/forum-bits';
 
 const PAGE = 48;
 
@@ -172,6 +173,7 @@ const PAGE = 48;
               <a class="topic" [routerLink]="['/c', topic.communitySlug, 't', topic.id]">
                 <hc-avatar
                   [url]="topic.author?.avatarUrl"
+                  [frame]="topic.author?.avatarFrame"
                   [name]="topic.author?.displayName || topic.author?.username || '?'"
                   [size]="32"
                 />

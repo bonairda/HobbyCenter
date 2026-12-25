@@ -1,9 +1,9 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { Router, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listMyInbox } from '../../api/fn/messaging-controller/list-my-inbox';
 import { InboxThreadView } from '../../api/models/inbox-thread-view';
@@ -12,13 +12,17 @@ import { MessagesService } from '../../core/messages/messages.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatButtonModule } from '@angular/material/button';
+import { Choice, PickOne } from '../../shared/pick-one';
+import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/states';
+import { NewChatDialog } from './new-chat-dialog';
 
-type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
+const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
 
 /**
  * Bandeja única de mensajes (/messages, ADR-094): conversaciones con otras personas, compras del
  * mercado y reservas en tiendas, de la más reciente a la más antigua y con las no leídas marcadas.
+ * Desde aquí se escribe a cualquiera (ADR-313).
  */
 @Component({
   selector: 'hc-inbox',
@@ -26,8 +30,9 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
     DatePipe,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
     MatIconModule,
+    PickOne,
+    Avatar,
     TranslocoDirective,
     EmptyState,
     MatProgressBarModule,
@@ -37,41 +42,41 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
       <header class="head">
         <h1 class="page-title">{{ t('messages.title') }}</h1>
         <div class="actions">
-          <a mat-flat-button routerLink="/friends"
-            ><mat-icon>edit_square</mat-icon>{{ t('messages.new') }}</a
-          >
+          <button mat-flat-button type="button" (click)="write()">
+            <mat-icon>edit_square</mat-icon>{{ t('messages.new') }}
+          </button>
         </div>
       </header>
-      <mat-button-toggle-group
+      <hc-pick-one
+        class="filter"
+        [label]="t('messages.filter')"
+        [choices]="filters()"
         [value]="filter()"
-        (change)="setFilter($event.value)"
-        [attr.aria-label]="t('messages.filter')"
-        hideSingleSelectionIndicator
-      >
-        @for (f of filters; track f) {
-          <mat-button-toggle [value]="f">{{
-            t('messages.sources.' + (f || 'ALL'))
-          }}</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
+        (picked)="setFilter($event)"
+      />
 
       @if (threads(); as list) {
         <ul class="threads">
           @for (th of list; track th.source + th.id) {
-            <li [class.unread]="th.unread">
-              <a [routerLink]="th.route">
-                @if (th.other?.avatarUrl; as avatar) {
-                  <img class="avatar" [src]="avatar" alt="" />
+            <li [class.unread]="th.unread && !current(th)" [class.current]="current(th)">
+              <a [routerLink]="th.route" [attr.aria-current]="current(th) ? 'page' : null">
+                @if (th.other; as o) {
+                  <hc-avatar
+                    [url]="o.avatarUrl"
+                    [name]="o.displayName || o.username"
+                    [frame]="o.avatarFrame"
+                    [size]="44"
+                  />
                 } @else {
                   <span class="avatar icon" aria-hidden="true">
-                    <mat-icon>{{ th.other ? 'person' : th.icon }}</mat-icon>
+                    <mat-icon>{{ th.icon }}</mat-icon>
                   </span>
                 }
                 <span class="text">
                   <span class="top">
                     <strong>{{ name(th) }}</strong>
                     <time [attr.datetime]="th.lastAt">{{
-                      th.lastAt | date: 'short' : undefined : language.current()
+                      th.lastAt | date: when(th.lastAt) : undefined : language.current()
                     }}</time>
                   </span>
                   @if (th.source !== 'DIRECT' && th.title && th.title !== name(th)) {
@@ -86,7 +91,7 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
                     {{ th.lastBody || t('messages.deleted') }}
                   </span>
                 </span>
-                @if (th.unread) {
+                @if (th.unread && !current(th)) {
                   <span class="dot" role="img" [attr.aria-label]="t('messages.unread')"></span>
                 }
               </a>
@@ -114,10 +119,8 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
       gap: 12px;
       flex-wrap: wrap;
     }
-    mat-button-toggle-group {
-      margin: 8px 0 16px;
-      max-width: 100%;
-      flex-wrap: wrap;
+    .filter {
+      margin: 8px 0 12px;
     }
     .threads {
       list-style: none;
@@ -128,14 +131,17 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
       display: flex;
       gap: 12px;
       align-items: center;
-      padding: 12px 8px;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      padding: 10px;
+      margin-bottom: 2px;
       color: inherit;
       text-decoration: none;
       border-radius: var(--hc-radius-sm);
     }
-    .threads li a:hover,
-    .threads li a:focus-visible {
+    .threads li.current a {
+      background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+    }
+    .threads li:not(.current) a:hover,
+    .threads li:not(.current) a:focus-visible {
       background: var(--mat-sys-surface-container);
     }
     .avatar {
@@ -162,6 +168,12 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
       display: flex;
       justify-content: space-between;
       gap: 8px;
+    }
+    .top strong {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .top time {
       color: var(--mat-sys-on-surface-variant);
@@ -207,19 +219,47 @@ export class Inbox {
   private readonly messages = inject(MessagesService);
   private readonly notifications = inject(NotificationService);
   protected readonly language = inject(LanguageService);
-  protected readonly filters: Filter[] = ['', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
-  protected readonly filter = signal<Filter>('');
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly i18n = inject(TranslocoService);
+  /** El chat abierto al lado, si lo hay. */
+  readonly selected = input<{ id: () => string | undefined } | null>(null);
+  protected readonly filters = computed<Choice[]>(() => {
+    this.language.current();
+    return SOURCES.map((code) => ({
+      code,
+      label: this.i18n.translate('messages.sources.' + code),
+    }));
+  });
+  protected readonly filter = signal('ALL');
   protected readonly threads = signal<InboxThreadView[] | null>(null);
 
   constructor() {
     effect(() => {
       // Recarga al llegar un aviso nuevo
       this.notifications.chats();
+      this.messages.touched();
       untracked(() => this.load());
     });
   }
 
-  protected setFilter(f: Filter): void {
+  protected current(th: InboxThreadView): boolean {
+    return th.source === 'DIRECT' && this.selected()?.id() === th.id;
+  }
+
+  /** De hoy, la hora; si no, el día. */
+  protected when(at: string): string {
+    return new Date(at).toDateString() === new Date().toDateString() ? 'shortTime' : 'shortDate';
+  }
+
+  protected write(): void {
+    this.dialog
+      .open<NewChatDialog, void, string>(NewChatDialog)
+      .afterClosed()
+      .subscribe((u) => u && void this.router.navigate(['/messages/to', u]));
+  }
+
+  protected setFilter(f: string): void {
     this.filter.set(f);
     this.threads.set(null);
     this.load();
@@ -232,7 +272,7 @@ export class Inbox {
 
   private load(): void {
     this.api
-      .invoke(listMyInbox, { source: this.filter() || undefined })
+      .invoke(listMyInbox, { source: this.filter() === 'ALL' ? undefined : this.filter() })
       .then((list) => this.threads.set(list))
       .catch(() => this.threads.set([]));
     this.messages.refresh();

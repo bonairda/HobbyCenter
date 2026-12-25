@@ -1,4 +1,4 @@
-import { SmallImage } from '../../shared/small-image';
+import { Avatar } from '../../shared/avatar';
 import { KeepTab } from '../../shared/back-link';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -40,7 +40,7 @@ import { PersonView } from '../../api/models/person-view';
 @Component({
   selector: 'hc-friends',
   imports: [
-    SmallImage,
+    Avatar,
     KeepTab,
     NgTemplateOutlet,
     RouterLink,
@@ -200,13 +200,12 @@ import { PersonView } from '../../api/models/person-view';
 
       <ng-template #person let-u let-mutual="mutual">
         <a class="person" [routerLink]="['/u', u.username]">
-          <span class="avatar" aria-hidden="true">
-            @if (u.avatarUrl) {
-              <img [src]="u.avatarUrl | smallImage" alt="" />
-            } @else {
-              {{ (u.displayName || u.username).charAt(0).toUpperCase() }}
-            }
-          </span>
+          <hc-avatar
+            [url]="u.avatarUrl"
+            [name]="u.displayName || u.username"
+            [frame]="u.avatarFrame"
+            [size]="40"
+          />
           <span class="names">
             <strong>{{ u.displayName || u.username }}</strong>
             <small
@@ -241,22 +240,6 @@ import { PersonView } from '../../api/models/person-view';
       color: inherit;
       text-decoration: none;
       min-width: 0;
-    }
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      flex: none;
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
     }
     .names {
       display: flex;

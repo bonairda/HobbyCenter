@@ -19,7 +19,7 @@ import { ReviewView } from '../api/models/review-view';
 import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
-import { Avatar } from './forum-bits';
+import { Avatar } from './avatar';
 import { ReportButton } from './report-button';
 import { Dialogs } from './dialogs';
 import { isUpcoming } from './release';
@@ -233,6 +233,7 @@ const PAGE = 10;
           <a class="who" [routerLink]="['/u', r.author.username]">
             <hc-avatar
               [url]="r.author.avatarUrl"
+              [frame]="r.author.avatarFrame"
               [name]="r.author.displayName || r.author.username"
             />
             {{ r.author.displayName || r.author.username }}

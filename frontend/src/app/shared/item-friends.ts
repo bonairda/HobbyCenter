@@ -5,7 +5,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../api/api';
 import { listFriendsWithItem } from '../api/fn/people-controller/list-friends-with-item';
 import { FriendWithItemView } from '../api/models/friend-with-item-view';
-import { Avatar } from './forum-bits';
+import { Avatar } from './avatar';
 
 /** Las amistades que tienen, siguen o quieren este item (ADR-193). Sin ninguna, no sale. */
 @Component({
@@ -19,7 +19,11 @@ import { Avatar } from './forum-bits';
           @for (f of friends(); track f.username) {
             <li>
               <a [routerLink]="['/u', f.username]">
-                <hc-avatar [url]="f.avatarUrl" [name]="f.displayName || f.username" />
+                <hc-avatar
+                  [url]="f.avatarUrl"
+                  [frame]="f.avatarFrame"
+                  [name]="f.displayName || f.username"
+                />
                 <span>
                   <strong>{{ f.displayName || f.username }}</strong>
                   <small>

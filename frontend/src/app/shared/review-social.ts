@@ -1,4 +1,4 @@
-import { Avatar } from './forum-bits';
+import { Avatar } from './avatar';
 import { RichText } from './rich-text';
 import { Component, inject, input, model, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -77,6 +77,7 @@ import { Dialogs } from './dialogs';
           <div class="reply">
             <hc-avatar
               [url]="r.author.avatarUrl"
+              [frame]="r.author.avatarFrame"
               [name]="r.author.displayName || r.author.username"
             />
             <div class="said">

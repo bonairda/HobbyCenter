@@ -32,7 +32,8 @@ import { AppearanceService } from '../../core/theme/appearance.service';
 import { listRecentTopics } from '../../api/fn/community-controller/list-recent-topics';
 import { RecentTopicView } from '../../api/models/recent-topic-view';
 import { Dialogs } from '../../shared/dialogs';
-import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { Avatar } from '../../shared/avatar';
+import { AgoPipe } from '../../shared/forum-bits';
 import { EmptyState } from '../../shared/states';
 
 /** Una comunidad (/c/:slug): cabecera, unirse o salir, de qué se habla, foros y administración. */
@@ -347,6 +348,7 @@ import { EmptyState } from '../../shared/states';
                         <a class="hc-rise" [routerLink]="['/c', c.slug, 't', topic.id]">
                           <hc-avatar
                             [url]="topic.author?.avatarUrl"
+                            [frame]="topic.author?.avatarFrame"
                             [name]="topic.author?.displayName || topic.author?.username || '?'"
                             [size]="36"
                           />

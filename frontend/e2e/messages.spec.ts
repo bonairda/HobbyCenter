@@ -1,33 +1,51 @@
 import { expect, test } from '@playwright/test';
 import { login, registerVerified } from './support';
 
-/** Fase 24 (ADR-094): escribir a alguien desde su perfil, responder y la bandeja con no leídos. */
-test('mensajes: desde el perfil, respuesta y bandeja', async ({ browser, request }) => {
+/**
+ * Mensajes (ADR-094 y ADR-313): escribir a alguien desde Mensajes, sin pasar por su perfil, que llegue
+ * al momento, responder a uno concreto y ver la bandeja con lo no leído.
+ */
+test('mensajes: elegir a alguien, escribirle y responder citando @mobile', async ({
+  browser,
+  request,
+}) => {
   const ana = await registerVerified(request);
   const bob = await registerVerified(request);
 
   const anaPage = await browser.newPage();
   await login(anaPage, ana);
-  await anaPage.goto(`/u/${bob.username}`);
-  await anaPage.getByRole('button', { name: 'Enviar mensaje' }).click();
-  const dialog = anaPage.getByRole('dialog');
-  await dialog.getByLabel('Escribe un mensaje').fill('Hola Bob, ¿cambiarías tu Catan?');
-  await dialog.getByRole('button', { name: 'Enviar' }).click();
+  await anaPage.goto('/messages');
+  await anaPage.getByRole('button', { name: 'Nuevo mensaje' }).click();
+  await anaPage.getByLabel('Buscar a alguien').fill(bob.username);
+  await anaPage
+    .getByRole('dialog')
+    .getByRole('button', { name: `@${bob.username}` })
+    .click();
+  await expect(anaPage).toHaveURL(new RegExp(`/messages/to/${bob.username}$`));
+  await anaPage.getByLabel('Escribe un mensaje').fill('Hola Bob, ¿cambiarías tu Catan?');
+  await anaPage.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(anaPage).toHaveURL(/\/messages\/[0-9a-f-]+$/);
-  await expect(anaPage.getByText('Hola Bob, ¿cambiarías tu Catan?')).toBeVisible();
+  await expect(anaPage.locator('.msg.mine')).toContainText('Hola Bob, ¿cambiarías tu Catan?');
 
   const bobPage = await browser.newPage();
   await login(bobPage, bob);
   await bobPage.goto('/messages');
   const thread = bobPage.locator('.threads li.unread');
   await expect(thread).toContainText('Hola Bob, ¿cambiarías tu Catan?');
-  await bobPage.screenshot({ path: 'test-results/messages-inbox.png' });
   await thread.locator('a').click();
+  await bobPage.getByRole('button', { name: 'Opciones del mensaje' }).click();
+  await bobPage.getByRole('menuitem', { name: 'Responder' }).click();
   await bobPage.getByLabel('Escribe un mensaje').fill('¡Claro! ¿Qué me ofreces?');
   await bobPage.getByLabel('Escribe un mensaje').press('Enter');
-  await expect(bobPage.locator('.msg.mine')).toContainText('¡Claro! ¿Qué me ofreces?');
+  await expect(bobPage.locator('.msg.mine .quote')).toContainText('¿cambiarías tu Catan?');
 
-  // A Ana le llega en su conversación abierta (se actualiza sola)
-  await expect(anaPage.getByText('¡Claro! ¿Qué me ofreces?')).toBeVisible({ timeout: 15_000 });
-  await anaPage.screenshot({ path: 'test-results/messages-conversation.png' });
+  // A Ana le llega al momento en su chat abierto, sin esperar a la consulta de cada minuto
+  await expect(anaPage.locator('.log').getByText('¡Claro! ¿Qué me ofreces?')).toBeVisible({
+    timeout: 10_000,
+  });
+
+  // Desde el perfil se abre el mismo chat
+  await anaPage.goto(`/u/${bob.username}`);
+  await anaPage.getByRole('button', { name: 'Enviar mensaje' }).click();
+  await expect(anaPage.locator('.msg')).toHaveCount(2);
 });

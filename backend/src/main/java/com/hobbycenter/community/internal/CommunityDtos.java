@@ -14,7 +14,8 @@ final class CommunityDtos {
 	private CommunityDtos() {
 	}
 
-	record CommunityUserRef(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+	record CommunityUserRef(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			String avatarFrame) {
 	}
 
 	/** @param role / status del visitante (null si no es miembro) */

@@ -34,6 +34,9 @@ public class Profile implements Persistable<UUID> {
 
 	private UUID bannerFileId;
 
+	/** Marco de la foto, de los que dan los logros (ADR-314); null = sin marco. */
+	private String avatarFrame;
+
 	private String location;
 
 	@Enumerated(EnumType.STRING)
@@ -69,12 +72,19 @@ public class Profile implements Persistable<UUID> {
 		this.visibility = visibility;
 	}
 
+	public void updateLook(UUID avatarFileId, UUID bannerFileId, String avatarFrame) {
+		this.avatarFileId = avatarFileId;
+		this.bannerFileId = bannerFileId;
+		this.avatarFrame = avatarFrame;
+	}
+
 	public void clearPersonalData() {
 		this.displayName = null;
 		this.bio = null;
 		this.location = null;
 		this.avatarFileId = null;
 		this.bannerFileId = null;
+		this.avatarFrame = null;
 		this.visibility = ProfileVisibility.PRIVATE;
 	}
 
@@ -102,6 +112,10 @@ public class Profile implements Persistable<UUID> {
 
 	public UUID getBannerFileId() {
 		return bannerFileId;
+	}
+
+	public String getAvatarFrame() {
+		return avatarFrame;
 	}
 
 	public UUID getAvatarFileId() {

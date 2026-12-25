@@ -109,7 +109,8 @@ class ReviewInteractions {
 				boolean canDelete = viewer != null
 						&& (viewer.equals(x.userId()) || viewer.equals(r.userId()) || moderator);
 				return new ReviewReplyView(x.id(),
-						new ReviewAuthorView(a.username(), a.displayName(), FileCatalog.thumbUrl(a.avatarFileId())), x.body(),
+						new ReviewAuthorView(a.username(), a.displayName(), FileCatalog.thumbUrl(a.avatarFileId()),
+								a.avatarFrame()), x.body(),
 						x.createdAt(), canDelete);
 			})
 			.toList();

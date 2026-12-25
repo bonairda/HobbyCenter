@@ -5,7 +5,7 @@ import { ComponentPortal } from '@angular/cdk/portal';
 import { Api } from '../api/api';
 import { searchPeople } from '../api/fn/social-controller/search-people';
 import { UserSummaryView } from '../api/models/user-summary-view';
-import { Avatar } from './forum-bits';
+import { Avatar } from './avatar';
 
 /** La lista de personas que sale bajo el campo. */
 @Component({
@@ -21,7 +21,12 @@ import { Avatar } from './forum-bits';
         [class.on]="i === active()"
         (mousedown)="$event.preventDefault(); pick(u)"
       >
-        <hc-avatar [url]="u.avatarUrl" [name]="u.displayName || u.username" [size]="28" />
+        <hc-avatar
+          [url]="u.avatarUrl"
+          [frame]="u.avatarFrame"
+          [name]="u.displayName || u.username"
+          [size]="28"
+        />
         <span
           >{{ u.displayName || u.username }} <small>&#64;{{ u.username }}</small></span
         >

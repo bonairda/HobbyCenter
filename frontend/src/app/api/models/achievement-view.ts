@@ -4,6 +4,7 @@
 export interface AchievementView {
   code: string;
   description?: string;
+  frame?: string;
   hobby?: string;
   icon: string;
   name: string;

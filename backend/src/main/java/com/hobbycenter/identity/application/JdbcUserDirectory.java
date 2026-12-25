@@ -25,7 +25,7 @@ class JdbcUserDirectory implements UserDirectory {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private static final String SELECT = """
-			SELECT u.id, u.username, p.display_name, p.avatar_file_id, p.visibility, s.privacy::text AS privacy
+			SELECT u.id, u.username, p.display_name, p.avatar_file_id, p.avatar_frame, p.visibility, s.privacy::text AS privacy
 			FROM users u
 			JOIN profiles p ON p.user_id = u.id
 			LEFT JOIN user_settings s ON s.user_id = u.id
@@ -99,7 +99,8 @@ class JdbcUserDirectory implements UserDirectory {
 				rs.getObject("avatar_file_id", UUID.class), "PUBLIC".equals(rs.getString("visibility")),
 				"FRIENDS".equals(rs.getString("visibility")), flag(p, "showCollection"), flag(p, "showWishlist"),
 				flag(p, "showLists"), flag(p, "showActivity"),
-				p.hasNonNull("messages") ? p.get("messages").asString() : "EVERYONE");
+				p.hasNonNull("messages") ? p.get("messages").asString() : "EVERYONE",
+				rs.getString("avatar_frame"));
 	}
 
 	private static boolean flag(JsonNode node, String name) {

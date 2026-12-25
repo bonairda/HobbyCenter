@@ -1,3 +1,4 @@
+import { Avatar } from '../../shared/avatar';
 import { SmallImage } from '../../shared/small-image';
 import { NetworkQuality } from '../../core/network/network-quality';
 import { Activity } from '../../core/network/activity';
@@ -105,6 +106,7 @@ function rank(list: readonly string[], slug: string): number {
   selector: 'hc-shell',
   host: { '(document:keydown)': 'searchShortcut($event)' },
   imports: [
+    Avatar,
     SmallImage,
     BottomBar,
     GlobalSearch,
@@ -301,11 +303,6 @@ export class Shell {
     () =>
       ({ SYSTEM: 'brightness_auto', LIGHT: 'light_mode', DARK: 'dark_mode' })[this.theme.mode()],
   );
-
-  protected readonly initial = computed(() => {
-    const me = this.auth.me();
-    return (me?.profile.displayName || me?.username || '?').charAt(0).toUpperCase();
-  });
 
   /** El menú del móvil (ADR-220). «Inicio» no sale: está siempre en la barra de abajo. */
   protected readonly mainTiles = computed<MenuTile[]>(() =>

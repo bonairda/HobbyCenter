@@ -131,6 +131,18 @@ html:has(.shell__bottom-nav) {
   }
 }
 
+// --- Chat abierto (ADR-313) ------------------------------------------------------------------
+// En el móvil, donde está la barra de abajo se escribe el mensaje.
+@media (max-width: 767.98px) {
+  html.hc-chatting {
+    --hc-bottom-dock: 0px;
+
+    .shell__bottom-nav {
+      display: none;
+    }
+  }
+}
+
 // --- Escáner (ADR-217) ---------------------------------------------------------------------
 // Escaneando en un móvil solo se ve el escáner: la imagen, el botón y sus opciones. Lo decide
 // ScanCamera.full, desde que se entra hasta que se cierra la cámara (ADR-226).

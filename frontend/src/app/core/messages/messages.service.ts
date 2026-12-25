@@ -20,6 +20,8 @@ export class MessagesService {
   private readonly quality = inject(NetworkQuality);
   private readonly notifications = inject(NotificationService);
   readonly unread = signal(0);
+  /** Se ha escrito o leído algo desde esta pestaña: la lista de chats se vuelve a pedir. */
+  readonly touched = signal(0);
   private timer: ReturnType<typeof setInterval> | undefined;
   private soon: ReturnType<typeof setTimeout> | undefined;
 
