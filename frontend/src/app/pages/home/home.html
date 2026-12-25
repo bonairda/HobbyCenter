@@ -7,7 +7,7 @@
         <h1>{{ t('home.title') }}</h1>
       }
       <!-- Solo se ve el dashboard; cambiarlo, editarlo o rotarlo va en su menú (ADR-288) -->
-      @if (dashboard(); as d) {
+      @if (!fresh() && dashboard(); as d) {
         <button
           mat-button
           class="switch"
@@ -39,7 +39,8 @@
     }
   }
 
-  @if (dashboard(); as d) {
+  <!-- Recién llegado, solo por dónde empezar: un panel entero a cero no dice nada (ADR-306) -->
+  @if (!fresh() && dashboard(); as d) {
     <h2 class="hc-sr-only">{{ d.name }}</h2>
     <div class="dashboard" (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)">
       <hc-dashboard-view [dashboard]="d" [chips]="false" [(picked)]="picked" />

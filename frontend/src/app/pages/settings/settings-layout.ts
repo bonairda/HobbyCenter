@@ -8,16 +8,15 @@ import { filter, map } from 'rxjs';
 import { onDesktop } from '../../shared/screen';
 import { isNativeApp } from '../../core/native/platform';
 
-/** Cuatro grupos en vez de ocho pestañas; cada página conserva su dirección (ADR-114). */
+/** Tres grupos, los que caben en un móvil sin deslizar (ADR-307); cada página, con su dirección. */
 const GROUPS: { key: string; pages: string[] }[] = [
   { key: 'profile', pages: ['profile'] },
-  { key: 'accountGroup', pages: ['account', 'security', 'subscription'] },
+  { key: 'accountGroup', pages: ['account', 'security', 'subscription', 'data'] },
   {
     key: 'preferences',
     // Los permisos de Android, solo dentro de la app (ADR-126)
     pages: ['appearance', 'record', 'notifications', 'privacy', ...(isNativeApp() ? ['app'] : [])],
   },
-  { key: 'data', pages: ['data'] },
 ];
 
 const ICONS: Record<string, string> = {
@@ -139,13 +138,13 @@ const ICONS: Record<string, string> = {
     .pages {
       display: inline-flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 2px;
       padding: 4px;
       margin-bottom: 20px;
       border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container);
       a {
-        padding: 6px 14px;
+        padding: 6px 10px;
         border-radius: var(--hc-control-radius);
         color: var(--mat-sys-on-surface-variant);
         font: var(--mat-sys-label-large);

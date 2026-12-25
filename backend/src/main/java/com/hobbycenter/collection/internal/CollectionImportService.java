@@ -136,8 +136,13 @@ public class CollectionImportService {
 
 	private final MemberLists lists;
 
+	/** Igual para todos y se pide al abrir cada hobby (ADR-305). */
+	private final com.hobbycenter.shared.cache.ShortMemory<String, List<HobbyListSource>> sourceMemory;
+
 	CollectionImportService(ItemCatalog items, HobbyCatalog catalog, HobbyRules rules, CollectionService collection,
-			MemberLists lists) {
+			MemberLists lists,
+			@org.springframework.beans.factory.annotation.Value("${hobbycenter.catalog.memory:1m}") java.time.Duration memory) {
+		this.sourceMemory = new com.hobbycenter.shared.cache.ShortMemory<>(memory);
 		this.lists = lists;
 		this.items = items;
 		this.catalog = catalog;
@@ -299,6 +304,10 @@ public class CollectionImportService {
 
 	/** Todas las webs que se pueden leer ahora, con el hobby de cada una. */
 	List<HobbyListSource> allListSources() {
+		return sourceMemory.get("all", this::readListSources);
+	}
+
+	private List<HobbyListSource> readListSources() {
 		return rules.activeHobbies()
 			.stream()
 			.filter(h -> h.moduleEnabled(HobbyRules.COLLECTION) || h.moduleEnabled(HobbyRules.TRACKING))

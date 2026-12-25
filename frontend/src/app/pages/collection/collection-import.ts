@@ -224,7 +224,6 @@ const RETRIES = 10;
         @if (sources().length) {
           <section class="start">
             <h2>{{ t('collectionImport.listTitle') }}</h2>
-            <p>{{ t('collectionImport.listLead') }}</p>
             <form class="actions" (ngSubmit)="readList()">
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('collectionImport.listSource') }}</mat-label>

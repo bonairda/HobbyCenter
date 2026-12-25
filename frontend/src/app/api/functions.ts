@@ -493,6 +493,8 @@ export type { ListMyItemIds$Params as ListMyItemIds$Params } from './fn/collecti
 export { listMyItemIds as listMyItemIds } from './fn/collection-controller/list-my-item-ids';
 export type { ExportMyItems$Params as ExportMyItems$Params } from './fn/collection-controller/export-my-items';
 export { exportMyItems as exportMyItems } from './fn/collection-controller/export-my-items';
+export type { CountMyItemsByHobby$Params as CountMyItemsByHobby$Params } from './fn/collection-controller/count-my-items-by-hobby';
+export { countMyItemsByHobby as countMyItemsByHobby } from './fn/collection-controller/count-my-items-by-hobby';
 export type { ListFollowedHobbies$Params as ListFollowedHobbies$Params } from './fn/collection-controller/list-followed-hobbies';
 export { listFollowedHobbies as listFollowedHobbies } from './fn/collection-controller/list-followed-hobbies';
 export type { GetItemPriceHistory$Params as GetItemPriceHistory$Params } from './fn/collection-controller/get-item-price-history';

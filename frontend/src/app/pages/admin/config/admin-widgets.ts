@@ -61,7 +61,6 @@ interface EditTheme extends AdminThemeView {
       <h1 class="page-title">{{ t('admin.widgets.title') }}</h1>
       <mat-tab-group hcKeepTab animationDuration="0ms">
         <mat-tab [label]="t('admin.widgets.widgets')">
-          <p class="muted">{{ t('admin.widgets.widgetsLead') }}</p>
           @for (w of widgets(); track w.code) {
             <div class="row">
               <div class="code">

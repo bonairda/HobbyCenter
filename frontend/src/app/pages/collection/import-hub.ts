@@ -101,8 +101,6 @@ export const FILES = [
               <a mat-flat-button [routerLink]="s.link" [queryParams]="s.params">
                 {{ t('importHub.go') }}<mat-icon iconPositionEnd>arrow_forward</mat-icon>
               </a>
-            } @else {
-              <p class="lead">{{ t('importHub.choose') }}</p>
             }
           </section>
         </div>
@@ -160,6 +158,10 @@ export const FILES = [
     }
     .chip {
       border-radius: var(--hc-control-radius);
+    }
+    /* Hasta elegir, sin tarjeta vacía */
+    .about:not(:has(*)) {
+      display: none;
     }
     .split {
       display: grid;

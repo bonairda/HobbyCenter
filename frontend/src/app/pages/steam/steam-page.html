@@ -9,7 +9,6 @@
   }
   @if (account(); as a) {
     @if (!a.linked) {
-      <p class="muted">{{ t('steam.lead') }}</p>
       @if (a.enabled) {
         <ul class="points">
           <li>

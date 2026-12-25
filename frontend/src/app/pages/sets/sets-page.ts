@@ -54,7 +54,6 @@ const PAGE = 24;
           </button>
         }
       </div>
-      <p class="lead">{{ t('sets.lead') }}</p>
       @if (auth.isAuthenticated()) {
         <mat-button-toggle-group
           class="tabs"

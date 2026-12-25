@@ -184,6 +184,7 @@ export type { Grant } from './models/grant';
 export type { GrantRequest } from './models/grant-request';
 export type { HobbyChipView } from './models/hobby-chip-view';
 export type { HobbyCount } from './models/hobby-count';
+export type { HobbyCountView } from './models/hobby-count-view';
 export type { HobbyDashboardChoice } from './models/hobby-dashboard-choice';
 export type { HobbyDetailView } from './models/hobby-detail-view';
 export type { HobbyMenuEntryRequest } from './models/hobby-menu-entry-request';

@@ -78,7 +78,6 @@ const SIZE = 20;
         </div>
       </div>
       <hc-ledger-nav [slug]="slug()" />
-      <p class="lead">{{ t('ledger.trades.lead') }}</p>
 
       <hc-hobby-chips [filter]="filter" />
 

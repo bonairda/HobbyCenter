@@ -24,7 +24,7 @@ class S3ObjectStorageTests {
 
 	private static URI signedUrl(String publicEndpoint) {
 		var props = new FilesProperties("http://s3:8333", publicEndpoint, "us-east-1", "bucket", "key", "secret", false,
-				DataSize.ofMegabytes(5), Duration.ofHours(1), 60, Duration.ofHours(24));
+				DataSize.ofMegabytes(5), Duration.ofHours(1), Duration.ZERO, 60, Duration.ofHours(24));
 		S3ObjectStorage storage = new S3ObjectStorage(props);
 		try {
 			URI url = storage.presignedGet("bucket", "avatar/a.png", Duration.ofMinutes(5));

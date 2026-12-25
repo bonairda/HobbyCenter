@@ -216,7 +216,6 @@ import { Dialogs } from '../../shared/dialogs';
 
       <section aria-labelledby="sessions-title">
         <h2 id="sessions-title">{{ t('settings.security.sessionsTitle') }}</h2>
-        <p class="hint">{{ t('settings.security.sessionsLead') }}</p>
         <!-- Lo que más se busca aquí va arriba: cerrar todo lo que no sea este dispositivo -->
         @if (sessions().length > 1) {
           <button mat-stroked-button type="button" class="close-others" (click)="closeOthers()">

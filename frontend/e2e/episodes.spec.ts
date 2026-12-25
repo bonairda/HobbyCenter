@@ -19,7 +19,11 @@ test('episodios: apuntar por dónde vas, votar y terminar', async ({ page, reque
   await page.getByRole('button', { name: 'Votar Episodio 1' }).click();
   const stars = page.getByRole('menu').locator('hc-rating .pick');
   // Cuatro estrellas: el lado derecho de la cuarta
-  const box = (await stars.boundingBox())!;
+  // El tamaño de verdad, no el que se ve mientras el menú se abre creciendo
+  const box = await stars.evaluate((e: HTMLElement) => ({
+    width: e.offsetWidth,
+    height: e.offsetHeight,
+  }));
   await stars.click({ position: { x: box.width * 0.78, y: box.height / 2 } });
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Episodio 1: tu nota es 4' })).toBeVisible();

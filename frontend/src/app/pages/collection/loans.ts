@@ -39,7 +39,6 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('loans.pageTitle') }}</h1>
-      <p class="lead">{{ t('loans.lead') }}</p>
       @if (here(); as l) {
         <hc-hobby-chips [filter]="filter" />
         <mat-tab-group hcKeepTab mat-stretch-tabs="false" [(selectedIndex)]="open">

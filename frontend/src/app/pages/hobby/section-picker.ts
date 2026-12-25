@@ -26,7 +26,6 @@ interface Preview {
     <ng-container *transloco="let t">
       @if (nav(); as h) {
         <h1 class="page-title">{{ h.name }}</h1>
-        <p class="lead">{{ t('sections.lead') }}</p>
         <ul class="options">
           @for (s of h.sections; track s.code) {
             @let p = previews()[s.code];

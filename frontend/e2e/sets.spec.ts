@@ -47,13 +47,15 @@ test('sets: marcar con su botón, abrir la ficha, completar y lo que falta a la 
   await page.getByRole('button', { name: `Una copia menos de ${EXPANSION_TITLE}` }).click();
   await page.getByRole('button', { name: `Quitar ${EXPANSION_TITLE} de mi colección` }).click();
   await expect(page.locator('.progress')).toContainText('1 de 2');
-  await page.getByRole('button', { name: 'Lo que falta, a la wishlist' }).click();
+  await page.getByRole('button', { name: 'Lo que falta, a la lista de deseos' }).click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /Confirmar|Aceptar|Añadir|Sí/ })
     .click();
-  await expect(page.getByText('1 añadido a la wishlist')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lo que falta, a la wishlist' })).toBeHidden();
+  await expect(page.getByText('1 añadido a la lista de deseos')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Lo que falta, a la lista de deseos' }),
+  ).toBeHidden();
 
   // Seguirlo como objetivo: sale en «Mis objetivos»
   await page.getByRole('button', { name: 'Ponerlo como objetivo' }).click();

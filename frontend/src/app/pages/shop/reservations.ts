@@ -201,7 +201,6 @@ export class ReservationRow {
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('reservations.mine') }}</h1>
-      <p class="muted">{{ t('reservations.mineLead') }}</p>
       @if (loading()) {
         <hc-skeleton-grid [count]="4" layout="list" />
       } @else {

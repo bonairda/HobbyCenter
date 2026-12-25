@@ -46,14 +46,18 @@ import { problemKey } from '../../core/errors/problem';
             <mat-option [value]="v">{{ t('settings.profile.visibilities.' + v) }}</mat-option>
           }
         </mat-select>
-        <mat-hint>{{ t('settings.profile.visibilityHint') }}</mat-hint>
       </mat-form-field>
-      <div class="save-bar">
-        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
-          {{ t('common.save') }}
-        </button>
-        <a mat-button [routerLink]="['/u', username]">{{ t('settings.profile.viewPublic') }}</a>
-      </div>
+      <a mat-button class="public" [routerLink]="['/u', username]">{{
+        t('settings.profile.viewPublic')
+      }}</a>
+      <!-- Solo cuando hay algo que guardar (ADR-306) -->
+      @if (form.dirty) {
+        <div class="save-bar">
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            {{ t('common.save') }}
+          </button>
+        </div>
+      }
     </form>
   `,
 })

@@ -42,7 +42,6 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
           >
         </div>
       </header>
-      <p class="hint">{{ t('messages.lead') }}</p>
       <mat-button-toggle-group
         [value]="filter()"
         (change)="setFilter($event.value)"

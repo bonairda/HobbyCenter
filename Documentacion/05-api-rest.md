@@ -142,6 +142,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
 | GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]`. Con `?type=`, solo los de ese tipo y con su nombre ([ADR-163](08-registro-decisiones.md#adr-163)) |
 | GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&minQuantity=&maxQuantity=&language=&forSale=&sort=&page=&size=` | 🔐 | Mis items. `forSale`: lo que llevo a vender, que con `sort=sale` va primero. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating`, `quantity`, `price`. `language`: idioma de la carta o `NONE`, sin indicar ([ADR-189](08-registro-decisiones.md#adr-189)). `minQuantity`/`maxQuantity`: copias, ambas incluidas ([ADR-183](08-registro-decisiones.md#adr-183)) |
+| GET | `/me/items/by-hobby` | 🔐 | `[{hobby, count}]`: cuánto se tiene de cada hobby ([ADR-310](08-registro-decisiones.md#adr-310)) |
 | GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus, byLanguage}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |

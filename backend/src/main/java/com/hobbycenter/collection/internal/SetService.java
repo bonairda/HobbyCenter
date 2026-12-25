@@ -358,6 +358,39 @@ public class SetService {
 			.collect(Collectors.toMap(Follow::key, f -> f, (a, b) -> a, LinkedHashMap::new));
 	}
 
+	/** Las expansiones de cartas de un hobby por su clave, sin sus cartas (el total ya viene contado). */
+	private Map<String, SetInfo> cardSets(UUID hobbyId) {
+		Map<String, SetInfo> out = new LinkedHashMap<>();
+		for (CatalogSet s : catalog.catalogSets(hobbyId)) {
+			SetKey key = SetKey.card(s.contentTypeId(), s.value());
+			out.put(key.format(), new SetInfo(key, s.hobbyId(), s.name(), null, s.group(), s.coverItemId(),
+					s.releasedOn(), null, true, s.contentTypeId(), s.size(), null));
+		}
+		return out;
+	}
+
+	/** Cuántas cartas distintas tengo de cada expansión, y cuántas copias de más. */
+	private record CardCounts(Map<String, Integer> owned, Map<String, Integer> duplicates) {
+
+		Progress progress(SetInfo set, Map<String, Follow> follows) {
+			String key = set.key().format();
+			return new Progress(set, owned.getOrDefault(key, 0), duplicates.getOrDefault(key, 0), follows.get(key), null,
+					false);
+		}
+
+	}
+
+	/** Sin pedir las cartas de cada expansión: por la de cada carta mía. */
+	private CardCounts cardCounts(Mine mine) {
+		CardCounts out = new CardCounts(new HashMap<>(), new HashMap<>());
+		catalog.catalogSetOf(mine.quantities().keySet()).forEach((itemId, ref) -> {
+			String key = SetKey.card(ref.contentTypeId(), ref.value()).format();
+			out.owned().merge(key, 1, Integer::sum);
+			out.duplicates().merge(key, Math.max(0, mine.quantities().get(itemId) - 1), Integer::sum);
+		});
+		return out;
+	}
+
 	private Progress progress(SetInfo set, UUID viewer, Mine mine, Map<String, Follow> follows) {
 		String owner = set.ownerId() == null ? null
 				: users.byId(set.ownerId()).map(PublicUser::username).orElse(null);
@@ -383,13 +416,19 @@ public class SetService {
 			.forEach(id -> keys.add(SetKey.list(id).format()));
 		Set<UUID> owned = mine.quantities().keySet();
 		catalog.seriesOf(owned).values().forEach(s -> s.forEach(id -> keys.add(SetKey.series(id).format())));
-		catalog.catalogSetOf(owned)
-			.values()
-			.stream()
-			.distinct()
-			.forEach(r -> keys.add(SetKey.card(r.contentTypeId(), r.value()).format()));
+		CardCounts cards = cardCounts(mine);
+		keys.addAll(cards.owned().keySet());
+		Map<String, SetInfo> known = cardSets(hobby.id());
 		List<Progress> out = new ArrayList<>();
 		for (String raw : keys) {
+			// Las expansiones, de una vez: con una colección grande son cientos (ADR-305)
+			SetInfo card = known.get(raw);
+			if (card != null) {
+				if (inSection(card, section, userId)) {
+					out.add(cards.progress(card, follows));
+				}
+				continue;
+			}
 			SetKey key;
 			try {
 				key = SetKey.parse(raw);
@@ -489,11 +528,7 @@ public class SetService {
 	Explore explore(String hobbySlug, String q, String group, int page, int size, UUID viewer) {
 		HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
 		List<SetInfo> all = new ArrayList<>();
-		// Sets de cartas: sin pedir sus cartas (el total ya viene contado)
-		for (CatalogSet s : catalog.catalogSets(hobby.id())) {
-			all.add(new SetInfo(SetKey.card(s.contentTypeId(), s.value()), s.hobbyId(), s.name(), null, s.group(),
-					s.coverItemId(), s.releasedOn(), null, true, s.contentTypeId(), s.size(), null));
-		}
+		all.addAll(cardSets(hobby.id()).values());
 		List<UUID> seriesIds = catalog.seriesIn(hobby.id());
 		Map<UUID, List<UUID>> seriesMembers = catalog.seriesMembers(seriesIds);
 		Map<UUID, ItemSummary> seriesItems = refs.summaries(seriesIds);
@@ -520,20 +555,10 @@ public class SetService {
 		List<SetInfo> slice = filtered.stream().skip((long) p * sz).limit(sz).toList();
 		Mine mine = viewer == null ? Mine.NONE : mine(viewer, hobbySlug);
 		Map<String, Follow> follows = follows(viewer, hobby.id());
-		// Lo que tengo de cada set de cartas sin pedir sus cartas: por el set de cada carta mía
-		Map<String, Integer> ownedCards = new HashMap<>();
-		Map<String, Integer> dupCards = new HashMap<>();
-		catalog.catalogSetOf(mine.quantities().keySet()).forEach((itemId, ref) -> {
-			String k = SetKey.card(ref.contentTypeId(), ref.value()).format();
-			ownedCards.merge(k, 1, Integer::sum);
-			dupCards.merge(k, Math.max(0, mine.quantities().get(itemId) - 1), Integer::sum);
-		});
+		CardCounts cards = cardCounts(mine);
 		List<Progress> out = slice.stream().map(s -> {
 			if (s.key().kind() == Kind.CARD) {
-				String k = s.key().format();
-				String owner = null;
-				return new Progress(s, viewer == null ? null : ownedCards.getOrDefault(k, 0),
-						viewer == null ? null : dupCards.getOrDefault(k, 0), follows.get(k), owner, false);
+				return viewer == null ? new Progress(s, null, null, null, null, false) : cards.progress(s, follows);
 			}
 			// Sets propios de la página: sus items para saber cuántos tiene quien mira
 			SetInfo full = s.members() != null ? s : info(s.key(), viewer).orElse(null);

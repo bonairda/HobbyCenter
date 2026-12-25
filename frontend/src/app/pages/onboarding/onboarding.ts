@@ -43,7 +43,6 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
       <h1 class="page-title">{{ t('onboarding.title') }}</h1>
       <mat-stepper orientation="vertical" [linear]="false" #stepper>
         <mat-step [label]="t('onboarding.hobbies')">
-          <p class="lead">{{ t('onboarding.hobbiesLead') }}</p>
           <div class="grid">
             @for (h of hobbies(); track h.slug) {
               <button

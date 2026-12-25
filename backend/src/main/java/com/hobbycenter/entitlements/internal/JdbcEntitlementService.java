@@ -89,43 +89,34 @@ class JdbcEntitlementService implements EntitlementService {
 
 	@Override
 	public EffectiveEntitlements effective(UUID userId) {
-		String plan = jdbc.sql("""
-				SELECT p.code FROM user_subscriptions s JOIN plans p ON p.id = s.plan_id
-				WHERE s.user_id = :userId AND s.status = 'ACTIVE'
-				""").param("userId", userId).query(String.class).optional().orElse(null);
-
+		// Todo en una consulta: se pregunta varias veces por pantalla (ADR-310)
 		Map<String, FeatureValue> features = new LinkedHashMap<>();
-		// Todas las features existen en el resultado; las que no da el plan, deshabilitadas.
-		jdbc.sql("SELECT key FROM features ORDER BY key")
-			.query(String.class)
-			.list()
-			.forEach(key -> features.put(key, new FeatureValue(false, 0L, "NONE")));
-
+		String[] plan = new String[1];
+		// Todas las features salen; las que no da el plan, deshabilitadas. Lo dado a la persona (el
+		// plan va en la posición 0) llega después y manda, lo último sobre lo anterior.
 		jdbc.sql("""
-				SELECT f.key, pf.enabled, pf.limit_value
-				FROM user_subscriptions s
-				JOIN plan_features pf ON pf.plan_id = s.plan_id
-				JOIN features f ON f.id = pf.feature_id
-				WHERE s.user_id = :userId AND s.status = 'ACTIVE'
-				""").param("userId", userId).query((rs, i) -> {
-			features.put(rs.getString("key"),
-					new FeatureValue(rs.getBoolean("enabled"), (Long) rs.getObject("limit_value"), "PLAN"));
-			return null;
-		}).list();
-
-		jdbc.sql("""
-				SELECT f.key, ue.enabled, ue.limit_value, ue.source
-				FROM user_entitlements ue JOIN features f ON f.id = ue.feature_id
-				WHERE ue.user_id = :userId AND ue.valid_from <= now()
-				  AND (ue.valid_until IS NULL OR ue.valid_until > now())
-				ORDER BY ue.created_at
-				""").param("userId", userId).query((rs, i) -> {
+				WITH sub AS (
+				  SELECT s.plan_id, p.code FROM user_subscriptions s JOIN plans p ON p.id = s.plan_id
+				  WHERE s.user_id = :userId AND s.status = 'ACTIVE'
+				)
+				SELECT (SELECT code FROM sub) AS plan, x.* FROM (
+				  SELECT 0 AS place, NULL::timestamptz AS given_at, f.key, coalesce(pf.enabled, false) AS enabled,
+				         CASE WHEN pf.plan_id IS NULL THEN 0 ELSE pf.limit_value END AS limit_value,
+				         CASE WHEN pf.plan_id IS NULL THEN 'NONE' ELSE 'PLAN' END AS source
+				  FROM features f LEFT JOIN plan_features pf ON pf.feature_id = f.id AND pf.plan_id = (SELECT plan_id FROM sub)
+				  UNION ALL
+				  SELECT 1, ue.created_at, f.key, ue.enabled, ue.limit_value, ue.source
+				  FROM user_entitlements ue JOIN features f ON f.id = ue.feature_id
+				  WHERE ue.user_id = :userId AND ue.valid_from <= now()
+				    AND (ue.valid_until IS NULL OR ue.valid_until > now())
+				) x ORDER BY x.place, x.given_at, x.key
+				""").param("userId", userId).query(rs -> {
+			plan[0] = rs.getString("plan");
 			features.put(rs.getString("key"), new FeatureValue(rs.getBoolean("enabled"),
 					(Long) rs.getObject("limit_value"), rs.getString("source")));
-			return null;
-		}).list();
+		});
 
-		return new EffectiveEntitlements(plan, features);
+		return new EffectiveEntitlements(plan[0], features);
 	}
 
 	@Override

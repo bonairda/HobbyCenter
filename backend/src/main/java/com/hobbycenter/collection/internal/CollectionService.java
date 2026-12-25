@@ -80,9 +80,12 @@ class CollectionService {
 
 	private final RecordPreferences preferences;
 
+	private final com.hobbycenter.configuration.HobbyCatalog hobbies;
+
 	CollectionService(UserItemRepository userItems, ItemRefs refs, ItemCatalog itemCatalog, HobbyRules rules,
 			EntitlementService entitlements, UserDirectory users, ApplicationEventPublisher events, JdbcClient jdbc,
-			Clock clock, RecordPreferences preferences) {
+			Clock clock, RecordPreferences preferences, com.hobbycenter.configuration.HobbyCatalog hobbies) {
+		this.hobbies = hobbies;
 		this.preferences = preferences;
 		this.userItems = userItems;
 		this.refs = refs;
@@ -468,6 +471,24 @@ class CollectionService {
 			.query((rs, n) -> out.put(rs.getObject("item_id", UUID.class), rs.getString("tracking_status")))
 			.list();
 		return out;
+	}
+
+	@Transactional(readOnly = true)
+	List<CollectionDtos.HobbyCountView> countByHobby(UUID userId) {
+		Map<UUID, String> hobbyOf = hobbies.contentTypes()
+			.stream()
+			.collect(java.util.stream.Collectors.toMap(t -> t.id(), t -> t.hobbySlug()));
+		Map<String, Long> counts = new java.util.TreeMap<>();
+		jdbc.sql("""
+				SELECT content_type_id, count(*) FROM user_items
+				WHERE user_id = :u AND deleted_at IS NULL AND in_collection GROUP BY content_type_id
+				""").param("u", userId).query(rs -> {
+			String hobby = hobbyOf.get(rs.getObject(1, UUID.class));
+			if (hobby != null) {
+				counts.merge(hobby, rs.getLong(2), Long::sum);
+			}
+		});
+		return counts.entrySet().stream().map(e -> new CollectionDtos.HobbyCountView(e.getKey(), e.getValue())).toList();
 	}
 
 	@Transactional(readOnly = true)

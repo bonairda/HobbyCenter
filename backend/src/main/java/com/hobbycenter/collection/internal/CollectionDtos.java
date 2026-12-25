@@ -129,6 +129,9 @@ final class CollectionDtos {
 			Integer wishlistPriority, String trackingStatus) {
 	}
 
+	record HobbyCountView(@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) long count) {
+	}
+
 	record MoneyTotal(@Schema(requiredMode = REQUIRED) String currency, @Schema(requiredMode = REQUIRED) long amountCents) {
 	}
 

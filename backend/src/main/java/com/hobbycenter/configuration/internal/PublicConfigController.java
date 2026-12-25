@@ -42,14 +42,18 @@ class PublicConfigController {
 
 	private final SystemSettings settings;
 
+	private final ConfigCache cache;
+
 	PublicConfigController(HobbyCatalog catalog, ContentTypeRepository types, ContentSchemaRepository schemas,
-			CategoryRepository categories, TagRepository tags, SystemSettings settings) {
+			CategoryRepository categories, TagRepository tags, SystemSettings settings,
+			ConfigCache cache) {
 		this.catalog = catalog;
 		this.types = types;
 		this.schemas = schemas;
 		this.categories = categories;
 		this.tags = tags;
 		this.settings = settings;
+		this.cache = cache;
 	}
 
 	record HobbyView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
@@ -107,6 +111,19 @@ class PublicConfigController {
 			String contactText) {
 	}
 
+	/** Lo que se enseña de un tipo, en todos los idiomas: se pide en cada pantalla del hobby (ADR-310). */
+	private record TypeFacts(UUID id, String code, java.util.Map<String, String> name, String icon, boolean collectible,
+			boolean trackable, boolean sellable, boolean published) {
+	}
+
+	private List<TypeFacts> typesOf(UUID hobbyId) {
+		return cache.get(ConfigCache.CONTENT_TYPES, "facts:" + hobbyId, () -> types.findByHobby(hobbyId)
+			.stream()
+			.map(t -> new TypeFacts(t.getId(), t.getCode(), t.getNameI18n(), t.getIcon(), t.isCollectible(),
+					t.isTrackable(), t.isSellable(), t.getCurrentSchemaId() != null))
+			.toList());
+	}
+
 	@GetMapping("/hobbies")
 	List<HobbyView> listActiveHobbies() {
 		java.util.Set<UUID> hidden = catalog.hiddenHobbies();
@@ -116,12 +133,11 @@ class PublicConfigController {
 	@GetMapping("/hobbies/{slug}")
 	HobbyDetailView getActiveHobby(@PathVariable String slug) {
 		HobbySummary hobby = activeHobby(slug);
-		List<ContentTypeView> contentTypes = types.findByHobby(hobby.id())
+		List<ContentTypeView> contentTypes = typesOf(hobby.id())
 			.stream()
-			.filter(t -> t.getCurrentSchemaId() != null)
-			.map(t -> new ContentTypeView(t.getCode(), I18n.resolve(t.getNameI18n()), t.getIcon(), t.isCollectible(),
-					t.isTrackable(), catalog.publishedSchema(t.getId()).map(s -> s.attributes().size()).orElse(0),
-					t.isSellable()))
+			.filter(TypeFacts::published)
+			.map(t -> new ContentTypeView(t.code(), I18n.resolve(t.name()), t.icon(), t.collectible(), t.trackable(),
+					catalog.publishedSchema(t.id()).map(s -> s.attributes().size()).orElse(0), t.sellable()))
 			.toList();
 		return new HobbyDetailView(HobbyView.of(hobby, catalog.hiddenHobbies()), contentTypes);
 	}
@@ -129,14 +145,14 @@ class PublicConfigController {
 	@GetMapping("/hobbies/{slug}/content-types/{code}/schema")
 	PublicSchemaView getPublishedSchema(@PathVariable String slug, @PathVariable String code) {
 		HobbySummary hobby = activeHobby(slug);
-		ContentType type = types.findByHobby(hobby.id())
+		TypeFacts type = typesOf(hobby.id())
 			.stream()
-			.filter(t -> t.getCode().equals(code))
+			.filter(t -> t.code().equals(code))
 			.findFirst()
 			.orElseThrow(() -> ApiException.notFound("Content type"));
-		HobbyCatalog.PublishedSchema schema = catalog.publishedSchema(type.getId())
+		HobbyCatalog.PublishedSchema schema = catalog.publishedSchema(type.id())
 			.orElseThrow(() -> ApiException.notFound("Schema"));
-		return new PublicSchemaView(type.getCode(), schema.version(),
+		return new PublicSchemaView(type.code(), schema.version(),
 				schema.attributes().stream().map(AttributeView::of).toList());
 	}
 

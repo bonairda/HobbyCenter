@@ -82,6 +82,15 @@ class CollectionFlowTests {
 	}
 
 	@Test
+	void countsWhatIHaveOfEachHobbyAtOnce() {
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + catan, "{\"inCollection\":true}")).hasStatusOk();
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + azul, "{\"inWishlist\":true}")).hasStatusOk();
+		assertThat(send(ana, "GET", "/api/v1/me/items/by-hobby", null)).hasStatusOk()
+			.bodyJson()
+			.isLenientlyEqualTo("[{\"hobby\":\"%s\",\"count\":1}]".formatted(slug));
+	}
+
+	@Test
 	void userBuildsCollectionWishlistTrackingAndPublicList() {
 		assertThat(mvc.get().uri("/api/v1/hobbies/{s}/tracking-states", slug).header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
 			.hasStatusOk()

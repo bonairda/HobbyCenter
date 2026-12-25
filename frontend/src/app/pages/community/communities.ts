@@ -53,9 +53,6 @@ const PAGE = 48;
       <header class="hero" [style.--hobby-color]="here()?.color">
         <div class="titles">
           <h1>{{ t('community.title') }}</h1>
-          <p class="lead">
-            {{ hobby() ? t('community.leadHobby', { hobby: hereName() }) : t('community.lead') }}
-          </p>
           <div class="tools">
             <mat-form-field subscriptSizing="dynamic" class="hc-search search">
               <mat-label>{{ t('community.search') }}</mat-label>
@@ -135,7 +132,6 @@ const PAGE = 48;
                 <span class="body">
                   <strong class="name">{{ t('community.openYours') }}</strong>
                   <span class="desc">{{ t('community.openYoursText') }}</span>
-                  <span class="go">{{ t('community.openOne') }}</span>
                 </span>
               </button>
             }
@@ -155,11 +151,6 @@ const PAGE = 48;
                   <span class="body">
                     <strong class="name">{{ t('community.ideas.' + idea.key + '.title') }}</strong>
                     <span class="desc">{{ t('community.ideas.' + idea.key + '.text') }}</span>
-                    @if (auth.hasFeature('community.create')) {
-                      <span class="go">{{
-                        t(shown().length ? 'community.openOne' : 'community.openFirst')
-                      }}</span>
-                    }
                   </span>
                 </button>
               }

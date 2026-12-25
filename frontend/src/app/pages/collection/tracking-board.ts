@@ -21,10 +21,11 @@ import { problemKey } from '../../core/errors/problem';
 const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING', 'PAINTING'];
 
 /** Seguimiento (/h/:hobby/tracking): una columna por estado; se cambia arrastrando. */
-import { SkeletonGrid } from '../../shared/states';
+import { EmptyState, SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-tracking-board',
   imports: [
+    EmptyState,
     SmallImage,
     SkeletonGrid,
     RouterLink,
@@ -36,14 +37,29 @@ import { SkeletonGrid } from '../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('tracking.title') }}</h1>
-      <p class="lead">{{ t('tracking.lead') }}</p>
-      <a mat-stroked-button class="bring" [routerLink]="['/h', hobby(), 'collection', 'import']">
-        <mat-icon>cloud_download</mat-icon>{{ t('tracking.import') }}
-      </a>
-      @if (loading()) {
+      @if (loading() && !items().length) {
         <hc-skeleton-grid [count]="4" layout="list" />
+      } @else if (!items().length) {
+        <!-- Sin nada, qué hacer en vez de cinco cajas vacías (ADR-306) -->
+        <hc-empty-state
+          icon="checklist"
+          [title]="t('tracking.emptyTitle')"
+          [text]="t('tracking.emptyText')"
+        >
+          <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
+            t('shelf.goToCatalog')
+          }}</a>
+          <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']">
+            <mat-icon>cloud_download</mat-icon>{{ t('tracking.import') }}
+          </a>
+        </hc-empty-state>
+      } @else {
+        <p class="lead">{{ t('tracking.lead') }}</p>
+        <a mat-stroked-button class="bring" [routerLink]="['/h', hobby(), 'collection', 'import']">
+          <mat-icon>cloud_download</mat-icon>{{ t('tracking.import') }}
+        </a>
       }
-      <div class="board" cdkDropListGroup>
+      <div class="board" cdkDropListGroup [hidden]="!items().length">
         @for (col of columns(); track col.state.code) {
           <section class="column" [style.--hc-column]="color(col.state.code)">
             <h2>
@@ -148,6 +164,20 @@ import { SkeletonGrid } from '../../shared/states';
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .board[hidden] {
+      display: none;
+    }
+    /* Uno debajo de otro, un estado vacío es solo su título (y sitio para soltar) */
+    @media (max-width: 599.98px) {
+      .column:not(:has(.card)) {
+        .list {
+          min-height: 16px;
+        }
+        .empty {
+          display: none;
+        }
+      }
     }
     .card {
       display: flex;

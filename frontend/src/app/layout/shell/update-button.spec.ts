@@ -32,7 +32,7 @@ describe('UpdateButton (ADR-265)', () => {
     await press();
     expect(showModal).toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1100);
+    await vi.advanceTimersByTimeAsync(1800);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

@@ -57,7 +57,6 @@ export function byMonth(
       <div class="head">
         <div>
           <h1 class="page-title">{{ t('journal.title') }}</h1>
-          <p class="lead">{{ t('journal.lead') }}</p>
         </div>
         <mat-form-field class="year" subscriptSizing="dynamic">
           <mat-label>{{ t('journal.year') }}</mat-label>

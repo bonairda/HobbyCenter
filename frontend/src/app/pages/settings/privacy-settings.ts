@@ -1,8 +1,8 @@
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -10,20 +10,19 @@ import { Api } from '../../api/api';
 import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { autoSave } from '../../shared/auto-save';
 
 @Component({
   selector: 'hc-privacy-settings',
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
     MatSlideToggleModule,
     TranslocoDirective,
   ],
   template: `
-    <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" *transloco="let t">
-      <p class="lead">{{ t('settings.privacy.lead') }}</p>
+    <form class="form-grid" [formGroup]="form" *transloco="let t">
       @for (key of keys; track key) {
         <mat-slide-toggle [formControlName]="key">{{
           t('settings.privacy.' + key)
@@ -40,11 +39,6 @@ import { problemKey } from '../../core/errors/problem';
         </mat-select>
         <mat-hint>{{ t('settings.privacy.messagesHint') }}</mat-hint>
       </mat-form-field>
-      <div class="save-bar">
-        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
-          {{ t('common.save') }}
-        </button>
-      </div>
     </form>
   `,
   styles: `
@@ -57,9 +51,6 @@ import { problemKey } from '../../core/errors/problem';
     .messages {
       margin-top: 16px;
       max-width: 420px;
-    }
-    .actions {
-      margin-top: 16px;
     }
   `,
 })
@@ -81,22 +72,21 @@ export class PrivacySettings {
     ...this.auth.me()!.settings.privacy,
     messages: this.auth.me()!.settings.privacy.messages ?? 'EVERYONE',
   });
-  protected readonly saving = signal(false);
 
-  async save(): Promise<void> {
-    this.saving.set(true);
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(autoSave(() => this.save()));
+  }
+
+  private async save(): Promise<void> {
     try {
       const me = this.auth.me()!;
       const settings = await this.api.invoke(updateMySettings, {
         body: { ...me.settings, privacy: this.form.getRawValue() },
       });
       this.auth.me.set({ ...me, settings });
-      this.form.markAsPristine();
       this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2500 });
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
-    } finally {
-      this.saving.set(false);
     }
   }
 }

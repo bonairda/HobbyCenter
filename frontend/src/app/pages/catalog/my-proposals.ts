@@ -27,7 +27,6 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('proposals.title') }}</h1>
-      <p class="lead">{{ t('proposals.lead') }}</p>
       <hc-hobby-chips [filter]="filter" />
       @if (!loaded()) {
         <hc-skeleton-grid [count]="6" />

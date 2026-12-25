@@ -1,3 +1,4 @@
+import { MatMenuModule } from '@angular/material/menu';
 import { SavedCopies } from '../../core/network/saved-copies';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -30,6 +31,7 @@ import { ImportPrompt } from './import-prompt';
 @Component({
   selector: 'hc-hobby-home',
   imports: [
+    MatMenuModule,
     ItemCard,
     HobbyDashboard,
     HobbyDiscover,
@@ -64,24 +66,30 @@ import { ImportPrompt } from './import-prompt';
               }
             </div>
             <div class="actions">
-              @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
-                <!-- Traer los datos de otra web, siempre a mano (ADR-167) -->
-                <a
-                  mat-stroked-button
-                  class="short"
-                  [routerLink]="['/h', d.hobby.slug, 'collection', 'import']"
-                >
-                  <mat-icon>cloud_download</mat-icon><span>{{ t('importPrompt.import') }}</span>
-                </a>
-              }
               @if (auth.isAuthenticated()) {
-                <button mat-stroked-button class="short" (click)="customize()">
-                  <mat-icon>tune</mat-icon><span>{{ t('customize.action') }}</span>
-                </button>
                 <button mat-stroked-button (click)="toggleFollow()">
                   <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
                   {{ following() ? t('hobby.following') : t('hobby.follow') }}
                 </button>
+                <!-- Lo que se usa de tarde en tarde, con su nombre y no con un dibujo suelto (ADR-306) -->
+                <button
+                  mat-icon-button
+                  type="button"
+                  [matMenuTriggerFor]="options"
+                  [attr.aria-label]="t('hobby.options')"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #options="matMenu">
+                  @if (canImport(d.hobby.modules)) {
+                    <a mat-menu-item [routerLink]="['/h', d.hobby.slug, 'collection', 'import']">
+                      <mat-icon>cloud_download</mat-icon>{{ t('importPrompt.import') }}
+                    </a>
+                  }
+                  <button mat-menu-item type="button" (click)="customize()">
+                    <mat-icon>tune</mat-icon>{{ t('customize.action') }}
+                  </button>
+                </mat-menu>
               }
             </div>
           </header>
@@ -95,11 +103,16 @@ import { ImportPrompt } from './import-prompt';
                 [section]="section()"
               />
             }
-            <hc-hobby-mine [hobby]="d.hobby.slug" [section]="sectionCode()" />
-            @if (canImport(d.hobby.modules)) {
+            <hc-hobby-mine
+              [hobby]="d.hobby.slug"
+              [section]="sectionCode()"
+              (started)="started.set($event)"
+            />
+            <!-- Quien empieza ya tiene ahí «Importar»: una cosa cada vez -->
+            @if (canImport(d.hobby.modules) && started()) {
               <hc-import-prompt [hobby]="d.hobby.slug" />
             }
-            @if (look.shows('DASHBOARD') && !hasDashboard()) {
+            @if (look.shows('DASHBOARD') && !hasDashboard() && started()) {
               <hc-hobby-dashboard
                 [hobby]="d.hobby.slug"
                 [name]="d.hobby.name"
@@ -118,7 +131,6 @@ import { ImportPrompt } from './import-prompt';
           @if (recommendations().length && look.shows('RECOMMENDATIONS')) {
             <section class="recs" aria-labelledby="recs-title">
               <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
-              <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
               <div class="rec-list">
                 @for (r of recommendations(); track r.id) {
                   <hc-item-card [item]="r" />
@@ -245,7 +257,7 @@ import { ImportPrompt } from './import-prompt';
       color: inherit;
     }
     @media (max-width: 599px) {
-      /* En una fila (ADR-222): los dos que se usan poco, solo con su icono */
+      /* En una fila (ADR-222) */
       .head {
         padding: 16px;
         > div:not(.actions, .backdrop) {
@@ -255,21 +267,6 @@ import { ImportPrompt } from './import-prompt';
       .actions {
         margin-left: 0;
         flex-wrap: nowrap;
-      }
-      .short {
-        min-width: 48px;
-        padding: 0 12px;
-        mat-icon {
-          margin: 0;
-        }
-        span {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
-          white-space: nowrap;
-        }
       }
       .lead {
         display: -webkit-box;
@@ -291,6 +288,8 @@ export class HobbyHome {
   readonly hobby = input.required<string>();
   protected readonly detail = signal<HobbyDetailView | null>(null);
   protected readonly notFound = signal(false);
+  /** Ya tiene algo apuntado en este hobby. */
+  protected readonly started = signal(false);
   /** Fondo de la cabecera. */
   protected readonly covers = signal<string[]>([]);
   protected readonly auth = inject(AuthService);

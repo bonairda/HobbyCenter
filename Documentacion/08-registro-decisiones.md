@@ -3473,3 +3473,68 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** en el móvil, el reparto de estrellas salía roto (un texto para lectores de pantalla usaba una clase que no existe y se veía) y el campo de responder se cortaba.
 - **Decisión** del propietario: el estilo de Amazon. La media con sus estrellas («4,3 de 5»), una fila por estrella con su barra y su porcentaje, y cada reseña con quién la escribe, la nota, el título, la fecha y sus acciones en una línea. Tocar una fila deja solo esas reseñas (`GET /items/{id}/reviews?stars=`; las medias cuentan en la de arriba).
 - **Consecuencias:** las respuestas van con la cara de cada persona y el campo ocupa todo el ancho, con el botón de enviar dentro. Lo que solo es para lectores de pantalla lleva `cdk-visually-hidden`.
+
+### ADR-305 · Miles de personas a la vez <a id="adr-305"></a>
+
+- **Contexto:** se probó con 10.000 cuentas, 120.000 items y 1,8 millones de cosas guardadas. Con 1.000 personas a la vez, abrir una pantalla tardaba de media 1,5 s y a veces más de 20. La causa no eran consultas lentas, sino hacer cola: cada menú, tipo o ajuste ya recordado cogía igualmente una conexión con la base de datos, y una colección grande hacía más de 2.000 consultas para sus expansiones.
+- **Decisión:**
+  - La conexión se coge al hacer la primera consulta (`spring.datasource.connection-fetch: lazy`, `DB_CONNECTION_FETCH`): lo que sale de una caché no gasta ninguna.
+  - Nada se consulta de una en una: las expansiones, los dashboards públicos y los tipos se piden juntos.
+  - Lo que es igual para todos se recuerda un momento con `shared.cache.ShortMemory` (antes, solo de `content`): la primera página del catálogo, el calendario del mes, lo más coleccionado y las webs de las que importar.
+- **Consecuencias:** resultados en la [bitácora](09-bitacora-fases.md). Un item recién publicado puede tardar hasta un minuto en salir en la primera página del catálogo o en el calendario. Lo de cada persona nunca se recuerda. Buscar una palabra que aparece en miles de títulos sigue siendo lo más caro.
+
+### ADR-306 · Menos cosas en cada pantalla <a id="adr-306"></a>
+
+- **Contexto:** a quien llegaba nuevo se le enseñaban cajas vacías, filtros sin nada que filtrar y el mismo botón en varios sitios.
+- **Decisión** del propietario: pulir lo que hay, sin funciones nuevas.
+  - Lo que se usa de tarde en tarde va en un menú «⋮» con su nombre, no en un botón de la cabecera ni en un dibujo suelto: «Proponer algo que falta» en el catálogo; «Importar» y «Personalizar» en el inicio del hobby.
+  - Una pantalla vacía enseña solo qué hacer: ni cifras a cero, ni buscador, ni filtros. El Inicio sin hobbies es solo «Empieza por tus hobbies».
+  - La barra de guardar sale cuando hay algo que guardar. Las preferencias se guardan solas.
+  - Una palabra para cada cosa: «lista de deseos» (no «wishlist») y «dashboard» (no «panel», que es el de administración).
+- **Consecuencias:** en el catálogo, desde el móvil, las cartas empiezan bastante más arriba; escanear está en el botón grande de abajo.
+
+### ADR-307 · Cada cosa se dice una vez <a id="adr-307"></a>
+
+- **Contexto:** muchas pantallas decían lo mismo en el título, en la frase de debajo y en el estado vacío; las cuatro ideas de Comunidades repetían «Abrir la primera». En Ajustes, unas páginas se guardaban solas y otras no, y en el móvil «Mis datos» no cabía en las pestañas.
+- **Decisión** del propietario: nada de textos que se repiten.
+  - Una frase bajo el título solo si dice algo que el título no dice. El estado vacío dice qué hacer, y no se repite en otra parte.
+  - Una idea por frase y la más corta que se entienda. En una tarjeta que se pulsa entera no hace falta otro texto que diga que se pulsa.
+  - Todas las preferencias se guardan solas (`shared/auto-save.ts`): espera a que se deje de tocar, guarda de uno en uno y, si se sale antes, guarda lo pendiente. El perfil y la contraseña siguen con su botón, que sale al escribir.
+  - Lo que se toca de tarde en tarde en Apariencia va plegado. En Avisos, primero este dispositivo y el resumen, y después la tabla.
+  - Ni frases que explican lo que ya se ve («Elige primero de qué hobby es: solo se busca en él»): un selector sin elegir ya dice qué hacer. Se quedan las que cuentan algo que no se ve: qué pasará después, quién lo verá, un límite o un formato.
+- **Consecuencias:** los textos legales no se tocan. Ajustes tiene tres grupos: Perfil, Cuenta y seguridad (con «Mis datos») y Preferencias.
+
+### ADR-308 · Casillas, campos y listas propios <a id="adr-308"></a>
+
+- **Contexto:** casillas, interruptores y conmutadores eran los de Material con otro color, y los campos y listas ocupaban mucho en el móvil.
+- **Decisión:** todo el aspecto está en `src/styles/controls.scss`, sobre las piezas de Material (el teclado y los lectores de pantalla siguen igual).
+  - Casilla: hueco redondeado que se llena con la chispa de la marca. Interruptor: una pieza cuadrada con la estrella de cuatro puntas. Conmutador: un hueco con la opción elegida como pieza, sin rayas.
+  - Campos sin borde: una pieza teñida (`--hc-field`) con una sola marca de color que dice qué se hace. Donde se escribe, una barrita a la izquierda; donde se busca, el icono en su cuadradito; donde se elige, la flecha en el suyo. Al usarlo, la marca se llena con la chispa o con el color del hobby. La moneda o la unidad va en una etiqueta. Sustituye al hueco oscuro con filo de [ADR-298](#adr-298), que queda para interruptores y conmutadores (`--hc-well`).
+  - Miden 48 px (44 en compacto), con 12 px entre ellos. Las filas de un desplegable, 42 px (36 con ratón), y la elegida lleva la misma barrita.
+  - El nombre de un grupo de filtros (`.hc-filter-title`) lleva la misma barrita y una línea hasta el final; con algo elegido, se enciende.
+  - Una lista de cosas que se abren va en `.hc-rows`, con una fila `.hc-row` por cosa, no con una tarjeta para cada una.
+- **Consecuencias:** una pantalla no cambia el aspecto de una casilla ni de un interruptor. El límite del paquete inicial sube a 1,08 MB (216 kB al descargar).
+
+### ADR-309 · El botón central, ordenado <a id="adr-309"></a>
+
+- **Contexto:** con muchas opciones, el semicírculo del botón central tenía varias filas y costaba encontrar algo.
+- **Decisión:** en el semicírculo, como mucho cuatro; si hay más, las tres principales (`main`), y el resto en una tarjeta de cuatro columnas encima. Fuera de un hobby, el semicírculo es Explorar, Listas y Compras, y la tarjeta enseña todos los hobbies.
+- **Consecuencias:** lo principal queda siempre en el mismo sitio, junto al dedo.
+
+### ADR-310 · Lo que es igual para todos no se vuelve a preguntar <a id="adr-310"></a>
+
+- **Contexto:** en un recorrido normal de 12 pantallas, muchas consultas pedían lo mismo para todo el mundo: hobbies visibles, tipos, anuncios, imágenes, funciones del plan.
+- **Decisión:**
+  - En el servidor: qué hobbies tienen items (`ShortMemory`), hobbies ocultos y tipos de un hobby (`ConfigCache`, se olvidan al cambiarlos en administración), anuncios (30 s, y al editarlos) y la dirección firmada de las imágenes públicas (`hobbycenter.files.link-memory`, 4 min).
+  - Lo que puede hacer cada persona según su plan sale en una consulta, no en cuatro, y **no** se recuerda: un cambio de plan vale al momento.
+  - En la web: cómo es un hobby (tipos, estados, categorías, webs conectadas) se pide una vez cada 5 minutos, no en cada pantalla. Se olvida al cambiar algo en administración o al entrar con otra cuenta.
+  - Contar lo que se tiene de cada hobby es una petición (`GET /me/items/by-hobby`), no una por hobby.
+- **Consecuencias:** cifras en la [bitácora](09-bitacora-fases.md). Un fichero privado nunca se recuerda, ni la dirección de una imagen que se está rehaciendo. Un hobby que recibe su primer item puede tardar un minuto en salir en los menús, y un cambio de administración, 5 minutos en verse en una web ya abierta.
+
+### ADR-311 · Una animación al pasar a la versión nueva <a id="adr-311"></a>
+
+- **Contexto:** al pulsar el icono de versión nueva ([ADR-265](#adr-265)) salía un icono con una barra de carga, y al volver nada decía que ya estaba.
+- **Decisión:** dos actos con el mismo dibujo (`hc-update-scene`). Al irse, una pieza de cada hobby gira y entra en el logo mientras acaba lo que esté a medias. Al volver, el logo salta, suelta estrellas y la app se abre en círculo desde él (`hc-update-arrival`, algo más de un segundo).
+  - Lo recuerda una marca en `sessionStorage` que caduca a los 30 segundos y se usa una vez. Sin ella no se descarga nada de la llegada.
+  - La app carga por debajo: la animación no la retrasa, deja pulsar a través y, si falla, se entra sin ella. Con movimiento reducido se ve el logo quieto.
+- **Consecuencias:** «Actualizando» se ve 1,6 segundos como poco (antes 0,9). En el móvil, el nombre de la barra se esconde mientras está el icono: se pisaban.

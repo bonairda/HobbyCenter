@@ -1,0 +1,419 @@
+// Controles propios (ADR-308): casillas, interruptores, conmutadores y las listas que se despliegan.
+// Van encima de brand.scss, con sus mismas piezas: el hueco (--hc-well) para lo que está sin elegir
+// y la chispa (--hc-spark) para lo elegido. Todo sale de variables: vale con cualquier apariencia.
+@use '@angular/material' as mat;
+
+html {
+  // El filo de lo que se puede marcar: a la vista también sin marcar (3:1 sobre la superficie)
+  --hc-check-edge: color-mix(in srgb, var(--mat-sys-on-surface) 58%, transparent);
+  // La estrella de cuatro puntas de la casa
+  --hc-star-shape: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  --hc-picked: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 24%,
+    var(--mat-sys-surface-container-high)
+  );
+
+  @include mat.checkbox-overrides(
+    (
+      state-layer-size: 36px,
+    )
+  );
+  @include mat.slide-toggle-overrides(
+    (
+      track-width: 46px,
+      track-height: 26px,
+      track-shape: var(--hc-control-radius),
+      handle-shape: var(--hc-radius-sm),
+      track-outline-width: 1px,
+      track-outline-color: var(--hc-check-edge),
+      with-icon-handle-size: 20px,
+      selected-handle-size: 20px,
+      selected-with-icon-handle-horizontal-margin: 0 23px,
+      pressed-handle-size: 22px,
+      selected-pressed-handle-horizontal-margin: 0 22px,
+      unselected-pressed-handle-horizontal-margin: 0 2px,
+      unselected-track-color: var(--hc-well),
+      unselected-hover-track-color: var(--hc-well),
+      unselected-focus-track-color: var(--hc-well),
+      unselected-pressed-track-color: var(--hc-well),
+      selected-track-color: var(--hc-spark),
+      selected-hover-track-color: var(--hc-spark),
+      selected-focus-track-color: var(--hc-spark),
+      selected-pressed-track-color: var(--hc-spark),
+      selected-hover-handle-color: var(--mat-sys-on-primary),
+      selected-focus-handle-color: var(--mat-sys-on-primary),
+      selected-pressed-handle-color: var(--mat-sys-on-primary),
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      height: 34px,
+      divider-color: transparent,
+      background-color: transparent,
+      selected-state-background-color: var(--hc-picked),
+      selected-state-text-color: var(--mat-sys-on-surface),
+    )
+  );
+  @include mat.option-overrides(
+    (
+      label-text-size: 0.9375rem,
+      label-text-line-height: 1.3,
+      selected-state-layer-color: var(--hc-picked),
+      selected-state-label-text-color: var(--mat-sys-on-surface),
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--hc-radius),
+      item-label-text-weight: 500,
+      item-icon-color: var(--mat-sys-primary),
+    )
+  );
+}
+
+// --- Casillas ---------------------------------------------------------------------------------
+// Un hueco de esquinas suaves que se llena con la chispa; la marca, gruesa y redondeada
+.mat-mdc-checkbox .mdc-checkbox .mdc-checkbox__background {
+  top: calc((var(--mat-checkbox-state-layer-size, 40px) - 22px) / 2);
+  left: calc((var(--mat-checkbox-state-layer-size, 40px) - 22px) / 2);
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-well);
+  box-shadow: inset 0 0 0 1.5px var(--hc-check-edge);
+  animation: none;
+  transition:
+    transform 220ms cubic-bezier(0.3, 1.8, 0.5, 1),
+    box-shadow 160ms ease;
+}
+.mat-mdc-checkbox
+  .mdc-checkbox
+  .mdc-checkbox__native-control:is(:checked, :indeterminate):enabled
+  ~ .mdc-checkbox__background {
+  background: var(--hc-spark);
+  box-shadow:
+    var(--hc-spark-shadow),
+    inset 0 1px 0 rgb(255 255 255 / 30%);
+}
+.mat-mdc-checkbox .mdc-checkbox:active > .mdc-checkbox__background {
+  transform: scale(0.82);
+}
+.mat-mdc-checkbox .mdc-checkbox__checkmark {
+  inset: auto;
+  width: 14px;
+  height: 14px;
+}
+.mat-mdc-checkbox .mdc-checkbox__checkmark-path {
+  stroke-width: 4.2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mat-mdc-checkbox .mdc-checkbox__mixedmark {
+  width: 10px;
+  border-width: 1.5px;
+}
+.mat-mdc-checkbox .mdc-checkbox__native-control:focus-visible ~ .mdc-checkbox__background {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+.mat-mdc-checkbox .mdc-checkbox__native-control:disabled ~ .mdc-checkbox__background {
+  opacity: 0.45;
+}
+// El brinco ya dice que se ha pulsado: sin la mancha redonda de Material
+.mat-mdc-checkbox .mdc-checkbox :is(.mdc-checkbox__ripple, .mat-mdc-checkbox-ripple) {
+  display: none;
+}
+
+// --- Interruptores ------------------------------------------------------------------------------
+// Apagado, un punto en un hueco; encendido, la pista con la chispa y su estrella en la pieza
+.mat-mdc-slide-toggle {
+  .mdc-switch__icon,
+  .mdc-switch .mdc-switch__ripple {
+    display: none;
+  }
+  .mdc-switch__icons::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    z-index: 1;
+    clip-path: var(--hc-star-shape);
+    background: var(--hc-spark);
+    transform: scale(0) rotate(-90deg);
+    transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .mdc-switch--selected .mdc-switch__icons::before {
+    transform: none;
+  }
+  .mdc-switch--unselected:not(:active) .mdc-switch__handle:has(.mdc-switch__icons) {
+    width: 14px;
+    height: 14px;
+    margin: 0 6px;
+  }
+  .mdc-switch--selected:enabled .mdc-switch__track {
+    box-shadow: var(--hc-spark-shadow);
+  }
+  .mdc-switch:focus-visible .mdc-switch__track {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+  .mdc-label {
+    padding-inline-start: 12px;
+  }
+}
+
+// --- Conmutadores (Todo / Venta / Intercambio…) -------------------------------------------------
+// Un hueco con las opciones dentro; la elegida es una pieza, sin rayas entre ellas
+.mat-button-toggle-group.mat-button-toggle-group-appearance-standard {
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  background: var(--hc-well);
+  box-shadow: inset 0 0 0 1px var(--hc-hairline);
+
+  .mat-button-toggle.mat-button-toggle-appearance-standard {
+    border: 0;
+    border-radius: var(--hc-radius-sm);
+    transition: background-color 160ms ease;
+
+    &.mat-button-toggle-checked {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+      .mat-icon {
+        color: var(--mat-sys-primary);
+      }
+    }
+  }
+}
+.shell__main.in-hobby {
+  --hc-picked: var(--hc-hobby-soft);
+
+  .mat-button-toggle-group .mat-button-toggle.mat-button-toggle-checked {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hc-hobby-accent) 45%, transparent);
+    .mat-icon {
+      color: var(--hc-hobby-accent);
+    }
+  }
+}
+
+// Al elegir una sola, el fondo ya dice cuál es: la marca delante solo movía el texto
+.mat-button-toggle-group[role='radiogroup'] {
+  .mat-button-toggle-checkbox-wrapper {
+    display: none;
+  }
+  .mat-button-toggle-button.mat-button-toggle-button {
+    padding-inline: 0;
+  }
+}
+
+// --- El nombre de un grupo de filtros --------------------------------------------------------------
+// La barrita de los campos, el nombre y una línea fina hasta el final; con algo elegido, se enciende
+.hc-filter-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-small);
+  font-weight: 600;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 4px;
+    height: 16px;
+    border-radius: var(--hc-control-radius);
+    background: color-mix(in srgb, var(--hc-field-accent) 55%, transparent);
+    transition: background 160ms ease;
+  }
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--hc-hairline);
+  }
+  &.on {
+    color: var(--hc-field-accent);
+    &::before {
+      background: var(--hc-field-spark);
+    }
+    &::after {
+      background: var(--hc-cap);
+    }
+  }
+}
+
+// --- Listas que se despliegan: elegir, autocompletar y menús --------------------------------------
+// Una tarjeta separada del campo, con las filas juntas y cada una con sus esquinas
+div.mat-mdc-select-panel.mat-mdc-select-panel,
+div.mat-mdc-autocomplete-panel.mat-mdc-autocomplete-panel {
+  margin-block: 6px;
+  padding: 6px;
+  border-radius: var(--hc-radius);
+  box-shadow:
+    inset 0 0 0 1px var(--hc-hairline),
+    0 14px 34px -14px rgb(0 0 0 / 55%);
+}
+.mat-mdc-menu-panel.mat-mdc-menu-panel {
+  box-shadow:
+    0 0 0 1px var(--hc-hairline),
+    0 14px 34px -14px rgb(0 0 0 / 55%);
+
+  .mat-mdc-menu-content {
+    padding: 6px;
+  }
+  .mat-mdc-menu-item {
+    min-height: 42px;
+    padding-inline: 12px;
+    border-radius: var(--hc-radius-sm);
+  }
+  .mat-icon {
+    margin-inline-end: 12px;
+  }
+}
+.mat-mdc-option.mat-mdc-option {
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 6px 12px;
+  border-radius: var(--hc-radius-sm);
+
+  & + .mat-mdc-option {
+    margin-top: 2px;
+  }
+  // La elegida: teñida y con la misma barrita que un campo
+  &.mdc-list-item--selected:not(.mat-mdc-option-multiple) {
+    position: relative;
+    padding-inline-start: 18px;
+    background: var(--hc-cap);
+    font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 10px;
+      inset-inline-start: 6px;
+      width: 4px;
+      border-radius: var(--hc-control-radius);
+      background: var(--hc-spark);
+    }
+  }
+  .mat-pseudo-checkbox-minimal {
+    color: var(--mat-sys-primary);
+  }
+}
+// Elegir varias: la misma casilla que en los formularios
+.mat-mdc-option .mat-pseudo-checkbox-full {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-well);
+  box-shadow: inset 0 0 0 1.5px var(--hc-check-edge);
+
+  &.mat-pseudo-checkbox-checked {
+    background: var(--hc-spark);
+    box-shadow: none;
+    &::after {
+      top: 3px;
+      left: 3px;
+    }
+  }
+}
+// Con ratón caben más
+@media (hover: hover) and (pointer: fine) {
+  .mat-mdc-option.mat-mdc-option,
+  .mat-mdc-menu-panel.mat-mdc-menu-panel .mat-mdc-menu-item {
+    min-height: 36px;
+  }
+}
+
+// --- Filas -------------------------------------------------------------------------------------
+// Una lista de cosas: una sola tarjeta y una fila por cosa, en vez de una tarjeta para cada una
+.hc-rows {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--hc-hairline);
+  border-radius: var(--hc-radius);
+  background: var(--mat-sys-surface-container-low);
+
+  > .hc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    color: inherit;
+    text-decoration: none;
+
+    & + .hc-row {
+      border-top: 1px solid var(--hc-hairline);
+    }
+    &:is(a, button):hover {
+      background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+    // El dibujo de la fila
+    > .hc-row-icon {
+      flex: none;
+      box-sizing: border-box;
+      width: 36px;
+      height: 36px;
+      padding: 7px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--hc-picked);
+      color: var(--mat-sys-on-surface);
+      font-size: 22px;
+    }
+    // Título y, debajo, los datos en una línea
+    > .hc-row-text {
+      flex: 1;
+      min-width: 0;
+      > * {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      > strong {
+        font: var(--mat-sys-title-small);
+      }
+      > small {
+        font: var(--mat-sys-body-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    > .hc-row-go {
+      flex: none;
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+}
+
+// --- Movimiento y alto contraste ----------------------------------------------------------------
+@mixin still {
+  .mat-mdc-checkbox .mdc-checkbox .mdc-checkbox__background,
+  .mat-mdc-slide-toggle .mdc-switch__icons::before {
+    transition: none;
+  }
+}
+html.motion-reduced {
+  @include still;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.motion-system {
+    @include still;
+  }
+}
+html.contrast-high {
+  --hc-check-edge: var(--mat-sys-on-surface);
+}
+// Con los colores del sistema (contraste de Windows) no hay degradados: que mande el de Material
+@media (forced-colors: active) {
+  .mat-mdc-checkbox .mdc-checkbox .mdc-checkbox__background,
+  .mat-mdc-option .mat-pseudo-checkbox-full {
+    border: 2px solid currentcolor;
+  }
+}

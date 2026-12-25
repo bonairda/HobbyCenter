@@ -115,7 +115,12 @@ class FilesMaintenanceTests {
 		assertThat(key(id, "thumb_key")).endsWith(".jpg");
 		assertThat(key(id, "small_key")).startsWith("small/item-image/").endsWith(".jpg");
 		assertThat(location(id, "small")).contains(key(id, "small_key"));
+		// La misma dirección firmada para todos, sin volver a la base de datos (ADR-310)
+		assertThat(location(id, "small")).isEqualTo(location(id, "small"));
+		makesTheSmallOneOfAnOldImage(upload(ana, png.toByteArray()), png);
+	}
 
+	private void makesTheSmallOneOfAnOldImage(String id, ByteArrayOutputStream png) {
 		String old = key(id, "thumb_key").replace(".jpg", ".png");
 		storage.put("hobbycenter", old, png.toByteArray(), "image/png");
 		jdbc.sql("UPDATE files SET small_key = NULL, thumb_key = :t WHERE id = CAST(:id AS uuid)")
