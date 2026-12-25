@@ -12,6 +12,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/hobbycenter}
     username: ${DB_USERNAME:hobbycenter}
     password: ${DB_PASSWORD:hobbycenter}
+    # La conexión se pide con la primera consulta, no al abrir la transacción: lo que ya está en memoria
+    # (menú, tipos, ajustes) no hace cola por una (ADR-305)
+    connection-fetch: ${DB_CONNECTION_FETCH:lazy}
     hikari:
       # Con 10 (lo de fábrica), 60 peticiones a la vez hacían cola; con 20 se atiende un 50 % más (ADR-208)
       maximum-pool-size: ${DB_POOL_SIZE:20}

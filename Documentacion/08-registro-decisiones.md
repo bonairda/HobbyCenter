@@ -3473,3 +3473,22 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** en el móvil, el reparto de estrellas salía roto (un texto para lectores de pantalla usaba una clase que no existe y se veía) y el campo de responder se cortaba.
 - **Decisión** del propietario: el estilo de Amazon. La media con sus estrellas («4,3 de 5»), una fila por estrella con su barra y su porcentaje, y cada reseña con quién la escribe, la nota, el título, la fecha y sus acciones en una línea. Tocar una fila deja solo esas reseñas (`GET /items/{id}/reviews?stars=`; las medias cuentan en la de arriba).
 - **Consecuencias:** las respuestas van con la cara de cada persona y el campo ocupa todo el ancho, con el botón de enviar dentro. Lo que solo es para lectores de pantalla lleva `cdk-visually-hidden`.
+
+### ADR-305 · Miles de personas a la vez <a id="adr-305"></a>
+
+- **Contexto:** se probó con 10.000 cuentas, 120.000 items y 1,8 millones de cosas guardadas. Con 1.000 personas a la vez, abrir una pantalla tardaba de media 1,5 s y a veces más de 20. La causa no eran consultas lentas, sino hacer cola: cada menú, tipo o ajuste ya recordado cogía igualmente una conexión con la base de datos, y una colección grande hacía más de 2.000 consultas para sus expansiones.
+- **Decisión:**
+  - La conexión se coge al hacer la primera consulta (`spring.datasource.connection-fetch: lazy`, `DB_CONNECTION_FETCH`): lo que sale de una caché no gasta ninguna.
+  - Nada se consulta de una en una: las expansiones, los dashboards públicos y los tipos se piden juntos.
+  - Lo que es igual para todos se recuerda un momento con `shared.cache.ShortMemory` (antes, solo de `content`): la primera página del catálogo, el calendario del mes, lo más coleccionado y las webs de las que importar.
+- **Consecuencias:** resultados en la [bitácora](09-bitacora-fases.md). Un item recién publicado puede tardar hasta un minuto en salir en la primera página del catálogo o en el calendario. Lo de cada persona nunca se recuerda. Buscar una palabra que aparece en miles de títulos sigue siendo lo más caro.
+
+### ADR-306 · Menos cosas en cada pantalla <a id="adr-306"></a>
+
+- **Contexto:** a quien llegaba nuevo se le enseñaban cajas vacías, filtros sin nada que filtrar y el mismo botón en varios sitios.
+- **Decisión** del propietario: pulir lo que hay, sin funciones nuevas.
+  - Lo que se usa de tarde en tarde va en un menú «⋮» con su nombre, no en un botón de la cabecera ni en un dibujo suelto: «Proponer algo que falta» en el catálogo; «Importar» y «Personalizar» en el inicio del hobby.
+  - Una pantalla vacía enseña solo qué hacer: ni cifras a cero, ni buscador, ni filtros. El Inicio sin hobbies es solo «Empieza por tus hobbies».
+  - La barra de guardar sale cuando hay algo que guardar. Las preferencias se guardan solas.
+  - Una palabra para cada cosa: «lista de deseos» (no «wishlist») y «dashboard» (no «panel», que es el de administración).
+- **Consecuencias:** en el catálogo, desde el móvil, las cartas empiezan bastante más arriba; escanear está en el botón grande de abajo.

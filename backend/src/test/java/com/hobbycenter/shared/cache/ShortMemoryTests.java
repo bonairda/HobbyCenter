@@ -1,4 +1,4 @@
-package com.hobbycenter.content.internal;
+package com.hobbycenter.shared.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

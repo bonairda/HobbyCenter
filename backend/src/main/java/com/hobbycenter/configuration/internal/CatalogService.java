@@ -93,10 +93,12 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	@Override
 	public Optional<PublishedSchema> publishedSchema(UUID contentTypeId) {
-		return types.findLive(contentTypeId)
-			.filter(t -> t.getCurrentSchemaId() != null)
-			.flatMap(t -> schemas.findById(t.getCurrentSchemaId()))
-			.map(s -> new PublishedSchema(s.getId(), s.getContentTypeId(), s.getSchemaVersion(), s.toDefs()));
+		// Se pide en casi todas las pantallas y solo cambia al publicar otro desde la administración
+		return cache.get(ConfigCache.CONTENT_TYPES, "schema:" + contentTypeId,
+				() -> types.findLive(contentTypeId)
+					.filter(t -> t.getCurrentSchemaId() != null)
+					.flatMap(t -> schemas.findById(t.getCurrentSchemaId()))
+					.map(s -> new PublishedSchema(s.getId(), s.getContentTypeId(), s.getSchemaVersion(), s.toDefs())));
 	}
 
 	@Override

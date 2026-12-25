@@ -10,7 +10,8 @@ test('elegir las pestañas y los bloques del inicio de un hobby', async ({ page,
   await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lo más popular' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Personalizar' }).click();
+  await page.getByRole('button', { name: 'Opciones del hobby' }).click();
+  await page.getByRole('menuitem', { name: 'Personalizar' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: 'Catálogo' }).uncheck();
   await dialog.getByRole('checkbox', { name: 'Lo más popular' }).uncheck();
@@ -65,7 +66,7 @@ test('copiar el panel público de otra persona', async ({ page, request }) => {
   await page
     .locator('mat-card')
     .filter({ hasText: name })
-    .getByRole('button', { name: 'Usar este panel' })
+    .getByRole('button', { name: 'Usar este dashboard' })
     .click();
   await page.waitForURL(/\/dashboards\/(?!.*shared)[0-9a-f-]{36}/);
   expect(page.url()).not.toContain(id);

@@ -1,4 +1,4 @@
-package com.hobbycenter.content.internal;
+package com.hobbycenter.shared.cache;
 
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  * vuelve a pedir uno solo y los demás siguen con lo anterior: nadie espera a otro, que dentro de una
  * transacción tendría una conexión ocupada mientras tanto.
  */
-final class ShortMemory<K, V> {
+public final class ShortMemory<K, V> {
 
 	private static final int MAX_KEYS = 200;
 
@@ -23,16 +23,16 @@ final class ShortMemory<K, V> {
 	private final ConcurrentHashMap<K, Entry<V>> entries = new ConcurrentHashMap<>();
 
 	/** @param duration cero: no recuerda nada */
-	ShortMemory(Duration duration) {
+	public ShortMemory(Duration duration) {
 		this.nanos = duration.toNanos();
 	}
 
-	V get(K key, Supplier<V> loader) {
+	public V get(K key, Supplier<V> loader) {
 		return get(key, loader, v -> true);
 	}
 
 	/** @param worth si merece la pena recordarlo; lo que no, se calcula cada vez */
-	V get(K key, Supplier<V> loader, Predicate<V> worth) {
+	public V get(K key, Supplier<V> loader, Predicate<V> worth) {
 		if (nanos <= 0) {
 			return loader.get();
 		}
@@ -61,7 +61,7 @@ final class ShortMemory<K, V> {
 		}
 	}
 
-	void clear() {
+	public void clear() {
 		entries.clear();
 	}
 

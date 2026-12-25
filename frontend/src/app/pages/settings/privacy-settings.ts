@@ -40,11 +40,13 @@ import { problemKey } from '../../core/errors/problem';
         </mat-select>
         <mat-hint>{{ t('settings.privacy.messagesHint') }}</mat-hint>
       </mat-form-field>
-      <div class="save-bar">
-        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
-          {{ t('common.save') }}
-        </button>
-      </div>
+      @if (form.dirty) {
+        <div class="save-bar">
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            {{ t('common.save') }}
+          </button>
+        </div>
+      }
     </form>
   `,
   styles: `

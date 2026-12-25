@@ -24,8 +24,8 @@ test('un mazo desde una lista dice lo que falta', async ({ page, request }) => {
   await card.getByRole('button', { name: /^Otra copia/ }).click();
   await expect(card).toContainText('Tienes 0 de 4');
   await page.screenshot({ path: 'test-results/deck.png', fullPage: true });
-  await page.getByRole('button', { name: 'Pasar a la wishlist' }).click();
-  await expect(page.getByText('1 carta añadida a tu wishlist')).toBeVisible();
+  await page.getByRole('button', { name: 'Pasar a la lista de deseos' }).click();
+  await expect(page.getByText('1 carta añadida a tu lista de deseos')).toBeVisible();
 
   await page.goto('/h/tcg/decks');
   await expect(page.locator('.deck')).toContainText('4 cartas');

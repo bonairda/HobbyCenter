@@ -59,7 +59,7 @@
     "collection": "Colección",
     "onboarding": {
       "title": "Empieza por tus hobbies",
-      "text": "Elige los hobbies que te interesan y configura tu privacidad en un minuto.",
+      "text": "Elige los que te interesan y aquí verás lo tuyo: lo que tienes, por dónde vas y lo que sale pronto.",
       "action": "Empezar"
     },
     "editDashboard": "Editar",
@@ -207,7 +207,7 @@
     "listing-exists": "Ya tienes un anuncio activo de este item.",
     "listing-closed": "El anuncio ya no está activo.",
     "listing-reserved": "Cancela primero el acuerdo en marcha.",
-    "own-dashboard": "No puedes valorar tu propio panel.",
+    "own-dashboard": "No puedes valorar tu propio dashboard.",
     "own-listing": "No puedes hacer ofertas a tus propios anuncios.",
     "offer-exists": "Ya tienes una oferta abierta en este anuncio.",
     "offer-closed": "Esta oferta ya no espera tu respuesta.",
@@ -477,7 +477,7 @@
     "privacy": {
       "lead": "Elige qué partes de tu perfil pueden ver otras personas.",
       "showCollection": "Mostrar mi colección",
-      "showWishlist": "Mostrar mi wishlist",
+      "showWishlist": "Mostrar mi lista de deseos",
       "showLists": "Mostrar mis listas",
       "showActivity": "Mostrar mi actividad",
       "messages": "Quién puede escribirme",
@@ -1318,7 +1318,7 @@
       "deleteConfirm": "¿Borrar el logro? Se quitará a las {{count}} personas que lo tienen.",
       "metrics": {
         "COLLECTION_SIZE": "Items en colección",
-        "WISHLIST_SIZE": "Items en wishlist",
+        "WISHLIST_SIZE": "Items en la lista de deseos",
         "COMPLETED": "Items completados",
         "REVIEWS": "Reseñas escritas",
         "COMMUNITY_POSTS": "Mensajes en comunidades",
@@ -2041,7 +2041,7 @@
     "memberSince": "Miembro desde {{date}}",
     "tabs": {
       "collection": "Colección",
-      "wishlist": "Wishlist",
+      "wishlist": "Deseos",
       "lists": "Listas",
       "dashboards": "Dashboards",
       "activity": "Actividad"
@@ -2106,7 +2106,8 @@
     "following": "Siguiendo",
     "recommendations": "Te puede interesar",
     "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos.",
-    "sellable": "Se puede vender"
+    "sellable": "Se puede vender",
+    "options": "Opciones del hobby"
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -2155,7 +2156,7 @@
       "MERGED": "Fusionado"
     },
     "inCollection": "En tu colección",
-    "inWishlist": "En tu wishlist",
+    "inWishlist": "En tu lista de deseos",
     "rating": "{{value}} de 5 estrellas ({{count}} reseñas)",
     "facts": {
       "episodes": "{count, plural, one {# episodio} other {# episodios}}",
@@ -2173,7 +2174,7 @@
     "sortPriceAsc": "Más baratos",
     "didYouMean": "¿Buscabas…?",
     "title": "Catálogo · {{hobby}}",
-    "propose": "Proponer item",
+    "propose": "Proponer algo que falta",
     "allTypes": "Todos",
     "search": "Buscar en el catálogo",
     "category": "Categoría",
@@ -2207,7 +2208,8 @@
       "month": "Mes",
       "wholeYear": "Todo el año"
     },
-    "sortPopular": "Más populares"
+    "sortPopular": "Más populares",
+    "options": "Opciones del catálogo"
   },
   "item": {
     "allGenres": "Ver todas las etiquetas",
@@ -2338,7 +2340,7 @@
     "addToCollection": "Añadir a mi colección",
     "inCollection": "En tu colección",
     "addToWishlist": "Lo quiero",
-    "inWishlist": "En tu wishlist",
+    "inWishlist": "En tu lista de deseos",
     "lists": "Listas",
     "newList": "Nueva lista…",
     "newListName": "Nombre de la nueva lista",
@@ -2374,8 +2376,8 @@
     "customValue": "Valor",
     "customAdd": "Añadir dato",
     "removedFromCollection": "Quitado de tu colección",
-    "wishGranted": "Añadido a tu colección y quitado de tu wishlist",
-    "removedFromWishlist": "Quitado de tu wishlist",
+    "wishGranted": "Añadido a tu colección y quitado de tu lista de deseos",
+    "removedFromWishlist": "Quitado de tu lista de deseos",
     "forTrade": "Para intercambiar",
     "unitLess": "{{label}}: uno menos",
     "unitMore": "{{label}}: +1",
@@ -2396,13 +2398,13 @@
     "filters": "{count, plural, =0 {Filtros y orden} one {Filtros y orden: # puesto} other {Filtros y orden: # puestos}}",
     "collection": {
       "title": "Mi colección",
-      "empty": "Aún no tienes items en tu colección.",
+      "empty": "Busca lo que tienes y toca + para guardarlo.",
       "emptyTitle": "Tu colección está vacía"
     },
     "wishlist": {
-      "title": "Mi wishlist",
-      "empty": "Tu wishlist está vacía.",
-      "emptyTitle": "Tu wishlist está vacía"
+      "title": "Mi lista de deseos",
+      "empty": "Toca «Lo quiero» en una ficha y la tendrás aquí.",
+      "emptyTitle": "Tu lista de deseos está vacía"
     },
     "goToCatalog": "Explora el catálogo",
     "export": "Exportar CSV",
@@ -2421,7 +2423,7 @@
     },
     "import": "Importar",
     "searchcollection": "Buscar en mi colección",
-    "searchwishlist": "Buscar en mi wishlist",
+    "searchwishlist": "Buscar en mi lista de deseos",
     "copies": {
       "label": "Copias",
       "repeated": "Repetidos (2 o más)",
@@ -2436,7 +2438,9 @@
     "empty": "Nada por aquí",
     "advance": "{{label}} siguiente de {{title}}",
     "import": "Traer mi lista de otra web",
-    "moved": "«{{title}}» pasa a {{status}}"
+    "moved": "«{{title}}» pasa a {{status}}",
+    "emptyTitle": "Aún no sigues nada",
+    "emptyText": "Marca en qué estado vas en cualquier ficha y lo verás aquí ordenado."
   },
   "lists": {
     "title": "Mis listas",
@@ -2580,7 +2584,7 @@
       "items": "items",
       "units": "unidades",
       "value": "valor de compra",
-      "wishlist": "en wishlist",
+      "wishlist": "en la lista de deseos",
       "tracked": "con seguimiento",
       "hobbies": "hobbies",
       "noActivity": "Sin actividad reciente.",
@@ -2593,7 +2597,7 @@
       "moreGoals": "Ver mis retos"
     },
     "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración.",
-    "use": "Usar este panel",
+    "use": "Usar este dashboard",
     "openCopy": "Abrir mi copia",
     "saveMine": "Guardar en mis dashboards",
     "whose": "Con los datos de quién",
@@ -2601,7 +2605,7 @@
     "withTheirs": "Con los de {{name}}",
     "copied": "Ya es tuyo, con tus datos. Cámbialo como quieras.",
     "shared": "De otras personas",
-    "sharedLead": "Paneles públicos: al usarlos se copia el diseño, con tus datos.",
+    "sharedLead": "Dashboards públicos: al usarlos se copia el diseño, con tus datos.",
     "sort": "Ordenar",
     "sorts": {
       "RATING": "Mejor valorados",
@@ -2613,7 +2617,7 @@
     "noVotes": "Sin valorar",
     "rate": "Tu valoración",
     "unrate": "Quitar",
-    "noShared": "No hay paneles públicos con estos filtros.",
+    "noShared": "No hay dashboards públicos con estos filtros.",
     "section": {
       "add": "Añadir sección",
       "empty": "Sección vacía",
@@ -2645,7 +2649,7 @@
     "lead": "Lo que hacen tus amistades y las personas que sigues.",
     "verb": {
       "ADDED_TO_COLLECTION": "añadió a su colección",
-      "ADDED_TO_WISHLIST": "añadió a su wishlist",
+      "ADDED_TO_WISHLIST": "añadió a su lista de deseos",
       "TRACKING_CHANGED": "cambió el estado a «{{status}}»",
       "CREATED_LIST": "creó la lista",
       "FOLLOWED": "empezó a seguir a",
@@ -3019,7 +3023,7 @@
     "title": "Estadísticas de {{name}}",
     "titleMine": "Mis estadísticas",
     "inCollection": "En colección",
-    "inWishlist": "En wishlist",
+    "inWishlist": "En la lista de deseos",
     "completed": "Completados",
     "reviews": "Reseñas",
     "averageRating": "Nota media de sus reseñas",
@@ -4139,13 +4143,13 @@
     "attributeName": "Nombre del dato",
     "attributeValue": "Valor de «{{name}}» (vacío para quitarlo)",
     "removeCollection": "Quitar de la colección",
-    "removeWishlist": "Quitar de la wishlist",
+    "removeWishlist": "Quitar de la lista de deseos",
     "remove": "Quitar del todo",
     "done": "{done, plural, one {# hecho} other {# hechos}}",
     "partial": "Hecho: {{done}} · Con error: {{failed}}",
     "confirm": {
       "REMOVE_FROM_COLLECTION": "¿Quitar de tu colección los seleccionados ({{count}})?",
-      "REMOVE_FROM_WISHLIST": "¿Quitar de tu wishlist los seleccionados ({{count}})?",
+      "REMOVE_FROM_WISHLIST": "¿Quitar de tu lista de deseos los seleccionados ({{count}})?",
       "REMOVE": "¿Quitar del todo los seleccionados ({{count}})? Se pierden sus estados, notas y valoraciones."
     },
     "sell": "Vender juntas"
@@ -4276,8 +4280,8 @@
     "dueLabel": "Fecha objetivo",
     "alertOnSale": "Avisarme si se vende algo que me falta",
     "unfollow": "Dejar de seguir",
-    "wishlistMissing": "Lo que falta, a la wishlist",
-    "wishlisted": "{count, plural, =0 {Ya estaba todo en tu wishlist} one {# añadido a la wishlist} other {# añadidos a la wishlist}}",
+    "wishlistMissing": "Lo que falta, a la lista de deseos",
+    "wishlisted": "{count, plural, =0 {Ya estaba todo en tu lista de deseos} one {# añadido a la lista de deseos} other {# añadidos a la lista de deseos}}",
     "ownTitle": "Tu lista",
     "addCards": "Añadir a la lista",
     "public": "Pública (sale en Explorar)",
@@ -4305,7 +4309,7 @@
     "addOne": "Añadir",
     "addOneNamed": "Añadir {{title}} a mi colección",
     "removeOne": "Quitar {{title}} de mi colección",
-    "inWishlist": "En tu wishlist",
+    "inWishlist": "En tu lista de deseos",
     "emptySet": "Esta lista está vacía",
     "emptyOwnTitle": "Tu lista aún no tiene nada",
     "emptyOwnText": "Busca arriba lo que quieras y añádelo; después marca lo que ya tienes.",
@@ -5081,7 +5085,7 @@
   },
   "customize": {
     "block": {
-      "DASHBOARD": "Mi panel",
+      "DASHBOARD": "Mi dashboard",
       "MINE": "Mis números",
       "CONTINUE": "Continúa",
       "SETS": "Mis sets",
@@ -5234,8 +5238,8 @@
     "toGet": "por conseguir",
     "cost": "cuesta lo que falta",
     "costPartly": "cuesta lo que falta ({count, plural, one {# sin precio} other {# sin precio}})",
-    "wish": "Pasar a la wishlist",
-    "wished": "{count, plural, =0 {Ya estaban todas en tu wishlist} one {# carta añadida a tu wishlist} other {# cartas añadidas a tu wishlist}}",
+    "wish": "Pasar a la lista de deseos",
+    "wished": "{count, plural, =0 {Ya estaban todas en tu lista de deseos} one {# carta añadida a tu lista de deseos} other {# cartas añadidas a tu lista de deseos}}",
     "noCards": "Sin cartas todavía",
     "noCardsText": "Añade la primera o pega una lista entera.",
     "have": "Tienes {{owned}} de {{quantity}}",

@@ -1,3 +1,4 @@
+import { MyItems } from '../../core/collection/my-items.service';
 import { SavedCopies } from '../../core/network/saved-copies';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -54,11 +55,21 @@ export class Home {
   private readonly navigation = inject(NavigationService);
   private readonly sections = inject(HobbySections);
   private readonly saved = inject(SavedCopies);
+  private readonly items = inject(MyItems);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
   protected readonly intervals = INTERVALS;
   protected readonly hobbies = signal<FollowedHobbyView[] | null>(null);
   protected readonly dashboards = signal<DashboardSummaryView[]>([]);
+  /** Sin hobbies, sin nada apuntado y sin haber hecho otro dashboard. */
+  protected readonly fresh = computed(
+    () =>
+      this.hobbies()?.length === 0 &&
+      this.dashboards().length < 2 &&
+      !this.items.collection().size &&
+      !this.items.wishlist().size &&
+      !Object.keys(this.items.tracking()).length,
+  );
   protected readonly dashboard = signal<DashboardModel | null>(null);
   protected readonly home = computed<HomeView>(
     () => this.auth.me()?.settings.home ?? { mode: 'PINNED', intervalSeconds: 30 },

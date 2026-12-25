@@ -59,7 +59,7 @@
     "collection": "Collection",
     "onboarding": {
       "title": "Start with your hobbies",
-      "text": "Pick the hobbies you care about and set your privacy in a minute.",
+      "text": "Pick the ones you like and your things will show up here: what you own, where you are and what is coming soon.",
       "action": "Get started"
     },
     "editDashboard": "Edit",
@@ -2106,7 +2106,8 @@
     "following": "Following",
     "recommendations": "You might like",
     "recommendationsLead": "Items owned by collectors with tastes similar to yours.",
-    "sellable": "Can be sold"
+    "sellable": "Can be sold",
+    "options": "Hobby options"
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -2173,7 +2174,7 @@
     "sortPriceAsc": "Cheapest",
     "didYouMean": "Were you looking for…?",
     "title": "Catalog · {{hobby}}",
-    "propose": "Propose item",
+    "propose": "Suggest something missing",
     "allTypes": "All",
     "search": "Search the catalog",
     "category": "Category",
@@ -2207,7 +2208,8 @@
       "month": "Month",
       "wholeYear": "Whole year"
     },
-    "sortPopular": "Most popular"
+    "sortPopular": "Most popular",
+    "options": "Catalogue options"
   },
   "item": {
     "allGenres": "See all tags",
@@ -2396,12 +2398,12 @@
     "filters": "{count, plural, =0 {Filters and order} one {Filters and order: # set} other {Filters and order: # set}}",
     "collection": {
       "title": "My collection",
-      "empty": "Your collection is empty.",
+      "empty": "Find what you own and tap + to keep it here.",
       "emptyTitle": "Your collection is empty"
     },
     "wishlist": {
       "title": "My wishlist",
-      "empty": "Your wishlist is empty.",
+      "empty": "Tap “I want it” on an item and it will be here.",
       "emptyTitle": "Your wishlist is empty"
     },
     "goToCatalog": "Browse the catalog",
@@ -2436,7 +2438,9 @@
     "empty": "Nothing here",
     "advance": "Next {{label}} of {{title}}",
     "import": "Bring my list from another site",
-    "moved": "\"{{title}}\" moved to {{status}}"
+    "moved": "\"{{title}}\" moved to {{status}}",
+    "emptyTitle": "You are not following anything yet",
+    "emptyText": "Set where you are on any item page and you will see it here, sorted."
   },
   "lists": {
     "title": "My lists",

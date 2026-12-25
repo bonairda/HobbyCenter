@@ -28,6 +28,7 @@ import com.hobbycenter.content.ItemCatalog.HobbyPart;
 import com.hobbycenter.content.ItemCatalog.HobbySection;
 import com.hobbycenter.content.ItemCatalog.SetMember;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.cache.ShortMemory;
 
 /**
  * Sets de cartas (ADR-116): los items publicados de un tipo de contenido del mismo grupo (el juego),

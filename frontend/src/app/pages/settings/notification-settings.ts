@@ -85,11 +85,13 @@ type Channel = 'inApp' | 'email' | 'push';
           }
         </tbody>
       </table>
-      <div class="save-bar">
-        <button mat-flat-button (click)="save()" [disabled]="!dirty() || saving()">
-          {{ t('common.save') }}
-        </button>
-      </div>
+      @if (dirty()) {
+        <div class="save-bar">
+          <button mat-flat-button (click)="save()" [disabled]="saving()">
+            {{ t('common.save') }}
+          </button>
+        </div>
+      }
 
       <h2>{{ t('settings.notifications.digestTitle') }}</h2>
       <p class="lead">{{ t('settings.notifications.digestLead') }}</p>

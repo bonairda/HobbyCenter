@@ -107,7 +107,7 @@ type Shelf = 'collection' | 'wishlist';
         }
       </header>
 
-      @if (stats(); as st) {
+      @if (!bare() && stats(); as st) {
         <div class="stats">
           @if (shelf() === 'collection') {
             <div>
@@ -154,7 +154,8 @@ type Shelf = 'collection' | 'wishlist';
           }}</a>
         </p>
       }
-      <div class="filters" [class.open]="filtersOpen()">
+      <!-- Sin nada guardado no hay qué buscar ni ordenar (ADR-306) -->
+      <div class="filters" [class.open]="filtersOpen()" [hidden]="bare()">
         <mat-form-field class="hc-search search" subscriptSizing="dynamic">
           <mat-label>{{ t('shelf.search' + shelf()) }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
@@ -273,7 +274,7 @@ type Shelf = 'collection' | 'wishlist';
         </mat-form-field>
       </div>
 
-      <div class="results-bar">
+      <div class="results-bar" [hidden]="bare()">
         @if (items().length) {
           <button
             mat-button
@@ -387,6 +388,9 @@ type Shelf = 'collection' | 'wishlist';
     </ng-container>
   `,
   styles: `
+    [hidden] {
+      display: none !important;
+    }
     .scanned {
       display: flex;
       flex-wrap: wrap;
@@ -625,6 +629,11 @@ export class MyShelf {
       !!this.cardLanguage() ||
       !!this.place(),
   );
+  protected readonly bare = computed(() => {
+    const s = this.stats();
+    const count = this.shelf() === 'collection' ? s?.collectionCount : s?.wishlistCount;
+    return count === 0 && !this.items().length && !this.filtered();
+  });
   protected page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   /** Edición en bloque (ADR-105). */

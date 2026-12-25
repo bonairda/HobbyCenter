@@ -66,6 +66,7 @@ class Dashboard {
 
 	@OneToMany(mappedBy = "dashboard", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("position")
+	@org.hibernate.annotations.BatchSize(size = 50)
 	private List<DashboardWidget> widgets = new ArrayList<>();
 
 	@CreatedDate

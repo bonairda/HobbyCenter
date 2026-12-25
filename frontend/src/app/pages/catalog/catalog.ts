@@ -1,3 +1,5 @@
+import { MatMenuModule } from '@angular/material/menu';
+import { MatBadgeModule } from '@angular/material/badge';
 import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
 import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -53,6 +55,8 @@ const PAGE_SIZE = 24;
 @Component({
   selector: 'hc-catalog',
   imports: [
+    MatMenuModule,
+    MatBadgeModule,
     EmptyState,
     SkeletonGrid,
     ViewToggle,
@@ -80,18 +84,29 @@ const PAGE_SIZE = 24;
             {{ t('catalog.title', { hobby: section()?.label ?? d.hobby.name }) }}
           </h1>
           @if (navigation.hobbyHas(hobby(), '/scan')) {
-            <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
+            <!-- En el móvil, en el botón grande de abajo -->
+            <a mat-stroked-button class="scan" [routerLink]="['/h', hobby(), 'scan']">
               <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
             </a>
           }
           @if (auth.hasFeature('content.propose')) {
-            <a
-              mat-stroked-button
-              [routerLink]="['/h', hobby(), 'items', 'new']"
-              [queryParams]="{ type: type() ?? section()?.contentType }"
+            <button
+              mat-icon-button
+              type="button"
+              [matMenuTriggerFor]="options"
+              [attr.aria-label]="t('catalog.options')"
             >
-              <mat-icon>add</mat-icon>{{ t('catalog.propose') }}
-            </a>
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #options="matMenu">
+              <a
+                mat-menu-item
+                [routerLink]="['/h', hobby(), 'items', 'new']"
+                [queryParams]="{ type: type() ?? section()?.contentType }"
+              >
+                <mat-icon>post_add</mat-icon>{{ t('catalog.propose') }}
+              </a>
+            </mat-menu>
           }
         </header>
 
@@ -117,6 +132,27 @@ const PAGE_SIZE = 24;
             <mat-icon matPrefix>search</mat-icon>
             <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
           </mat-form-field>
+          <!-- En el móvil los filtros se despliegan, con su botón junto al buscador como en la colección -->
+          @if (filterable().length || categories().length) {
+            <button
+              mat-icon-button
+              type="button"
+              class="filters-toggle"
+              [attr.aria-expanded]="filtersOpen()"
+              [attr.aria-label]="
+                t('catalog.filters') + (activeFilters() ? ' (' + activeFilters() + ')' : '')
+              "
+              (click)="filtersOpen.set(!filtersOpen())"
+            >
+              <mat-icon
+                aria-hidden="true"
+                [matBadge]="activeFilters()"
+                [matBadgeHidden]="!activeFilters()"
+                matBadgeSize="small"
+                >tune</mat-icon
+              >
+            </button>
+          }
           <mat-form-field class="sort" subscriptSizing="dynamic">
             <mat-label>{{ t('catalog.sort') }}</mat-label>
             <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
@@ -137,20 +173,6 @@ const PAGE_SIZE = 24;
           </mat-form-field>
           @if (dated()) {
             <hc-release-when [when]="when()" (changed)="when.set($event); reload()" />
-          }
-          <!-- Orden y vista juntos: en el móvil comparten fila bajo el buscador -->
-          <hc-view-toggle storageKey="catalog" [(mode)]="view" />
-          <!-- En el móvil los filtros se despliegan: si no, las cartas quedaban muy abajo -->
-          @if (filterable().length || categories().length) {
-            <button
-              mat-stroked-button
-              class="filters-toggle"
-              [attr.aria-expanded]="filtersOpen()"
-              (click)="filtersOpen.set(!filtersOpen())"
-            >
-              <mat-icon>tune</mat-icon>
-              {{ t('catalog.filters') }}{{ activeFilters() ? ' (' + activeFilters() + ')' : '' }}
-            </button>
           }
         </div>
 
@@ -317,6 +339,7 @@ const PAGE_SIZE = 24;
           <section class="results">
             <div class="results-bar">
               <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
+              <hc-view-toggle storageKey="catalog" [(mode)]="view" />
             </div>
             @if (loading() && items().length === 0) {
               <hc-skeleton-grid [count]="8" [layout]="view()" />
@@ -375,6 +398,10 @@ const PAGE_SIZE = 24;
     @media (max-width: 599.98px) {
       .head {
         margin-bottom: 8px;
+        flex-wrap: nowrap;
+      }
+      .scan {
+        display: none;
       }
       .types {
         margin: 0 0 12px;
@@ -416,7 +443,6 @@ const PAGE_SIZE = 24;
     @media (max-width: 767.98px) {
       .bar .filters-toggle {
         display: inline-flex;
-        flex: 1 1 auto;
       }
       .filters:not(.open) {
         display: none;
@@ -487,6 +513,7 @@ const PAGE_SIZE = 24;
     .results-bar {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
       margin-bottom: 12px;
       .count {

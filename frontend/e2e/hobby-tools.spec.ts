@@ -62,6 +62,8 @@ test('cada hobby enseña el dashboard que se elige para él', async ({ page, req
     headers,
     data: { name: 'Mis juegos', hobby: 'gaming' },
   });
+  // El hueco del dashboard sale con algo ya apuntado (ADR-306)
+  await request.put('/api/v1/me/items/' + ITEM_ID, { headers, data: { inCollection: true } });
   await login(page, ana);
   await page.goto('/h/gaming');
   const panel = page.locator('hc-hobby-dashboard');
@@ -71,7 +73,8 @@ test('cada hobby enseña el dashboard que se elige para él', async ({ page, req
   await page.reload();
   await expect(panel.getByRole('heading', { name: 'Mis juegos' })).toBeVisible();
   await page.goto('/h/lego');
-  await expect(panel).toContainText('Pon aquí uno de tus dashboards');
+  await expect(page.getByRole('heading', { name: 'Empieza por aquí' })).toBeVisible();
+  await expect(panel).toHaveCount(0);
 
   // En el inicio solo se ve el dashboard; cambiar a otro va en su menú, por hobbies (ADR-288)
   await page.goto('/');

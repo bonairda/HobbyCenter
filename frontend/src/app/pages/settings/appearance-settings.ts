@@ -81,7 +81,8 @@ type ChoiceKey = keyof typeof CHOICES;
   ],
   template: `
     <ng-container *transloco="let t">
-      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+      <!-- Como el resto de la apariencia, se guarda solo al elegir (ADR-306) -->
+      <form class="form-grid" [formGroup]="form">
         <label class="label">{{ t('settings.appearance.theme') }}</label>
         <mat-button-toggle-group
           class="theme-mode"
@@ -97,7 +98,7 @@ type ChoiceKey = keyof typeof CHOICES;
         </mat-button-toggle-group>
         <mat-form-field class="spaced">
           <mat-label>{{ t('shell.language') }}</mat-label>
-          <mat-select formControlName="language">
+          <mat-select formControlName="language" (selectionChange)="save()">
             @for (lang of language.available; track lang) {
               <mat-option [value]="lang">{{ t('lang.' + lang) }}</mat-option>
             }
@@ -105,17 +106,12 @@ type ChoiceKey = keyof typeof CHOICES;
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ t('settings.appearance.timezone') }}</mat-label>
-          <mat-select formControlName="timezone">
+          <mat-select formControlName="timezone" (selectionChange)="save()">
             @for (tz of timezones; track tz) {
               <mat-option [value]="tz">{{ tz }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-        <div class="save-bar">
-          <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
-            {{ t('common.save') }}
-          </button>
-        </div>
       </form>
 
       <header class="style-head">
@@ -483,7 +479,6 @@ export class AppearanceSettings {
     language: [this.settings.language],
     timezone: [this.settings.timezone],
   });
-  protected readonly saving = signal(false);
 
   protected readonly accents = ACCENTS;
   protected readonly swatch = ACCENT_SWATCH;
@@ -560,7 +555,6 @@ export class AppearanceSettings {
   }
 
   async save(): Promise<void> {
-    this.saving.set(true);
     try {
       const me = this.auth.me()!;
       const settings = await this.api.invoke(updateMySettings, {
@@ -575,8 +569,6 @@ export class AppearanceSettings {
       this.snack.open(saved, undefined, { duration: 2500 });
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
-    } finally {
-      this.saving.set(false);
     }
   }
 }

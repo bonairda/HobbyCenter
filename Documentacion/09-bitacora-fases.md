@@ -13,6 +13,26 @@ Plantilla:
 
 ---
 
+## Más rápido y más sencillo (0.30.3) — 2026-12-25
+
+**Hecho:**
+- Prueba de carga con 10.000 cuentas y 120.000 items, cada persona abriendo una pantalla cada 8 s, con los avisos en directo abiertos. El servidor (1,4 GB) y el generador, en el mismo ordenador ([ADR-305](08-registro-decisiones.md#adr-305)):
+
+| Personas a la vez | Abrir una pantalla, antes (media / p95) | Después (media / p95) | Fallos |
+|---|---|---|---|
+| 1.000 | 1,5 s / 8,5 s | 0,03 s / 0,7 s | 0 |
+| 2.000 | — | 1,4 s / 6 s | 0 |
+| 3.000 | — | 5,8 s / 11,6 s | 0 |
+
+- «Mis sets» de una colección grande pasa de 2.032 consultas a 10.
+- Pantallas con menos cosas, sobre todo para quien empieza ([ADR-306](08-registro-decisiones.md#adr-306)).
+
+**Límite conocido:** en este ordenador, unas 2.700 peticiones por segundo. A partir de ahí va más lento, pero no falla. Lo siguiente sería el buscador con palabras muy comunes o un segundo servidor.
+
+**Deuda:** ninguna.
+
+---
+
 ## Tu progreso, de verdad (0.30.2) — 2026-12-25
 
 **Hecho:**

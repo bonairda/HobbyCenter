@@ -48,7 +48,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/h/:hobby/items/:id/edit` | Editar item (autor si no publicado, moderación, administración) | 4 |
 | `/proposals` | Mis propuestas y su estado de revisión | 4 |
 | `/h/:hobby/collection` | Mi colección: totales (items, unidades, valor, con seguimiento), búsqueda, filtro por estado y por copias ([ADR-183](08-registro-decisiones.md#adr-183)) y, en las cartas, por idioma ([ADR-189](08-registro-decisiones.md#adr-189)), orden, export CSV | 5 |
-| `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
+| `/h/:hobby/wishlist` | Mi lista de deseos (prioridad) | 5 |
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando; «+» suma un episodio o capítulo | 5 |
 | `/lists` | Mis listas (crear, también a partir de otras; la edición está en `/lists/:id`), las compartidas conmigo, las guardadas y las de gente que sigues ([ADR-160](08-registro-decisiones.md#adr-160)) | 5 |
 | `/import` | Importar (`?hobby=`, `?from=`): se elige el hobby y de dónde vienen los datos, y se cuenta qué se trae y qué hace falta ([ADR-267](08-registro-decisiones.md#adr-267)) | — |
@@ -411,6 +411,17 @@ Solo en el móvil:
 - **`/ledger`, `/ledger/trades` y el modo feria:** a qué porcentaje salió cada cosa y el total.
 - **Ficha:** copias con − y +; idioma y edición con botones ([ADR-296](08-registro-decisiones.md#adr-296)).
 - **Siempre un hobby elegido** ([ADR-297](08-registro-decisiones.md#adr-297)) en `/ledger`, `/ledger/trades`, `/money`, `/goals`, `/communities`, `/dashboards`, `/u/:username/stats` y `/u/:username/year`. Desaparecen «Todo junto», las tablas por hobby y «Todos los hobbies».
+
+## 0.30.3
+
+Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
+
+- **`/h/:hobby/catalog`:** «Proponer algo que falta» en el «⋮» del título. En el móvil, buscador y filtros en una fila, orden y fecha en otra, y la cuenta con la vista.
+- **`/h/:hobby`:** «Importar» y «Personalizar» en el «⋮». Sin nada apuntado no sale el hueco del dashboard ni la invitación a importar repetida.
+- **`/`:** sin hobbies ni nada guardado, solo «Empieza por tus hobbies».
+- **`/h/:hobby/collection`, `/wishlist` y `/tracking` vacías:** solo qué hacer. En el móvil, un estado sin nada del tablero ocupa una línea.
+- **`/settings`:** la barra de guardar sale al cambiar algo; tema, idioma y zona horaria se guardan solos.
+- **Menú del avatar:** «Contacto» en «Más opciones» (y dentro de Ayuda).
 
 ## 0.30.2
 

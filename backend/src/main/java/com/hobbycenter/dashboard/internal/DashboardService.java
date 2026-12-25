@@ -229,9 +229,11 @@ class DashboardService {
 		Map<UUID, PublicUser> owners = users.byIds(found.values().stream().map(Dashboard::getUserId).distinct().toList());
 		Map<UUID, DashboardDtos.DashboardRatingView> rated = ratings.of(ids, userId);
 		Map<UUID, UUID> copies = copies(userId, ids);
+		Map<UUID, Boolean> seen = new HashMap<>();
 		return ids.stream()
 			.map(found::get)
-			.filter(d -> owners.get(d.getUserId()) != null && users.canSee(owners.get(d.getUserId()), userId, true))
+			.filter(d -> owners.get(d.getUserId()) != null
+					&& seen.computeIfAbsent(d.getUserId(), id -> users.canSee(owners.get(id), userId, true)))
 			.limit(30)
 			.map(d -> {
 				PublicUser owner = owners.get(d.getUserId());

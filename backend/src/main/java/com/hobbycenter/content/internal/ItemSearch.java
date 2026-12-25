@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import com.hobbycenter.configuration.AttributeType;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.cache.ShortMemory;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -51,7 +52,12 @@ class ItemSearch {
 
 	private final ShortMemory<Key, Map<String, Bounds>> boundsMemory;
 
-	ItemSearch(JdbcClient jdbc, @Value("${hobbycenter.catalog.search-memory:10m}") Duration memory) {
+	/** La primera página del catálogo, la que abre todo el mundo: ordenar decenas de miles cada vez cuesta (ADR-305). */
+	private final ShortMemory<Key, List<UUID>> firstPages;
+
+	ItemSearch(JdbcClient jdbc, @Value("${hobbycenter.catalog.search-memory:10m}") Duration memory,
+			@Value("${hobbycenter.catalog.memory:1m}") Duration pageMemory) {
+		this.firstPages = new ShortMemory<>(pageMemory);
 		this.jdbc = jdbc;
 		this.totals = new ShortMemory<>(memory);
 		this.facetMemory = new ShortMemory<>(memory);
@@ -147,8 +153,9 @@ class ItemSearch {
 		}
 		params.put("limit", c.size());
 		params.put("offset", (long) c.page() * c.size());
-		List<UUID> ids = bind(jdbc.sql(sql), params).query(UUID.class).list();
-		return new Result(ids, total);
+		Supplier<List<UUID>> page = () -> bind(jdbc.sql(sql), params).query(UUID.class).list();
+		boolean first = c.page() == 0 && total >= WORTH && shared(c);
+		return new Result(first ? firstPages.get(new Key("page", sql, Map.copyOf(params)), page) : page.get(), total);
 	}
 
 	/**
@@ -185,7 +192,9 @@ class ItemSearch {
 	Map<String, Map<String, Long>> facets(Criteria c, List<String> keys) {
 		// Cada item sale una vez por dato: el valor más repetido dice si la búsqueda es grande
 		return remember(facetMemory, c, keys, () -> countFacets(c, keys),
-				all -> all.values().stream().flatMap(v -> v.values().stream()).anyMatch(n -> n >= WORTH));
+				all -> all.values().stream().flatMap(v -> v.values().stream()).anyMatch(n -> n >= WORTH)
+						// Un dato que no tiene nadie obliga a recorrerlo todo para no encontrar nada
+						|| total(c) >= WORTH);
 	}
 
 	private <V> V remember(ShortMemory<Key, V> memory, Criteria c, List<String> keys, Supplier<V> loader,

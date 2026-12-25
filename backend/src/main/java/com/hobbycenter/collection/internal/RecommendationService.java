@@ -1,9 +1,13 @@
 package com.hobbycenter.collection.internal;
 
+import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +16,7 @@ import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.shared.cache.ShortMemory;
 import com.hobbycenter.shared.web.ApiException;
 
 /**
@@ -36,7 +41,15 @@ class RecommendationService {
 
 	private final ItemCatalog items;
 
-	RecommendationService(JdbcClient jdbc, HobbyCatalog catalog, ItemRefs refs, ItemCatalog items) {
+	/** Lo más coleccionado es igual para todos: contarlo recorre las colecciones enteras (ADR-305). */
+	private final ShortMemory<UUID, List<UUID>> mostCollected;
+
+	private final ShortMemory<UUID, List<UUID>> mostWanted;
+
+	RecommendationService(JdbcClient jdbc, HobbyCatalog catalog, ItemRefs refs, ItemCatalog items,
+			@Value("${hobbycenter.catalog.search-memory:10m}") Duration memory) {
+		this.mostCollected = new ShortMemory<>(memory);
+		this.mostWanted = new ShortMemory<>(memory);
 		this.jdbc = jdbc;
 		this.catalog = catalog;
 		this.refs = refs;
@@ -51,19 +64,7 @@ class RecommendationService {
 	List<CollectionItemRef> popular(String hobby, UUID viewer, int limit) {
 		UUID hobbyId = catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
 		int size = Math.clamp(limit, 1, 24);
-		List<UUID> ids = jdbc.sql("""
-				SELECT ui.item_id FROM user_items ui
-				WHERE ui.hobby_id = :hobby AND (ui.in_collection OR ui.in_wishlist) AND ui.deleted_at IS NULL
-				  AND NOT EXISTS (SELECT 1 FROM user_items o WHERE o.user_id = :user AND o.item_id = ui.item_id AND o.deleted_at IS NULL)
-				GROUP BY ui.item_id
-				ORDER BY count(DISTINCT ui.user_id) DESC, ui.item_id
-				LIMIT :limit
-				""")
-			.param("hobby", hobbyId)
-			.param("user", viewer == null ? new UUID(0, 0) : viewer)
-			.param("limit", size * 2)
-			.query(UUID.class)
-			.list();
+		List<UUID> ids = notMine(mostWanted.get(hobbyId, () -> top(hobbyId, true)), viewer, size * 2);
 		Map<UUID, ItemSummary> summaries = refs.summaries(ids);
 		return ids.stream().map(summaries::get).filter(s -> s != null && s.published()).limit(size).map(refs::ref).toList();
 	}
@@ -99,20 +100,7 @@ class RecommendationService {
 			.query(UUID.class)
 			.list();
 		if (ids.size() < size) {
-			List<UUID> popular = jdbc.sql("""
-					SELECT ui.item_id FROM user_items ui
-					WHERE ui.hobby_id = :hobby AND ui.in_collection AND ui.deleted_at IS NULL
-					  AND NOT EXISTS (SELECT 1 FROM user_items o WHERE o.user_id = :user AND o.item_id = ui.item_id AND o.deleted_at IS NULL)
-					GROUP BY ui.item_id
-					HAVING count(DISTINCT ui.user_id) >= 2
-					ORDER BY count(DISTINCT ui.user_id) DESC, ui.item_id
-					LIMIT :limit
-					""")
-				.param("user", userId)
-				.param("hobby", hobbyId)
-				.param("limit", candidates)
-				.query(UUID.class)
-				.list();
+			List<UUID> popular = notMine(mostCollected.get(hobbyId, () -> top(hobbyId, false)), userId, candidates);
 			ids = java.util.stream.Stream.concat(ids.stream(), popular.stream()).distinct().toList();
 		}
 		if (bySection) {
@@ -126,6 +114,31 @@ class RecommendationService {
 			.limit(size)
 			.map(refs::ref)
 			.toList();
+	}
+
+	/** Los {@value #SECTION_CANDIDATES} que tiene más gente. Sin contar deseos, los que tienen al menos dos personas. */
+	private List<UUID> top(UUID hobbyId, boolean wishlistToo) {
+		return jdbc.sql("SELECT item_id FROM user_items WHERE hobby_id = :hobby AND deleted_at IS NULL AND "
+				+ (wishlistToo ? "(in_collection OR in_wishlist) GROUP BY item_id"
+						: "in_collection GROUP BY item_id HAVING count(*) >= 2")
+				+ " ORDER BY count(*) DESC, item_id LIMIT " + SECTION_CANDIDATES)
+			.param("hobby", hobbyId)
+			.query(UUID.class)
+			.list();
+	}
+
+	private List<UUID> notMine(List<UUID> ids, UUID user, int limit) {
+		if (ids.isEmpty()) {
+			return ids;
+		}
+		Set<UUID> mine = user == null ? Set.of()
+				: new HashSet<>(jdbc
+					.sql("SELECT item_id FROM user_items WHERE user_id = :user AND item_id IN (:ids) AND deleted_at IS NULL")
+					.param("user", user)
+					.param("ids", ids)
+					.query(UUID.class)
+					.list());
+		return ids.stream().filter(id -> !mine.contains(id)).limit(limit).toList();
 	}
 
 }

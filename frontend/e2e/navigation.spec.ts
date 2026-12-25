@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { login } from './support';
+import { login, memberHeaders, registerVerified } from './support';
 
 /** Volver atrás deja cada pantalla como estaba, y guardar está siempre a la vista (ADR-149). */
 const ITEM_ID = process.env['E2E_ITEM_ID']!;
@@ -206,6 +206,10 @@ test('móvil: guardar flota encima de la barra inferior', async ({ page }) => {
     '/settings/notifications',
   ]) {
     await page.goto(url);
+    // En ajustes solo sale al cambiar algo (ADR-306)
+    if (url === '/settings/profile') await page.getByLabel('Ubicación').fill('Aquí ' + Date.now());
+    if (url === '/settings/notifications')
+      await page.locator('main table').getByRole('checkbox').first().click();
     await expect(page.locator('.save-bar').first()).toBeVisible();
     await saveInView(page);
   }
@@ -297,7 +301,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     for (const item of await page.getByRole('menuitem').all()) {
       await expect(item).toBeInViewport({ ratio: 1 });
     }
-    await page.getByRole('menuitem', { name: 'Wishlist' }).click();
+    await page.getByRole('menuitem', { name: 'Lista de deseos' }).click();
     await expect(page).toHaveURL(/\/h\/gaming\/wishlist/);
 
     // En el inicio, el buscador; en las cartas, además, el juego, que también se cambia desde el centro
@@ -312,8 +316,17 @@ test.describe('escanear en el móvil (ADR-151)', () => {
 
   test('móvil: en la colección y en una lista, lo mío sale antes que los filtros', async ({
     page,
+    request,
   }) => {
-    await login(page, admin);
+    // Con algo guardado: vacía no enseña filtros (ADR-306)
+    const ana = await registerVerified(request);
+    const headers = await memberHeaders(request, ana);
+    const saved = await request.put('/api/v1/me/items/' + ITEM_ID, {
+      headers,
+      data: { inCollection: true },
+    });
+    expect(saved.ok()).toBeTruthy();
+    await login(page, ana);
     await page.goto('/h/gaming/collection');
     const copies = page.getByRole('combobox', { name: 'Copias' });
     const filters = page.getByRole('button', { name: /^Filtros y orden/ });

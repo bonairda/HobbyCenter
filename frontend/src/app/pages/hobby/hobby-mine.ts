@@ -1,6 +1,15 @@
 import { SmallImage } from '../../shared/small-image';
 import { SavedCopies } from '../../core/network/saved-copies';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -298,6 +307,8 @@ export class HobbyMine {
   readonly hobby = input.required<string>();
   /** Código de la sección elegida (p. ej. un juego de cartas, ADR-124). */
   readonly section = input<string>();
+  /** Si tiene ya algo apuntado (sin saberlo aún, no avisa). */
+  readonly started = output<boolean>();
 
   protected readonly inProgress = IN_PROGRESS;
   protected readonly plannedStates = PLANNED;
@@ -347,6 +358,7 @@ export class HobbyMine {
         .load(getMyItemStats, { hobby, section }, (s) => {
           if (!fresh()) return;
           this.stats.set(s);
+          this.started.emit(!!(s.collectionCount || s.wishlistCount || s.trackedCount));
           if (!s.collectionCount && !s.wishlistCount && !s.trackedCount && this.has('/lists'))
             void this.api
               .invoke(exploreSets, { hobby, group: section, size: 12 })
