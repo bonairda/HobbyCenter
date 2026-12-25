@@ -123,7 +123,11 @@ test('venta conjunta: solo dinero a cambio @mobile', async ({ page, request }) =
   await chooseHobby(page, dialog, 'Juegos de cartas coleccionables');
   // En las cartas, también el juego
   await expect(box).toBeDisabled();
-  await expect(dialog.getByText('Elige el juego')).toBeVisible();
+  await expect(
+    dialog
+      .getByRole('listbox', { name: 'Juego' })
+      .or(dialog.getByRole('button', { name: 'Juego: Elegir' })),
+  ).toBeVisible();
   await page.screenshot({ path: `test-results/scope-${test.info().project.name}.png` });
   await chooseHobby(page, dialog, 'Videojuegos');
   const asked = page.waitForRequest(/items\/autocomplete\?.*hobby=gaming/);

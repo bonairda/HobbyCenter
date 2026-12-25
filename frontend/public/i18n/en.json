@@ -4,7 +4,6 @@
     "en": "English"
   },
   "sections": {
-    "lead": "Choose what you want to see. Inside, you will only see that.",
     "count": "{count, plural, one {# in the catalog} other {# in the catalog}}",
     "change": "Change"
   },
@@ -342,7 +341,6 @@
     },
     "login": {
       "title": "Sign in",
-      "subtitle": "Access your collections and communities.",
       "submit": "Sign in",
       "forgot": "Forgot your password?",
       "noAccount": "Create an account",
@@ -418,7 +416,6 @@
     "title": "Settings",
     "app": {
       "title": "App permissions",
-      "lead": "HobbyCenter only uses them for this. You can change them any time.",
       "notifications": "Notifications",
       "notificationsUse": "Messages, replies, reservations and news about what you follow.",
       "camera": "Camera",
@@ -450,7 +447,6 @@
       "bio": "Bio",
       "location": "Location",
       "visibility": "Profile visibility",
-      "visibilityHint": "Who can see your bio and activity",
       "visibilities": {
         "PUBLIC": "Public",
         "FRIENDS": "Friends only",
@@ -491,7 +487,6 @@
       "theme": "Theme",
       "timezone": "Time zone",
       "personal": "Your style",
-      "personalLead": "Every change shows at once, on your phone and on the web.",
       "accent": "Main color",
       "accents": {
         "AZURE": "Blue",
@@ -539,7 +534,6 @@
         "DEEP": "Always dark, almost black"
       },
       "hobbyColors": "Your hobby colours",
-      "hobbyColorsLead": "Used in its menu, headers and cards.",
       "hobbyColorOf": "{{hobby}} colour",
       "hobbyColorReset": "Use its own",
       "buttonsAndText": "Buttons and text",
@@ -761,7 +755,7 @@
       "recoveryCopied": "Codes copied",
       "recoveryDone": "I've saved them",
       "recoveryNewTitle": "New codes",
-      "recoveryNewLead": "The previous ones will stop working. Enter a code from your app to continue.",
+      "recoveryNewLead": "The previous ones will stop working.",
       "disableTitle": "Turn off two-step verification",
       "disableLead": "Only your password will protect you. Confirm with it and a code from the app or a recovery code.",
       "password": "Password",
@@ -773,7 +767,6 @@
       "trustedForget": "Forget all",
       "trustedForgotten": "Done: we will ask for the code everywhere again",
       "sessionsTitle": "Open sessions",
-      "sessionsLead": "Close the ones you do not recognise.",
       "thisDevice": "This device",
       "verified": "Verified",
       "started": "Since {{date}}",
@@ -807,10 +800,8 @@
       "showAllSessions": "Show all {{count}} sessions"
     },
     "record": {
-      "lead": "What is already filled in when you record something. You can change it each time.",
       "currencyHint": "Prices in other currencies are converted at the day's rate",
       "cardLanguage": "Language of my cards",
-      "cardLanguageHint": "Cards you add are in this language",
       "splitHint": "How the total is divided when you buy several things together",
       "updateCollection": "Update my collection too when recording",
       "tradesInAccounts": "Count trades in purchases and sales"
@@ -822,7 +813,6 @@
       "title": "Users",
       "staffWithoutMfa": "Staff without two-step verification",
       "staffWithoutMfaHint": "They cannot open the panel until they turn it on in Settings → Security. Click a person to see their page or remove their role.",
-      "lead": "Search users, change status and roles, grant features.",
       "search": "Search by email or username",
       "status": "Status",
       "all": "All",
@@ -1142,7 +1132,6 @@
       "widgets": "Widgets",
       "themes": "Themes",
       "templates": "Templates",
-      "widgetsLead": "Name, sizes, required feature and whether it is active.",
       "themesLead": "Dashboard themes: accent colour of the cards. “Default” uses the hobby colour.",
       "templatesLead": "System templates and the ones shared by users. Hiding one removes it from the listing.",
       "noModule": "no module",
@@ -1541,7 +1530,6 @@
     },
     "audit": {
       "title": "Audit log",
-      "lead": "Recorded sensitive actions: sign-ins, account and role changes, catalog moderation. Click a row for details.",
       "action": "Action",
       "anyAction": "All",
       "actor": "Who",
@@ -1691,7 +1679,6 @@
     },
     "import": {
       "title": "Import to catalog",
-      "lead": "Search a hobby's sources, check what you want and we import it all at once.",
       "step1": "Hobby and source",
       "step2": "Search and check",
       "step3": "Result",
@@ -2102,7 +2089,6 @@
     "follow": "Follow",
     "following": "Following",
     "recommendations": "You might like",
-    "recommendationsLead": "Items owned by collectors with tastes similar to yours.",
     "sellable": "Can be sold",
     "options": "Hobby options"
   },
@@ -2461,7 +2447,6 @@
     "savedDone": "List saved: find it in My lists",
     "savedTitle": "Saved",
     "followingTitle": "From people you follow",
-    "followingLead": "Public lists they have recently created or updated.",
     "addSearch": "Search and add to the list",
     "alreadyIn": "Already in the list",
     "addedOne": "“{{title}}” added to the list",
@@ -2470,7 +2455,6 @@
   "onboarding": {
     "title": "Welcome to HobbyCenter",
     "hobbies": "Your hobbies",
-    "hobbiesLead": "They will show on your home and in the menu.",
     "privacy": "Privacy",
     "privacyLead": "What others see on your profile. You can change it in Settings.",
     "firstItem": "Your collection",
@@ -2479,7 +2463,7 @@
     "back": "Back",
     "search": "Search everything",
     "finish": "Finish",
-    "picksLead": "Have any of these? Mark them and your collection is up and running.",
+    "picksLead": "Do you have any of these?",
     "pickHobbiesFirst": "Pick some hobbies in the first step.",
     "have": "I have it",
     "want": "I want it",
@@ -2621,8 +2605,7 @@
       "title": "Section title",
       "nested": "Inside the previous one",
       "addHere": "Add widget to this section",
-      "untitled": "Section",
-      "hint": "The widgets below only show the hobby and category you choose."
+      "untitled": "Section"
     }
   },
   "externalImport": {
@@ -2636,7 +2619,6 @@
     "view": "View in catalog",
     "imported": "\"{{title}}\" added to the catalog",
     "pickSource": "Pick a source",
-    "pickSourceLead": "This hobby has several external sources: pick where to search.",
     "similar": "Something similar is already in the catalog:"
   },
   "activity": {
@@ -3224,7 +3206,6 @@
     "counterPrompt": "Amount ({{currency}})",
     "sellTitle": "Sell or trade",
     "editListing": "Edit listing",
-    "pickItem": "Choose what you want to sell or trade from your collection.",
     "notOwned": "An item must be in your collection to list it.",
     "price": "Price",
     "currency": "Currency",
@@ -3835,7 +3816,7 @@
     "matched": "{count, plural, one {# found} other {# found}}",
     "doubtful": "{{count}} to confirm",
     "notFound": "{count, plural, one {# not found} other {# not found}}",
-    "reviewLead": "Tick what you want to import. Check the “Is it…?” rows first.",
+    "reviewLead": "Check the “Is it…?” rows.",
     "include": "Import row {{line}}",
     "line": "Row {{line}}",
     "isIt": "Is it…?",
@@ -3883,7 +3864,6 @@
     "progress": "{{done}} of {{total}}. Keep this screen open until it finishes.",
     "waiting": "The other site asks for a pause. We will carry on in a few seconds ({{done}} of {{total}}).",
     "listTitle": "From another site",
-    "listLead": "Type your username on the other site.",
     "listSource": "Site",
     "listUser": "Your username",
     "listButton": "Read my list",
@@ -4309,7 +4289,7 @@
     "empty": "Empty",
     "cover": {
       "choose": "Choose cover",
-      "lead": "Tap the card you want as the cover. Right now it is the most expensive one.",
+      "lead": "The most expensive one shows by default.",
       "leadChosen": "The chosen cover is \"{{title}}\". Tap another card or go back to the most expensive one.",
       "auto": "Use the most expensive",
       "saved": "Cover changed.",
@@ -4341,7 +4321,7 @@
   },
   "contact": {
     "title": "Contact",
-    "lead": "A question, trouble signing in or something to tell us? Write to us and we will reply by email.",
+    "lead": "We reply by email.",
     "write": "Write an email",
     "copy": "Copy the address",
     "copied": "Address copied",
@@ -4444,7 +4424,6 @@
   },
   "steam": {
     "title": "Steam",
-    "lead": "Link your Steam account to bring your games, the hours you have played and your achievements.",
     "points": {
       "games": "Your games and hours. You check the list before giving them a status.",
       "achievements": "Your achievements for each game, updated daily on their own.",
@@ -4606,7 +4585,6 @@
     "bring": "Import",
     "what": "What do you want to import?",
     "from": "Where does it come from?",
-    "choose": "Choose where it comes from and we tell you what is brought in and what you need.",
     "brings": "What is brought in",
     "needs": "What you need",
     "go": "Continue",
@@ -4730,7 +4708,6 @@
     "see": "See"
   },
   "hobbyDashboard": {
-    "hint": "Put one of your dashboards here.",
     "choose": "Choose dashboard",
     "create": "Create one for {{name}}",
     "remove": "Show none"
@@ -4923,9 +4900,7 @@
     "whatHint": "Pick it from the list to link it, or type anything",
     "linked": "Linked to its page",
     "scope": {
-      "choose": "Choose",
-      "hobby": "First choose the hobby: only that one is searched.",
-      "section": "Choose the game to search only its cards."
+      "choose": "Choose"
     },
     "quantity": "Units",
     "ofYours": "{count, plural, one {You have #} other {Out of your #}}",

@@ -28,8 +28,8 @@ const SHOWN = 100;
     TranslocoDirective,
   ],
   template: `
+    <span class="hc-filter-title" [class.on]="!!selected().length">{{ label() }}</span>
     <mat-form-field class="full" subscriptSizing="dynamic" *transloco="let t">
-      <mat-label>{{ label() }}</mat-label>
       <mat-chip-grid #grid>
         @for (v of selected(); track v) {
           <mat-chip-row (removed)="remove(v)">
@@ -67,7 +67,7 @@ const SHOWN = 100;
   styles: `
     .full {
       width: 100%;
-      margin-bottom: 16px;
+      margin-bottom: 20px;
     }
     .count {
       margin-left: 6px;

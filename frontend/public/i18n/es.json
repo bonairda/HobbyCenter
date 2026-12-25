@@ -4,7 +4,6 @@
     "en": "English"
   },
   "sections": {
-    "lead": "Elige qué quieres ver. Dentro solo saldrá lo suyo.",
     "count": "{count, plural, one {# en el catálogo} other {# en el catálogo}}",
     "change": "Cambiar"
   },
@@ -342,7 +341,6 @@
     },
     "login": {
       "title": "Iniciar sesión",
-      "subtitle": "Accede a tus colecciones y comunidades.",
       "submit": "Entrar",
       "forgot": "¿Has olvidado la contraseña?",
       "noAccount": "Crear una cuenta",
@@ -418,7 +416,6 @@
     "title": "Ajustes",
     "app": {
       "title": "Permisos de la app",
-      "lead": "HobbyCenter solo los usa para esto. Puedes cambiarlos cuando quieras.",
       "notifications": "Avisos",
       "notificationsUse": "Mensajes, respuestas, reservas y novedades de lo que sigues.",
       "camera": "Cámara",
@@ -450,7 +447,6 @@
       "bio": "Biografía",
       "location": "Ubicación",
       "visibility": "Visibilidad del perfil",
-      "visibilityHint": "Quién puede ver tu biografía y tu actividad",
       "visibilities": {
         "PUBLIC": "Público",
         "FRIENDS": "Solo amigos",
@@ -491,7 +487,6 @@
       "theme": "Tema",
       "timezone": "Zona horaria",
       "personal": "Tu estilo",
-      "personalLead": "Cada cambio se ve al momento, en el móvil y en la web.",
       "accent": "Color principal",
       "accents": {
         "AZURE": "Azul",
@@ -539,7 +534,6 @@
         "DEEP": "Siempre oscuro, casi negro"
       },
       "hobbyColors": "Color de tus hobbies",
-      "hobbyColorsLead": "El de su menú, sus cabeceras y sus tarjetas.",
       "hobbyColorOf": "Color de {{hobby}}",
       "hobbyColorReset": "Volver al suyo",
       "buttonsAndText": "Botones y letra",
@@ -761,7 +755,7 @@
       "recoveryCopied": "Códigos copiados",
       "recoveryDone": "Ya los he guardado",
       "recoveryNewTitle": "Códigos nuevos",
-      "recoveryNewLead": "Los anteriores dejarán de valer. Escribe un código de tu app para continuar.",
+      "recoveryNewLead": "Los anteriores dejarán de valer.",
       "disableTitle": "Desactivar la verificación en dos pasos",
       "disableLead": "Solo te protegerá la contraseña. Confírmalo con ella y un código de la app o de recuperación.",
       "password": "Contraseña",
@@ -773,7 +767,6 @@
       "trustedForget": "Olvidar todos",
       "trustedForgotten": "Hecho: volveremos a pedirte el código en todos",
       "sessionsTitle": "Sesiones abiertas",
-      "sessionsLead": "Cierra las que no reconozcas.",
       "thisDevice": "Este dispositivo",
       "verified": "Con verificación",
       "started": "Desde el {{date}}",
@@ -807,10 +800,8 @@
       "showAllSessions": "Ver las {{count}} sesiones"
     },
     "record": {
-      "lead": "Lo que sale ya puesto al registrar. Puedes cambiarlo cada vez.",
       "currencyHint": "Los precios en otra moneda se pasan a esta con el cambio del día",
       "cardLanguage": "Idioma de mis cartas",
-      "cardLanguageHint": "Las cartas que añadas van en este idioma",
       "splitHint": "Cómo se divide lo pagado cuando compras varias cosas juntas",
       "updateCollection": "Cambiar también mi colección al registrar",
       "tradesInAccounts": "Contar los intercambios en compras y ventas"
@@ -822,7 +813,6 @@
       "title": "Usuarios",
       "staffWithoutMfa": "Equipo sin verificación en dos pasos",
       "staffWithoutMfaHint": "No pueden entrar en el panel hasta que la activen en Ajustes → Seguridad. Pulsa en una persona para ver su ficha o quitarle el rol.",
-      "lead": "Buscar usuarios, cambiar estado y roles, conceder funciones.",
       "search": "Buscar por email o usuario",
       "status": "Estado",
       "all": "Todos",
@@ -1142,7 +1132,6 @@
       "widgets": "Widgets",
       "themes": "Temas",
       "templates": "Plantillas",
-      "widgetsLead": "Nombre, tamaños, función necesaria y si está activo.",
       "themesLead": "Temas de dashboard: color de acento de las tarjetas. «Predeterminado» usa el color del hobby.",
       "templatesLead": "Plantillas del sistema y las compartidas por usuarios. Ocultar una la retira del listado.",
       "noModule": "sin módulo",
@@ -1541,7 +1530,6 @@
     },
     "audit": {
       "title": "Auditoría",
-      "lead": "Acciones sensibles registradas: accesos, cambios de cuenta y de roles, moderación del catálogo. Pulsa una fila para ver el detalle.",
       "action": "Acción",
       "anyAction": "Todas",
       "actor": "Quién",
@@ -1691,7 +1679,6 @@
     },
     "import": {
       "title": "Importar al catálogo",
-      "lead": "Busca en las fuentes de un hobby, marca lo que quieras y lo importamos de una vez.",
       "step1": "Hobby y fuente",
       "step2": "Busca y marca",
       "step3": "Resultado",
@@ -2102,7 +2089,6 @@
     "follow": "Seguir",
     "following": "Siguiendo",
     "recommendations": "Te puede interesar",
-    "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos.",
     "sellable": "Se puede vender",
     "options": "Opciones del hobby"
   },
@@ -2461,7 +2447,6 @@
     "savedDone": "Lista guardada: la tienes en Mis listas",
     "savedTitle": "Guardadas",
     "followingTitle": "De gente que sigues",
-    "followingLead": "Las listas públicas que han creado o cambiado hace poco.",
     "addSearch": "Buscar y añadir a la lista",
     "alreadyIn": "Ya está en la lista",
     "addedOne": "«{{title}}» añadido a la lista",
@@ -2470,7 +2455,6 @@
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
     "hobbies": "Tus hobbies",
-    "hobbiesLead": "Saldrán en tu inicio y en el menú.",
     "privacy": "Privacidad",
     "privacyLead": "Lo que ven los demás en tu perfil. Se puede cambiar en Ajustes.",
     "firstItem": "Tu colección",
@@ -2479,7 +2463,7 @@
     "back": "Atrás",
     "search": "Buscar en todo",
     "finish": "Terminar",
-    "picksLead": "¿Tienes alguno de estos? Márcalos y tu colección ya estará en marcha.",
+    "picksLead": "¿Tienes alguno de estos?",
     "pickHobbiesFirst": "Elige antes algún hobby en el primer paso.",
     "have": "Lo tengo",
     "want": "Lo quiero",
@@ -2621,8 +2605,7 @@
       "title": "Título de la sección",
       "nested": "Dentro de la anterior",
       "addHere": "Añadir widget en esta sección",
-      "untitled": "Sección",
-      "hint": "Los widgets de debajo solo enseñan el hobby y la categoría que elijas."
+      "untitled": "Sección"
     }
   },
   "externalImport": {
@@ -2636,7 +2619,6 @@
     "view": "Ver en el catálogo",
     "imported": "«{{title}}» añadido al catálogo",
     "pickSource": "Elige la fuente",
-    "pickSourceLead": "Este hobby tiene varias fuentes externas: elige en cuál buscar.",
     "similar": "Ya hay algo parecido en el catálogo:"
   },
   "activity": {
@@ -3224,7 +3206,6 @@
     "counterPrompt": "Importe ({{currency}})",
     "sellTitle": "Vender o intercambiar",
     "editListing": "Editar anuncio",
-    "pickItem": "Elige qué quieres vender o cambiar de tu colección.",
     "notOwned": "Para anunciar un item tiene que estar en tu colección.",
     "price": "Precio",
     "currency": "Moneda",
@@ -3835,7 +3816,7 @@
     "matched": "{count, plural, one {# encontrado} other {# encontrados}}",
     "doubtful": "{{count}} por confirmar",
     "notFound": "{count, plural, one {# sin encontrar} other {# sin encontrar}}",
-    "reviewLead": "Marca lo que quieres importar. Comprueba antes las filas «¿Es…?».",
+    "reviewLead": "Comprueba las filas «¿Es…?».",
     "include": "Importar la fila {{line}}",
     "line": "Fila {{line}}",
     "isIt": "¿Es…?",
@@ -3883,7 +3864,6 @@
     "progress": "{{done}} de {{total}}. Deja esta pantalla abierta hasta que termine.",
     "waiting": "La otra web pide una pausa. Seguimos solos en unos segundos ({{done}} de {{total}}).",
     "listTitle": "Desde otra web",
-    "listLead": "Escribe tu nombre de usuario de la otra web.",
     "listSource": "Web",
     "listUser": "Tu usuario",
     "listButton": "Leer mi lista",
@@ -4309,7 +4289,7 @@
     "empty": "Vacía",
     "cover": {
       "choose": "Elegir portada",
-      "lead": "Toca la carta que quieras de portada. Ahora sale sola la más cara.",
+      "lead": "Ahora sale sola la más cara.",
       "leadChosen": "La portada elegida es «{{title}}». Toca otra carta o vuelve a la más cara.",
       "auto": "Usar la más cara",
       "saved": "Portada cambiada.",
@@ -4341,7 +4321,7 @@
   },
   "contact": {
     "title": "Contacto",
-    "lead": "¿Tienes una duda, un problema para entrar o algo que contarnos? Escríbenos y te respondemos por correo.",
+    "lead": "Te respondemos por correo.",
     "write": "Escribir un correo",
     "copy": "Copiar la dirección",
     "copied": "Dirección copiada",
@@ -4444,7 +4424,6 @@
   },
   "steam": {
     "title": "Steam",
-    "lead": "Vincula tu cuenta de Steam para traer tus juegos, las horas que llevas y tus logros.",
     "points": {
       "games": "Tus juegos y horas. Revisas la lista antes de ponerles estado.",
       "achievements": "Tus logros de cada juego, que se actualizan solos cada día.",
@@ -4606,7 +4585,6 @@
     "bring": "Importar",
     "what": "¿Qué quieres importar?",
     "from": "¿De dónde viene?",
-    "choose": "Elige de dónde viene y te contamos qué se trae y qué necesitas.",
     "brings": "Qué se trae",
     "needs": "Qué necesitas",
     "go": "Continuar",
@@ -4730,7 +4708,6 @@
     "see": "Ver"
   },
   "hobbyDashboard": {
-    "hint": "Pon aquí uno de tus dashboards.",
     "choose": "Elegir dashboard",
     "create": "Crear uno para {{name}}",
     "remove": "No mostrar ninguno"
@@ -4923,9 +4900,7 @@
     "whatHint": "Elígelo de la lista para enlazarlo con su ficha, o escribe lo que quieras",
     "linked": "Enlazado con su ficha",
     "scope": {
-      "choose": "Elegir",
-      "hobby": "Elige primero de qué hobby es: solo se busca en él.",
-      "section": "Elige el juego para buscar solo sus cartas."
+      "choose": "Elegir"
     },
     "quantity": "Unidades",
     "ofYours": "{count, plural, one {Tienes #} other {De las # que tienes}}",

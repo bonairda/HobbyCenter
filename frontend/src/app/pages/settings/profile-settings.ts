@@ -46,7 +46,6 @@ import { problemKey } from '../../core/errors/problem';
             <mat-option [value]="v">{{ t('settings.profile.visibilities.' + v) }}</mat-option>
           }
         </mat-select>
-        <mat-hint>{{ t('settings.profile.visibilityHint') }}</mat-hint>
       </mat-form-field>
       <a mat-button class="public" [routerLink]="['/u', username]">{{
         t('settings.profile.viewPublic')

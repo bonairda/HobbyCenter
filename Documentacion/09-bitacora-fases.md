@@ -27,6 +27,14 @@ Plantilla:
 - «Mis sets» de una colección grande pasa de 2.032 consultas a 10.
 - Pantallas con menos cosas, sobre todo para quien empieza ([ADR-306](08-registro-decisiones.md#adr-306)).
 - Textos más cortos y sin repetir, en español y en inglés; preferencias que se guardan solas y «Mis datos» dentro de «Cuenta y seguridad» ([ADR-307](08-registro-decisiones.md#adr-307)). La V142 lo añade a las novedades.
+- Casillas, interruptores, campos, desplegables y listas con aspecto propio y más compactos ([ADR-308](08-registro-decisiones.md#adr-308)), y el botón central ordenado ([ADR-309](08-registro-decisiones.md#adr-309)). La V143 lo añade a las novedades.
+- Categorías de los filtros con su barrita, y fuera más de 20 frases que explicaban lo obvio.
+- Los filtros del catálogo ya no se salen de la pantalla del móvil.
+- Menos trabajo para el servidor ([ADR-310](08-registro-decisiones.md#adr-310)): en el mismo recorrido de 12 pantallas, con las cachés como en el servidor:
+
+| | Antes | Después, la primera persona | Después, las siguientes |
+|---|---|---|---|
+| Consultas | 1.353 | 1.175 | 1.085 |
 
 **Límite conocido:** en este ordenador, unas 2.700 peticiones por segundo. A partir de ahí va más lento, pero no falla. Lo siguiente sería el buscador con palabras muy comunes o un segundo servidor.
 

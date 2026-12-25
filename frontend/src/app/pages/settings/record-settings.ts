@@ -24,7 +24,6 @@ import { autoSave } from '../../shared/auto-save';
   ],
   template: `
     <form class="form-grid" [formGroup]="form" *transloco="let t">
-      <p class="lead">{{ t('settings.record.lead') }}</p>
       <mat-form-field>
         <mat-label>{{ t('attributeForm.currency') }}</mat-label>
         <mat-select formControlName="currency">
@@ -42,7 +41,6 @@ import { autoSave } from '../../shared/auto-save';
             <mat-option [value]="c">{{ languageName(c) }}</mat-option>
           }
         </mat-select>
-        <mat-hint>{{ t('settings.record.cardLanguageHint') }}</mat-hint>
       </mat-form-field>
       <mat-form-field>
         <mat-label>{{ t('ledger.purchase.by') }}</mat-label>

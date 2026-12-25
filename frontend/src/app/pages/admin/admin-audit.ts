@@ -79,7 +79,6 @@ const PRESETS = [
       <header class="head">
         <div>
           <h1 class="page-title">{{ t('admin.audit.title') }}</h1>
-          <p class="muted">{{ t('admin.audit.lead') }}</p>
         </div>
         <button mat-stroked-button (click)="exportCsv()" [disabled]="entries().length === 0">
           <mat-icon>download</mat-icon>{{ t('admin.audit.export') }}

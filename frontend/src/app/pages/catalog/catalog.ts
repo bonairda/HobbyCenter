@@ -213,7 +213,9 @@ const PAGE_SIZE = 24;
                   />
                 } @else if (options.length) {
                   <div class="filter">
-                    <span class="label">{{ attr.label }}</span>
+                    <span class="hc-filter-title" [class.on]="!!f.values?.length">{{
+                      attr.label
+                    }}</span>
                     <mat-chip-listbox
                       multiple
                       [attr.aria-label]="attr.label"
@@ -282,7 +284,7 @@ const PAGE_SIZE = 24;
                 @case ('ITEM_REF') {}
                 @default {
                   <div class="filter">
-                    <span class="label"
+                    <span class="hc-filter-title" [class.on]="!!(f.min || f.max)"
                       >{{ attr.label }}{{ attr.type === 'MONEY' ? ' (€)' : '' }}</span
                     >
                     <div class="range">
@@ -413,13 +415,13 @@ const PAGE_SIZE = 24;
     }
     .layout {
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 260px minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
     @media (max-width: 767.98px) {
       .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
     /* Sin filtros para este hobby: sin columna vacía a la izquierda */
@@ -427,7 +429,7 @@ const PAGE_SIZE = 24;
       display: none;
     }
     .layout:not(:has(.filters *)) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .full {
       width: 100%;
@@ -459,12 +461,7 @@ const PAGE_SIZE = 24;
       }
     }
     .filter {
-      margin-bottom: 16px;
-    }
-    .label {
-      display: block;
-      font: var(--mat-sys-label-large);
-      margin-bottom: 6px;
+      margin-bottom: 20px;
     }
     .range {
       display: flex;

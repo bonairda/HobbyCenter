@@ -18,6 +18,8 @@ import org.springframework.util.unit.DataSize;
  * @param createBucket crear el bucket si no existe (solo desarrollo)
  * @param maxImageSize tamaño máximo de una imagen
  * @param urlValidity validez de las URLs firmadas
+ * @param linkMemory cuánto se reutiliza la URL firmada de un fichero público; menos de los 5
+ * minutos que el navegador deja de margen antes de que caduque (ADR-310)
  * @param maxUploadsPerHour subidas por usuario y hora (además de la cuota
  * {@code files.max_storage_mb} de su plan)
  * @param orphanAge edad a partir de la cual un fichero que nadie usa se borra
@@ -26,6 +28,6 @@ import org.springframework.util.unit.DataSize;
 record FilesProperties(String endpoint, String publicEndpoint, @DefaultValue("us-east-1") String region,
 		@DefaultValue("hobbycenter") String bucket, String accessKey, String secretKey,
 		@DefaultValue("false") boolean createBucket, @DefaultValue("5MB") DataSize maxImageSize,
-		@DefaultValue("1h") Duration urlValidity, @DefaultValue("60") int maxUploadsPerHour,
+		@DefaultValue("1h") Duration urlValidity, @DefaultValue("4m") Duration linkMemory, @DefaultValue("60") int maxUploadsPerHour,
 		@DefaultValue("24h") Duration orphanAge) {
 }

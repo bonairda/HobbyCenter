@@ -3501,4 +3501,32 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Una idea por frase y la más corta que se entienda. En una tarjeta que se pulsa entera no hace falta otro texto que diga que se pulsa.
   - Todas las preferencias se guardan solas (`shared/auto-save.ts`): espera a que se deje de tocar, guarda de uno en uno y, si se sale antes, guarda lo pendiente. El perfil y la contraseña siguen con su botón, que sale al escribir.
   - Lo que se toca de tarde en tarde en Apariencia va plegado. En Avisos, primero este dispositivo y el resumen, y después la tabla.
+  - Ni frases que explican lo que ya se ve («Elige primero de qué hobby es: solo se busca en él»): un selector sin elegir ya dice qué hacer. Se quedan las que cuentan algo que no se ve: qué pasará después, quién lo verá, un límite o un formato.
 - **Consecuencias:** los textos legales no se tocan. Ajustes tiene tres grupos: Perfil, Cuenta y seguridad (con «Mis datos») y Preferencias.
+
+### ADR-308 · Casillas, campos y listas propios <a id="adr-308"></a>
+
+- **Contexto:** casillas, interruptores y conmutadores eran los de Material con otro color, y los campos y listas ocupaban mucho en el móvil.
+- **Decisión:** todo el aspecto está en `src/styles/controls.scss`, sobre las piezas de Material (el teclado y los lectores de pantalla siguen igual).
+  - Casilla: hueco redondeado que se llena con la chispa de la marca. Interruptor: una pieza cuadrada con la estrella de cuatro puntas. Conmutador: un hueco con la opción elegida como pieza, sin rayas.
+  - Campos sin borde: una pieza teñida (`--hc-field`) con una sola marca de color que dice qué se hace. Donde se escribe, una barrita a la izquierda; donde se busca, el icono en su cuadradito; donde se elige, la flecha en el suyo. Al usarlo, la marca se llena con la chispa o con el color del hobby. La moneda o la unidad va en una etiqueta. Sustituye al hueco oscuro con filo de [ADR-298](#adr-298), que queda para interruptores y conmutadores (`--hc-well`).
+  - Miden 48 px (44 en compacto), con 12 px entre ellos. Las filas de un desplegable, 42 px (36 con ratón), y la elegida lleva la misma barrita.
+  - El nombre de un grupo de filtros (`.hc-filter-title`) lleva la misma barrita y una línea hasta el final; con algo elegido, se enciende.
+  - Una lista de cosas que se abren va en `.hc-rows`, con una fila `.hc-row` por cosa, no con una tarjeta para cada una.
+- **Consecuencias:** una pantalla no cambia el aspecto de una casilla ni de un interruptor. El límite del paquete inicial sube a 1,08 MB (216 kB al descargar).
+
+### ADR-309 · El botón central, ordenado <a id="adr-309"></a>
+
+- **Contexto:** con muchas opciones, el semicírculo del botón central tenía varias filas y costaba encontrar algo.
+- **Decisión:** en el semicírculo, como mucho cuatro; si hay más, las tres principales (`main`), y el resto en una tarjeta de cuatro columnas encima. Fuera de un hobby, el semicírculo es Explorar, Listas y Compras, y la tarjeta enseña todos los hobbies.
+- **Consecuencias:** lo principal queda siempre en el mismo sitio, junto al dedo.
+
+### ADR-310 · Lo que es igual para todos no se vuelve a preguntar <a id="adr-310"></a>
+
+- **Contexto:** en un recorrido normal de 12 pantallas, muchas consultas pedían lo mismo para todo el mundo: hobbies visibles, tipos, anuncios, imágenes, funciones del plan.
+- **Decisión:**
+  - En el servidor: qué hobbies tienen items (`ShortMemory`), hobbies ocultos y tipos de un hobby (`ConfigCache`, se olvidan al cambiarlos en administración), anuncios (30 s, y al editarlos) y la dirección firmada de las imágenes públicas (`hobbycenter.files.link-memory`, 4 min).
+  - Lo que puede hacer cada persona según su plan sale en una consulta, no en cuatro, y **no** se recuerda: un cambio de plan vale al momento.
+  - En la web: cómo es un hobby (tipos, estados, categorías, webs conectadas) se pide una vez cada 5 minutos, no en cada pantalla. Se olvida al cambiar algo en administración o al entrar con otra cuenta.
+  - Contar lo que se tiene de cada hobby es una petición (`GET /me/items/by-hobby`), no una por hobby.
+- **Consecuencias:** cifras en la [bitácora](09-bitacora-fases.md). Un fichero privado nunca se recuerda, ni la dirección de una imagen que se está rehaciendo. Un hobby que recibe su primer item puede tardar un minuto en salir en los menús, y un cambio de administración, 5 minutos en verse en una web ya abierta.

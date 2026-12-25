@@ -42,7 +42,6 @@ import { problemKey } from '../core/errors/problem';
       @if (providers().length > 1) {
         <section class="box pick" [attr.aria-label]="t('externalImport.pickSource')">
           <h2>{{ t('externalImport.pickSource') }}</h2>
-          <p class="lead">{{ t('externalImport.pickSourceLead') }}</p>
           <mat-chip-listbox
             [value]="selected()"
             (change)="selected.set($event.value)"

@@ -423,6 +423,8 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/`:** sin hobbies ni nada guardado, solo «Empieza por tus hobbies».
 - **`/h/:hobby/collection`, `/wishlist` y `/tracking` vacías:** solo qué hacer. En el móvil, un estado sin nada del tablero ocupa una línea.
 - **`/settings`:** la barra de guardar sale al cambiar algo; tema, idioma y zona horaria se guardan solos.
+- **`/lists`:** una sola tarjeta con una fila por lista ([ADR-308](08-registro-decisiones.md#adr-308)).
+- **Botón central del móvil:** hasta cuatro opciones en semicírculo; si hay más, tres y el resto en una tarjeta de cuatro columnas ([ADR-309](08-registro-decisiones.md#adr-309)).
 - **Menú del avatar:** «Contacto» en «Más opciones» (y dentro de Ayuda).
 
 ## 0.30.2

@@ -51,6 +51,17 @@ class FileService implements FileCatalog, ImageStore {
 
 	private final SmallImages smallImages;
 
+	private static final int MAX_LINKS = 10_000;
+
+	private record LinkKey(UUID id, Size size) {
+	}
+
+	private record Link(URI url, java.time.Instant until) {
+	}
+
+	/** Direcciones ya firmadas de ficheros públicos (ADR-310); los privados, nunca. */
+	private final java.util.concurrent.ConcurrentHashMap<LinkKey, Link> links = new java.util.concurrent.ConcurrentHashMap<>();
+
 	FileService(StoredFileRepository files, ObjectStorage storage, FilesProperties props,
 			EntitlementService entitlements, Clock clock, SmallImages smallImages) {
 		this.files = files;
@@ -143,6 +154,12 @@ class FileService implements FileCatalog, ImageStore {
 	/** URL firmada para descargar el fichero; los privados solo los ve su dueño. */
 	@Transactional(readOnly = true)
 	URI downloadUrl(UUID id, Optional<UUID> viewer, Size size) {
+		// Una portada la piden muchas personas: la misma dirección firmada sirve para todas un rato
+		LinkKey asked = new LinkKey(id, size);
+		Link known = links.get(asked);
+		if (known != null && clock.instant().isBefore(known.until())) {
+			return known.url();
+		}
 		StoredFileEntity file = files.findLive(id).orElseThrow(() -> ApiException.notFound("File"));
 		if (file.getVisibility() == StoredFileEntity.Visibility.PRIVATE
 				&& !viewer.map(v -> v.equals(file.getOwnerId())).orElse(false)) {
@@ -155,11 +172,23 @@ class FileService implements FileCatalog, ImageStore {
 		if (size == Size.SMALL && file.getSmallKey() != null) {
 			key = file.getSmallKey();
 		}
-		if (size != Size.ORIGINAL && file.getSmallKey() == null && !ImageKind.WEBP.contentType.equals(file.getContentType())
-				&& (size == Size.SMALL || !ImageKind.JPEG.contentType.equals(file.getContentType()))) {
+		// Si se va a rehacer, su dirección de ahora dejará de valer: esa no se recuerda
+		boolean remaking = size != Size.ORIGINAL && file.getSmallKey() == null && !ImageKind.WEBP.contentType.equals(file.getContentType())
+				&& (size == Size.SMALL || !ImageKind.JPEG.contentType.equals(file.getContentType()));
+		if (remaking) {
 			smallImages.later(id);
 		}
-		return storage.presignedGet(file.getBucket(), key, props.urlValidity());
+		URI url = storage.presignedGet(file.getBucket(), key, props.urlValidity());
+		if (!remaking && file.getVisibility() != StoredFileEntity.Visibility.PRIVATE && !props.linkMemory().isZero()) {
+			if (links.size() >= MAX_LINKS) {
+				links.clear();
+			}
+			links.put(asked, new Link(url, clock.instant().plus(props.linkMemory())));
+		}
+		else {
+			links.remove(asked);
+		}
+		return url;
 	}
 
 	long urlValiditySeconds() {

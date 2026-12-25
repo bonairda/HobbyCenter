@@ -178,9 +178,9 @@ const HEIGHTS = [1, 2, 3, 4];
               </button>
             }
           </mat-menu>
-          <span class="lead">{{
-            t(hasSections() ? 'dashboard.section.hint' : 'dashboard.dragHint')
-          }}</span>
+          @if (!hasSections()) {
+            <span class="lead">{{ t('dashboard.dragHint') }}</span>
+          }
         </div>
 
         <div

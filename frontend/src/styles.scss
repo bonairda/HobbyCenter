@@ -4,6 +4,7 @@
 @use './styles/appearance';
 @use './styles/forum';
 @use './styles/brand';
+@use './styles/controls';
 @use './styles/mobile';
 @use './styles/motion';
 
@@ -393,7 +394,7 @@ html {
 // defecto, app.config), así que en los formularios quedaban pegados. Los de barras y filtros, que
 // van en línea, se marcan con subscriptSizing="dynamic" explícito y no lo llevan.
 .mat-mdc-form-field:not([subscriptsizing]) {
-  margin-bottom: var(--hc-field-gap, 16px);
+  margin-bottom: var(--hc-field-gap, 12px);
 }
 
 // En una barra (campos y botones en la misma fila) el margen descuadraría el botón;
@@ -793,9 +794,4 @@ html.motion-reduced .mat-mdc-button-base:active {
     font: var(--mat-sys-label-large);
     cursor: pointer;
   }
-}
-
-// El texto de un interruptor, con aire: pegado parecía parte de él
-.mat-mdc-slide-toggle .mdc-label {
-  padding-inline-start: 12px;
 }

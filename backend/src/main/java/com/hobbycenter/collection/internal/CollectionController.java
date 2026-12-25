@@ -157,6 +157,12 @@ class CollectionController {
 		return recommendations.forUser(CurrentUser.id(), hobby, section, limit);
 	}
 
+	/** Cuánto tengo de cada hobby, de una vez: para elegir de cuál vender. */
+	@GetMapping("/me/items/by-hobby")
+	List<CollectionDtos.HobbyCountView> countMyItemsByHobby() {
+		return service.countByHobby(CurrentUser.id());
+	}
+
 	@GetMapping("/me/items/stats")
 	CollectionStatsView getMyItemStats(@RequestParam(required = false) String hobby,
 			@RequestParam(required = false) String section) {

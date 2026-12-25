@@ -131,7 +131,6 @@ import { ImportPrompt } from './import-prompt';
           @if (recommendations().length && look.shows('RECOMMENDATIONS')) {
             <section class="recs" aria-labelledby="recs-title">
               <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
-              <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
               <div class="rec-list">
                 @for (r of recommendations(); track r.id) {
                   <hc-item-card [item]="r" />

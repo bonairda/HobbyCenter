@@ -117,7 +117,6 @@ type ChoiceKey = keyof typeof CHOICES;
       <header class="style-head">
         <div>
           <h2 class="section">{{ t('settings.appearance.personal') }}</h2>
-          <p class="muted">{{ t('settings.appearance.personalLead') }}</p>
         </div>
         <button mat-stroked-button type="button" (click)="reset()" [disabled]="isDefault()">
           <mat-icon>restart_alt</mat-icon>{{ t('settings.appearance.reset') }}
@@ -192,7 +191,6 @@ type ChoiceKey = keyof typeof CHOICES;
           <summary>
             <h3>{{ t('settings.appearance.hobbyColors') }}</h3>
           </summary>
-          <p class="muted">{{ t('settings.appearance.hobbyColorsLead') }}</p>
           <ul class="hobby-colors">
             @for (h of hobbies(); track h.slug) {
               @let color = look().hobbyColors[h.slug] ?? h.color ?? '#888888';

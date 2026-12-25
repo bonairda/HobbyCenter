@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -34,7 +33,6 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
     NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
@@ -93,51 +91,29 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       @if (filter.only(following(), hobbyOf); as list) {
         @if (list.length) {
           <h2>{{ t('lists.followingTitle') }}</h2>
-          <p class="lead">{{ t('lists.followingLead') }}</p>
           <ng-container *ngTemplateOutlet="grid; context: { $implicit: list }" />
         }
       }
       <ng-template #grid let-all>
-        <div class="grid">
+        <div class="hc-rows">
           @for (l of asLists(all); track l.id) {
             <a
-              class="tile"
+              class="hc-row"
               [routerLink]="
                 l.set && l.hobby ? ['/h', l.hobby, 'lists', 'list:' + l.id] : ['/lists', l.id]
               "
             >
-              <mat-card appearance="outlined">
-                <mat-card-content>
-                  <div class="name">
-                    <mat-icon>{{
-                      l.set ? 'style' : l.visibility === 'PRIVATE' ? 'lock' : 'list'
-                    }}</mat-icon>
-                    <strong>{{ l.name }}</strong>
-                  </div>
-                  @if (l.ownerUsername) {
-                    <p class="meta">
-                      {{ t('lists.by') }} {{ l.ownerDisplayName || '@' + l.ownerUsername }}
-                      @if (shared().includes(l)) {
-                        · {{ t(l.canEdit ? 'listShare.youCanEdit' : 'listShare.canSee') }}
-                      }
-                    </p>
-                  }
-                  @if (l.description) {
-                    <p class="desc">{{ l.description }}</p>
-                  }
-                  <p class="meta">
-                    {{ t('lists.count', { count: l.itemCount })
-                    }}{{ l.ranked ? ' · ' + t('lists.ranked') : ''
-                    }}{{ l.set ? ' · ' + t('lists.isSet') : '' }}
-                  </p>
-                  @if (l.sharedWith) {
-                    <p class="meta with">
-                      <mat-icon>group</mat-icon
-                      >{{ t('listShare.sharedWith', { count: l.sharedWith }) }}
-                    </p>
-                  }
-                </mat-card-content>
-              </mat-card>
+              <mat-icon class="hc-row-icon">{{
+                l.set ? 'style' : l.visibility === 'PRIVATE' ? 'lock' : 'list'
+              }}</mat-icon>
+              <span class="hc-row-text">
+                <strong>{{ l.name }}</strong>
+                @if (l.description) {
+                  <small>{{ l.description }}</small>
+                }
+                <small>{{ about(l) }}</small>
+              </span>
+              <mat-icon class="hc-row-go">chevron_right</mat-icon>
             </a>
           }
         </div>
@@ -150,49 +126,29 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       gap: 12px;
       align-items: center;
       flex-wrap: wrap;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
       mat-form-field {
         flex: 1;
         min-width: 220px;
         max-width: 400px;
       }
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 12px;
-    }
-    .tile {
-      text-decoration: none;
-      color: inherit;
-    }
-    .name {
-      display: flex;
-      gap: 8px;
-      align-items: center;
+      @media (max-width: 599px) {
+        mat-form-field {
+          flex-basis: 100%;
+          max-width: none;
+        }
+        button {
+          margin-left: auto;
+        }
+      }
     }
     h2 {
       font: var(--mat-sys-title-large);
-      margin: 32px 0 12px;
+      margin: 24px 0 10px;
     }
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -4px 0 12px;
-    }
-    .with {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      mat-icon {
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-      }
-    }
-    .desc,
-    .meta {
-      color: var(--mat-sys-on-surface-variant);
-      margin: 6px 0 0;
     }
   `,
 })
@@ -228,6 +184,23 @@ export class MyLists implements OnInit {
     [...this.lists(), ...this.shared(), ...this.saved()].filter((l) => l.itemCount > 0),
   );
   protected readonly from = signal<string[]>([]);
+
+  /** Lo que se dice de una lista, en una línea: de quién es, cuánto lleva y con quién se comparte. */
+  protected about(l: ListSummaryView): string {
+    const t = (key: string, params = {}) => this.transloco.translate<string>(key, params);
+    return [
+      l.ownerUsername && `${t('lists.by')} ${l.ownerDisplayName || '@' + l.ownerUsername}`,
+      l.ownerUsername &&
+        this.shared().includes(l) &&
+        t(l.canEdit ? 'listShare.youCanEdit' : 'listShare.canSee'),
+      t('lists.count', { count: l.itemCount }),
+      l.ranked && t('lists.ranked'),
+      l.set && t('lists.isSet'),
+      l.sharedWith && t('listShare.sharedWith', { count: l.sharedWith }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
   /** Tipo de lo que recibe la plantilla de la rejilla. */
   protected readonly asLists = (all: unknown) => all as ListSummaryView[];
 

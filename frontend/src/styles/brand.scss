@@ -7,8 +7,8 @@
 //     botón principal, en la barrita bajo los títulos y en «Escanear».
 //   · Botones con cuerpo: el principal con chispa, brillo arriba y sombra teñida; el secundario,
 //     una pieza maciza con el texto normal y el icono del color; todos se hunden al pulsarlos.
-//   · Campos: un hueco más hondo que la tarjeta, con su nombre dentro. Al escribir, el filo se
-//     enciende con la chispa (ADR-298).
+//   · Campos: una pieza teñida, sin borde, con una sola marca de color (ADR-308): una barrita donde
+//     se escribe, el icono en los buscadores y la flecha donde se elige. Al usarlo, se enciende.
 //   · Chips de filtro en «píldora» sin borde: apagados sobre la superficie, encendidos con el color.
 //   · Barra de desplazamiento: una píldora con la chispa, sin carril ni flechas (ADR-259).
 //   · Barras de cristal: la superior y la inferior dejan ver el contenido difuminado debajo.
@@ -45,7 +45,20 @@ html {
     color-mix(in srgb, var(--mat-sys-surface-container-lowest) 82%, #000)
   );
   --hc-well-edge: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-on-surface) 30%, transparent);
+  // Los campos: teñidos con el color, y su marca apagada y encendida
+  --hc-field-accent: var(--mat-sys-primary);
+  --hc-field: light-dark(
+    color-mix(in srgb, var(--hc-field-accent) 9%, var(--mat-sys-surface-container-lowest)),
+    color-mix(in srgb, var(--hc-field-accent) 11%, var(--mat-sys-surface-container))
+  );
+  --hc-field-hover: light-dark(
+    color-mix(in srgb, var(--hc-field-accent) 14%, var(--mat-sys-surface-container-lowest)),
+    color-mix(in srgb, var(--hc-field-accent) 16%, var(--mat-sys-surface-container-high))
+  );
+  --hc-field-edge: inset 0 0 0 1px color-mix(in srgb, var(--hc-field-accent) 16%, transparent);
+  --hc-cap: color-mix(in srgb, var(--hc-field-accent) 20%, transparent);
   --hc-field-spark: var(--hc-spark);
+  --hc-on-field-spark: var(--mat-sys-on-primary);
   // Las estrellas de las notas (ADR-302)
   --hc-star: light-dark(#d98e00, #f5b301);
 
@@ -58,16 +71,6 @@ html {
       selected-label-text-color: var(--mat-sys-on-primary-container),
       label-text-weight: 500,
       container-height: 34px,
-    )
-  );
-
-  // Conmutadores (Todo / Venta / Intercambio…): la opción elegida, con el color
-  @include mat.button-toggle-overrides(
-    (
-      selected-state-background-color: var(--mat-sys-primary-container),
-      selected-state-text-color: var(--mat-sys-on-primary-container),
-      divider-color: var(--hc-hairline),
-      label-text-weight: 500,
     )
   );
 }
@@ -109,9 +112,9 @@ html {
   --mat-chip-selected-label-text-color: var(--mat-sys-on-surface);
   --mat-chip-with-icon-selected-icon-color: var(--mat-sys-on-surface);
   --mat-button-toggle-selected-state-background-color: var(--hc-hobby-soft);
-  --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-surface);
-  --mat-form-field-filled-focus-label-text-color: var(--hc-hobby-accent);
-  --hc-field-spark: linear-gradient(120deg, var(--hc-hobby-accent), var(--hc-hobby));
+  --hc-field-accent: var(--hc-hobby-accent);
+  --hc-field-spark: var(--hc-hobby-accent);
+  --hc-on-field-spark: var(--mat-sys-surface);
   --mat-progress-bar-active-indicator-color: var(--hc-hobby-accent);
   --mat-progress-spinner-active-indicator-color: var(--hc-hobby-accent);
 }
@@ -224,44 +227,107 @@ a:focus-visible {
 }
 
 // --- Campos -----------------------------------------------------------------------------------
-// Un hueco donde se escribe, no otra pieza como los botones (ADR-298): más hondo que la tarjeta en la
-// que está, con su filo fino. Al escribir, el filo se enciende con la chispa y da luz alrededor.
+// Sin borde: una pieza teñida con el color, y una sola marca que dice qué se hace con ella (ADR-308).
+//   · Se escribe: una barrita a la izquierda, que crece al entrar.
+//   · Se busca: el icono, en su cuadradito.
+//   · Se elige: la flecha, en su cuadradito.
+// Al usar el campo, su marca se llena con la chispa (o con el color del hobby).
+@mixin cap($size: 32px) {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: $size;
+  height: $size;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-cap);
+  color: var(--hc-field-accent);
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+@mixin cap-on {
+  background: var(--hc-field-spark);
+  color: var(--hc-on-field-spark);
+}
+
+// Las variables se resuelven donde se declaran: dentro de un hobby hay que rehacerlas con su color
+.shell__main.in-hobby {
+  --hc-field: light-dark(
+    color-mix(in srgb, var(--hc-field-accent) 9%, var(--mat-sys-surface-container-lowest)),
+    color-mix(in srgb, var(--hc-field-accent) 11%, var(--mat-sys-surface-container))
+  );
+  --hc-field-hover: light-dark(
+    color-mix(in srgb, var(--hc-field-accent) 14%, var(--mat-sys-surface-container-lowest)),
+    color-mix(in srgb, var(--hc-field-accent) 16%, var(--mat-sys-surface-container-high))
+  );
+  --hc-field-edge: inset 0 0 0 1px color-mix(in srgb, var(--hc-field-accent) 16%, transparent);
+  --hc-cap: color-mix(in srgb, var(--hc-field-accent) 20%, transparent);
+}
+
 .mat-mdc-form-field.mat-form-field-appearance-fill {
   // El fondo, con las variables de Material: su regla pesa más que esta
-  --mat-form-field-filled-container-color: var(--hc-well);
-  --mat-form-field-filled-disabled-container-color: var(--hc-well);
+  --mat-form-field-filled-container-color: var(--hc-field);
+  --mat-form-field-filled-disabled-container-color: var(--hc-field);
+  --mat-form-field-filled-label-text-color: var(--mat-sys-on-surface-variant);
+  --mat-form-field-filled-hover-label-text-color: var(--mat-sys-on-surface-variant);
+  --mat-form-field-filled-focus-label-text-color: var(--hc-field-accent);
+  --mat-form-field-filled-caret-color: var(--hc-field-accent);
+  // Bajos pero cómodos: el nombre arriba, pequeño, y lo escrito debajo
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 12px;
+  --mat-form-field-filled-with-label-container-padding-top: 20px;
+  --mat-form-field-filled-with-label-container-padding-bottom: 4px;
+  --mat-form-field-filled-label-display: block;
   --mat-form-field-container-text-tracking: 0;
   --mat-form-field-filled-label-text-tracking: 0;
 
   .mat-mdc-text-field-wrapper {
     border-radius: var(--hc-control-radius);
-    box-shadow: var(--hc-well-edge);
-    transition: box-shadow 160ms ease;
+    box-shadow: var(--hc-field-edge);
+    transition:
+      box-shadow 160ms ease,
+      background-color 160ms ease;
 
-    // El filo encendido: un marco de 2 px con el degradado, hueco por dentro
-    &::after {
+    // La barrita
+    &::before {
       content: '';
       position: absolute;
-      inset: 0;
-      padding: 2px;
-      border-radius: inherit;
-      background: var(--hc-field-spark);
-      mask:
-        linear-gradient(#000 0 0) content-box exclude,
-        linear-gradient(#000 0 0);
-      opacity: 0;
-      transition: opacity 180ms ease;
+      inset-block: 15px;
+      inset-inline-start: 6px;
+      width: 4px;
+      border-radius: var(--hc-control-radius);
+      background: color-mix(in srgb, var(--hc-field-accent) 55%, transparent);
+      transition:
+        inset-block 200ms cubic-bezier(0.3, 1.4, 0.5, 1),
+        background 160ms ease;
       pointer-events: none;
     }
   }
+  // Una sola marca: si hay icono o flecha, no hay barrita
+  &.mat-mdc-form-field-has-icon-prefix,
+  &.mat-mdc-form-field-type-mat-select {
+    .mat-mdc-text-field-wrapper::before {
+      display: none;
+    }
+  }
 
-  // La raya de Material no hace falta
-  .mdc-line-ripple {
+  // Ni la raya ni el velo de Material
+  .mdc-line-ripple,
+  .mat-mdc-form-field-focus-overlay {
     display: none;
   }
 
-  .mdc-floating-label--float-above {
+  .mdc-text-field--filled .mdc-floating-label--float-above {
+    transform: translateY(-94%) scale(0.72);
     font-weight: 600;
+  }
+
+  // En compacto, un poco más bajos
+  html.density-compact & {
+    --mat-form-field-container-height: 44px;
+    --mat-form-field-container-vertical-padding: 10px;
+    --mat-form-field-filled-with-label-container-padding-top: 18px;
+    --mat-form-field-filled-with-label-container-padding-bottom: 2px;
   }
 
   .mat-mdc-input-element,
@@ -270,13 +336,29 @@ a:focus-visible {
   }
 
   .mat-mdc-form-field-icon-prefix > .mat-icon {
-    color: var(--mat-sys-primary);
+    @include cap;
+    margin-inline: 8px 10px;
+    padding: 0;
+    font-size: 20px;
+  }
+
+  // La moneda o la unidad, en su etiqueta
+  .mat-mdc-form-field-text-suffix {
+    align-self: center;
+    margin-inline-end: -6px;
+    padding: 4px 8px;
+    border-radius: var(--hc-radius-sm);
+    background: var(--hc-cap);
+    color: var(--mat-sys-on-surface);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   // Crece con lo que se escribe, sin tirador en la esquina
   textarea.mat-mdc-input-element {
     field-sizing: content;
-    min-height: 3lh;
+    min-height: 2lh;
     // Una respuesta corta empieza en una línea y crece al escribir
     &[rows='1'] {
       min-height: 1lh;
@@ -286,21 +368,59 @@ a:focus-visible {
   }
 
   &.mat-focused .mat-mdc-text-field-wrapper {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+    background-color: var(--hc-field-hover);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hc-field-accent) 75%, transparent);
 
-    &::after {
-      opacity: 1;
+    &::before {
+      inset-block: 8px;
+      background: var(--hc-field-spark);
+    }
+    .mat-mdc-form-field-icon-prefix > .mat-icon {
+      @include cap-on;
     }
   }
 
   .mdc-text-field--disabled {
-    opacity: 0.7;
+    opacity: 0.6;
   }
 
-  // Con un error, el filo en rojo aunque no se esté escribiendo
-  .mdc-text-field--invalid::after {
-    background: var(--mat-sys-error);
-    opacity: 1;
+  // Con un error, en rojo aunque no se esté escribiendo
+  .mat-mdc-text-field-wrapper.mdc-text-field--invalid {
+    --hc-field-accent: var(--mat-sys-error);
+    --hc-field-spark: var(--mat-sys-error);
+    --hc-on-field-spark: var(--mat-sys-on-error);
+    box-shadow: inset 0 0 0 2px var(--mat-sys-error);
+  }
+
+  // La flecha de elegir, en su cuadradito y centrada en todo el alto del campo
+  .mat-mdc-select-trigger {
+    position: static;
+    padding-inline-end: 30px;
+  }
+  // El nombre queda por encima: que lo pulsado llegue al desplegable
+  &.mat-mdc-form-field-type-mat-select .mdc-floating-label {
+    pointer-events: none;
+  }
+  .mat-mdc-select-arrow-wrapper.mat-mdc-select-arrow-wrapper {
+    @include cap;
+    position: absolute;
+    inset-inline-end: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .mat-mdc-select-arrow.mat-mdc-select-arrow {
+    margin: 0;
+    border-color: currentcolor;
+    color: inherit;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .mat-mdc-select[aria-expanded='true'] {
+    .mat-mdc-select-arrow-wrapper {
+      @include cap-on;
+    }
+    .mat-mdc-select-arrow.mat-mdc-select-arrow {
+      transform: translateY(2px) rotate(225deg);
+    }
   }
 }
 
@@ -308,11 +428,11 @@ a:focus-visible {
 @media (hover: hover) {
   .mat-mdc-form-field.mat-form-field-appearance-fill:not(.mat-focused)
     .mat-mdc-text-field-wrapper:hover:not(.mdc-text-field--disabled) {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
+    background-color: var(--hc-field-hover);
   }
 }
 
-// La flecha de elegir, un ángulo fino en vez del triángulo de siempre
+// Un ángulo fino en vez del triángulo de siempre
 .mat-mdc-select-arrow-wrapper .mat-mdc-select-arrow {
   width: 9px;
   height: 9px;
@@ -321,6 +441,7 @@ a:focus-visible {
   border-right: 2px solid var(--mat-sys-primary);
   border-bottom: 2px solid var(--mat-sys-primary);
   transform: rotate(45deg);
+  transition: transform 160ms ease;
 
   svg {
     display: none;
@@ -331,7 +452,7 @@ a:focus-visible {
 html.motion-reduced {
   .mat-mdc-button-base,
   .mat-mdc-text-field-wrapper,
-  .mat-mdc-text-field-wrapper::after,
+  .mat-mdc-text-field-wrapper::before,
   .mat-mdc-chip {
     transition: none !important;
     transform: none !important;
@@ -342,7 +463,7 @@ html.motion-reduced {
   html.motion-system {
     .mat-mdc-button-base,
     .mat-mdc-text-field-wrapper,
-    .mat-mdc-text-field-wrapper::after,
+    .mat-mdc-text-field-wrapper::before,
     .mat-mdc-chip {
       transition: none !important;
       transform: none !important;
@@ -359,7 +480,16 @@ html.contrast-high {
   --hc-piece-edge: inset 0 0 0 1px var(--mat-sys-outline);
   --hc-well: var(--mat-sys-surface);
   --hc-well-edge: inset 0 0 0 1px var(--mat-sys-outline);
+  --hc-field: var(--mat-sys-surface);
+  --hc-field-hover: var(--mat-sys-surface);
+  --hc-field-edge: inset 0 0 0 1px var(--mat-sys-outline);
   --hc-glass: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
+
+  .shell__main.in-hobby {
+    --hc-field: var(--mat-sys-surface);
+    --hc-field-hover: var(--mat-sys-surface);
+    --hc-field-edge: inset 0 0 0 1px var(--mat-sys-outline);
+  }
 
   .shell__main.in-hobby .page-title::after {
     background: var(--hc-hobby-text, var(--mat-sys-primary));

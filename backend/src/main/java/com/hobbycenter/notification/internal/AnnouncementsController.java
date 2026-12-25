@@ -4,6 +4,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.shared.Ids;
+import com.hobbycenter.shared.cache.ShortMemory;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
@@ -81,6 +85,24 @@ class AnnouncementsController {
 			Instant endsAt) {
 	}
 
+	/**
+	 * Los que no han terminado: se piden al abrir la app y casi nunca cambian (ADR-310). Al editarlos se
+	 * olvida; en otra instancia, tardan como mucho esto.
+	 */
+	private final ShortMemory<String, List<Row>> current = new ShortMemory<>(Duration.ofSeconds(30));
+
+	private void forget() {
+		current.clear();
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					current.clear();
+				}
+			});
+		}
+	}
+
 	private List<Row> rows(String where) {
 		return jdbc.sql("SELECT id, message_i18n::text AS m, level, audience, starts_at, ends_at FROM announcements " + where
 				+ " ORDER BY starts_at DESC")
@@ -95,7 +117,9 @@ class AnnouncementsController {
 	@GetMapping("/announcements/active")
 	List<ActiveAnnouncementView> listActiveAnnouncements() {
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
-		return rows("WHERE starts_at <= now() AND (ends_at IS NULL OR ends_at > now())").stream()
+		Instant now = clock.instant();
+		return current.get("", () -> rows("WHERE ends_at IS NULL OR ends_at > now()")).stream()
+			.filter(r -> !r.startsAt().isAfter(now) && (r.endsAt() == null || r.endsAt().isAfter(now)))
 			.filter(r -> switch (r.audience()) {
 				case "ALL" -> true;
 				case "AUTHENTICATED" -> viewer != null;
@@ -138,6 +162,7 @@ class AnnouncementsController {
 	@PreAuthorize("hasAuthority('notification.broadcast')")
 	void deleteAnnouncement(@PathVariable UUID id) {
 		jdbc.sql("DELETE FROM announcements WHERE id = :id").param("id", id).update();
+		forget();
 	}
 
 	private void save(UUID id, AnnouncementRequest r, boolean create) {
@@ -175,6 +200,7 @@ class AnnouncementsController {
 		if (n == 0) {
 			throw ApiException.notFound("Announcement");
 		}
+		forget();
 		events.publishEvent(new com.hobbycenter.shared.admin.AdminActionRecorded(CurrentUser.id(),
 				create ? "admin.announcement.created" : "admin.announcement.updated", "ANNOUNCEMENT", id,
 				Map.of("audience", target, "level", level)));

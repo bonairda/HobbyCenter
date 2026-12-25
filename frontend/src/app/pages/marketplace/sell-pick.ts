@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { countMyItemsByHobby } from '../../api/fn/collection-controller/count-my-items-by-hobby';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
 import { CollectionItemRef } from '../../api/models/collection-item-ref';
@@ -36,7 +37,6 @@ const SIZE = 48;
   template: `
     <ng-container *transloco="let t">
       @if (!limit()) {
-        <p class="lead">{{ t('market.pickItem') }}</p>
         <hc-hobby-chips [filter]="filter" />
         <mat-form-field subscriptSizing="dynamic" class="hc-search">
           <mat-label>{{ t('market.pickSearch') }}</mat-label>
@@ -178,15 +178,9 @@ export class SellPick {
       .nav()
       .hobbies.map((h) => h.slug)
       .filter((h) => this.navigation.hobbyHas(h, '/marketplace'));
+    const mine = await this.api.invoke(countMyItemsByHobby).catch(() => []);
     this.counts.set(
-      await Promise.all(
-        hobbies.map((hobby) =>
-          this.api
-            .invoke(listMyItems, { hobby, inCollection: true, size: 1 })
-            .then((p) => ({ hobby, count: p.totalElements }))
-            .catch(() => ({ hobby, count: 0 })),
-        ),
-      ),
+      hobbies.map((hobby) => ({ hobby, count: mine.find((m) => m.hobby === hobby)?.count ?? 0 })),
     );
   }
 

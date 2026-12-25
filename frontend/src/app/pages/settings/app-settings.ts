@@ -22,7 +22,6 @@ const ITEMS: { key: AppPermission; icon: string }[] = [
   template: `
     <ng-container *transloco="let t">
       <h2>{{ t('settings.app.title') }}</h2>
-      <p class="lead">{{ t('settings.app.lead') }}</p>
       @if (unavailable()) {
         <p role="status">{{ t('settings.app.unavailable') }}</p>
       }

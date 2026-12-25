@@ -77,12 +77,17 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 		Set<UUID> withItems = content.stream()
 			.flatMap(c -> c.hobbiesWithItems().stream())
 			.collect(Collectors.toSet());
-		return jdbc.sql("SELECT id, visibility FROM hobbies WHERE status = 'ACTIVE' AND deleted_at IS NULL AND visibility <> 'VISIBLE'")
-			.query((rs, n) -> "HIDDEN".equals(rs.getString("visibility")) || !withItems.contains(rs.getObject("id", UUID.class))
-					? rs.getObject("id", UUID.class) : null)
-			.list()
+		// De cada hobby que no se enseña siempre, si está oculto del todo (true) o solo mientras esté vacío
+		Map<UUID, Boolean> notAlways = cache.get(ConfigCache.ACTIVE_HOBBIES, "not-always-visible",
+				() -> jdbc.sql("SELECT id, visibility FROM hobbies WHERE status = 'ACTIVE' AND deleted_at IS NULL AND visibility <> 'VISIBLE'")
+					.query((rs, n) -> Map.entry(rs.getObject("id", UUID.class), "HIDDEN".equals(rs.getString("visibility"))))
+					.list()
+					.stream()
+					.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
+		return notAlways.entrySet()
 			.stream()
-			.filter(java.util.Objects::nonNull)
+			.filter(h -> h.getValue() || !withItems.contains(h.getKey()))
+			.map(Map.Entry::getKey)
 			.collect(Collectors.toSet());
 	}
 

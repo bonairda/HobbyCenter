@@ -48,7 +48,6 @@ import { DashboardView } from '../dashboard/dashboard-view';
             <mat-icon>more_vert</mat-icon>
           </button>
         } @else {
-          <p>{{ t('hobbyDashboard.hint') }}</p>
           <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" (click)="loadList()">
             <mat-icon>dashboard_customize</mat-icon>{{ t('hobbyDashboard.choose') }}
           </button>

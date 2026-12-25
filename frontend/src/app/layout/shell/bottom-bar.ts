@@ -28,6 +28,8 @@ interface QuickEntry {
   exact?: boolean;
   /** No es una pantalla en la que se está: no se marca. */
   action?: boolean;
+  /** De lo que más se usa: va en el arco cuando no cabe todo. */
+  main?: boolean;
 }
 
 /** El menú sale del centro del botón, que sobresale de la barra. */
@@ -42,8 +44,9 @@ const ELSEWHERE = new Set(['/collection/import', '/items/new']);
 
 /** Del menú principal, lo que sale en el menú rápido de la barra inferior (ADR-228). */
 const QUICK = new Set(['/explore', '/lists', '/ledger']);
-/** Y los hobbies que caben sin desplazarse. */
-const QUICK_HOBBIES = 6;
+/** Hasta aquí, todo en el arco; a partir de ahí, solo lo principal, y el resto en la tarjeta. */
+const ARC_ONLY = 4;
+const ARC_MAIN = 3;
 
 /** Barra inferior del móvil: cinco botones que no cambian de sitio ni de tamaño (ADR-228). */
 @Component({
@@ -102,24 +105,47 @@ const QUICK_HOBBIES = 6;
         <div class="scrim" animate.leave="scrim-out"></div>
       }
       <ng-template #fan>
-        <div cdkMenu class="fan" [style.width.px]="width()" [style.height.px]="height()">
-          @for (item of entries(); track item.route + (item.section ?? ''); let i = $index) {
-            <a
-              cdkMenuItem
-              [routerLink]="item.route"
-              [queryParams]="item.section ? { section: item.section } : null"
-              [routerLinkActive]="item.action ? '' : 'is-active'"
-              ariaCurrentWhenActive="page"
-              [routerLinkActiveOptions]="{ exact: !!item.exact }"
-              [style.--x.px]="spots()[i].x"
-              [style.--y.px]="-spots()[i].y"
-              [style.--i]="i"
-            >
-              <mat-icon [class.hc-hobby-icon]="!!item.color" [style.--hc-icon]="item.color">{{
-                item.icon
-              }}</mat-icon>
-              <span>{{ item.label ?? t(item.labelKey!) }}</span>
-            </a>
+        <!-- Lo principal, en arco junto al dedo; con más cosas, el resto ordenado en una tarjeta
+             encima, siempre en el mismo sitio (ADR-309) -->
+        <div cdkMenu class="fan" [style.width.px]="width()">
+          <div class="arc" [style.height.px]="height()">
+            @for (item of arc(); track item.route + (item.section ?? ''); let i = $index) {
+              <a
+                cdkMenuItem
+                [routerLink]="item.route"
+                [queryParams]="item.section ? { section: item.section } : null"
+                [routerLinkActive]="item.action ? '' : 'is-active'"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                [style.--x.px]="spots()[i].x"
+                [style.--y.px]="-spots()[i].y"
+                [style.--i]="i"
+              >
+                <mat-icon [class.hc-hobby-icon]="!!item.color" [style.--hc-icon]="item.color">{{
+                  item.icon
+                }}</mat-icon>
+                <span>{{ item.label ?? t(item.labelKey!) }}</span>
+              </a>
+            }
+          </div>
+          @if (rest().length) {
+            <div class="rest">
+              @for (item of rest(); track item.route + (item.section ?? '')) {
+                <a
+                  cdkMenuItem
+                  [routerLink]="item.route"
+                  [queryParams]="item.section ? { section: item.section } : null"
+                  [routerLinkActive]="item.action ? '' : 'is-active'"
+                  ariaCurrentWhenActive="page"
+                  [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                >
+                  <mat-icon [class.hc-hobby-icon]="!!item.color" [style.--hc-icon]="item.color">{{
+                    item.icon
+                  }}</mat-icon>
+                  <span>{{ item.label ?? t(item.labelKey!) }}</span>
+                </a>
+              }
+            </div>
           }
         </div>
       </ng-template>
@@ -227,31 +253,24 @@ const QUICK_HOBBIES = 6;
       }
     }
 
-    /* El menú en semicírculo: solo se tocan sus entradas, el botón de debajo sigue libre */
+    /* Solo se tocan sus entradas: el botón de debajo sigue libre para cerrar */
     .fan {
-      position: relative;
+      display: flex;
+      flex-direction: column-reverse;
       pointer-events: none;
       outline: none;
 
       a {
-        position: absolute;
-        left: calc(50% - 36px);
-        bottom: -37px;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 4px;
-        width: 72px;
-        height: 74px;
         pointer-events: auto;
-        transform: translate(var(--x), var(--y));
         color: var(--mat-sys-on-surface);
         font: var(--mat-sys-label-small);
         text-align: center;
         text-decoration: none;
         outline: none;
-        animation: fan-out 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-        animation-delay: calc(var(--i) * 14ms);
       }
       mat-icon {
         flex: none;
@@ -261,7 +280,6 @@ const QUICK_HOBBIES = 6;
         padding: 10px;
         border-radius: 50%;
         background: var(--mat-sys-surface-container-highest);
-        box-shadow: var(--mat-sys-level1);
       }
       /* Fuera de .shell, el color del hobby hay que ponerlo aquí */
       .hc-hobby-icon {
@@ -289,6 +307,56 @@ const QUICK_HOBBIES = 6;
       a:focus-visible mat-icon {
         outline: 2px solid var(--mat-sys-primary);
         outline-offset: 2px;
+      }
+    }
+    .arc {
+      position: relative;
+      flex: none;
+
+      a {
+        position: absolute;
+        left: calc(50% - 36px);
+        bottom: -37px;
+        width: 72px;
+        height: 74px;
+        transform: translate(var(--x), var(--y));
+        animation: fan-out 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+        animation-delay: calc(var(--i) * 14ms);
+      }
+      mat-icon {
+        box-shadow: var(--mat-sys-level2);
+      }
+      /* Con el resto en la tarjeta, lo principal destaca */
+      &:not(:last-child) mat-icon {
+        width: 48px;
+        height: 48px;
+        padding: 12px;
+        margin-top: -4px;
+        background: var(--hc-spark);
+        color: var(--mat-sys-on-primary);
+      }
+    }
+    .rest {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 4px;
+      box-sizing: border-box;
+      /* En una pantalla baja se desplaza por dentro */
+      max-height: calc(100dvh - 260px);
+      overflow-y: auto;
+      margin: 0 10px 14px;
+      padding: 14px 8px;
+      border: 1px solid var(--hc-hairline);
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container);
+      box-shadow: var(--mat-sys-level2);
+      pointer-events: auto;
+      animation: rest-in 200ms ease both;
+    }
+    @keyframes rest-in {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
       }
     }
     @keyframes fan-out {
@@ -340,7 +408,9 @@ export class BottomBar {
         exact: true,
       });
     }
-    return entries.sort((a, b) => rank(a.route) - rank(b.route));
+    return entries
+      .sort((a, b) => rank(a.route) - rank(b.route))
+      .map((e, i) => ({ ...e, main: i < ARC_MAIN }));
   });
 
   /** El hobby del que es el botón del centro. */
@@ -373,19 +443,22 @@ export class BottomBar {
       }));
     }
     return [
-      ...this.hobbies()
-        .slice(0, QUICK_HOBBIES)
-        .map((h) => ({
-          label: h.label,
-          icon: h.icon,
-          route: h.route,
-          color: h.color,
-          action: true,
-        })),
+      ...this.hobbies().map((h) => ({
+        label: h.label,
+        icon: h.icon,
+        route: h.route,
+        color: h.color,
+        action: true,
+      })),
       ...this.navigation
         .nav()
         .main.filter((i) => QUICK.has(i.route))
-        .map((i) => ({ label: i.label, icon: i.icon || 'chevron_right', route: i.route })),
+        .map((i) => ({
+          label: i.label,
+          icon: i.icon || 'chevron_right',
+          route: i.route,
+          main: true,
+        })),
     ];
   });
 
@@ -393,9 +466,19 @@ export class BottomBar {
   protected readonly open = signal(false);
   /** El ancho de la pantalla al abrir: de él sale el reparto. */
   protected readonly width = signal(window.innerWidth);
-  protected readonly spots = computed(() => fanLayout(this.entries().length, this.width()));
-  protected readonly height = computed(
-    () => Math.max(0, ...this.spots().map((s) => s.y)) + FAN_ITEM.height / 2,
+  /** Pocas cosas caben todas en el arco; con más, las tres que más se usan. */
+  protected readonly arc = computed(() => {
+    const all = this.entries();
+    return all.length <= ARC_ONLY ? all : all.filter((e) => e.main);
+  });
+  protected readonly rest = computed(() => {
+    const arc = new Set(this.arc());
+    return this.entries().filter((e) => !arc.has(e));
+  });
+  protected readonly spots = computed(() => fanLayout(this.arc().length, this.width()));
+  protected readonly height = computed(() =>
+    // Sin arco (elegir entre muchos juegos), la tarjeta queda por encima del botón
+    this.arc().length ? Math.max(...this.spots().map((s) => s.y)) + FAN_ITEM.height / 2 : 44,
   );
 
   protected opened(): void {

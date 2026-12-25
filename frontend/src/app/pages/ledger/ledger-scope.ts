@@ -62,9 +62,6 @@ export function startScope(hobby?: string): LedgerScope {
           (picked)="set({ hobby: scope().hobby, section: $event })"
         />
       }
-      @if (missing(); as m) {
-        <p role="status">{{ t('ledger.scope.' + m) }}</p>
-      }
     </ng-container>
   `,
   styles: `
@@ -72,10 +69,6 @@ export function startScope(hobby?: string): LedgerScope {
       display: grid;
       gap: 8px;
       margin-bottom: 12px;
-    }
-    p {
-      margin: 0;
-      color: var(--mat-sys-on-surface-variant);
     }
   `,
 })
@@ -93,7 +86,6 @@ export class LedgerScopePicker {
     })),
   );
   protected readonly sections = computed(() => this.places.of(this.scope().hobby));
-  protected readonly missing = computed(() => scopeMissing(this.scope(), this.places));
 
   protected pick(hobby: string): void {
     this.set({ hobby, section: this.places.current(hobby)?.code ?? '' });

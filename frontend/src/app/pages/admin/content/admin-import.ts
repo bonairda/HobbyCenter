@@ -42,7 +42,6 @@ import { problemKey } from '../../../core/errors/problem';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.import.title') }}</h1>
-      <p class="lead">{{ t('admin.import.lead') }}</p>
 
       <ol class="steps">
         <li>
