@@ -42,10 +42,11 @@ import { EmptyState } from './states';
           <hc-empty-state
             icon="dynamic_feed"
             [title]="t(scope() === 'MINE' ? 'activity.emptyMine' : 'activity.emptyFeed')"
+            [text]="scope() === 'MINE' ? '' : t('activity.emptyFeedText')"
           >
             @if (scope() !== 'MINE') {
-              <a mat-flat-button routerLink="/friends">{{ t('friends.find') }}</a>
-              <a mat-button routerLink="/communities">{{ t('activity.findPeople') }}</a>
+              <a mat-flat-button routerLink="/friends">{{ t('activity.findPeople') }}</a>
+              <a mat-button routerLink="/communities">{{ t('activity.findCommunities') }}</a>
             }
           </hc-empty-state>
         }

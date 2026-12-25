@@ -65,7 +65,6 @@ function cents(value: number | null): number | undefined {
       <header class="head">
         <div>
           <h1 class="page-title">{{ t('market.title') }}</h1>
-          <p class="muted">{{ t('market.lead') }}</p>
         </div>
         @if (auth.isAuthenticated()) {
           <div class="actions">

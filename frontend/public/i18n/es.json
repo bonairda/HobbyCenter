@@ -59,7 +59,7 @@
     "collection": "Colección",
     "onboarding": {
       "title": "Empieza por tus hobbies",
-      "text": "Elige los que te interesan y aquí verás lo tuyo: lo que tienes, por dónde vas y lo que sale pronto.",
+      "text": "Elige los que te interesan y aquí verás lo tuyo.",
       "action": "Empezar"
     },
     "editDashboard": "Editar",
@@ -368,7 +368,6 @@
     },
     "register": {
       "title": "Crear cuenta",
-      "subtitle": "Empieza a organizar tus hobbies.",
       "submit": "Crear cuenta",
       "accept": "Acepto los",
       "haveAccount": "Ya tengo cuenta",
@@ -408,7 +407,7 @@
   "settings": {
     "saver": {
       "title": "Ahorro de datos",
-      "hint": "Con mala cobertura: noticias sin foto, sin animaciones y lo menos importante al final. Solo cambia en este dispositivo.",
+      "hint": "Noticias sin foto y sin animaciones. Solo en este dispositivo.",
       "label": "Ahorrar datos",
       "AUTO": "Automático",
       "ALWAYS": "Siempre",
@@ -439,7 +438,7 @@
       "privacy": "Privacidad",
       "appearance": "Apariencia",
       "data": "Mis datos",
-      "notifications": "Notificaciones",
+      "notifications": "Avisos",
       "subscription": "Suscripción",
       "security": "Seguridad",
       "accountGroup": "Cuenta y seguridad",
@@ -475,13 +474,12 @@
       "linkedOk": "Cuenta de Google vinculada."
     },
     "privacy": {
-      "lead": "Elige qué partes de tu perfil pueden ver otras personas.",
       "showCollection": "Mostrar mi colección",
       "showWishlist": "Mostrar mi lista de deseos",
       "showLists": "Mostrar mis listas",
       "showActivity": "Mostrar mi actividad",
       "messages": "Quién puede escribirme",
-      "messagesHint": "Las conversaciones que ya tengas siguen abiertas. Para cortar con alguien, bloquéale.",
+      "messagesHint": "Las conversaciones abiertas siguen. Para cortar con alguien, bloquéale.",
       "messagesOptions": {
         "EVERYONE": "Cualquiera",
         "FOLLOWING": "Las personas a las que sigo",
@@ -493,7 +491,7 @@
       "theme": "Tema",
       "timezone": "Zona horaria",
       "personal": "Tu estilo",
-      "personalLead": "Elige cómo ves HobbyCenter. Cada cambio se ve al momento (esta página es la vista previa) y se guarda solo en tu cuenta, así que el móvil y la web se ven igual.",
+      "personalLead": "Cada cambio se ve al momento, en el móvil y en la web.",
       "accent": "Color principal",
       "accents": {
         "AZURE": "Azul",
@@ -541,7 +539,7 @@
         "DEEP": "Siempre oscuro, casi negro"
       },
       "hobbyColors": "Color de tus hobbies",
-      "hobbyColorsLead": "Cada hobby tiene su color en el menú, sus cabeceras y sus tarjetas. Cámbialo a tu gusto.",
+      "hobbyColorsLead": "El de su menú, sus cabeceras y sus tarjetas.",
       "hobbyColorOf": "Color de {{hobby}}",
       "hobbyColorReset": "Volver al suyo",
       "buttonsAndText": "Botones y letra",
@@ -646,7 +644,6 @@
       "deleteConfirm": "Borrar definitivamente"
     },
     "notifications": {
-      "lead": "Elige qué avisos recibes y por dónde.",
       "type": {
         "NEW_FOLLOWER": "Nuevos seguidores",
         "FRIEND_REQUEST": "Solicitudes de amistad",
@@ -705,8 +702,9 @@
         "email": "Email",
         "push": "Push"
       },
+      "byType": "Qué avisos y por dónde",
       "digestTitle": "Resumen por email",
-      "digestLead": "Un email con los avisos que no has leído y las novedades de tus comunidades, de las personas y de las tiendas que sigues (solo si hay algo nuevo).",
+      "digestLead": "Los avisos sin leer y las novedades de lo que sigues, en un correo. Solo si hay algo nuevo.",
       "digest": "Frecuencia",
       "digestOption": {
         "NONE": "Nunca",
@@ -721,7 +719,7 @@
       "pushDisable": "Desactivar en este navegador",
       "pushDenied": "El navegador no ha dado permiso para mostrar avisos.",
       "groupEmails": "Recibir los avisos solo en el resumen",
-      "groupEmailsHint": "En lugar de un correo por cada aviso, van todos juntos en el resumen. Los avisos de tu cuenta llegan siempre.",
+      "groupEmailsHint": "Los avisos de tu cuenta llegan siempre.",
       "previewTitle": "Así sería tu próximo resumen",
       "previewEmpty": "Por ahora no hay novedades. Sigue comunidades, personas o tiendas para recibirlas.",
       "previewUnread": "{count, plural, one {# aviso sin leer} other {# avisos sin leer}}",
@@ -740,7 +738,7 @@
     },
     "security": {
       "mfaTitle": "Verificación en dos pasos",
-      "mfaLead": "Además de tu contraseña, al entrar te pediremos un código de 6 dígitos de una app de códigos (Google Authenticator, Microsoft Authenticator, 1Password…).",
+      "mfaLead": "Al entrar, además de la contraseña, te pediremos un código de una app como Google Authenticator.",
       "mfaOn": "Activada desde el {{date}}",
       "mfaOff": "Desactivada",
       "mfaRequired": "Tu papel en HobbyCenter (equipo o tienda) necesita la verificación en dos pasos. Actívala para seguir.",
@@ -755,7 +753,7 @@
       "cancel": "Cancelar",
       "enabled": "Verificación en dos pasos activada",
       "recoveryTitle": "Códigos de recuperación",
-      "recoveryLead": "Si pierdes el móvil, podrás entrar con uno de estos códigos (cada uno vale una vez). Guárdalos en un lugar seguro: no volverás a verlos.",
+      "recoveryLead": "Si pierdes el móvil, entra con uno de estos códigos. Cada uno vale una vez. Guárdalos: no volverás a verlos.",
       "recoveryLeft": "{count, plural, one {Te queda # código de recuperación.} other {Te quedan # códigos de recuperación.}}",
       "recoveryNew": "Generar códigos nuevos",
       "recoveryCopy": "Copiar",
@@ -765,7 +763,7 @@
       "recoveryNewTitle": "Códigos nuevos",
       "recoveryNewLead": "Los anteriores dejarán de valer. Escribe un código de tu app para continuar.",
       "disableTitle": "Desactivar la verificación en dos pasos",
-      "disableLead": "Tu cuenta quedará protegida solo por la contraseña. Confirma con tu contraseña y un código de la app (o de recuperación).",
+      "disableLead": "Solo te protegerá la contraseña. Confírmalo con ella y un código de la app o de recuperación.",
       "password": "Contraseña",
       "codeOrRecovery": "Código de la app o de recuperación",
       "disabled": "Verificación en dos pasos desactivada",
@@ -775,7 +773,7 @@
       "trustedForget": "Olvidar todos",
       "trustedForgotten": "Hecho: volveremos a pedirte el código en todos",
       "sessionsTitle": "Sesiones abiertas",
-      "sessionsLead": "Dispositivos donde tienes la sesión iniciada. Cierra los que no reconozcas.",
+      "sessionsLead": "Cierra las que no reconozcas.",
       "thisDevice": "Este dispositivo",
       "verified": "Con verificación",
       "started": "Desde el {{date}}",
@@ -787,7 +785,7 @@
       "closed": "Sesión cerrada",
       "noOtherSessions": "No tienes la sesión abierta en otros dispositivos.",
       "historyTitle": "Actividad de seguridad",
-      "historyLead": "Inicios de sesión y cambios importantes del último año. Si ves algo que no reconoces, cambia tu contraseña y cierra las sesiones.",
+      "historyLead": "Del último año. Si no reconoces algo, cambia tu contraseña y cierra las sesiones.",
       "noHistory": "Aún no hay actividad.",
       "more": "Ver más",
       "unknownDevice": "Dispositivo desconocido",
@@ -809,7 +807,7 @@
       "showAllSessions": "Ver las {{count}} sesiones"
     },
     "record": {
-      "lead": "Lo que sale ya puesto al registrar compras, ventas, intercambios y cartas, para que tardes menos. Siempre puedes cambiarlo en cada uno.",
+      "lead": "Lo que sale ya puesto al registrar. Puedes cambiarlo cada vez.",
       "currencyHint": "Los precios en otra moneda se pasan a esta con el cambio del día",
       "cardLanguage": "Idioma de mis cartas",
       "cardLanguageHint": "Las cartas que añadas van en este idioma",
@@ -1144,7 +1142,7 @@
       "widgets": "Widgets",
       "themes": "Temas",
       "templates": "Plantillas",
-      "widgetsLead": "Catálogo de widgets del dashboard. Cada widget nuevo llega con su migración; aquí se ajustan nombre, tamaños, feature necesaria y si está activo.",
+      "widgetsLead": "Nombre, tamaños, función necesaria y si está activo.",
       "themesLead": "Temas de dashboard: color de acento de las tarjetas. «Predeterminado» usa el color del hobby.",
       "templatesLead": "Plantillas del sistema y las compartidas por usuarios. Ocultar una la retira del listado.",
       "noModule": "sin módulo",
@@ -1216,7 +1214,7 @@
       "invalidJson": "El mapping no es JSON válido.",
       "noCredentialsNeeded": "No necesita credenciales",
       "runAll": "Importar todo",
-      "allConfirm": "Se importará todo lo que {{name}} deja listar y aún no tienes. Pueden ser decenas de miles de items: varias horas y, por cada 10 000, unos 2 GB de disco y otro tanto en las copias de seguridad. Va en segundo plano y puedes detenerlo. Si se corta, al lanzarlo otra vez sigue donde estaba.",
+      "allConfirm": "Se importará todo lo de {{name}} que aún no tienes. Puede tardar horas y ocupar unos 2 GB por cada 10 000 items, y otro tanto en las copias de seguridad. Puedes detenerlo y seguir luego donde estaba.",
       "cancel": "Detener",
       "cancelling": "Deteniendo…",
       "progress": "{{processed}} de {{requested}}",
@@ -1262,7 +1260,7 @@
     },
     "news": {
       "title": "Fuentes de noticias",
-      "lead": "Feeds RSS o Atom de cada hobby. Se importan solos cada cierto tiempo; las noticias repetidas (misma entrada o misma URL en el hobby) se descartan y se relacionan con los items cuyo título mencionan.",
+      "lead": "Feeds RSS o Atom de cada hobby. Las noticias se importan solas, sin repetir, y se enlazan con los items que nombran en el título.",
       "new": "Nueva fuente",
       "add": "Añadir e importar",
       "name": "Nombre",
@@ -1331,7 +1329,7 @@
       "title": "Planes y suscripciones",
       "plans": "Planes",
       "subscriptions": "Suscripciones",
-      "plansLead": "Lo que da cada plan. Los cambios se aplican al momento a todos sus usuarios. Un límite vacío es «sin límite». Los precios se cambian en Stripe (y con una migración), no aquí.",
+      "plansLead": "Los cambios se aplican al momento a todos. Un límite vacío es «sin límite». Los precios se cambian en Stripe y con una migración.",
       "plansReadOnly": "Lo que da cada plan (solo lectura: necesitas el permiso admin.billing.write para editar).",
       "feature": "Feature",
       "inactive": "inactivo",
@@ -1456,7 +1454,7 @@
     },
     "rest": {
       "title": "Añadir una fuente desde una API",
-      "lead": "Cualquier API REST que devuelva JSON, sin tocar código. Indica dónde buscar, dónde está el detalle y en qué campo de la respuesta va cada dato (rutas con puntos: data.0.name, images.large). Se crea inactiva: pruébala y actívala en su tarjeta.",
+      "lead": "Cualquier API REST con JSON. Indica dónde buscar, dónde está el detalle y en qué campo va cada dato (data.0.name). Se crea inactiva: pruébala y actívala en su tarjeta.",
       "name": "Nombre",
       "hobby": "Hobby",
       "type": "Tipo de contenido",
@@ -1682,7 +1680,7 @@
       "incompleteCount": "{{count}} items por completar",
       "complete": "Completar",
       "noDuplicates": "No hay posibles duplicados",
-      "duplicatesLead": "Parejas del mismo tipo que coinciden en casi todo lo que se sabe de ellas: nombre, fecha, consolas, autores, ediciones, etiquetas… Quédate con una (la otra se fusiona en ella) o márcalas como distintas.",
+      "duplicatesLead": "Parejas del mismo tipo que coinciden en casi todo: nombre, fecha, consolas, autores, ediciones… Quédate con una (la otra se fusiona en ella) o márcalas como distintas.",
       "keepThis": "Quedarme con este",
       "notSame": "No son el mismo",
       "duplicatesCount": "{count, plural, one {# pareja.} other {# parejas.}}",
@@ -1897,7 +1895,7 @@
       "lead": "Lo que le falta a esta instalación para abrirla y la carga inicial del catálogo, con un solo botón.",
       "banner": "{count, plural, one {Falta # paso imprescindible} other {Faltan # pasos imprescindibles}} de la puesta en marcha.",
       "catalogTitle": "Carga inicial del catálogo",
-      "catalogLead": "Activa las fuentes que no piden clave e importa lo más popular de cada una, en segundo plano. Las que piden clave (IGDB, TMDB, Rebrickable) se cargan cuando la introduces en Integraciones.",
+      "catalogLead": "Importa lo más popular de las fuentes que no piden clave. Las demás (IGDB, TMDB, Rebrickable), al poner la suya en Integraciones.",
       "perSource": "Items por fuente",
       "load": "Hacer la carga inicial",
       "readyCount": "{count, plural, =0 {Ninguna fuente lista} one {# fuente lista} other {# fuentes listas}}",
@@ -1997,7 +1995,7 @@
     },
     "setGrouping": {
       "title": "Expansiones",
-      "lead": "Si este tipo se agrupa en expansiones (como las cartas), elige qué atributos las definen. Los items con el mismo código (o nombre) forman una expansión que se puede explorar y completar.",
+      "lead": "Para lo que va en expansiones, como las cartas: elige los atributos que las definen. Los items con el mismo código o nombre forman una.",
       "key": "Código de la expansión",
       "name": "Nombre de la expansión",
       "number": "Número en la expansión",
@@ -2091,7 +2089,6 @@
   },
   "explore": {
     "title": "Explorar hobbies",
-    "lead": "Elige un hobby para ver su catálogo y empezar tu colección.",
     "empty": "Todavía no hay hobbies disponibles.",
     "follow": "Seguir {{name}}",
     "unfollow": "Dejar de seguir {{name}}",
@@ -2330,7 +2327,6 @@
   },
   "proposals": {
     "title": "Mis propuestas",
-    "lead": "Items que has propuesto al catálogo y su estado de revisión.",
     "empty": "Aún no has propuesto ningún item.",
     "emptyText": "Si echas en falta algo en el catálogo, propónlo desde el catálogo del hobby.",
     "new": "Proponer algo nuevo"
@@ -2474,9 +2470,9 @@
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
     "hobbies": "Tus hobbies",
-    "hobbiesLead": "Elige los hobbies que te interesan: aparecerán en tu inicio y en el menú.",
+    "hobbiesLead": "Saldrán en tu inicio y en el menú.",
     "privacy": "Privacidad",
-    "privacyLead": "Decide qué pueden ver otras personas en tu perfil. Puedes cambiarlo cuando quieras en Ajustes.",
+    "privacyLead": "Lo que ven los demás en tu perfil. Se puede cambiar en Ajustes.",
     "firstItem": "Tu colección",
     "firstItemLead": "Busca algo que tengas o quieras y añádelo desde su ficha.",
     "next": "Siguiente",
@@ -2514,7 +2510,6 @@
   "dashboard": {
     "home": "Inicio",
     "title": "Mis dashboards",
-    "lead": "Compón tu inicio con widgets de tu colección. El marcado por defecto es el que ves al entrar.",
     "none": "Aún no tienes dashboards.",
     "create": "Nuevo dashboard",
     "createAction": "Crear",
@@ -2568,7 +2563,7 @@
     },
     "share": {
       "title": "Compartir como plantilla",
-      "lead": "Otras personas podrán crear un dashboard con estos mismos widgets (sin tus datos ni tus notas).",
+      "lead": "Otras personas podrán usar este diseño, sin tus datos ni tus notas.",
       "name": "Nombre de la plantilla",
       "description": "Descripción",
       "action": "Publicar plantilla",
@@ -2605,7 +2600,7 @@
     "withTheirs": "Con los de {{name}}",
     "copied": "Ya es tuyo, con tus datos. Cámbialo como quieras.",
     "shared": "De otras personas",
-    "sharedLead": "Dashboards públicos: al usarlos se copia el diseño, con tus datos.",
+    "sharedLead": "Al usar uno se copia el diseño, con tus datos.",
     "sort": "Ordenar",
     "sorts": {
       "RATING": "Mejor valorados",
@@ -2627,12 +2622,12 @@
       "nested": "Dentro de la anterior",
       "addHere": "Añadir widget en esta sección",
       "untitled": "Sección",
-      "hint": "Una sección separa lo que hay debajo: elige de qué hobby y categoría es, y sus widgets solo enseñan eso."
+      "hint": "Los widgets de debajo solo enseñan el hobby y la categoría que elijas."
     }
   },
   "externalImport": {
     "title": "¿No lo encuentras? Búscalo en {{provider}}",
-    "lead": "Añade al catálogo cualquier título de {{provider}}: se importan sus datos y su portada.",
+    "lead": "Se importan los datos y la portada de {{provider}}.",
     "query": "Título",
     "search": "Buscar",
     "noResults": "Sin resultados.",
@@ -2646,7 +2641,6 @@
   },
   "activity": {
     "title": "Actividad",
-    "lead": "Lo que hacen tus amistades y las personas que sigues.",
     "verb": {
       "ADDED_TO_COLLECTION": "añadió a su colección",
       "ADDED_TO_WISHLIST": "añadió a su lista de deseos",
@@ -2671,19 +2665,21 @@
     "send": "Enviar",
     "more": "Ver más",
     "delete": "Borrar actividad",
-    "emptyFeed": "Aún no hay actividad: sigue a otras personas y verás aquí lo que hacen.",
+    "emptyFeed": "Aún no hay actividad",
     "emptyUser": "No hay actividad visible.",
     "notFound": "La actividad no existe o no es visible.",
     "reportComment": "Reportar comentario",
     "inCommunity": "en",
-    "findPeople": "Descubrir comunidades",
+    "findPeople": "Buscar personas",
     "scope": {
       "label": "De quién",
       "FRIENDS": "Amistades",
       "MINE": "Lo mío"
     },
     "things": "{count, plural, one {# cosa} other {# cosas}}",
-    "emptyMine": "Aún no has hecho nada en este hobby."
+    "emptyMine": "Aún no has hecho nada en este hobby.",
+    "emptyFeedText": "Sigue a otras personas y verás aquí lo que hacen.",
+    "findCommunities": "Descubrir comunidades"
   },
   "friends": {
     "title": "Amigos",
@@ -2820,8 +2816,6 @@
   },
   "community": {
     "title": "Comunidades",
-    "lead": "Grupos con foros para hablar de tus hobbies con quien los comparte.",
-    "leadHobby": "Habla de {{hobby}} con quien lo comparte: dudas, hallazgos y quedadas.",
     "search": "Buscar comunidades",
     "none": "No hay comunidades todavía.",
     "create": "Crear una comunidad",
@@ -2936,8 +2930,6 @@
     "openYours": "Abre tu comunidad",
     "openYoursText": "De cualquier hobby o de lo que quieras. Tú eliges de qué va.",
     "recent": "De qué se habla",
-    "openFirst": "Abrir la primera",
-    "openOne": "Abrir una",
     "ideas": {
       "hello": {
         "title": "Preséntate",
@@ -3051,7 +3043,7 @@
   },
   "premium": {
     "title": "HobbyCenter Premium",
-    "lead": "El plan gratuito ya incluye todo lo básico. Premium amplía los límites, añade algunos extras y ayuda a mantener el proyecto.",
+    "lead": "Lo básico es gratis. Premium amplía los límites, añade extras y ayuda a mantener el proyecto.",
     "interval": "Periodo de pago",
     "monthly": "Mensual",
     "yearly": "Anual",
@@ -3135,7 +3127,6 @@
     "couldSellAll": "Ver toda mi colección",
     "couldSell": "De tu colección podrías vender",
     "title": "Mercado",
-    "lead": "Compra, vende e intercambia con otros coleccionistas.",
     "mine": "Mis compras y ventas",
     "search": "Buscar en el mercado",
     "type": "Tipo",
@@ -3188,7 +3179,7 @@
       "COMPLETED_SELLER": "Venta terminada. ¡Valora al comprador!",
       "COMPLETED_BUYER": "Compra terminada. ¡Valora al vendedor!",
       "CANCELLED": "Esta transacción se canceló; el anuncio volvió a estar activo.",
-      "DISPUTED": "Hay una disputa abierta. Podéis cerrarla vosotros: el comprador confirmando que todo está bien o el vendedor aceptando la devolución. Si no os ponéis de acuerdo, la resolverá el equipo de moderación."
+      "DISPUTED": "Hay una disputa abierta. Se cierra si el comprador confirma que todo está bien o el vendedor acepta la devolución. Si no hay acuerdo, decide moderación."
     },
     "roles": {
       "SELLER": "Vendes",
@@ -3201,7 +3192,7 @@
     "bySeller": "Anuncios de @{{username}}",
     "byItem": "Anuncios de un item",
     "clearFilter": "Ver todos",
-    "disclaimer": "HobbyCenter no interviene en el pago ni en el envío: lo acordáis entre vosotros. Desconfía de pagos fuera de lo acordado y reporta cualquier abuso.",
+    "disclaimer": "El pago y el envío los acordáis vosotros: HobbyCenter no interviene. Desconfía de pagos fuera de lo acordado y reporta los abusos.",
     "photo": "Ver foto",
     "seeItem": "Ver ficha del item",
     "condition": "Estado",
@@ -3365,7 +3356,7 @@
       "nothing": "No hay ninguna carta así en el catálogo."
     },
     "title": "Escanear",
-    "lead": "Encuentra lo que tienes en las manos: una carta, por lo que pone en ella, o el código de barras de un juego, un LEGO o un libro. Después, añádelo a tu colección.",
+    "lead": "Una carta, o el código de barras de un juego, un LEGO o un libro.",
     "mode": "Qué escanear",
     "modes": {
       "code": "Código de barras",
@@ -3377,7 +3368,7 @@
     "read": "Leer la carta",
     "photo": "Desde una foto",
     "hintCode": "Coloca el código de barras dentro del recuadro; se lee solo.",
-    "hintText": "Haz una foto de la carátula o la caja y se busca por el nombre que lleva escrito. La foto se lee en tu dispositivo y se borra.",
+    "hintText": "Haz una foto de la carátula y buscamos por el nombre. Se lee en tu dispositivo y se borra.",
     "blocked": {
       "prompt": "Para escanear hace falta la cámara y no tiene permiso. Dáselo cuando te lo pregunte.",
       "settings": "La cámara está denegada para HobbyCenter. Actívala en los ajustes: Permisos → Cámara → Permitir. Al volver, se encenderá sola.",
@@ -3426,7 +3417,7 @@
     "pending": "{count, plural, one {Hay 1 carta escaneada por revisar} other {Hay # cartas escaneadas por revisar}}",
     "reviewThem": "Revisar",
     "cards": {
-      "hint": "Pon una carta en el marco y haz la foto. La carta se añade a tu colección: confírmala en la ventana, o quita «Confirmar cada carta» para escanear muchas seguidas y revisarlas al final. Las fotos no salen del móvil y se borran al leerlas.",
+      "hint": "Encuadra la carta y haz la foto. Para escanear muchas seguidas, quita «Confirmar cada carta». Las fotos no salen del móvil y se borran al leerlas.",
       "anyLanguage": "Leerlo en la carta",
       "looking": "Pon la carta en el marco",
       "far": "Acércala un poco",
@@ -3461,7 +3452,7 @@
     },
     "review": {
       "title": "Revisar lo escaneado",
-      "lead": "Ya están en tu colección. Comprueba el idioma y la edición, corrige lo que haga falta y dalas por buenas.",
+      "lead": "Ya están en tu colección. Corrige el idioma o la edición si hace falta y dalas por buenas.",
       "empty": "No queda ninguna carta por revisar.",
       "goOn": "Seguir escaneando",
       "show": "Qué cartas ver",
@@ -3496,7 +3487,6 @@
   },
   "changelog": {
     "title": "Novedades",
-    "lead": "Qué ha cambiado en cada versión de HobbyCenter.",
     "version": "Versión",
     "latest": "Última versión",
     "empty": "Todavía no hay novedades publicadas.",
@@ -3535,7 +3525,7 @@
     "form": {
       "newTitle": "Crear una tienda",
       "editTitle": "Datos de la tienda",
-      "newLead": "Tu tienda tendrá su propia página y podrás gestionarla con tu equipo. Es visible en cuanto la creas; moderación la verificará después.",
+      "newLead": "Se ve en cuanto la creas; moderación la verificará después.",
       "logo": "Subir logo",
       "removeLogo": "Quitar logo",
       "name": "Nombre",
@@ -3585,7 +3575,7 @@
       "remove": "Quitar",
       "removeConfirm": "¿Quitar «{{name}}» de tus productos?",
       "empty": "Aún no tienes productos",
-      "emptyText": "Busca un item del catálogo o crea un producto propio (un pack, un lote…), ponle precio y existencias y aparecerá en tu tienda.",
+      "emptyText": "Añade un item del catálogo o un producto propio, con su precio y sus existencias.",
       "stockN": "{count, plural, one {# disponible} other {# disponibles}}",
       "forSale": "A la venta",
       "kind": "Tipo de producto",
@@ -3672,7 +3662,6 @@
     "sent": "Reserva enviada a {{shop}}",
     "view": "Ver",
     "mine": "Mis pedidos y reservas",
-    "mineLead": "Lo que has reservado en tiendas y en qué punto está.",
     "emptyMine": "Aún no has reservado nada",
     "emptyMineText": "Busca en el mercado o en la ficha de un item las tiendas que lo venden.",
     "goMarket": "Ir al mercado",
@@ -3722,7 +3711,6 @@
   },
   "shopsDir": {
     "title": "Tiendas",
-    "lead": "Tiendas de tus hobbies, sus productos y sus próximos eventos.",
     "search": "Buscar por nombre o ciudad",
     "nearMe": "Cerca de mí",
     "nearNote": "Tiendas a menos de 50 km. Tu ubicación solo se usa para esta búsqueda y no se guarda.",
@@ -3790,7 +3778,6 @@
   },
   "messages": {
     "title": "Mensajes",
-    "lead": "Tus conversaciones con otras personas, tus compras del mercado y tus reservas, todo en un sitio.",
     "button": "Mensajes: {count, plural, one {# sin leer} other {# sin leer}}",
     "filter": "Mostrar",
     "sources": {
@@ -3804,7 +3791,7 @@
     "deleted": "Mensaje eliminado",
     "unread": "Sin leer",
     "empty": "Aún no tienes mensajes",
-    "emptyText": "Escribe a alguien desde su perfil, o habla con quien te vende o con una tienda desde tus compras y reservas.",
+    "emptyText": "Escribe a alguien desde su perfil, o a quien te vende desde tu compra o reserva.",
     "back": "Volver a mensajes",
     "unknownPerson": "Cuenta eliminada",
     "log": "Mensajes de la conversación",
@@ -3839,8 +3826,8 @@
     "state": "Quedará como: {{state}}",
     "back": "Volver a mi colección",
     "title": "Traer mi colección",
-    "lead": "Sube un CSV con tu colección y la emparejaremos con el catálogo. Antes de guardar nada, podrás revisar cada fila.",
-    "tipExport": "Sirve el CSV que exporta HobbyCenter, una hoja de cálculo tuya guardada como CSV, nuestra plantilla o la exportación de Goodreads, Letterboxd, BoardGameGeek o MyAnimeList.",
+    "lead": "Sube un CSV. Antes de guardar nada podrás revisar cada fila.",
+    "tipExport": "Vale el de HobbyCenter, el tuyo, nuestra plantilla o el de Goodreads, Letterboxd, BoardGameGeek y MyAnimeList.",
     "tipColumns": "Columnas que entendemos: título, año, edición y número (en cartas), código (barras o ISBN), cantidad, estado, precio, moneda, fecha de compra, nota y notas.",
     "tipMerge": "No se borra nada: si ya tenías un item, se actualiza con lo del fichero.",
     "choose": "Elegir archivo CSV",
@@ -3848,7 +3835,7 @@
     "matched": "{count, plural, one {# encontrado} other {# encontrados}}",
     "doubtful": "{{count}} por confirmar",
     "notFound": "{count, plural, one {# sin encontrar} other {# sin encontrar}}",
-    "reviewLead": "Marca lo que quieres importar. Las filas «¿Es…?» se parecen a un item del catálogo: compruébalas antes de marcarlas.",
+    "reviewLead": "Marca lo que quieres importar. Comprueba antes las filas «¿Es…?».",
     "include": "Importar la fila {{line}}",
     "line": "Fila {{line}}",
     "isIt": "¿Es…?",
@@ -3874,7 +3861,7 @@
       "wrong-section": "Ese item es de otro juego"
     },
     "format": "De dónde viene",
-    "formatHint": "Goodreads, Letterboxd, BoardGameGeek y MyAnimeList se reconocen solos.",
+    "formatHint": "El de otras webs se reconoce solo.",
     "detected": "Exportación de {{app}}: notas y estados adaptados",
     "formats": {
       "AUTO": "Reconocer automáticamente",
@@ -3892,15 +3879,15 @@
     "more": "Mostrar más (quedan {{count}})",
     "listRead": "{{app}}: {count, plural, one {# título leído} other {# títulos leídos}}",
     "toCollection": "Ponerlos también en mi colección",
-    "toCollectionHint": "Irán a tu seguimiento con su estado, nota, fechas y por dónde vas. Marca la casilla solo si además los tienes; lo pendiente y el anime nunca se ponen como tuyos.",
+    "toCollectionHint": "Van a tu seguimiento con su estado, nota y fechas. Marca la casilla si además los tienes; lo pendiente y el anime nunca se ponen como tuyos.",
     "progress": "{{done}} de {{total}}. Deja esta pantalla abierta hasta que termine.",
     "waiting": "La otra web pide una pausa. Seguimos solos en unos segundos ({{done}} de {{total}}).",
     "listTitle": "Desde otra web",
-    "listLead": "¿Ya llevas tu lista en otro sitio? Escribe tu nombre de usuario y parte de ella.",
+    "listLead": "Escribe tu nombre de usuario de la otra web.",
     "listSource": "Web",
     "listUser": "Tu usuario",
     "listButton": "Leer mi lista",
-    "listPublic": "No hace falta contraseña, pero tu lista tiene que ser pública. Podrás revisarla antes de guardar nada.",
+    "listPublic": "Sin contraseña: solo tiene que ser pública. Podrás revisarla antes de guardar nada.",
     "listLetterboxd": "Letterboxd solo enseña lo último que has visto (unas 50): para traerlo todo, sube su fichero más abajo.",
     "reading": "Leyendo… Si tu lista es larga puede tardar un par de minutos.",
     "fileTitle": "Desde un fichero",
@@ -3928,14 +3915,13 @@
       "ASKING": "{count, plural, one {Según # precio a la venta ahora} other {Según # precios a la venta ahora}}",
       "MARKET": "Según el precio de mercado de la carta"
     },
-    "hint": "Lo que se ha vendido en HobbyCenter en los últimos 90 días o, si no hay ventas, el precio de Cardmarket en las cartas (se actualiza cada noche) o lo que se pide ahora. Es una orientación, no una tasación.",
+    "hint": "Según las ventas de 90 días en HobbyCenter o, si no hay, Cardmarket o lo que se pide ahora. Es orientativo.",
     "estimated": "valor estimado ({{count}} con precio)",
     "line": "Cómo ha cambiado su precio",
     "since": "desde el {{day}}"
   },
   "journal": {
     "title": "Diario",
-    "lead": "Cada partida, lectura, visionado o sesión que anotas. Se anota desde la ficha de cada item.",
     "year": "Año",
     "mine": "Mi diario",
     "add": "Anotar",
@@ -3979,7 +3965,6 @@
   "goals": {
     "title": "Mis retos de {{year}}",
     "profileTitle": "Retos de {{year}}",
-    "lead": "Ponte metas para el año. El progreso se cuenta solo con tu colección, tu seguimiento y tu diario.",
     "new": "Nuevo reto de {{hobby}}",
     "what": "Reto",
     "target": "Meta",
@@ -4002,7 +3987,7 @@
   },
   "releases": {
     "title": "Calendario",
-    "lead": "Lo que sale cada mes y tus recordatorios: un torneo, una feria, un pedido que llega. Pulsa un día para añadir uno. Te avisamos de lo que está en tu lista de deseos.",
+    "lead": "Pulsa un día para añadir un recordatorio. Te avisamos cuando sale algo de tu lista de deseos.",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "view": "Vista",
@@ -4060,20 +4045,19 @@
     "collectionHidden": "Tu colección no es visible en tu perfil, así que aquí solo salen tus reseñas, logros y retos.",
     "link": "Su {{year}} en HobbyCenter",
     "linkMine": "Tu {{year}} en HobbyCenter",
-    "privateSessions": "{count, plural, one {Tienes además # entrada privada en el diario: solo la ves tú y no cuenta aquí.} other {Tienes además # entradas privadas en el diario: solo las ves tú y no cuentan aquí.}}",
+    "privateSessions": "{count, plural, one {Tienes # entrada privada en el diario, que no cuenta aquí.} other {Tienes # entradas privadas en el diario, que no cuentan aquí.}}",
     "myAverage": "Nota media de tus reseñas: {{avg}}"
   },
   "trades": {
     "title": "Intercambios",
-    "lead": "Personas que tienen algo de tu lista de deseos y quieren algo que tú ofreces para intercambiar.",
     "counts": "Ofreces para intercambiar: {{offering}} · En tu lista de deseos: {{wishing}}",
     "theyHave": "Tiene lo que quieres",
     "theyWant": "Quiere lo que ofreces",
     "offer": "Publicar intercambio",
     "offerItem": "Publicar en el mercado un intercambio de {{title}}",
     "emptyTitle": "Aún no hay intercambios posibles",
-    "emptyText": "Cuando alguien tenga algo de tu lista de deseos y quiera algo que ofreces, aparecerá aquí.",
-    "emptyNoOffer": "Marca «Para intercambiar» en los detalles de tus copias (en la ficha de cada item) para que podamos buscarte intercambios.",
+    "emptyText": "Aquí saldrá quien tenga algo que deseas y quiera algo que ofreces.",
+    "emptyNoOffer": "Marca «Para intercambiar» en los detalles de tus copias.",
     "explore": "Explorar hobbies",
     "oneWay": "Solo en un sentido",
     "oneWayText": "Una de las dos partes tiene algo que la otra quiere. Escribid y quizá encontréis con qué equilibrarlo.",
@@ -4085,7 +4069,6 @@
   },
   "loans": {
     "pageTitle": "Préstamos",
-    "lead": "Lo que has dejado y lo que te han dejado. Para prestar algo, ábrelo desde tu colección.",
     "title": "Préstamo",
     "lentTab": "Lo que he prestado ({count, plural, one {#} other {#}})",
     "borrowedTab": "Me han prestado ({{count}})",
@@ -4241,7 +4224,6 @@
   "sets": {
     "options": "Opciones",
     "title": "Listas",
-    "lead": "Tus listas y las expansiones y series que coleccionas: marca lo que tienes y mira cuánto te falta.",
     "create": "Crear lista",
     "createTitle": "Nueva lista",
     "createName": "Nombre de la lista",
@@ -4250,7 +4232,7 @@
     "goals": "Mis objetivos",
     "others": "Expansiones y series",
     "emptyTitle": "Aún no tienes ninguna lista",
-    "emptyText": "Crea la tuya, explora las expansiones del hobby o añade algo de una a tu colección y aparecerá aquí.",
+    "emptyText": "Crea la tuya o explora las expansiones del hobby.",
     "search": "Buscar expansiones, series y listas",
     "group": "Juego o línea",
     "allGroups": "Todos",
@@ -4369,7 +4351,6 @@
   },
   "support": {
     "title": "Ayuda y sugerencias",
-    "lead": "Propón lo que echas en falta, vota las ideas de los demás, avisa de un error o pide ayuda.",
     "newIdea": "Proponer una idea",
     "newBug": "Avisar de un error",
     "newHelp": "Pedir ayuda",
@@ -4389,7 +4370,7 @@
     },
     "emptyText": {
       "ideas": "Propón la tuya: el equipo la revisa y después la podrá votar todo el mundo.",
-      "mine": "Aquí verás lo que propongas, los errores que cuentes y las respuestas del equipo."
+      "mine": "Aquí verás tus solicitudes y sus respuestas."
     },
     "vote": "{count, plural, one {# voto} other {# votos}}",
     "voteFor": "{count, plural, one {# voto} other {# votos}}: {{title}}",
@@ -4401,8 +4382,8 @@
       "HELP": "Ayuda"
     },
     "kindHint": {
-      "FEATURE": "Algo que HobbyCenter no hace. Cuando el equipo la revise, los demás podrán verla y votarla, sin tu nombre.",
-      "IMPROVEMENT": "Algo que ya existe y podría ser mejor. Cuando el equipo la revise, los demás podrán verla y votarla, sin tu nombre.",
+      "FEATURE": "Algo que HobbyCenter no hace. Tras revisarla se publica, sin tu nombre, para que la voten.",
+      "IMPROVEMENT": "Algo que ya existe y podría ser mejor. Tras revisarla se publica, sin tu nombre, para que la voten.",
       "BUG": "Algo que falla. Solo lo veis el equipo y tú.",
       "HELP": "Un problema con tu cuenta, una duda o una incidencia. Solo lo veis el equipo y tú."
     },
@@ -4467,7 +4448,7 @@
     "points": {
       "games": "Tus juegos y horas. Revisas la lista antes de ponerles estado.",
       "achievements": "Tus logros de cada juego, que se actualizan solos cada día.",
-      "password": "Entras en la web de Steam: HobbyCenter no ve tu contraseña ni puede comprar ni cambiar nada. Lo que traemos solo lo ves tú.",
+      "password": "HobbyCenter no ve tu contraseña ni puede comprar ni cambiar nada. Lo que traemos solo lo ves tú.",
       "public": "En la privacidad de tu perfil de Steam, «Detalles de los juegos» tiene que estar en «Público»."
     },
     "privacy": "Abrir la privacidad de Steam",
@@ -4519,7 +4500,7 @@
       "NAME": "Nombre",
       "ACHIEVEMENTS": "Logros completados"
     },
-    "notFoundHint": "No están en nuestro catálogo: suelen ser demos, herramientas o juegos retirados. Los volvemos a buscar cada semana.",
+    "notFoundHint": "Suelen ser demos, herramientas o juegos retirados. Los buscamos otra vez cada semana.",
     "select": "Marcar {{name}}",
     "never": "Sin estrenar",
     "inCollection": "{count, plural, one {# juego entró desde Steam en tu colección, que es para lo físico.} other {# juegos entraron desde Steam en tu colección, que es para lo físico.}}",
@@ -4544,7 +4525,7 @@
       "remove": "Quitar la clave",
       "removeConfirm": "¿Quitar la clave de Steam? Las cuentas vinculadas dejarán de actualizarse hasta que pongas otra."
     },
-    "statusHint": "«Completado» si tienes todos los logros, «Jugando» si lo has jugado estas dos semanas, «Pendiente» si está sin estrenar y «En pausa» el resto. No entran en tu colección: es para lo físico.",
+    "statusHint": "«Completado»: todos los logros. «Jugando»: lo jugaste en las últimas dos semanas. «Pendiente»: sin estrenar. «En pausa»: el resto. No entran en tu colección.",
     "tracked": "En tu seguimiento",
     "takeOut": "Sacarlos y dejar su estado",
     "takeOutConfirm": "¿Sacarlos de tu colección? Conservan su estado, su nota y sus horas. Los que tengan precio, fecha de compra u otros datos de tu copia se quedan.",
@@ -4571,7 +4552,7 @@
   "listShare": {
     "share": "Compartir",
     "title": "Compartir «{{name}}»",
-    "public": "Es pública: la ve cualquiera que tenga el enlace y una cuenta aquí. Comparte con alguien para avisarle o para que también pueda editarla.",
+    "public": "Es pública: la ve quien tenga el enlace y una cuenta. Compártela con alguien para avisarle o para que la edite.",
     "private": "Es privada: solo la verán las personas que pongas aquí.",
     "link": "Compartir enlace",
     "copied": "Enlace copiado",
@@ -4620,7 +4601,7 @@
   },
   "importHub": {
     "title": "Importar",
-    "lead": "Trae lo que ya llevas en otro sitio, sin escribirlo otra vez. Antes de guardar nada puedes revisarlo.",
+    "lead": "Antes de guardar nada puedes revisarlo.",
     "all": "Ver todo lo que se puede importar",
     "bring": "Importar",
     "what": "¿Qué quieres importar?",
@@ -4674,7 +4655,7 @@
   },
   "hobbyHome": {
     "startTitle": "Empieza por aquí",
-    "startText": "Añade lo que tienes o lo que sigues y esta página se llenará con lo tuyo: por dónde vas, qué te falta y qué sale pronto.",
+    "startText": "Añade algo tuyo y aquí verás por dónde vas, qué te falta y qué sale pronto.",
     "inCollection": "en mi colección",
     "inProgress": "en curso",
     "planned": "pendientes",
@@ -4781,7 +4762,6 @@
   },
   "money": {
     "title": "Gastos y valor",
-    "lead": "Lo que gastas en tu colección, comparado con antes, y lo que vale ahora.",
     "open": "Ver por semanas, meses y años",
     "locked": "Ver lo que gastas y lo que vale tu colección por semanas, meses y años está en Premium.",
     "period": "Ver por",
@@ -4887,8 +4867,6 @@
   "ledger": {
     "more": "Más opciones",
     "title": "Compras y ventas",
-    "lead": "Registra lo que compras y lo que vendes, y mira cuánto has ganado o perdido.",
-    "leadShop": "Lo que compra y vende la tienda, y cuánto ha ganado o perdido. Los pedidos entregados se registran solos.",
     "bring": "Traer de mi colección",
     "brought": "{count, plural, one {Se ha registrado # compra de tu colección} other {Se han registrado # compras de tu colección}}",
     "broughtNone": "No hay nada nuevo que traer: solo se trae lo que tiene precio de compra",
@@ -4897,7 +4875,7 @@
     "when": "Año",
     "always": "Desde siempre",
     "emptyTitle": "Todavía no hay nada registrado",
-    "empty": "Registra una compra o una venta, o trae de golpe lo que ya tiene precio en tu colección. Lo que vendas en el mercado se registra solo.",
+    "empty": "Registra una compra o una venta, o trae lo que ya tiene precio en tu colección. Lo del mercado se registra solo.",
     "emptyShop": "Registra una compra o una venta. Los pedidos entregados se registran solos.",
     "won": "Has ganado",
     "lost": "Has perdido",
@@ -4933,7 +4911,7 @@
     "sell": "Vender",
     "reopen": "No se ha vendido",
     "nothing": "No hay nada que mostrar aquí.",
-    "how": "Los importes son del total de cada registro. Lo ganado es lo cobrado menos los gastos y lo que costó.",
+    "how": "Lo ganado es lo cobrado menos los gastos y lo que costó.",
     "saleSaved": "Venta registrada",
     "buySaved": "Compra registrada",
     "deleteConfirm": "¿Borrar «{{title}}» de tus cuentas? No se puede deshacer.",
@@ -5035,11 +5013,10 @@
     },
     "trades": {
       "title": "Intercambios",
-      "lead": "Lo que cambias en eventos o con otra gente: se guarda el precio de ese momento y se compara con lo que vale cada parte ahora.",
       "new": "Registrar intercambio",
       "sellMany": "Venta conjunta",
-      "sellHint": "Añade todo lo que vendes y lo que cobras por el conjunto. El dinero se reparte según lo que vale cada cosa.",
-      "moneyHint": "Un lado puede ser solo dinero: si vendes, deja «Recibo» sin cartas; si compras, deja «Doy» sin cartas.",
+      "sellHint": "Añade lo que vendes y lo que cobras por todo: se reparte según lo que vale cada cosa.",
+      "moneyHint": "Si vendes, deja «Recibo» sin cartas; si compras, deja «Doy» sin cartas.",
       "addSold": "Añadir lo que vendo",
       "soldFor": "Cobrado en total",
       "worth": "Vale",
@@ -5072,7 +5049,7 @@
       "todayHint": "Con lo que vale hoy cada cosa",
       "search": "Buscar por carta, persona o lugar",
       "emptyTitle": "Todavía no hay intercambios",
-      "empty": "Registra lo que das y lo que recibes; el precio de cada carta sale solo. Los que cierres en el mercado se registran solos.",
+      "empty": "Registra lo que das y lo que recibes; el precio de cada cosa sale solo.",
       "with": "con {{person}}",
       "more": "Más opciones del intercambio",
       "nowWorth": "ahora {{amount}}",
@@ -5118,7 +5095,7 @@
     "note": "Apuntar",
     "estimated": "{count, plural, one {estimado con # carta parecida} other {estimado con # cartas parecidas}}",
     "shared": "{count, plural, one {apuntado por otra persona} other {apuntado por # personas}}",
-    "how": "Sale solo: con lo que apuntan otros o estimado con cartas parecidas. Si no te cuadra, apunta el tuyo y tus copias contarán con ese. Tu apunte ayuda a los demás, sin tu nombre."
+    "how": "Lo apuntan otras personas o se estima con cartas parecidas. Si no cuadra, apunta el tuyo: contará en tus copias y ayudará a los demás, sin tu nombre."
   },
   "updates": {
     "ready": "Hay una versión nueva. Pulsa para actualizar.",
@@ -5137,7 +5114,7 @@
   },
   "fair": {
     "title": "Modo feria",
-    "lead": "Pon lo que das, lo que recibes o las dos cosas. Si vendes o compras, deja un lado vacío y pon el dinero.",
+    "lead": "Si vendes o compras, deja un lado vacío y pon el dinero.",
     "fromScan": "¿Cambias, vendes o compras? Modo feria",
     "side": "Lo que escaneas ahora",
     "today": "{count, plural, one {Hoy: 1 operación} other {Hoy: # operaciones}}",
@@ -5221,7 +5198,7 @@
     "complete": "Lo tienes entero",
     "empty": "Vacío",
     "emptyTitle": "Aún no tienes mazos",
-    "emptyText": "Monta uno carta a carta o pega una lista: verás qué cartas tienes, cuáles faltan y cuánto cuestan.",
+    "emptyText": "Monta uno carta a carta o pega una lista.",
     "addCard": "Añadir carta",
     "paste": "Pegar una lista",
     "pasteText": "Una carta por línea, con cuántas lleva: «4 Nombre», «4 OP01-016» o «3 Nombre OBF 125». Vale lo que exportan las webs y apps de cartas.",

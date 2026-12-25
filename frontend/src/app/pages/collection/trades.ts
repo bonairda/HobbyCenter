@@ -41,7 +41,6 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('trades.title') }}</h1>
-      <p class="lead">{{ t('trades.lead') }}</p>
       @if (data(); as d) {
         <p class="counts">{{ t('trades.counts', { offering: d.offering, wishing: d.wishing }) }}</p>
         <hc-hobby-chips [filter]="filter" />

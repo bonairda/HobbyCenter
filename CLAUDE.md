@@ -107,4 +107,5 @@
 - Modo feria (ADR-300): solo hay uno, `/h/:hobby/fair`; con un lado vacío es una venta o una compra.
 - Comprar y vender (ADR-295): un precio se pide con `hc-deal-price` y su porcentaje se enseña con `hc-deal-tag` (`pages/ledger/deal.ts`); vender desde cualquier pantalla, con `openSellDialog`. Lo que valía ese día sale de `ItemQuotes` y no se vuelve a tocar. Idioma de una carta, con `hc-language-chips`.
 - Con mucha gente (ADR-305): nunca una consulta por elemento de una lista, y lo que es igual para todos y se pide en cada pantalla, con `shared.cache.ShortMemory`. Sin consultas no se gasta conexión (`connection-fetch: lazy`).
+- Textos (ADR-307): cada cosa se dice una vez por pantalla. Frase bajo el título solo si añade algo; el estado vacío dice qué hacer. Una página de preferencias se guarda sola con `shared/auto-save.ts`.
 - Pantallas sencillas (ADR-306): lo que se usa poco va en el «⋮» del título, con su nombre; una pantalla vacía es solo un `hc-empty-state` con qué hacer; la barra de guardar sale con algo que guardar. En español, «lista de deseos» y «dashboard».

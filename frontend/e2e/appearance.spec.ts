@@ -28,6 +28,7 @@ test('apariencia: temas, botones solo con icono, letra y «Lo de siempre»', asy
   }
 
   // Botones solo con icono: el texto no se ve, pero sigue siendo el nombre accesible
+  await page.getByText('Botones y letra', { exact: true }).click();
   await page.getByRole('radio', { name: 'Solo icono' }).click();
   await expect(html).toHaveClass(/buttons-icon/);
   const add = page.locator('.preview').getByRole('button', { name: 'Añadir', includeHidden: true });
@@ -36,6 +37,7 @@ test('apariencia: temas, botones solo con icono, letra y «Lo de siempre»', asy
 
   await page.getByRole('radio', { name: 'Muy grande' }).click();
   await expect(html).toHaveClass(/font-size-xlarge/);
+  await page.getByText('Listas y tarjetas', { exact: true }).click();
   await page.getByLabel('Precio').uncheck();
   await expect(html).toHaveClass(/cards-no-price/);
 

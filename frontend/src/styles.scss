@@ -794,3 +794,8 @@ html.motion-reduced .mat-mdc-button-base:active {
     cursor: pointer;
   }
 }
+
+// El texto de un interruptor, con aire: pegado parecía parte de él
+.mat-mdc-slide-toggle .mdc-label {
+  padding-inline-start: 12px;
+}

@@ -60,3 +60,48 @@ test('ajustes: guardar sale al cambiar algo y las preferencias se guardan solas'
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Zona horaria' })).toContainText('Europe/London');
 });
+
+/** ADR-307: nada que guardar a mano en las preferencias, y todas sus páginas a la vista. */
+test('ajustes: privacidad, registro y avisos se guardan solos, y «Mis datos» se ve @mobile', async ({
+  page,
+  request,
+}) => {
+  await login(page, await registerVerified(request));
+  await page.goto('/settings/privacy');
+  const saved = (url: string) =>
+    page.waitForResponse((r) => r.url().includes(url) && r.request().method() !== 'GET' && r.ok());
+  let done = saved('/me/settings');
+  await page.getByRole('switch', { name: 'Mostrar mis listas' }).click();
+  await done;
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Mostrar mis listas' })).not.toBeChecked();
+
+  // Salir justo después de tocar no pierde el cambio
+  await page.goto('/settings/record');
+  const trades = page.getByRole('switch', { name: /Contar los intercambios/ });
+  await expect(trades).toBeChecked();
+  done = saved('/me/');
+  await trades.click();
+  await page.getByRole('link', { name: 'Avisos' }).click();
+  await done;
+  await page.getByRole('link', { name: 'Al registrar' }).click();
+  await expect(trades).not.toBeChecked();
+
+  await page.goto('/settings/notifications');
+  const mail = page
+    .getByRole('row', { name: /Nuevos seguidores/ })
+    .getByRole('checkbox')
+    .nth(1);
+  await expect(mail).not.toBeChecked();
+  done = saved('/me/notification');
+  await mail.click();
+  await done;
+  await page.reload();
+  await expect(mail).toBeChecked();
+
+  await page.goto('/settings/account');
+  const data = page.getByRole('link', { name: 'Mis datos' });
+  await expect(data).toBeInViewport({ ratio: 1 });
+  await data.click();
+  await expect(page.getByRole('button', { name: 'Descargar datos' })).toBeVisible();
+});

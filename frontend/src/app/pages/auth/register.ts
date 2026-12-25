@@ -58,7 +58,6 @@ function sameAsPassword(confirm: AbstractControl): ValidationErrors | null {
         </div>
       } @else {
         <h1>{{ t('auth.register.title') }}</h1>
-        <p class="lead">{{ t('auth.register.subtitle') }}</p>
         @if (error(); as code) {
           <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
         }

@@ -57,7 +57,6 @@ interface Row {
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('money.title') }}</h1>
-      <p class="lead">{{ t('money.lead') }}</p>
       @if (locked()) {
         <a class="panel locked" routerLink="/premium">
           <mat-icon>workspace_premium</mat-icon><span>{{ t('money.locked') }}</span>

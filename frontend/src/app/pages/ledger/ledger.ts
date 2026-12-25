@@ -132,7 +132,6 @@ type Show = 'all' | 'open' | 'sold';
         </div>
       </div>
       <hc-ledger-nav [slug]="slug()" />
-      <p class="lead">{{ t(slug() ? 'ledger.leadShop' : 'ledger.lead') }}</p>
 
       @if (failed(); as key) {
         <p class="notice error">
@@ -465,12 +464,14 @@ type Show = 'all' | 'open' | 'sold';
             </button>
           }
         }
-        <p class="muted small">
-          {{ t('ledger.how') }}
-          @if (!slug()) {
-            <a routerLink="/money">{{ t('money.title') }}</a>
-          }
-        </p>
+        @if (!empty()) {
+          <p class="muted small">
+            {{ t('ledger.how') }}
+            @if (!slug()) {
+              <a routerLink="/money">{{ t('money.title') }}</a>
+            }
+          </p>
+        }
       }
     </ng-container>
   `,

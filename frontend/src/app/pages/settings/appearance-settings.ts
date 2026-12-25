@@ -188,81 +188,94 @@ type ChoiceKey = keyof typeof CHOICES;
       </div>
 
       @if (hobbies().length) {
-        <h3 class="label">{{ t('settings.appearance.hobbyColors') }}</h3>
-        <p class="muted">{{ t('settings.appearance.hobbyColorsLead') }}</p>
-        <ul class="hobby-colors">
-          @for (h of hobbies(); track h.slug) {
-            @let color = look().hobbyColors[h.slug] ?? h.color ?? '#888888';
-            <li>
-              <input
-                type="color"
-                [value]="color"
-                (change)="setHobbyColor(h.slug, $any($event.target).value)"
-                [attr.aria-label]="t('settings.appearance.hobbyColorOf', { hobby: h.name })"
-              />
-              <span>{{ h.name }}</span>
-              @if (look().hobbyColors[h.slug]) {
-                <button mat-button type="button" (click)="setHobbyColor(h.slug, null)">
-                  {{ t('settings.appearance.hobbyColorReset') }}
-                </button>
-              }
-            </li>
-          }
-        </ul>
+        <details class="fold">
+          <summary>
+            <h3>{{ t('settings.appearance.hobbyColors') }}</h3>
+          </summary>
+          <p class="muted">{{ t('settings.appearance.hobbyColorsLead') }}</p>
+          <ul class="hobby-colors">
+            @for (h of hobbies(); track h.slug) {
+              @let color = look().hobbyColors[h.slug] ?? h.color ?? '#888888';
+              <li>
+                <input
+                  type="color"
+                  [value]="color"
+                  (change)="setHobbyColor(h.slug, $any($event.target).value)"
+                  [attr.aria-label]="t('settings.appearance.hobbyColorOf', { hobby: h.name })"
+                />
+                <span>{{ h.name }}</span>
+                @if (look().hobbyColors[h.slug]) {
+                  <button mat-button type="button" (click)="setHobbyColor(h.slug, null)">
+                    {{ t('settings.appearance.hobbyColorReset') }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </details>
       }
 
-      <h3 class="label">{{ t('settings.saver.title') }}</h3>
-      <p class="muted">{{ t('settings.saver.hint') }}</p>
-      <div class="choice">
-        <span class="choice-name">{{ t('settings.saver.label') }}</span>
-        <mat-button-toggle-group
-          [value]="quality.mode()"
-          (change)="quality.setMode($event.value)"
-          [attr.aria-label]="t('settings.saver.label')"
-        >
-          @for (m of saverModes; track m) {
-            <mat-button-toggle [value]="m">{{ t('settings.saver.' + m) }}</mat-button-toggle>
+      <details class="fold">
+        <summary>
+          <h3>{{ t('settings.saver.title') }}</h3>
+        </summary>
+        <p class="muted">{{ t('settings.saver.hint') }}</p>
+        <div class="choice">
+          <span class="choice-name">{{ t('settings.saver.label') }}</span>
+          <mat-button-toggle-group
+            [value]="quality.mode()"
+            (change)="quality.setMode($event.value)"
+            [attr.aria-label]="t('settings.saver.label')"
+          >
+            @for (m of saverModes; track m) {
+              <mat-button-toggle [value]="m">{{ t('settings.saver.' + m) }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          @if (quality.mode() === 'AUTO') {
+            <span class="muted" role="status">{{
+              t(quality.saver() ? 'settings.saver.on' : 'settings.saver.off')
+            }}</span>
           }
-        </mat-button-toggle-group>
-        @if (quality.mode() === 'AUTO') {
-          <span class="muted" role="status">{{
-            t(quality.saver() ? 'settings.saver.on' : 'settings.saver.off')
-          }}</span>
-        }
-      </div>
+        </div>
+      </details>
 
+      <!-- Lo que se toca de tarde en tarde, plegado (ADR-307) -->
       @for (group of groups; track group.title) {
-        <h3 class="label">{{ t('settings.appearance.' + group.title) }}</h3>
-        @for (key of group.keys; track key) {
-          <div class="choice">
-            <span class="choice-name">{{ t('settings.appearance.choices.' + key) }}</span>
-            <mat-button-toggle-group
-              [value]="look()[key]"
-              (change)="setChoice(key, $event.value)"
-              [attr.aria-label]="t('settings.appearance.choices.' + key)"
-            >
-              @for (v of choices[key]; track v) {
-                <mat-button-toggle [value]="v">{{
-                  t('settings.appearance.values.' + key + '.' + v)
-                }}</mat-button-toggle>
-              }
-            </mat-button-toggle-group>
-          </div>
-        }
-        @if (group.title === 'lists') {
-          <div class="choice">
-            <span class="choice-name">{{ t('settings.appearance.choices.cardFields') }}</span>
-            <div class="checks">
-              @for (f of cardFields; track f) {
-                <mat-checkbox
-                  [checked]="look().cardFields.includes(f)"
-                  (change)="toggleField(f, $event.checked)"
-                  >{{ t('settings.appearance.values.cardFields.' + f) }}</mat-checkbox
-                >
-              }
+        <details class="fold">
+          <summary>
+            <h3>{{ t('settings.appearance.' + group.title) }}</h3>
+          </summary>
+          @for (key of group.keys; track key) {
+            <div class="choice">
+              <span class="choice-name">{{ t('settings.appearance.choices.' + key) }}</span>
+              <mat-button-toggle-group
+                [value]="look()[key]"
+                (change)="setChoice(key, $event.value)"
+                [attr.aria-label]="t('settings.appearance.choices.' + key)"
+              >
+                @for (v of choices[key]; track v) {
+                  <mat-button-toggle [value]="v">{{
+                    t('settings.appearance.values.' + key + '.' + v)
+                  }}</mat-button-toggle>
+                }
+              </mat-button-toggle-group>
             </div>
-          </div>
-        }
+          }
+          @if (group.title === 'lists') {
+            <div class="choice">
+              <span class="choice-name">{{ t('settings.appearance.choices.cardFields') }}</span>
+              <div class="checks">
+                @for (f of cardFields; track f) {
+                  <mat-checkbox
+                    [checked]="look().cardFields.includes(f)"
+                    (change)="toggleField(f, $event.checked)"
+                    >{{ t('settings.appearance.values.cardFields.' + f) }}</mat-checkbox
+                  >
+                }
+              </div>
+            </div>
+          }
+        </details>
       }
     </ng-container>
   `,
@@ -286,6 +299,10 @@ type ChoiceKey = keyof typeof CHOICES;
       justify-content: space-between;
       align-items: flex-end;
       gap: 8px;
+      margin-bottom: 12px;
+      .muted {
+        margin: 0;
+      }
     }
     .label {
       font: var(--mat-sys-title-small);
@@ -293,6 +310,44 @@ type ChoiceKey = keyof typeof CHOICES;
     }
     .spaced {
       margin-top: 16px;
+    }
+    .fold {
+      max-width: 640px;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      &[open] {
+        padding-bottom: 16px;
+      }
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 52px;
+        cursor: pointer;
+        list-style: none;
+        &::-webkit-details-marker {
+          display: none;
+        }
+        &::after {
+          content: '';
+          width: 8px;
+          height: 8px;
+          margin-right: 8px;
+          border: solid var(--mat-sys-primary);
+          border-width: 0 2px 2px 0;
+          transform: rotate(45deg);
+          transition: transform 0.2s;
+        }
+      }
+      &[open] summary::after {
+        transform: rotate(-135deg);
+      }
+      h3 {
+        font: var(--mat-sys-title-small);
+        margin: 0;
+      }
+    }
+    .swatches {
+      margin-bottom: 16px;
     }
     .preview {
       border: 1px solid var(--mat-sys-outline-variant);

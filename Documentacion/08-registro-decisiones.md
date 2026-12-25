@@ -3492,3 +3492,13 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - La barra de guardar sale cuando hay algo que guardar. Las preferencias se guardan solas.
   - Una palabra para cada cosa: «lista de deseos» (no «wishlist») y «dashboard» (no «panel», que es el de administración).
 - **Consecuencias:** en el catálogo, desde el móvil, las cartas empiezan bastante más arriba; escanear está en el botón grande de abajo.
+
+### ADR-307 · Cada cosa se dice una vez <a id="adr-307"></a>
+
+- **Contexto:** muchas pantallas decían lo mismo en el título, en la frase de debajo y en el estado vacío; las cuatro ideas de Comunidades repetían «Abrir la primera». En Ajustes, unas páginas se guardaban solas y otras no, y en el móvil «Mis datos» no cabía en las pestañas.
+- **Decisión** del propietario: nada de textos que se repiten.
+  - Una frase bajo el título solo si dice algo que el título no dice. El estado vacío dice qué hacer, y no se repite en otra parte.
+  - Una idea por frase y la más corta que se entienda. En una tarjeta que se pulsa entera no hace falta otro texto que diga que se pulsa.
+  - Todas las preferencias se guardan solas (`shared/auto-save.ts`): espera a que se deje de tocar, guarda de uno en uno y, si se sale antes, guarda lo pendiente. El perfil y la contraseña siguen con su botón, que sale al escribir.
+  - Lo que se toca de tarde en tarde en Apariencia va plegado. En Avisos, primero este dispositivo y el resumen, y después la tabla.
+- **Consecuencias:** los textos legales no se tocan. Ajustes tiene tres grupos: Perfil, Cuenta y seguridad (con «Mis datos») y Preferencias.

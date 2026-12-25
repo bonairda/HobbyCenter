@@ -41,7 +41,6 @@ const TYPES = [
       <header class="head">
         <div>
           <h1 class="page-title">{{ t('changelog.title') }}</h1>
-          <p class="lead">{{ t('changelog.lead') }}</p>
         </div>
         @if (versions().length) {
           <mat-form-field subscriptSizing="dynamic" class="picker">

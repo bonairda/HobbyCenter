@@ -192,7 +192,6 @@ export class UserGoals {
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('goals.title', { year: year }) }}</h1>
-      <p class="lead">{{ t('goals.lead') }}</p>
 
       <hc-hobby-chips [filter]="filter" />
 
@@ -251,7 +250,7 @@ export class UserGoals {
     .new {
       background: var(--mat-sys-surface-container-low);
       border-radius: var(--hc-radius);
-      padding: 12px 16px 4px;
+      padding: 12px 16px;
       margin-bottom: 16px;
       h2 {
         font: var(--mat-sys-title-medium);

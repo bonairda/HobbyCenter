@@ -46,7 +46,6 @@ type Tab = 'ideas' | 'mine';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('support.title') }}</h1>
-      <p class="lead">{{ t('support.lead') }}</p>
       <div class="new">
         <a mat-flat-button routerLink="/support/new" [queryParams]="{ kind: 'FEATURE' }">
           <mat-icon>lightbulb</mat-icon>{{ t('support.newIdea') }}

@@ -416,6 +416,8 @@ Solo en el móvil:
 
 Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 
+- Ajustes, en tres grupos: Perfil, Cuenta y seguridad (Cuenta, Seguridad, Suscripción, Mis datos) y Preferencias (Apariencia, Al registrar, Avisos, Privacidad), que se guardan solas ([ADR-307](08-registro-decisiones.md#adr-307)).
+- Sin frase bajo el título cuando repetía el título o el estado vacío.
 - **`/h/:hobby/catalog`:** «Proponer algo que falta» en el «⋮» del título. En el móvil, buscador y filtros en una fila, orden y fecha en otra, y la cuenta con la vista.
 - **`/h/:hobby`:** «Importar» y «Personalizar» en el «⋮». Sin nada apuntado no sale el hueco del dashboard ni la invitación a importar repetida.
 - **`/`:** sin hobbies ni nada guardado, solo «Empieza por tus hobbies».

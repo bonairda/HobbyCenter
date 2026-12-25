@@ -24,6 +24,7 @@ import { previewMyDigest } from '../../api/fn/digest-controller/preview-my-diges
 import { DigestPreviewView } from '../../api/models/digest-preview-view';
 import { NotificationPreferenceView } from '../../api/models/notification-preference-view';
 import { problemKey } from '../../core/errors/problem';
+import { autoSave } from '../../shared/auto-save';
 import type { AppPushState } from '../../core/native/native-app';
 import { isNativeApp } from '../../core/native/platform';
 
@@ -48,49 +49,42 @@ type Channel = 'inApp' | 'email' | 'push';
   ],
   template: `
     <div class="form-grid" *transloco="let t">
-      <p class="lead">{{ t('settings.notifications.lead') }}</p>
-
-      <table class="prefs">
-        <caption class="sr-only">
-          {{
-            t('settings.notifications.tableCaption')
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col"></th>
-            <th scope="col">{{ t('settings.notifications.channel.inApp') }}</th>
-            <th scope="col">{{ t('settings.notifications.channel.email') }}</th>
-            <th scope="col">{{ t('settings.notifications.channel.push') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of shown(); track p.type) {
-            <tr>
-              <th scope="row">{{ t('settings.notifications.type.' + p.type) }}</th>
-              @for (c of channels; track c) {
-                <td>
-                  <mat-checkbox
-                    [checked]="!!p[c]"
-                    (change)="toggle(p.type, c, $event.checked)"
-                    [aria-label]="
-                      t('settings.notifications.type.' + p.type) +
-                      ' · ' +
-                      t('settings.notifications.channel.' + c)
-                    "
-                  />
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-      @if (dirty()) {
-        <div class="save-bar">
-          <button mat-flat-button (click)="save()" [disabled]="saving()">
-            {{ t('common.save') }}
+      <h2>{{ t('settings.notifications.pushTitle') }}</h2>
+      @if (native) {
+        <p class="lead" role="status">
+          {{ t('settings.notifications.app.' + (appPush() ?? 'checking')) }}
+        </p>
+        @if (appPush() === 'denied') {
+          <a mat-stroked-button routerLink="/settings/app">{{ t('settings.app.title') }}</a>
+        }
+      } @else if (!pushAvailable()) {
+        <p class="lead">
+          <mat-icon inline>info</mat-icon> {{ t('settings.notifications.pushUnavailable') }}
+        </p>
+      } @else if (subscribed()) {
+        <p class="lead">{{ t('settings.notifications.pushOn') }}</p>
+        <div>
+          <button mat-stroked-button (click)="unsubscribe()">
+            {{ t('settings.notifications.pushDisable') }}
           </button>
         </div>
+      } @else {
+        <p class="lead">{{ t('settings.notifications.pushOff') }}</p>
+        <div>
+          <button mat-flat-button (click)="subscribe()">
+            <mat-icon>notifications_active</mat-icon>{{ t('settings.notifications.pushEnable') }}
+          </button>
+        </div>
+      }
+      @if (subscribed() || appPush() === 'on') {
+        <div>
+          <button mat-stroked-button type="button" (click)="testPush()" [disabled]="testing()">
+            <mat-icon>send</mat-icon>{{ t('settings.notifications.test') }}
+          </button>
+        </div>
+        @if (testResult(); as r) {
+          <p class="hint" role="status">{{ r }}</p>
+        }
       }
 
       <h2>{{ t('settings.notifications.digestTitle') }}</h2>
@@ -148,43 +142,42 @@ type Channel = 'inApp' | 'email' | 'push';
         </section>
       }
 
-      <h2>{{ t('settings.notifications.pushTitle') }}</h2>
-      @if (native) {
-        <p class="lead" role="status">
-          {{ t('settings.notifications.app.' + (appPush() ?? 'checking')) }}
-        </p>
-        @if (appPush() === 'denied') {
-          <a mat-stroked-button routerLink="/settings/app">{{ t('settings.app.title') }}</a>
-        }
-      } @else if (!pushAvailable()) {
-        <p class="lead">
-          <mat-icon inline>info</mat-icon> {{ t('settings.notifications.pushUnavailable') }}
-        </p>
-      } @else if (subscribed()) {
-        <p class="lead">{{ t('settings.notifications.pushOn') }}</p>
-        <div>
-          <button mat-stroked-button (click)="unsubscribe()">
-            {{ t('settings.notifications.pushDisable') }}
-          </button>
-        </div>
-      } @else {
-        <p class="lead">{{ t('settings.notifications.pushOff') }}</p>
-        <div>
-          <button mat-flat-button (click)="subscribe()">
-            <mat-icon>notifications_active</mat-icon>{{ t('settings.notifications.pushEnable') }}
-          </button>
-        </div>
-      }
-      @if (subscribed() || appPush() === 'on') {
-        <div>
-          <button mat-stroked-button type="button" (click)="testPush()" [disabled]="testing()">
-            <mat-icon>send</mat-icon>{{ t('settings.notifications.test') }}
-          </button>
-        </div>
-        @if (testResult(); as r) {
-          <p class="hint" role="status">{{ r }}</p>
-        }
-      }
+      <h2>{{ t('settings.notifications.byType') }}</h2>
+      <table class="prefs">
+        <caption class="sr-only">
+          {{
+            t('settings.notifications.tableCaption')
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">{{ t('settings.notifications.channel.inApp') }}</th>
+            <th scope="col">{{ t('settings.notifications.channel.email') }}</th>
+            <th scope="col">{{ t('settings.notifications.channel.push') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of shown(); track p.type) {
+            <tr>
+              <th scope="row">{{ t('settings.notifications.type.' + p.type) }}</th>
+              @for (c of channels; track c) {
+                <td>
+                  <mat-checkbox
+                    [checked]="!!p[c]"
+                    (change)="toggle(p.type, c, $event.checked)"
+                    [aria-label]="
+                      t('settings.notifications.type.' + p.type) +
+                      ' · ' +
+                      t('settings.notifications.channel.' + c)
+                    "
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   `,
   styles: `
@@ -268,8 +261,7 @@ export class NotificationSettings implements OnInit {
       (p) => p.type !== 'STAFF_REVIEW' || this.auth.hasPermission('admin.access'),
     ),
   );
-  protected readonly dirty = signal(false);
-  protected readonly saving = signal(false);
+  private readonly changed = autoSave(() => this.save());
   protected readonly digest = signal('NONE');
   /** Con resumen activo, los avisos van en él y no en un email cada uno (ADR-083). */
   protected readonly groupEmails = signal(false);
@@ -305,20 +297,20 @@ export class NotificationSettings implements OnInit {
     this.prefs.update((list) =>
       list.map((p) => (p.type === type ? { ...p, [channel]: value } : p)),
     );
-    this.dirty.set(true);
+    this.changed();
   }
 
-  protected save(): void {
-    this.saving.set(true);
-    this.api
-      .invoke(updateMyNotificationPreferences, { body: this.prefs() })
-      .then((p) => {
-        this.prefs.set(p);
-        this.dirty.set(false);
-        this.saved();
-      })
-      .catch((e) => this.error(e))
-      .finally(() => this.saving.set(false));
+  private async save(): Promise<void> {
+    try {
+      await this.api.invoke(updateMyNotificationPreferences, { body: this.prefs() });
+      this.saved();
+    } catch (e) {
+      this.error(e);
+      this.api.invoke(getMyNotificationPreferences).then(
+        (p) => this.prefs.set(p),
+        () => {},
+      );
+    }
   }
 
   protected setDigest(digest: string, groupEmails: boolean): void {

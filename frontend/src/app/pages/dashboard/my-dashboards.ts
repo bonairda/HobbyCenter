@@ -50,7 +50,6 @@ import { Stars } from '../shop/shop-bits';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('dashboard.title') }}</h1>
-      <p class="lead">{{ t('dashboard.lead') }}</p>
       <hc-hobby-chips [filter]="filter" general="dashboard.home" />
 
       <div class="list">

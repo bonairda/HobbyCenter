@@ -26,6 +26,7 @@ Plantilla:
 
 - «Mis sets» de una colección grande pasa de 2.032 consultas a 10.
 - Pantallas con menos cosas, sobre todo para quien empieza ([ADR-306](08-registro-decisiones.md#adr-306)).
+- Textos más cortos y sin repetir, en español y en inglés; preferencias que se guardan solas y «Mis datos» dentro de «Cuenta y seguridad» ([ADR-307](08-registro-decisiones.md#adr-307)). La V142 lo añade a las novedades.
 
 **Límite conocido:** en este ordenador, unas 2.700 peticiones por segundo. A partir de ahí va más lento, pero no falla. Lo siguiente sería el buscador con palabras muy comunes o un segundo servidor.
 

@@ -1,7 +1,9 @@
 package com.hobbycenter.configuration.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -60,10 +62,14 @@ class ConfigCacheTests {
 		assertThat(loaded).containsExactly("old");
 		assertThat(caches.getCache(ConfigCache.ACTIVE_HOBBIES).get("spanning")).isNull();
 
-		List<String> fresh = cache.get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> List.of("new"));
-		assertThat(fresh).containsExactly("new");
-		assertThat(cache.<List<String>>get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> List.of("other")))
-			.containsExactly("new");
+		// El vaciado también vuelve como aviso de las demás instancias, y puede llegar entre las dos lecturas
+		await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+			caches.getCache(ConfigCache.ACTIVE_HOBBIES).evict("spanning");
+			assertThat(cache.<List<String>>get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> List.of("new")))
+				.containsExactly("new");
+			assertThat(cache.<List<String>>get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> List.of("other")))
+				.containsExactly("new");
+		});
 	}
 
 }

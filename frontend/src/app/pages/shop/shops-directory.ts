@@ -46,7 +46,6 @@ import { Stars, ShopEventCard, signupToggle } from './shop-bits';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('shopsDir.title') }}</h1>
-      <p class="muted">{{ t('shopsDir.lead') }}</p>
       @for (i of invitations(); track i.shopId) {
         <section class="invite" role="status">
           <mat-icon aria-hidden="true">badge</mat-icon>

@@ -200,16 +200,10 @@ test('completar items: al guardar se vuelve a la lista filtrada', async ({ page 
 test('móvil: guardar flota encima de la barra inferior', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await login(page, admin);
-  for (const url of [
-    `/h/gaming/items/${ITEM_ID}/edit`,
-    '/settings/profile',
-    '/settings/notifications',
-  ]) {
+  for (const url of [`/h/gaming/items/${ITEM_ID}/edit`, '/settings/profile']) {
     await page.goto(url);
     // En ajustes solo sale al cambiar algo (ADR-306)
     if (url === '/settings/profile') await page.getByLabel('Ubicación').fill('Aquí ' + Date.now());
-    if (url === '/settings/notifications')
-      await page.locator('main table').getByRole('checkbox').first().click();
     await expect(page.locator('.save-bar').first()).toBeVisible();
     await saveInView(page);
   }

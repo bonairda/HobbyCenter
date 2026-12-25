@@ -30,7 +30,6 @@ import { ActivityList } from '../../shared/activity-list';
           ><mat-icon>group</mat-icon>{{ t('friends.title') }}</a
         >
       </header>
-      <p class="lead">{{ t('activity.lead') }}</p>
       <mat-button-toggle-group
         class="scope"
         [value]="scope()"

@@ -59,7 +59,7 @@
     "collection": "Collection",
     "onboarding": {
       "title": "Start with your hobbies",
-      "text": "Pick the ones you like and your things will show up here: what you own, where you are and what is coming soon.",
+      "text": "Pick the ones you like and your things will show up here.",
       "action": "Get started"
     },
     "editDashboard": "Edit",
@@ -368,7 +368,6 @@
     },
     "register": {
       "title": "Create account",
-      "subtitle": "Start organising your hobbies.",
       "submit": "Create account",
       "accept": "I accept the",
       "haveAccount": "I already have an account",
@@ -408,7 +407,7 @@
   "settings": {
     "saver": {
       "title": "Data saver",
-      "hint": "On a poor connection: news without photos, no animations, and less important things last. It only changes this device.",
+      "hint": "News without pictures and no animations. Only on this device.",
       "label": "Save data",
       "AUTO": "Automatic",
       "ALWAYS": "Always",
@@ -439,7 +438,7 @@
       "privacy": "Privacy",
       "appearance": "Appearance",
       "data": "My data",
-      "notifications": "Notifications",
+      "notifications": "Alerts",
       "subscription": "Subscription",
       "security": "Security",
       "accountGroup": "Account & security",
@@ -475,13 +474,12 @@
       "linkedOk": "Google account linked."
     },
     "privacy": {
-      "lead": "Choose which parts of your profile other people can see.",
       "showCollection": "Show my collection",
       "showWishlist": "Show my wishlist",
       "showLists": "Show my lists",
       "showActivity": "Show my activity",
       "messages": "Who can message me",
-      "messagesHint": "Conversations you already have stay open. To cut someone off, block them.",
+      "messagesHint": "Open conversations stay open. To stop hearing from someone, block them.",
       "messagesOptions": {
         "EVERYONE": "Anyone",
         "FOLLOWING": "People I follow",
@@ -493,7 +491,7 @@
       "theme": "Theme",
       "timezone": "Time zone",
       "personal": "Your style",
-      "personalLead": "Choose how HobbyCenter looks. Every change shows right away (this page is the preview) and is saved to your account, so your phone and the web look the same.",
+      "personalLead": "Every change shows at once, on your phone and on the web.",
       "accent": "Main color",
       "accents": {
         "AZURE": "Blue",
@@ -541,7 +539,7 @@
         "DEEP": "Always dark, almost black"
       },
       "hobbyColors": "Your hobby colours",
-      "hobbyColorsLead": "Each hobby has its colour in the menu, its headers and its cards. Change it as you like.",
+      "hobbyColorsLead": "Used in its menu, headers and cards.",
       "hobbyColorOf": "{{hobby}} colour",
       "hobbyColorReset": "Use its own",
       "buttonsAndText": "Buttons and text",
@@ -646,7 +644,6 @@
       "deleteConfirm": "Delete permanently"
     },
     "notifications": {
-      "lead": "Choose which alerts you get and where.",
       "type": {
         "NEW_FOLLOWER": "New followers",
         "FRIEND_REQUEST": "Friend requests",
@@ -705,8 +702,9 @@
         "email": "Email",
         "push": "Push"
       },
+      "byType": "Which alerts and where",
       "digestTitle": "Email digest",
-      "digestLead": "An email with the notices you haven't read and news from your communities and the people and shops you follow (only when there is something new).",
+      "digestLead": "Unread alerts and news from what you follow, in one email. Only when there is something new.",
       "digest": "Frequency",
       "digestOption": {
         "NONE": "Never",
@@ -721,7 +719,7 @@
       "pushDisable": "Disable in this browser",
       "pushDenied": "The browser did not allow showing alerts.",
       "groupEmails": "Get notices only in the digest",
-      "groupEmailsHint": "Instead of one email per notice, they all come together in the digest. Account notices always arrive.",
+      "groupEmailsHint": "Alerts about your account always arrive.",
       "previewTitle": "Your next digest would look like this",
       "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
       "previewUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
@@ -740,7 +738,7 @@
     },
     "security": {
       "mfaTitle": "Two-step verification",
-      "mfaLead": "Besides your password, we will ask for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) when you sign in.",
+      "mfaLead": "When you sign in, besides your password, we will ask for a code from an app such as Google Authenticator.",
       "mfaOn": "On since {{date}}",
       "mfaOff": "Off",
       "mfaRequired": "Your role on HobbyCenter (team or shop) needs two-step verification. Turn it on to continue.",
@@ -755,7 +753,7 @@
       "cancel": "Cancel",
       "enabled": "Two-step verification is on",
       "recoveryTitle": "Recovery codes",
-      "recoveryLead": "If you lose your phone, you can sign in with one of these codes (each works once). Keep them somewhere safe: you won't see them again.",
+      "recoveryLead": "If you lose your phone, sign in with one of these codes. Each works once. Save them: you will not see them again.",
       "recoveryLeft": "{count, plural, one {You have # recovery code left.} other {You have # recovery codes left.}}",
       "recoveryNew": "Generate new codes",
       "recoveryCopy": "Copy",
@@ -765,7 +763,7 @@
       "recoveryNewTitle": "New codes",
       "recoveryNewLead": "The previous ones will stop working. Enter a code from your app to continue.",
       "disableTitle": "Turn off two-step verification",
-      "disableLead": "Your account will only be protected by your password. Confirm with your password and a code from the app (or a recovery code).",
+      "disableLead": "Only your password will protect you. Confirm with it and a code from the app or a recovery code.",
       "password": "Password",
       "codeOrRecovery": "App or recovery code",
       "disabled": "Two-step verification is off",
@@ -775,7 +773,7 @@
       "trustedForget": "Forget all",
       "trustedForgotten": "Done: we will ask for the code everywhere again",
       "sessionsTitle": "Open sessions",
-      "sessionsLead": "Devices where you are signed in. Close any you don't recognise.",
+      "sessionsLead": "Close the ones you do not recognise.",
       "thisDevice": "This device",
       "verified": "Verified",
       "started": "Since {{date}}",
@@ -787,7 +785,7 @@
       "closed": "Session closed",
       "noOtherSessions": "You are not signed in on any other device.",
       "historyTitle": "Security activity",
-      "historyLead": "Sign-ins and important changes from the last year. If you see something you don't recognise, change your password and close your sessions.",
+      "historyLead": "From the last year. If you do not recognise something, change your password and close the sessions.",
       "noHistory": "No activity yet.",
       "more": "Show more",
       "unknownDevice": "Unknown device",
@@ -809,7 +807,7 @@
       "showAllSessions": "Show all {{count}} sessions"
     },
     "record": {
-      "lead": "What is already filled in when you record purchases, sales, trades and cards, so it takes less time. You can always change it on each one.",
+      "lead": "What is already filled in when you record something. You can change it each time.",
       "currencyHint": "Prices in other currencies are converted at the day's rate",
       "cardLanguage": "Language of my cards",
       "cardLanguageHint": "Cards you add are in this language",
@@ -1144,7 +1142,7 @@
       "widgets": "Widgets",
       "themes": "Themes",
       "templates": "Templates",
-      "widgetsLead": "Dashboard widget catalog. Each new widget ships with its migration; here you adjust name, sizes, required feature and whether it is active.",
+      "widgetsLead": "Name, sizes, required feature and whether it is active.",
       "themesLead": "Dashboard themes: accent colour of the cards. “Default” uses the hobby colour.",
       "templatesLead": "System templates and the ones shared by users. Hiding one removes it from the listing.",
       "noModule": "no module",
@@ -1216,7 +1214,7 @@
       "invalidJson": "The mapping is not valid JSON.",
       "noCredentialsNeeded": "No credentials needed",
       "runAll": "Import everything",
-      "allConfirm": "Everything that {{name}} can list and you do not have yet will be imported. It can be tens of thousands of items: several hours and, for every 10,000, about 2 GB of disk and as much again in backups. It runs in the background and you can stop it. If it is cut off, starting it again continues where it was.",
+      "allConfirm": "Everything from {{name}} that you do not have yet will be imported. It can take hours and about 2 GB per 10,000 items, and as much again in backups. You can stop it and carry on later where it was.",
       "cancel": "Stop",
       "cancelling": "Stopping…",
       "progress": "{{processed}} of {{requested}}",
@@ -1262,7 +1260,7 @@
     },
     "news": {
       "title": "News sources",
-      "lead": "RSS or Atom feeds per hobby. They are imported automatically; repeated news (same entry or same URL in the hobby) is skipped and linked to the items whose title it mentions.",
+      "lead": "RSS or Atom feeds for each hobby. News is imported automatically, without repeats, and linked to the items named in its title.",
       "new": "New source",
       "add": "Add and import",
       "name": "Name",
@@ -1331,7 +1329,7 @@
       "title": "Plans & subscriptions",
       "plans": "Plans",
       "subscriptions": "Subscriptions",
-      "plansLead": "What each plan gives. Changes apply immediately to all its users. An empty limit means unlimited. Prices are changed in Stripe (and with a migration), not here.",
+      "plansLead": "Changes apply to everyone at once. An empty limit means unlimited. Prices are changed in Stripe and with a migration.",
       "plansReadOnly": "What each plan gives (read only: you need the admin.billing.write permission to edit).",
       "feature": "Feature",
       "inactive": "inactive",
@@ -1456,7 +1454,7 @@
     },
     "rest": {
       "title": "Add a source from an API",
-      "lead": "Any REST API returning JSON, without code. Say where to search, where the detail is and which response field holds each value (dotted paths: data.0.name, images.large). It is created inactive: test it and activate it on its card.",
+      "lead": "Any REST API with JSON. Say where to search, where the detail is and which field holds each value (data.0.name). It is created inactive: test it and turn it on in its card.",
       "name": "Name",
       "hobby": "Hobby",
       "type": "Content type",
@@ -1682,7 +1680,7 @@
       "incompleteCount": "{{count}} items to complete",
       "complete": "Complete",
       "noDuplicates": "No possible duplicates",
-      "duplicatesLead": "Pairs of the same type that match in nearly everything known about them: name, date, consoles, authors, editions, tags… Keep one (the other merges into it) or mark them as different.",
+      "duplicatesLead": "Pairs of the same type that match almost everywhere: name, date, consoles, authors, editions… Keep one (the other merges into it) or mark them as different.",
       "keepThis": "Keep this one",
       "notSame": "Not the same",
       "duplicatesCount": "{count, plural, one {# pair.} other {# pairs.}}",
@@ -1897,7 +1895,7 @@
       "lead": "What this installation still needs before opening, and the initial catalog load with a single button.",
       "banner": "{count, plural, one {# essential getting-started step is missing} other {# essential getting-started steps are missing}}.",
       "catalogTitle": "Initial catalog load",
-      "catalogLead": "Enables the sources that need no key and imports the most popular items from each, in the background. Sources that need a key (IGDB, TMDB, Rebrickable) load once you add it in Integrations.",
+      "catalogLead": "Imports the most popular items from sources that need no key. The rest (IGDB, TMDB, Rebrickable), once you enter theirs in Integrations.",
       "perSource": "Items per source",
       "load": "Run the initial load",
       "readyCount": "{count, plural, =0 {No source ready} one {# source ready} other {# sources ready}}",
@@ -1997,7 +1995,7 @@
     },
     "setGrouping": {
       "title": "Expansions",
-      "lead": "If this type is grouped in expansions (like cards), choose the attributes that define them. Items with the same code (or name) make an expansion that can be explored and completed.",
+      "lead": "For things that come in expansions, like cards: choose the attributes that define them. Items with the same code or name make one.",
       "key": "Expansion code",
       "name": "Expansion name",
       "number": "Number in the expansion",
@@ -2091,7 +2089,6 @@
   },
   "explore": {
     "title": "Explore hobbies",
-    "lead": "Pick a hobby to browse its catalog and start your collection.",
     "empty": "No hobbies available yet.",
     "follow": "Follow {{name}}",
     "unfollow": "Unfollow {{name}}",
@@ -2330,7 +2327,6 @@
   },
   "proposals": {
     "title": "My proposals",
-    "lead": "Items you have proposed to the catalog and their review status.",
     "empty": "You have not proposed any items yet.",
     "emptyText": "If something is missing from the catalog, propose it from the hobby catalog.",
     "new": "Suggest something new"
@@ -2474,9 +2470,9 @@
   "onboarding": {
     "title": "Welcome to HobbyCenter",
     "hobbies": "Your hobbies",
-    "hobbiesLead": "Pick the hobbies you care about: they will show up on your home and in the menu.",
+    "hobbiesLead": "They will show on your home and in the menu.",
     "privacy": "Privacy",
-    "privacyLead": "Choose what other people can see on your profile. You can change it any time in Settings.",
+    "privacyLead": "What others see on your profile. You can change it in Settings.",
     "firstItem": "Your collection",
     "firstItemLead": "Find something you own or want and add it from its page.",
     "next": "Next",
@@ -2514,7 +2510,6 @@
   "dashboard": {
     "home": "Home",
     "title": "My dashboards",
-    "lead": "Build your home with widgets from your collection. The default one is what you see when you sign in.",
     "none": "You have no dashboards yet.",
     "create": "New dashboard",
     "createAction": "Create",
@@ -2568,7 +2563,7 @@
     },
     "share": {
       "title": "Share as template",
-      "lead": "Other people will be able to create a dashboard with the same widgets (without your data or notes).",
+      "lead": "Other people will be able to use this layout, without your data or notes.",
       "name": "Template name",
       "description": "Description",
       "action": "Publish template",
@@ -2605,7 +2600,7 @@
     "withTheirs": "With {{name}}’s",
     "copied": "It is yours now, with your data. Change it as you like.",
     "shared": "From other people",
-    "sharedLead": "Public dashboards: using one copies its layout, with your data.",
+    "sharedLead": "Using one copies the layout, with your data.",
     "sort": "Sort by",
     "sorts": {
       "RATING": "Best rated",
@@ -2627,12 +2622,12 @@
       "nested": "Inside the previous one",
       "addHere": "Add widget to this section",
       "untitled": "Section",
-      "hint": "A section separates what is below it: pick its hobby and category, and its widgets only show that."
+      "hint": "The widgets below only show the hobby and category you choose."
     }
   },
   "externalImport": {
     "title": "Can't find it? Search {{provider}}",
-    "lead": "Add any title from {{provider}} to the catalog: its data and cover are imported.",
+    "lead": "Data and cover are imported from {{provider}}.",
     "query": "Title",
     "search": "Search",
     "noResults": "No results.",
@@ -2646,7 +2641,6 @@
   },
   "activity": {
     "title": "Activity",
-    "lead": "What your friends and the people you follow are up to.",
     "verb": {
       "ADDED_TO_COLLECTION": "added to their collection",
       "ADDED_TO_WISHLIST": "added to their wishlist",
@@ -2671,19 +2665,21 @@
     "send": "Send",
     "more": "Load more",
     "delete": "Delete activity",
-    "emptyFeed": "No activity yet: follow other people to see what they do here.",
+    "emptyFeed": "No activity yet",
     "emptyUser": "No visible activity.",
     "notFound": "The activity does not exist or is not visible.",
     "reportComment": "Report comment",
     "inCommunity": "in",
-    "findPeople": "Discover communities",
+    "findPeople": "Find people",
     "scope": {
       "label": "Whose",
       "FRIENDS": "Friends",
       "MINE": "Mine"
     },
     "things": "{count, plural, one {# thing} other {# things}}",
-    "emptyMine": "You have not done anything in this hobby yet."
+    "emptyMine": "You have not done anything in this hobby yet.",
+    "emptyFeedText": "Follow other people to see here what they do.",
+    "findCommunities": "Discover communities"
   },
   "friends": {
     "title": "Friends",
@@ -2820,8 +2816,6 @@
   },
   "community": {
     "title": "Communities",
-    "lead": "Groups with forums to talk about your hobbies with people who share them.",
-    "leadHobby": "Talk about {{hobby}} with people who share it: questions, finds and meetups.",
     "search": "Search communities",
     "none": "No communities yet.",
     "create": "Create a community",
@@ -2936,8 +2930,6 @@
     "openYours": "Start your community",
     "openYoursText": "About any hobby or whatever you like. You choose the topic.",
     "recent": "What people are talking about",
-    "openFirst": "Open the first one",
-    "openOne": "Open one",
     "ideas": {
       "hello": {
         "title": "Say hello",
@@ -3051,7 +3043,7 @@
   },
   "premium": {
     "title": "HobbyCenter Premium",
-    "lead": "The free plan already includes all the basics. Premium raises the limits, adds a few extras and helps keep the project going.",
+    "lead": "The basics are free. Premium raises the limits, adds extras and helps keep the project going.",
     "interval": "Billing period",
     "monthly": "Monthly",
     "yearly": "Yearly",
@@ -3135,7 +3127,6 @@
     "couldSellAll": "See my whole collection",
     "couldSell": "From your collection you could sell",
     "title": "Marketplace",
-    "lead": "Buy, sell and trade with other collectors.",
     "mine": "My buying & selling",
     "search": "Search the marketplace",
     "type": "Type",
@@ -3188,7 +3179,7 @@
       "COMPLETED_SELLER": "Sale completed. Rate the buyer!",
       "COMPLETED_BUYER": "Purchase completed. Rate the seller!",
       "CANCELLED": "This transaction was cancelled; the listing is active again.",
-      "DISPUTED": "A dispute is open. You can close it yourselves: the buyer confirming everything is fine or the seller accepting the return. If you cannot agree, moderators will resolve it."
+      "DISPUTED": "There is an open dispute. It closes if the buyer confirms all is fine or the seller accepts the return. Without agreement, the moderators decide."
     },
     "roles": {
       "SELLER": "Selling",
@@ -3201,7 +3192,7 @@
     "bySeller": "Listings by @{{username}}",
     "byItem": "Listings of an item",
     "clearFilter": "See all",
-    "disclaimer": "HobbyCenter does not handle payment or shipping: you agree on them between you. Be wary of payments outside what you agreed and report any abuse.",
+    "disclaimer": "You agree payment and shipping between you: HobbyCenter is not involved. Be wary of payments outside what you agreed and report abuse.",
     "photo": "See photo",
     "seeItem": "See item page",
     "condition": "Condition",
@@ -3365,7 +3356,7 @@
       "nothing": "There's no card like that in the catalogue."
     },
     "title": "Scan",
-    "lead": "Find what you are holding: a card, from what is printed on it, or the barcode of a game, a LEGO set or a book. Then add it to your collection.",
+    "lead": "A card, or the barcode of a game, a LEGO set or a book.",
     "mode": "What to scan",
     "modes": {
       "code": "Barcode",
@@ -3377,7 +3368,7 @@
     "read": "Read the card",
     "photo": "From a photo",
     "hintCode": "Place the barcode inside the frame; it is read automatically.",
-    "hintText": "Take a photo of the cover or box and it is looked up by the name printed on it. The photo is read on your device and deleted.",
+    "hintText": "Take a photo of the cover and we search by its name. It is read on your device and deleted.",
     "blocked": {
       "prompt": "Scanning needs the camera, and it is not allowed yet. Allow it when asked.",
       "settings": "The camera is denied for HobbyCenter. Turn it on in settings: Permissions → Camera → Allow. It will start when you come back.",
@@ -3426,7 +3417,7 @@
     "pending": "{count, plural, one {1 scanned card to review} other {# scanned cards to review}}",
     "reviewThem": "Review",
     "cards": {
-      "hint": "Put a card in the frame and take the photo. The card is added to your collection: confirm it in the window, or turn off “Confirm each card” to scan many in a row and review them at the end. Photos never leave your phone and are deleted once read.",
+      "hint": "Frame the card and take the photo. To scan many in a row, turn off “Confirm each card”. Photos never leave your phone and are deleted once read.",
       "anyLanguage": "Read it on the card",
       "looking": "Put the card in the frame",
       "far": "Move a little closer",
@@ -3461,7 +3452,7 @@
     },
     "review": {
       "title": "Review your scans",
-      "lead": "They are already in your collection. Check their language and printing, fix what you need and approve them.",
+      "lead": "They are already in your collection. Fix the language or edition if needed and approve them.",
       "empty": "There are no cards left to review.",
       "goOn": "Keep scanning",
       "show": "Which cards to show",
@@ -3496,7 +3487,6 @@
   },
   "changelog": {
     "title": "What's new",
-    "lead": "What changed in each version of HobbyCenter.",
     "version": "Version",
     "latest": "Latest version",
     "empty": "No release notes have been published yet.",
@@ -3535,7 +3525,7 @@
     "form": {
       "newTitle": "Create a shop",
       "editTitle": "Shop details",
-      "newLead": "Your shop gets its own page and you can run it with your team. It's visible right away; moderation verifies it later.",
+      "newLead": "It is visible as soon as you create it; moderation will verify it later.",
       "logo": "Upload logo",
       "removeLogo": "Remove logo",
       "name": "Name",
@@ -3585,7 +3575,7 @@
       "remove": "Remove",
       "removeConfirm": "Remove “{{name}}” from your products?",
       "empty": "No products yet",
-      "emptyText": "Find a catalog item or create your own product (a pack, a bundle…), set price and stock, and it will show in your shop.",
+      "emptyText": "Add a catalog item or a product of your own, with its price and stock.",
       "stockN": "{count, plural, one {# available} other {# available}}",
       "forSale": "For sale",
       "kind": "Product type",
@@ -3672,7 +3662,6 @@
     "sent": "Reservation sent to {{shop}}",
     "view": "View",
     "mine": "My orders and reservations",
-    "mineLead": "What you've reserved in shops and where it stands.",
     "emptyMine": "You haven't reserved anything yet",
     "emptyMineText": "Look in the marketplace or on an item page for shops selling it.",
     "goMarket": "Go to the marketplace",
@@ -3722,7 +3711,6 @@
   },
   "shopsDir": {
     "title": "Shops",
-    "lead": "Shops for your hobbies, their products and upcoming events.",
     "search": "Search by name or city",
     "nearMe": "Near me",
     "nearNote": "Shops within 50 km. Your location is only used for this search and isn't stored.",
@@ -3790,7 +3778,6 @@
   },
   "messages": {
     "title": "Messages",
-    "lead": "Your conversations with other people, your marketplace purchases and your reservations, all in one place.",
     "button": "Messages: {count, plural, one {# unread} other {# unread}}",
     "filter": "Show",
     "sources": {
@@ -3804,7 +3791,7 @@
     "deleted": "Message deleted",
     "unread": "Unread",
     "empty": "No messages yet",
-    "emptyText": "Message someone from their profile, or talk to a seller or a shop from your purchases and reservations.",
+    "emptyText": "Write to someone from their profile, or to a seller from your purchase or reservation.",
     "back": "Back to messages",
     "unknownPerson": "Deleted account",
     "log": "Conversation messages",
@@ -3839,8 +3826,8 @@
     "state": "It will be: {{state}}",
     "back": "Back to my collection",
     "title": "Bring my collection",
-    "lead": "Upload a CSV with your collection and we'll match it with the catalog. You'll review every row before anything is saved.",
-    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template, or an export from Goodreads, Letterboxd, BoardGameGeek or MyAnimeList.",
+    "lead": "Upload a CSV. You can check every row before anything is saved.",
+    "tipExport": "It can come from HobbyCenter, your own spreadsheet, our template, Goodreads, Letterboxd, BoardGameGeek or MyAnimeList.",
     "tipColumns": "Columns we understand: title, year, set and number (for cards), code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
     "choose": "Choose CSV file",
@@ -3848,7 +3835,7 @@
     "matched": "{count, plural, one {# found} other {# found}}",
     "doubtful": "{{count}} to confirm",
     "notFound": "{count, plural, one {# not found} other {# not found}}",
-    "reviewLead": "Tick what you want to import. “Is it…?” rows look like a catalog item: check them before ticking.",
+    "reviewLead": "Tick what you want to import. Check the “Is it…?” rows first.",
     "include": "Import row {{line}}",
     "line": "Row {{line}}",
     "isIt": "Is it…?",
@@ -3874,7 +3861,7 @@
       "wrong-section": "That item belongs to another game"
     },
     "format": "Where it comes from",
-    "formatHint": "Goodreads, Letterboxd, BoardGameGeek and MyAnimeList are detected automatically.",
+    "formatHint": "Files from other sites are recognised automatically.",
     "detected": "{{app}} export: ratings and states adapted",
     "formats": {
       "AUTO": "Detect automatically",
@@ -3892,15 +3879,15 @@
     "more": "Show more ({{count}} left)",
     "listRead": "{{app}}: {count, plural, one {# title read} other {# titles read}}",
     "toCollection": "Also put them in my collection",
-    "toCollectionHint": "They will go to your tracking with their status, rating, dates and progress. Tick the box only if you own them too; planned titles and anime are never marked as owned.",
+    "toCollectionHint": "They go to your tracking with status, rating and dates. Tick the box if you also own them; planned titles and anime are never marked as yours.",
     "progress": "{{done}} of {{total}}. Keep this screen open until it finishes.",
     "waiting": "The other site asks for a pause. We will carry on in a few seconds ({{done}} of {{total}}).",
     "listTitle": "From another site",
-    "listLead": "Already keeping your list somewhere else? Type your username and start from it.",
+    "listLead": "Type your username on the other site.",
     "listSource": "Site",
     "listUser": "Your username",
     "listButton": "Read my list",
-    "listPublic": "No password needed, but your list has to be public. You can review it before anything is saved.",
+    "listPublic": "No password: it only has to be public. You can check it before anything is saved.",
     "listLetterboxd": "Letterboxd only shows the latest you have watched (about 50): to bring everything, upload its file below.",
     "reading": "Reading… A long list can take a couple of minutes.",
     "fileTitle": "From a file",
@@ -3928,14 +3915,13 @@
       "ASKING": "{count, plural, one {Based on # asking price now} other {Based on # asking prices now}}",
       "MARKET": "Based on the card's market price"
     },
-    "hint": "What has sold on HobbyCenter in the last 90 days or, without sales, the Cardmarket price for cards (updated every night) or what is being asked now. It is a guide, not an appraisal.",
+    "hint": "From 90 days of sales on HobbyCenter or, without any, Cardmarket or current asking prices. It is only a guide.",
     "estimated": "estimated value ({{count}} priced)",
     "line": "How its price has changed",
     "since": "since {{day}}"
   },
   "journal": {
     "title": "Journal",
-    "lead": "Every game, reading, viewing or session you log. Log them from each item's page.",
     "year": "Year",
     "mine": "My journal",
     "add": "Log",
@@ -3979,7 +3965,6 @@
   "goals": {
     "title": "My goals for {{year}}",
     "profileTitle": "Goals for {{year}}",
-    "lead": "Set goals for the year. Progress counts itself from your collection, tracking and journal.",
     "new": "New {{hobby}} goal",
     "what": "Goal",
     "target": "Target",
@@ -4002,7 +3987,7 @@
   },
   "releases": {
     "title": "Calendar",
-    "lead": "What comes out each month and your reminders: a tournament, a fair, an order on its way. Press a day to add one. We let you know about what is on your wishlist.",
+    "lead": "Press a day to add a reminder. We let you know when something on your wishlist comes out.",
     "previous": "Previous month",
     "next": "Next month",
     "view": "View",
@@ -4060,20 +4045,19 @@
     "collectionHidden": "Your collection is not visible on your profile, so only your reviews, achievements and goals show here.",
     "link": "Their {{year}} on HobbyCenter",
     "linkMine": "Your {{year}} on HobbyCenter",
-    "privateSessions": "{count, plural, one {You also have # private journal entry: only you can see it and it does not count here.} other {You also have # private journal entries: only you can see them and they do not count here.}}",
+    "privateSessions": "{count, plural, one {You have # private journal entry, which does not count here.} other {You have # private journal entries, which do not count here.}}",
     "myAverage": "Your average review score: {{avg}}"
   },
   "trades": {
     "title": "Trades",
-    "lead": "People who have something on your wishlist and want something you offer for trade.",
     "counts": "You offer for trade: {{offering}} · On your wishlist: {{wishing}}",
     "theyHave": "Has what you want",
     "theyWant": "Wants what you offer",
     "offer": "Post a trade",
     "offerItem": "Post a trade of {{title}} on the marketplace",
     "emptyTitle": "No possible trades yet",
-    "emptyText": "When someone has something on your wishlist and wants something you offer, they will show up here.",
-    "emptyNoOffer": "Tick \"For trade\" in the details of your copies (on each item's page) so we can find trades for you.",
+    "emptyText": "People who have something you want and want something you offer will show up here.",
+    "emptyNoOffer": "Tick “For trade” in the details of your copies.",
     "explore": "Explore hobbies",
     "oneWay": "One way only",
     "oneWayText": "One of you has something the other wants. Get in touch and you may find something to even it out.",
@@ -4085,7 +4069,6 @@
   },
   "loans": {
     "pageTitle": "Loans",
-    "lead": "What you have lent and what others have lent you. To lend something, open it from your collection.",
     "title": "Loan",
     "lentTab": "What I lent ({count, plural, one {#} other {#}})",
     "borrowedTab": "Lent to me ({{count}})",
@@ -4241,7 +4224,6 @@
   "sets": {
     "options": "Options",
     "title": "Lists",
-    "lead": "Your lists and the expansions and series you collect: mark what you own and see what is left.",
     "create": "Create list",
     "createTitle": "New list",
     "createName": "List name",
@@ -4250,7 +4232,7 @@
     "goals": "My goals",
     "others": "Expansions and series",
     "emptyTitle": "You have no lists yet",
-    "emptyText": "Create your own, explore the hobby's expansions or add something from one to your collection and it will show up here.",
+    "emptyText": "Create your own or explore the hobby's expansions.",
     "search": "Search expansions, series and lists",
     "group": "Game or line",
     "allGroups": "All",
@@ -4369,7 +4351,6 @@
   },
   "support": {
     "title": "Help and suggestions",
-    "lead": "Suggest what you miss, vote for other people's ideas, report a bug or ask for help.",
     "newIdea": "Suggest an idea",
     "newBug": "Report a bug",
     "newHelp": "Ask for help",
@@ -4389,7 +4370,7 @@
     },
     "emptyText": {
       "ideas": "Suggest yours: the team reviews it and then everyone can vote for it.",
-      "mine": "Your ideas, the bugs you report and the team's replies will show up here."
+      "mine": "Your requests and their replies will show up here."
     },
     "vote": "{count, plural, one {# vote} other {# votes}}",
     "voteFor": "{count, plural, one {# vote} other {# votes}}: {{title}}",
@@ -4401,8 +4382,8 @@
       "HELP": "Help"
     },
     "kindHint": {
-      "FEATURE": "Something HobbyCenter doesn't do. Once the team reviews it, others can see it and vote, without your name.",
-      "IMPROVEMENT": "Something that exists and could be better. Once the team reviews it, others can see it and vote, without your name.",
+      "FEATURE": "Something HobbyCenter does not do. After review it is published, without your name, for others to vote.",
+      "IMPROVEMENT": "Something that exists and could be better. After review it is published, without your name, for others to vote.",
       "BUG": "Something that doesn't work. Only you and the team can see it.",
       "HELP": "A problem with your account, a question or an issue. Only you and the team can see it."
     },
@@ -4467,7 +4448,7 @@
     "points": {
       "games": "Your games and hours. You check the list before giving them a status.",
       "achievements": "Your achievements for each game, updated daily on their own.",
-      "password": "You sign in on the Steam website: HobbyCenter never sees your password and cannot buy or change anything. Only you can see what we bring.",
+      "password": "HobbyCenter never sees your password and cannot buy or change anything. Only you see what we bring.",
       "public": "In your Steam profile privacy, “Game details” has to be “Public”."
     },
     "privacy": "Open Steam privacy settings",
@@ -4519,7 +4500,7 @@
       "NAME": "Name",
       "ACHIEVEMENTS": "Achievements completed"
     },
-    "notFoundHint": "They are not in our catalog: usually demos, tools or removed games. We look them up again every week.",
+    "notFoundHint": "Usually demos, tools or removed games. We look for them again every week.",
     "select": "Select {{name}}",
     "never": "Never played",
     "inCollection": "{count, plural, one {# game came from Steam into your collection, which is for physical things.} other {# games came from Steam into your collection, which is for physical things.}}",
@@ -4544,7 +4525,7 @@
       "remove": "Remove the key",
       "removeConfirm": "Remove the Steam key? Linked accounts will stop updating until you set another one."
     },
-    "statusHint": "“Completed” if you have every achievement, “Playing” if you played it in the last two weeks, “Backlog” if you have never played it and “On hold” for the rest. They do not go into your collection: that is for physical things.",
+    "statusHint": "“Completed”: every achievement. “Playing”: played in the last two weeks. “Backlog”: never played. “On hold”: the rest. They do not go into your collection.",
     "tracked": "In your tracking",
     "takeOut": "Take them out and keep their status",
     "takeOutConfirm": "Take them out of your collection? They keep their status, rating and hours. Those with a price, purchase date or other details of your copy stay.",
@@ -4571,7 +4552,7 @@
   "listShare": {
     "share": "Share",
     "title": "Share “{{name}}”",
-    "public": "It is public: anyone with the link and an account here can see it. Share it with someone to let them know or so they can edit it too.",
+    "public": "It is public: anyone with the link and an account can see it. Share it with someone to tell them or let them edit it.",
     "private": "It is private: only the people you add here will see it.",
     "link": "Share link",
     "copied": "Link copied",
@@ -4620,7 +4601,7 @@
   },
   "importHub": {
     "title": "Import",
-    "lead": "Bring in what you already track elsewhere, without typing it again. You can review it before anything is saved.",
+    "lead": "You can check everything before it is saved.",
     "all": "See everything you can import",
     "bring": "Import",
     "what": "What do you want to import?",
@@ -4674,7 +4655,7 @@
   },
   "hobbyHome": {
     "startTitle": "Start here",
-    "startText": "Add what you own or follow and this page will fill up with your things: where you left off, what you are missing and what is coming soon.",
+    "startText": "Add something of yours to see here where you are, what you are missing and what is coming.",
     "inCollection": "in my collection",
     "inProgress": "in progress",
     "planned": "planned",
@@ -4781,7 +4762,6 @@
   },
   "money": {
     "title": "Spending & value",
-    "lead": "What you spend on your collection, compared with before, and what it is worth now.",
     "open": "See it by week, month and year",
     "locked": "Seeing what you spend and what your collection is worth by week, month and year is part of Premium.",
     "period": "View by",
@@ -4887,8 +4867,6 @@
   "ledger": {
     "more": "More options",
     "title": "Buying & selling",
-    "lead": "Write down what you buy and sell, and see how much you have made or lost.",
-    "leadShop": "What the shop buys and sells, and how much it has made or lost. Completed orders are added on their own.",
     "bring": "Bring from my collection",
     "brought": "{count, plural, one {Added # purchase from your collection} other {Added # purchases from your collection}}",
     "broughtNone": "Nothing new to bring: only items with a purchase price are added",
@@ -4897,7 +4875,7 @@
     "when": "Year",
     "always": "All time",
     "emptyTitle": "Nothing here yet",
-    "empty": "Add a purchase or a sale, or bring in everything that already has a price in your collection. What you sell in the marketplace is added on its own.",
+    "empty": "Record a purchase or a sale, or bring in what already has a price in your collection. Market sales are recorded automatically.",
     "emptyShop": "Add a purchase or a sale. Completed orders are added on their own.",
     "won": "You have made",
     "lost": "You have lost",
@@ -4933,7 +4911,7 @@
     "sell": "Sell",
     "reopen": "Not sold after all",
     "nothing": "Nothing to show here.",
-    "how": "Amounts are the total for each entry. Profit is what you were paid minus costs and what it cost you.",
+    "how": "Profit is what you got minus fees and what it cost.",
     "saleSaved": "Sale saved",
     "buySaved": "Purchase saved",
     "deleteConfirm": "Delete “{{title}}” from your books? This can't be undone.",
@@ -5035,11 +5013,10 @@
     },
     "trades": {
       "title": "Trades",
-      "lead": "What you trade at events or with other people: the price at that moment is kept and compared with what each side is worth now.",
       "new": "Record a trade",
       "sellMany": "Joint sale",
-      "sellHint": "Add everything you are selling and what you get for the lot. The money is split by what each thing is worth.",
-      "moneyHint": "One side can be just money: if you are selling, leave I get without cards; if you are buying, leave I give without cards.",
+      "sellHint": "Add what you sell and what you get for all of it: it is split by what each thing is worth.",
+      "moneyHint": "When selling, leave “I get” without cards; when buying, leave “I give” without cards.",
       "addSold": "Add what I sell",
       "soldFor": "Total received",
       "worth": "Worth",
@@ -5072,7 +5049,7 @@
       "todayHint": "At what each thing is worth today",
       "search": "Search by card, person or place",
       "emptyTitle": "No trades yet",
-      "empty": "Record what you give and what you get; each card's price is filled in. Trades you close in the marketplace are recorded for you.",
+      "empty": "Record what you give and what you get; each price fills in by itself.",
       "with": "with {{person}}",
       "more": "More trade options",
       "nowWorth": "now {{amount}}",
@@ -5118,7 +5095,7 @@
     "note": "Save",
     "estimated": "{count, plural, one {estimated from # similar card} other {estimated from # similar cards}}",
     "shared": "{count, plural, one {noted by someone else} other {noted by # people}}",
-    "how": "It fills in by itself: from what others noted, or estimated from similar cards. If it looks wrong, note your own and your copies will use it. Your note helps others, without your name."
+    "how": "Noted by other people or estimated from similar cards. If it looks wrong, note your own: it counts for your copies and helps others, without your name."
   },
   "updates": {
     "ready": "There is a new version. Tap to update.",
@@ -5137,7 +5114,7 @@
   },
   "fair": {
     "title": "Fair mode",
-    "lead": "Add what you give, what you get, or both. Selling or buying? Leave one side empty and enter the money.",
+    "lead": "If you are selling or buying, leave one side empty and enter the money.",
     "fromScan": "Trading, selling or buying? Fair mode",
     "side": "What you are scanning now",
     "today": "{count, plural, one {Today: 1 deal} other {Today: # deals}}",
@@ -5221,7 +5198,7 @@
     "complete": "You own all of it",
     "empty": "Empty",
     "emptyTitle": "You have no decks yet",
-    "emptyText": "Build one card by card or paste a list: you will see which cards you own, which are missing and what they cost.",
+    "emptyText": "Build one card by card or paste a list.",
     "addCard": "Add card",
     "paste": "Paste a list",
     "pasteText": "One card per line, with how many: “4 Name”, “4 OP01-016” or “3 Name OBF 125”. Whatever card websites and apps export works.",
