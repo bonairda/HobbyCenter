@@ -220,6 +220,9 @@ import { PersonView } from '../../api/models/person-view';
     </ng-container>
   `,
   styles: `
+    .empty-item hc-empty-state {
+      flex: 1;
+    }
     .people {
       list-style: none;
       padding: 0;

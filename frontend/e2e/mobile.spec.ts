@@ -238,7 +238,9 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   await expect(page).toHaveURL(/\/h\/tcg\?section=MAGIC/);
   await center.click();
   const nav = await (
-    await request.get('/api/v1/me/navigation', { headers: await memberHeaders(request, me) })
+    await request.get('/api/v1/me/navigation', {
+      headers: { ...(await memberHeaders(request, me)), 'Accept-Language': 'es' },
+    })
   ).json();
   const cards = nav.hobbies.find((h: { slug: string }) => h.slug === 'tcg');
   const wanted = cards.items

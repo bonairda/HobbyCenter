@@ -2749,6 +2749,7 @@
     "requestSent": "Solicitud de amistad enviada"
   },
   "notifications": {
+    "manyMessages": "{{actor}} te ha escrito {{count}} mensajes",
     "title": "Notificaciones",
     "preferences": "Preferencias",
     "empty": "No tienes notificaciones.",
@@ -3156,7 +3157,7 @@
     "couldSellAll": "Ver toda mi colección",
     "couldSell": "De tu colección podrías vender",
     "title": "Mercado",
-    "mine": "Mis compras y ventas",
+    "mine": "Mis anuncios y ofertas",
     "search": "Buscar en el mercado",
     "type": "Tipo",
     "all": "Todo",
@@ -4028,6 +4029,7 @@
     "what": "Reto",
     "target": "Meta",
     "create": "Ponerme el reto",
+    "options": "Opciones del reto",
     "editTarget": "Cambiar la meta",
     "delete": "Borrar el reto",
     "confirmDelete": "¿Borrar este reto?",
@@ -4052,7 +4054,7 @@
   },
   "releases": {
     "title": "Calendario",
-    "lead": "Pulsa un día para añadir un recordatorio. Te avisamos cuando sale algo de tu lista de deseos.",
+    "lead": "Pulsa un día para añadir un recordatorio.",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "view": "Vista",
@@ -4665,7 +4667,6 @@
   },
   "importHub": {
     "title": "Importar",
-    "lead": "Antes de guardar nada puedes revisarlo.",
     "all": "Ver todo lo que se puede importar",
     "bring": "Importar",
     "what": "¿Qué quieres importar?",

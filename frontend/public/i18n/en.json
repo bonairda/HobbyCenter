@@ -2749,6 +2749,7 @@
     "requestSent": "Friend request sent"
   },
   "notifications": {
+    "manyMessages": "{{actor}} sent you {{count}} messages",
     "title": "Notifications",
     "preferences": "Preferences",
     "empty": "You have no notifications.",
@@ -3156,7 +3157,7 @@
     "couldSellAll": "See my whole collection",
     "couldSell": "From your collection you could sell",
     "title": "Marketplace",
-    "mine": "My buying & selling",
+    "mine": "My listings and offers",
     "search": "Search the marketplace",
     "type": "Type",
     "all": "All",
@@ -4028,6 +4029,7 @@
     "what": "Goal",
     "target": "Target",
     "create": "Set the goal",
+    "options": "Goal options",
     "editTarget": "Change the target",
     "delete": "Delete the goal",
     "confirmDelete": "Delete this goal?",
@@ -4052,7 +4054,7 @@
   },
   "releases": {
     "title": "Calendar",
-    "lead": "Press a day to add a reminder. We let you know when something on your wishlist comes out.",
+    "lead": "Press a day to add a reminder.",
     "previous": "Previous month",
     "next": "Next month",
     "view": "View",
@@ -4665,7 +4667,6 @@
   },
   "importHub": {
     "title": "Import",
-    "lead": "You can check everything before it is saved.",
     "all": "See everything you can import",
     "bring": "Import",
     "what": "What do you want to import?",
