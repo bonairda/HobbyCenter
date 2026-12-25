@@ -26,7 +26,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { ItemCard } from '../../shared/item-card';
-import { percentOf, reached, remaining } from '../../shared/item-progress';
+import { achievementsOf, percentOf, reached, remaining } from '../../shared/item-progress';
 import { QuickAdd } from '../../shared/quick-add';
 
 /** Los mismos grupos que TrackingStates en el servidor (ADR-132). */
@@ -178,7 +178,12 @@ const QUEUE = 12;
                   </span>
                   <span class="text">
                     <strong>{{ u.item?.title }}</strong>
-                    @if (u.units[0]; as unit) {
+                    @if (achievements(u); as won) {
+                      <small
+                        >{{ t('progress.achievements') }} {{ won.unlocked }} /
+                        {{ won.total }}</small
+                      >
+                    } @else if (u.units[0]; as unit) {
                       <small
                         >{{ unit.label }} {{ reached(u)
                         }}{{ unit.total ? ' / ' + unit.total : '' }}</small
@@ -198,7 +203,7 @@ const QUEUE = 12;
                   </span>
                 </a>
                 <div class="does">
-                  @if (u.units[0] && remaining(u) !== 0) {
+                  @if (u.units[0]?.parts && remaining(u) !== 0) {
                     <button
                       mat-flat-button
                       type="button"
@@ -378,6 +383,7 @@ export class HobbyMine {
   }
 
   protected readonly reached = reached;
+  protected readonly achievements = achievementsOf;
   protected readonly percent = percentOf;
   protected readonly remaining = remaining;
 

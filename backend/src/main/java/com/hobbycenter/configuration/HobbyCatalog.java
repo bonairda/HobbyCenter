@@ -96,7 +96,7 @@ public interface HobbyCatalog {
 
 		/**
 		 * Unidades en las que se apunta por dónde va uno en un tipo de contenido (ADR-121), de
-		 * {@code config.progress} del módulo TRACKING; vacío si el tipo solo lleva porcentaje o el módulo
+		 * {@code config.progress} del módulo TRACKING; vacío si el tipo no tiene nada que contar o el módulo
 		 * está apagado. La primera es la principal: da el porcentaje y es la que se vota.
 		 */
 		public List<ProgressUnit> progressUnits(String typeCode) {
@@ -115,9 +115,11 @@ public interface HobbyCatalog {
 	 * @param label nombre en singular; {@code plural}, en plural (i18n)
 	 * @param ongoing valores del atributo {@code status} con los que saldrán más: llegar al último no es
 	 * terminar, es ir al día (una serie en emisión, ADR-210)
+	 * @param parts son partes sueltas (episodios, capítulos): se votan y se suman de una en una. Las páginas no
+	 * ({@code "parts": false}, ADR-303)
 	 */
 	record ProgressUnit(String code, String total, Map<String, String> label, Map<String, String> plural,
-			List<String> ongoing) {
+			List<String> ongoing, boolean parts) {
 
 		/** Clave dentro de {@code user_items.progress}. */
 		public String key() {
@@ -151,7 +153,8 @@ public interface HobbyCatalog {
 					Map<String, String> label = text(m.get("label"), Map.of("es", code));
 					return new ProgressUnit(code, m.get("total") instanceof String t ? t : null, label,
 							text(m.get("plural"), label), m.get("ongoing") instanceof List<?> o
-									? o.stream().map(String::valueOf).toList() : List.of());
+									? o.stream().map(String::valueOf).toList() : List.of(),
+							!Boolean.FALSE.equals(m.get("parts")));
 				})
 				.toList();
 		}

@@ -354,6 +354,7 @@ class SteamService {
 	/** Y cuándo se empezó y se terminó cada uno, si se sabe. */
 	private SteamAddResultView dated(UUID userId, SteamAddResultView result) {
 		collection.fillDates(userId, store.playedDates(userId, clock.getZone()));
+		collection.achieved(userId, store.achieved(userId, null));
 		return result;
 	}
 

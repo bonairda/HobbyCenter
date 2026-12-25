@@ -13,6 +13,16 @@ Plantilla:
 
 ---
 
+## Tu progreso, de verdad (0.30.2) — 2026-12-25
+
+**Hecho:**
+- El progreso sale de los logros, los episodios o las páginas; donde no hay nada que contar, no aparece ([ADR-303](08-registro-decisiones.md#adr-303)). La V140 rellena lo que ya se sabía de Steam.
+- Reseñas y respuestas nuevas, y ver solo las de unas estrellas ([ADR-304](08-registro-decisiones.md#adr-304)). Arregla el reparto roto en el móvil, un fallo de la 0.30.1: ninguna prueba medía sus filas, y ahora sí.
+
+**Deuda:** ninguna.
+
+---
+
 ## Todo más a mano (0.30.1) — 2026-12-25
 
 **Hecho:**

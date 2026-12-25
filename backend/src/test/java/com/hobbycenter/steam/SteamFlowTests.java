@@ -267,6 +267,12 @@ class SteamFlowTests {
 		String mine = body(send(ana, "GET", "/api/v1/me/items/" + item, null));
 		assertThat(JsonPath.<Boolean>read(mine, "$.inCollection")).isFalse();
 		assertThat(JsonPath.<String>read(mine, "$.trackingStatus")).isEqualTo("PLAYING");
+		// Su progreso son los logros, y guardar desde la ficha no los cambia (ADR-303)
+		assertThat(JsonPath.<Integer>read(mine, "$.progress.achievements")).isEqualTo(1);
+		assertThat(JsonPath.<Integer>read(mine, "$.progress.achievementsTotal")).isEqualTo(2);
+		assertThat(JsonPath.<Integer>read(mine, "$.progress.percent")).isEqualTo(50);
+		assertThat(JsonPath.<Integer>read(body(send(ana, "PATCH", "/api/v1/me/items/" + item,
+				"{\"progress\":{\"achievements\":2,\"percent\":100}}")), "$.progress.percent")).isEqualTo(50);
 		// Steam no dice cuándo se empezó: el primer logro (ADR-293)
 		assertThat(JsonPath.<String>read(mine, "$.startedAt")).isEqualTo("2020-09-13");
 		assertThat(JsonPath.<Integer>read(

@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.collection.CollectionTransfers.Achieved;
 import com.hobbycenter.collection.CollectionTransfers.PlayedDates;
 import com.hobbycenter.steam.internal.SteamClient.OwnedGame;
 
@@ -279,6 +280,21 @@ class SteamStore {
 			.param("zone", zone.getId())
 			.query((rs, n) -> new PlayedDates(rs.getObject("item_id", UUID.class), rs.getObject("started", LocalDate.class),
 					rs.getObject("finished", LocalDate.class)))
+			.list();
+	}
+
+	/** Logros por ficha; si dos ediciones de Steam son la misma, la que más se ha completado. */
+	List<Achieved> achieved(UUID userId, UUID itemId) {
+		return jdbc.sql("""
+				SELECT DISTINCT ON (a.item_id) a.item_id, g.unlocked_count, g.achievement_count
+				FROM steam_games g JOIN steam_apps a ON a.app_id = g.app_id
+				WHERE g.user_id = :u AND a.item_id IS NOT NULL AND g.achievement_count > 0
+				  AND (:i::uuid IS NULL OR a.item_id = :i::uuid)
+				ORDER BY a.item_id, g.unlocked_count::numeric / g.achievement_count DESC, g.achievement_count DESC
+				""")
+			.param("u", userId)
+			.param("i", itemId, java.sql.Types.OTHER)
+			.query((rs, n) -> new Achieved(rs.getObject(1, UUID.class), rs.getInt(2), rs.getInt(3)))
 			.list();
 	}
 

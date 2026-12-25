@@ -50,6 +50,13 @@ public interface CollectionTransfers {
 	 */
 	void fillDates(UUID userId, Collection<PlayedDates> dates);
 
+	/** Logros de un juego en la otra plataforma: los conseguidos y cuántos tiene. */
+	record Achieved(UUID itemId, int unlocked, int total) {
+	}
+
+	/** Los logros son el progreso de un juego (ADR-303). Solo en lo que ya está entre lo suyo. */
+	void achieved(UUID userId, Collection<Achieved> games);
+
 	/**
 	 * De {@code itemIds}, lo que está en la colección sin ningún dato de una copia física (precio, fecha,
 	 * estado de conservación, edición…): lo que entró solo desde otra plataforma.

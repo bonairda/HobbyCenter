@@ -2344,7 +2344,6 @@
     "newListName": "Name of the new list",
     "addedToList": "Added to “{{name}}”",
     "tracking": "Tracking",
-    "progress": "Progress",
     "priority": "Priority",
     "priorities": {
       "5": "Must have",
@@ -3007,7 +3006,13 @@
     "sortHelpful": "Most helpful",
     "notReleased": "It is not out yet: you can write your review once it is.",
     "ask": "How many stars would you give it?",
-    "addTitle": "Add a title"
+    "addTitle": "Add a title",
+    "outOf": "{{value}} out of 5",
+    "nStars": "{count, plural, one {# star} other {# stars}}",
+    "on": "Reviewed on {{date}}",
+    "helpfulNone": "Helpful",
+    "only": "{count, plural, one {Only # star} other {Only # stars}}",
+    "all": "See all"
   },
   "stats": {
     "link": "Stats & achievements",
@@ -5292,5 +5297,8 @@
       "4": "Very good",
       "5": "A must"
     }
+  },
+  "progress": {
+    "achievements": "Achievements"
   }
 }

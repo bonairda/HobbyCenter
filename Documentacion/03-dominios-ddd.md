@@ -148,7 +148,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
   - `WishlistAlerts.itemAvailable` también avisa a quien sigue el set con aviso (`SetItemAvailable`).
 
 - **Secciones de un hobby ([ADR-124](08-registro-decisiones.md#adr-124)):** `ItemCatalog.sections` (valores del atributo de grupo con algún item) e `inSection` (qué items son de una); la colección, los sets y el mercado filtran con ellas.
-- **Progreso por unidades ([ADR-121](08-registro-decisiones.md#adr-121)):** `ProgressRules` recorta y calcula el porcentaje con `HobbySummary.progressUnits`; `saveProgress` mueve el estado.
+- **Progreso por unidades ([ADR-121](08-registro-decisiones.md#adr-121)):** `ProgressRules` recorta y calcula el porcentaje con `HobbySummary.progressUnits`; `saveProgress` mueve el estado. Los logros de los juegos los trae Steam con `CollectionTransfers.achieved` ([ADR-303](08-registro-decisiones.md#adr-303)).
 - **Diario (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `JournalService` guarda cada partida, lectura o sesión y publica `ActivityLogged`; `CollectionInsights.yearCounts` da lo hecho en un año para los retos de Engagement.
 
 - **Lanzamientos (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `ReleaseDayAlerts` avisa cada mañana a quien tiene en la wishlist algo que sale hoy o pidió un recordatorio (`ReleaseReminderService`, [ADR-178](08-registro-decisiones.md#adr-178)). `CollectionInsights.yearReview` da el resumen público de un año para «Tu año».

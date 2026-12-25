@@ -4,6 +4,7 @@
 export interface ProgressUnitView {
   key: string;
   label: string;
+  parts: boolean;
   plural: string;
   total?: number;
 }

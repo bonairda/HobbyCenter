@@ -18,6 +18,11 @@ export interface GetItemReviews$Params {
  * recent (por defecto) o helpful (más votadas como útiles)
  */
   sort?: string;
+
+/**
+ * Solo las de esas estrellas, de 1 a 5 (las medias cuentan en la de arriba)
+ */
+  stars?: number;
 }
 
 export function getItemReviews(http: HttpClient, rootUrl: string, params: GetItemReviews$Params, context?: HttpContext): Observable<StrictHttpResponse<ItemReviewsView>> {
@@ -27,6 +32,7 @@ export function getItemReviews(http: HttpClient, rootUrl: string, params: GetIte
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
     rb.query('sort', params.sort, {});
+    rb.query('stars', params.stars, {});
   }
 
   return http.request(

@@ -190,7 +190,8 @@ class CollectionService {
 		if (languages != null && CardLanguages.copies(languages) > merged.quantity()) {
 			merged = UserItem.withQuantity(merged, CardLanguages.copies(languages));
 		}
-		UserItem.State next = UserItem.withProgress(merged, ProgressRules.normalize(merged.progress(),
+		UserItem.State next = UserItem.withProgress(merged, ProgressRules.normalize(
+				ProgressRules.keepAchievements(merged.progress(), before == null ? null : before.progress()),
 				hobby.progressUnits(type.code()), item.attributes(), "COMPLETED".equals(merged.trackingStatus())
 						&& (before == null || !"COMPLETED".equals(before.trackingStatus()))));
 		validate(next, before, hobby, type, userId);
@@ -352,9 +353,10 @@ class CollectionService {
 		if (item == null) {
 			return List.of();
 		}
-		return units(item.hobbyId(), item.contentTypeId()).stream()
+		return ProgressRules.of(units(item.hobbyId(), item.contentTypeId()), item.attributes())
+			.stream()
 			.map(u -> new ProgressUnitView(u.key(), I18n.resolve(u.label()), I18n.resolve(u.plural()),
-					u.totalOf(item.attributes())))
+					u.totalOf(item.attributes()), u.parts()))
 			.toList();
 	}
 

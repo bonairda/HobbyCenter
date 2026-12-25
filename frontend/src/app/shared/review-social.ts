@@ -1,3 +1,4 @@
+import { Avatar } from './forum-bits';
 import { RichText } from './rich-text';
 import { Component, inject, input, model, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -26,6 +27,7 @@ import { Dialogs } from './dialogs';
 @Component({
   selector: 'hc-review-social',
   imports: [
+    Avatar,
     RichText,
     DatePipe,
     FormsModule,
@@ -40,13 +42,15 @@ import { Dialogs } from './dialogs';
     <div class="bar" *transloco="let t">
       @if (auth.isAuthenticated() && !review().mine) {
         <button
-          mat-button
+          mat-stroked-button
           [class.on]="review().votedByMe"
           (click)="toggleVote()"
           [attr.aria-pressed]="review().votedByMe"
         >
           <mat-icon>{{ review().votedByMe ? 'thumb_up' : 'thumb_up_off_alt' }}</mat-icon>{{
-            t('reviews.helpful', { count: review().helpfulCount })
+            review().helpfulCount
+              ? t('reviews.helpful', { count: review().helpfulCount })
+              : t('reviews.helpfulNone')
           }}
         </button>
       } @else if (review().helpfulCount) {
@@ -55,21 +59,35 @@ import { Dialogs } from './dialogs';
           {{ t('reviews.helpfulCount', { count: review().helpfulCount }) }}</span
         >
       }
-      <button mat-button (click)="toggleReplies()">
-        <mat-icon>forum</mat-icon>{{ t('reviews.replies', { count: review().replyCount }) }}
-      </button>
+      @if (review().replyCount || (auth.isAuthenticated() && !review().mine)) {
+        <button mat-button (click)="toggleReplies()" [attr.aria-expanded]="open()">
+          {{
+            review().replyCount
+              ? t('reviews.replies', { count: review().replyCount })
+              : t('reviews.reply')
+          }}
+        </button>
+      }
+      <!-- Editar, borrar o reportar, en la misma línea -->
+      <ng-content />
     </div>
     @if (open()) {
       <div class="replies" *transloco="let t">
         @for (r of replies(); track r.id) {
           <div class="reply">
-            <span class="muted small">
+            <hc-avatar
+              [url]="r.author.avatarUrl"
+              [name]="r.author.displayName || r.author.username"
+            />
+            <div class="said">
               <a [routerLink]="['/u', r.author.username]">{{
                 r.author.displayName || r.author.username
               }}</a>
-              · {{ r.createdAt | date: 'short' : undefined : language.current() }}
-            </span>
-            <span class="body"><hc-rich-text [text]="r.body" /></span>
+              <span class="muted small">{{
+                r.createdAt | date: 'mediumDate' : undefined : language.current()
+              }}</span>
+              <hc-rich-text [text]="r.body" />
+            </div>
             @if (r.canDelete) {
               <button mat-icon-button (click)="remove(r)" [attr.aria-label]="t('common.delete')">
                 <mat-icon>delete</mat-icon>
@@ -79,13 +97,25 @@ import { Dialogs } from './dialogs';
         }
         @if (auth.isAuthenticated()) {
           <form class="send" (submit)="$event.preventDefault(); send()">
-            <mat-form-field subscriptSizing="dynamic" class="grow">
+            <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('reviews.writeReply') }}</mat-label>
-              <input matInput name="reply" maxlength="2000" [(ngModel)]="draft" />
+              <textarea
+                matInput
+                name="reply"
+                rows="1"
+                maxlength="2000"
+                [(ngModel)]="draft"
+              ></textarea>
+              <button
+                matSuffix
+                mat-icon-button
+                type="submit"
+                [disabled]="!draft.trim()"
+                [attr.aria-label]="t('reviews.reply')"
+              >
+                <mat-icon>send</mat-icon>
+              </button>
             </mat-form-field>
-            <button mat-stroked-button type="submit" [disabled]="!draft.trim()">
-              {{ t('reviews.reply') }}
-            </button>
           </form>
         }
       </div>
@@ -96,7 +126,8 @@ import { Dialogs } from './dialogs';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
+      gap: 4px 8px;
+      margin-top: 12px;
     }
     .on {
       color: var(--mat-sys-primary);
@@ -108,30 +139,37 @@ import { Dialogs } from './dialogs';
       font: var(--mat-sys-body-small);
     }
     .replies {
-      margin: 4px 0 8px 16px;
-      padding-left: 12px;
-      border-left: 2px solid var(--mat-sys-outline-variant);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 16px;
+      margin-top: 12px;
+      padding: 16px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-surface-container);
     }
     .reply {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 8px;
-      .body {
-        flex-basis: 100%;
-        white-space: pre-line;
+      align-items: flex-start;
+      gap: 10px;
+      --size: 28px;
+    }
+    .said {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+      a {
+        margin-right: 8px;
+        color: inherit;
+        font: var(--mat-sys-title-small);
+        text-decoration: none;
+      }
+      hc-rich-text {
+        display: block;
       }
     }
-    .send {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .grow {
-      flex: 1;
+    .send mat-form-field {
+      width: 100%;
     }
   `,
 })

@@ -134,6 +134,25 @@ class CollectionTransfersService implements CollectionTransfers {
 	}
 
 	@Override
+	public void achieved(UUID userId, Collection<Achieved> games) {
+		for (Achieved a : games) {
+			// Sin tocar updated_at: no es algo que haya hecho la persona aquí
+			jdbc.sql("""
+					UPDATE user_items SET progress = progress || jsonb_build_object(
+					  'achievements', :n::int, 'achievementsTotal', :t::int, 'percent', :n::int * 100 / :t::int)
+					WHERE user_id = :u AND item_id = :i AND deleted_at IS NULL
+					  AND (progress ->> 'achievements', progress ->> 'achievementsTotal')
+					      IS DISTINCT FROM (:n::int::text, :t::int::text)
+					""")
+				.param("n", a.unlocked())
+				.param("t", a.total())
+				.param("u", userId)
+				.param("i", a.itemId())
+				.update();
+		}
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public Set<UUID> bare(UUID userId, Collection<UUID> itemIds) {
 		if (itemIds.isEmpty()) {

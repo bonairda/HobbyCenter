@@ -101,7 +101,10 @@ class ReviewService {
 	// --- Lectura -----------------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	ItemReviewsView itemReviews(UUID itemId, UUID viewer, int page, int size, String sort) {
+	ItemReviewsView itemReviews(UUID itemId, UUID viewer, int page, int size, String sort, Integer stars) {
+		if (stars != null && (stars < 1 || stars > 5)) {
+			throw ApiException.badRequest("validation", "stars: 1-5");
+		}
 		ItemSummary item = reviewable(itemId);
 		int p = Math.max(page, 0);
 		int s = Math.clamp(size, 1, 50);
@@ -111,6 +114,9 @@ class ReviewService {
 			excluded.add(viewer);
 		}
 		String filter = excluded.isEmpty() ? "" : " AND user_id NOT IN (:excluded)";
+		if (stars != null) {
+			filter += " AND rating IN (" + (stars * 2 - 1) + ", " + stars * 2 + ")";
+		}
 		var count = jdbc.sql("SELECT count(*) FROM item_reviews WHERE item_id = :item AND deleted_at IS NULL" + filter)
 			.param("item", itemId);
 		String order = "helpful".equals(sort)

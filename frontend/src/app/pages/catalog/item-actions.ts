@@ -1,3 +1,4 @@
+import { achievementsOf, percentOf } from '../../shared/item-progress';
 import { StarRating } from '../../shared/star-rating';
 import { DatePill } from '../../shared/date-pill';
 import { OutboxStatus } from '../../core/network/outbox';
@@ -23,6 +24,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -92,6 +94,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     MatIconModule,
     MatInputModule,
     MatMenuModule,
+    MatProgressBarModule,
     MatSelectModule,
     TranslocoDirective,
   ],
@@ -195,17 +198,35 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 @if (upcoming()) {
                   <p class="soon">{{ t('reminder.soon', { date: releaseDay() }) }}</p>
                 }
+                <!-- En los juegos, los logros: los pone Steam (ADR-303) -->
+                @if (achievements(s); as won) {
+                  <div class="progress">
+                    <span
+                      ><span
+                        ><mat-icon inline>emoji_events</mat-icon
+                        >{{ t('progress.achievements') }}</span
+                      >
+                      <strong>{{ won.unlocked }} / {{ won.total }}</strong></span
+                    >
+                    <mat-progress-bar
+                      [value]="percent(s)"
+                      [attr.aria-label]="t('progress.achievements')"
+                    />
+                  </div>
+                }
                 @for (u of upcoming() ? [] : s.units; track u.key) {
                   @let value = reached(s, u.key);
                   <div class="unit">
-                    <button
-                      mat-icon-button
-                      [disabled]="value === 0"
-                      (click)="setProgress(u.key, value - 1)"
-                      [attr.aria-label]="t('itemActions.unitLess', { label: u.label })"
-                    >
-                      <mat-icon>remove</mat-icon>
-                    </button>
+                    @if (u.parts) {
+                      <button
+                        mat-icon-button
+                        [disabled]="value === 0"
+                        (click)="setProgress(u.key, value - 1)"
+                        [attr.aria-label]="t('itemActions.unitLess', { label: u.label })"
+                      >
+                        <mat-icon>remove</mat-icon>
+                      </button>
+                    }
                     <mat-form-field subscriptSizing="dynamic" class="count">
                       <mat-label>{{ u.label }}</mat-label>
                       <input
@@ -221,36 +242,19 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                         <span matTextSuffix>/ {{ u.total }}</span>
                       }
                     </mat-form-field>
-                    <button
-                      mat-stroked-button
-                      [disabled]="value === (u.total ?? 20000)"
-                      (click)="setProgress(u.key, value + 1)"
-                      [attr.aria-label]="t('itemActions.unitMore', { label: u.label })"
-                    >
-                      +1
-                    </button>
+                    @if (u.parts) {
+                      <button
+                        mat-stroked-button
+                        [disabled]="value === (u.total ?? 20000)"
+                        (click)="setProgress(u.key, value + 1)"
+                        [attr.aria-label]="t('itemActions.unitMore', { label: u.label })"
+                      >
+                        +1
+                      </button>
+                    }
                   </div>
                 }
                 @if (s.trackingStatus && !upcoming()) {
-                  @if (!s.units.length) {
-                    <div class="progress">
-                      <span
-                        >{{ t('itemActions.progress') }}
-                        <output>{{ dragging() ?? s.progress['percent'] ?? 0 }} %</output></span
-                      >
-                      <input
-                        type="range"
-                        class="hc-range"
-                        [attr.aria-label]="t('itemActions.progress')"
-                        min="0"
-                        max="100"
-                        [value]="s.progress['percent'] ?? 0"
-                        [style.--at.%]="dragging() ?? s.progress['percent'] ?? 0"
-                        (input)="dragging.set(+$any($event.target).value)"
-                        (change)="dragging.set(null); saveProgress($any($event.target).value)"
-                      />
-                    </div>
-                  }
                   <hc-date-pill
                     [label]="t('itemActions.startedAt')"
                     [value]="s.startedAt"
@@ -555,13 +559,22 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       flex: 1 1 100%;
       span {
         display: flex;
+        align-items: center;
+        gap: 6px;
         justify-content: space-between;
         color: var(--mat-sys-on-surface-variant);
         font: var(--mat-sys-label-large);
       }
-      output {
+      strong {
         color: var(--mat-sys-on-surface);
         font-variant-numeric: tabular-nums;
+      }
+      mat-icon {
+        vertical-align: middle;
+        color: var(--hc-star);
+      }
+      mat-progress-bar {
+        margin-top: 8px;
       }
     }
     hc-date-pill {
@@ -736,8 +749,8 @@ export class ItemActions {
   protected readonly state = signal<UserItemView | null>(null);
   protected readonly states = signal<TrackingStateView[]>([]);
   protected readonly lists = signal<ListSummaryView[]>([]);
-  /** Por dónde va el progreso mientras se arrastra. */
-  protected readonly dragging = signal<number | null>(null);
+  protected readonly achievements = achievementsOf;
+  protected readonly percent = percentOf;
   protected readonly details = signal(false);
   protected readonly locations = inject(MyLocations);
   /** Lo último que ha confirmado el servidor: a lo que se vuelve si algo falla. */
@@ -895,11 +908,6 @@ export class ItemActions {
       if (c.name.trim()) map[c.name.trim()] = c.value;
     }
     return map;
-  }
-
-  protected saveProgress(value: string): void {
-    const percent = value === '' ? undefined : Math.max(0, Math.min(100, Number(value)));
-    this.save({ progress: percent === undefined ? {} : { percent } });
   }
 
   /** PUT con el estado actual más los cambios (los null borran el campo). */

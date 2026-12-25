@@ -364,7 +364,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT · DELETE | `/reviews/{id}/vote` | 🔐 | Marcar o quitar «útil» (422 `own-review` en la propia); devuelve la reseña con `helpfulCount`, `votedByMe` y `replyCount` |
 | GET · POST | `/reviews/{id}/replies` | 🔓 · 🔐 | Respuestas (sin las de usuarios bloqueados) · responder `{body}` 1-2000 (aviso `REVIEW_REPLY` al autor) |
 | DELETE | `/review-replies/{id}` | 🔐 autor, autor de la reseña o moderación | Borrar una respuesta |
-| GET | `/items/{id}/reviews?sort=helpful` | 🔓 | Reseñas más útiles primero |
+| GET | `/items/{id}/reviews?sort=helpful&stars=` | 🔓 | Reseñas más útiles primero; `stars` (1-5), solo las de esas estrellas ([ADR-304](08-registro-decisiones.md#adr-304)) |
 | GET | `/news?language=es\|en` | 🔓 | Filtro por idioma (400 con otro valor) |
 | PUT · DELETE | `/admin/news/{id}/items/{itemId}` | 🛡️ `news.manage` | Relacionar a mano una noticia con un item publicado de su hobby (422 `item-not-in-hobby`) o quitar la relación |
 | GET | `/files/{id}?size=thumb\|small` | 🔓 | Miniatura (480 px) o pequeña (320 px, [ADR-285](08-registro-decisiones.md#adr-285)); si no existe, la siguiente más grande. `POST /files` responde 403 `entitlement-required` al superar `files.max_storage_mb` y 429 `rate-limited` con más de 60 subidas por hora |

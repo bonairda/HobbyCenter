@@ -21,6 +21,7 @@ import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.configuration.HobbyCatalog.ProgressUnit;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 
@@ -164,13 +165,18 @@ class CollectionInsightsService implements CollectionInsights {
 				continue;
 			}
 			CollectionItemRef ref = refs.ref(item);
-			Object percent = u.getProgress().get("percent");
 			result.add(new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(),
 					u.getWishlistPriority() == null ? null : (int) u.getWishlistPriority(), u.getTrackingStatus(),
-					percent instanceof Number n ? n.intValue() : null,
+					ProgressRules.percent(u.getProgress(), units(item), item.attributes()),
 					kind == Kind.RECENT_COLLECTION ? u.getCreatedAt() : u.getUpdatedAt()));
 		}
 		return result;
+	}
+
+	private List<ProgressUnit> units(ItemSummary item) {
+		return rules.activeHobby(item.hobbyId())
+			.flatMap(h -> rules.contentType(item.contentTypeId()).map(t -> h.progressUnits(t.code())))
+			.orElse(List.of());
 	}
 
 	/** El estado con el nombre que le da su hobby para ese tipo de contenido (ADR-163). */

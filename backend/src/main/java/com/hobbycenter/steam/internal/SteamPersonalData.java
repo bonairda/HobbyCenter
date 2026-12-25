@@ -9,6 +9,8 @@ import java.util.UUID;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
+import com.hobbycenter.collection.CollectionTransfers;
 import com.hobbycenter.content.ContentEvents.ItemMerged;
 import com.hobbycenter.identity.PersonalDataContributor;
 import com.hobbycenter.identity.events.IdentityEvents.UserAnonymized;
@@ -20,8 +22,11 @@ class SteamPersonalData implements PersonalDataContributor {
 
 	private final SteamStore store;
 
-	SteamPersonalData(SteamStore store) {
+	private final CollectionTransfers collection;
+
+	SteamPersonalData(SteamStore store, CollectionTransfers collection) {
 		this.store = store;
+		this.collection = collection;
 	}
 
 	@Override
@@ -56,6 +61,12 @@ class SteamPersonalData implements PersonalDataContributor {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		store.unlink(e.userId());
+	}
+
+	/** Un juego que se empieza a seguir después de actualizar Steam ya trae sus logros (ADR-303). */
+	@ApplicationModuleListener
+	void on(TrackingStatusChanged e) {
+		collection.achieved(e.userId(), store.achieved(e.userId(), e.itemId()));
 	}
 
 	@ApplicationModuleListener
