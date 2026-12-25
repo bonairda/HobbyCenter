@@ -73,8 +73,9 @@ class EngagementController {
 	@GetMapping("/items/{id}/reviews")
 	ItemReviewsView getItemReviews(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size,
-			@Parameter(description = "recent (por defecto) o helpful (más votadas como útiles)") @RequestParam(required = false) String sort) {
-		return reviews.itemReviews(id, viewer(), page, size, sort);
+			@Parameter(description = "recent (por defecto) o helpful (más votadas como útiles)") @RequestParam(required = false) String sort,
+			@Parameter(description = "Solo las de esas estrellas, de 1 a 5 (las medias cuentan en la de arriba)") @RequestParam(required = false) Integer stars) {
+		return reviews.itemReviews(id, viewer(), page, size, sort, stars);
 	}
 
 	/** Marca una reseña ajena como útil (idempotente). */

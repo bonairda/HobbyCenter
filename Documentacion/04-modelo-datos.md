@@ -153,7 +153,7 @@ Implementado en `V8__collection.sql` (Fase 5). Usuarios, hobbies e items se refe
 | in_wishlist | bool | requiere módulo `WISHLIST`; pasa a `false` al entrar en la colección ([ADR-155](08-registro-decisiones.md#adr-155)) |
 | wishlist_priority | smallint | 1–5 |
 | tracking_status | varchar(30) | uno de los estados del módulo `TRACKING` del hobby ([ADR-036](08-registro-decisiones.md#adr-036)); requiere tipo con seguimiento |
-| progress | jsonb | p.ej. `{"percent": 80}` (0–100) |
+| progress | jsonb | `{"episode": 12, "percent": 50}`, por unidades ([ADR-121](08-registro-decisiones.md#adr-121)), o `{"achievements": 12, "achievementsTotal": 48, "percent": 25}` en los juegos ([ADR-303](08-registro-decisiones.md#adr-303)) |
 | quantity | int | ≥ 1, default 1 |
 | condition | varchar(20) | `MINT, NEAR_MINT, GOOD, PLAYED, POOR` |
 | acquired_at | date | |
@@ -658,3 +658,7 @@ Solo las novedades de la versión.
 ## 0.30.0 (V138)
 
 `ledger_lots`: `buy_value_cents` y `sell_value_cents`, lo que valían todas sus unidades el día de comprarlas y el de venderlas (null si no se sabe), y `language` ([ADR-295](08-registro-decisiones.md#adr-295)).
+
+## 0.30.2 (V140)
+
+Sin tablas nuevas. `hobby_modules.config.progress`: la unidad `PAGE` en libros y cómics, y `parts` en las unidades (`false`: ni se votan ni se suman de una en una). `user_items.progress` recibe los logros que ya había en `steam_games` ([ADR-303](08-registro-decisiones.md#adr-303)).

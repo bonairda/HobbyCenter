@@ -19,6 +19,7 @@ import { ReviewView } from '../api/models/review-view';
 import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
+import { Avatar } from './forum-bits';
 import { ReportButton } from './report-button';
 import { Dialogs } from './dialogs';
 import { isUpcoming } from './release';
@@ -33,6 +34,7 @@ const PAGE = 10;
 @Component({
   selector: 'hc-item-reviews',
   imports: [
+    Avatar,
     OutOf5,
     StarRating,
     ReviewSocial,
@@ -54,28 +56,42 @@ const PAGE = 10;
         <section class="reviews" id="reviews">
           <h2>{{ t('reviews.title') }}</h2>
           @if (d.summary.count) {
+            <!-- La media y cuánta gente da cada estrella (ADR-304) -->
             <div class="summary">
-              <div class="avg">
-                <strong>{{ d.summary.average | outOf5: language.current() : 1 }}</strong>
+              <p class="avg">
                 <hc-rating [value]="d.summary.average" />
-                <span class="muted small">{{
-                  t('reviews.count', { count: d.summary.count })
-                }}</span>
-              </div>
+                <strong>{{
+                  t('reviews.outOf', { value: d.summary.average | outOf5: language.current() })
+                }}</strong>
+              </p>
+              <p class="muted">{{ t('reviews.count', { count: d.summary.count }) }}</p>
               <ol class="bars" [attr.aria-label]="t('reviews.distribution')">
                 @for (n of stars(d.summary.distribution); track $index) {
                   <li>
-                    <span class="visually-hidden">{{
-                      t('stars.value', { value: 5 - $index })
-                    }}</span>
-                    <span class="label" aria-hidden="true">{{ 5 - $index }}</span>
-                    <span class="bar" aria-hidden="true"
-                      ><span [style.width.%]="percent(n, d.summary.count)"></span
-                    ></span>
-                    <span class="muted">{{ n }}</span>
+                    <!-- Tocar una fila enseña solo esas; otra vez, todas -->
+                    <button
+                      type="button"
+                      [disabled]="!n"
+                      [attr.aria-pressed]="only() === 5 - $index"
+                      (click)="setOnly(only() === 5 - $index ? null : 5 - $index)"
+                    >
+                      <span>{{ t('reviews.nStars', { count: 5 - $index }) }}</span>
+                      <span class="bar" aria-hidden="true"
+                        ><span [style.width.%]="percent(n, d.summary.count)"></span
+                      ></span>
+                      <span class="share">{{ percent(n, d.summary.count) }} %</span>
+                    </button>
                   </li>
                 }
               </ol>
+              @if (only(); as n) {
+                <p class="only">
+                  {{ t('reviews.only', { count: n }) }}
+                  <button mat-button type="button" (click)="setOnly(null)">
+                    {{ t('reviews.all') }}
+                  </button>
+                </p>
+              }
             </div>
           }
 
@@ -147,18 +163,17 @@ const PAGE = 10;
                   </div>
                 }
               </form>
-            } @else {
+            } @else if (!only() || word(d.mine.rating) === only()) {
               <div class="mine">
                 <ng-container *ngTemplateOutlet="review; context: { $implicit: d.mine }" />
-                <hc-review-social [review]="d.mine" />
-                <div class="actions">
-                  <button mat-button (click)="startEdit(d.mine)">
-                    <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                <hc-review-social [review]="d.mine">
+                  <button mat-stroked-button (click)="startEdit(d.mine)">
+                    {{ t('common.edit') }}
                   </button>
                   <button mat-button class="danger" (click)="remove()">
-                    <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                    {{ t('common.delete') }}
                   </button>
-                </div>
+                </hc-review-social>
               </div>
             }
           } @else if (!auth.isAuthenticated()) {
@@ -169,10 +184,20 @@ const PAGE = 10;
 
           @if (d.content.length > 1) {
             <div class="sortbar">
-              <button mat-button [class.on]="sort() === 'recent'" (click)="setSort('recent')">
+              <button
+                type="button"
+                class="hc-pill"
+                [attr.aria-pressed]="sort() === 'recent'"
+                (click)="setSort('recent')"
+              >
                 {{ t('reviews.sortRecent') }}
               </button>
-              <button mat-button [class.on]="sort() === 'helpful'" (click)="setSort('helpful')">
+              <button
+                type="button"
+                class="hc-pill"
+                [attr.aria-pressed]="sort() === 'helpful'"
+                (click)="setSort('helpful')"
+              >
                 {{ t('reviews.sortHelpful') }}
               </button>
             </div>
@@ -180,10 +205,11 @@ const PAGE = 10;
           @for (r of d.content; track r.id) {
             <article class="review" [id]="'review-' + r.id">
               <ng-container *ngTemplateOutlet="review; context: { $implicit: r }" />
-              <hc-review-social [review]="r" />
-              @if (auth.isAuthenticated()) {
-                <hc-report-button targetType="REVIEW" [targetId]="r.id" />
-              }
+              <hc-review-social [review]="r">
+                @if (auth.isAuthenticated()) {
+                  <hc-report-button targetType="REVIEW" [targetId]="r.id" />
+                }
+              </hc-review-social>
             </article>
           } @empty {
             @if (!d.mine && !d.canReview) {
@@ -204,23 +230,29 @@ const PAGE = 10;
         </section>
 
         <ng-template #review let-r>
-          <header class="rhead">
-            <div>
-              <hc-rating [value]="r.rating" />
-              @if (r.title) {
-                <strong class="rtitle">{{ r.title }}</strong>
-              }
-              <span class="muted small">
-                <a [routerLink]="['/u', r.author.username]">{{
-                  r.author.displayName || r.author.username
-                }}</a>
-                · {{ r.createdAt | date: 'mediumDate' : undefined : language.current() }}
-                @if (r.edited) {
-                  · {{ t('reviews.edited') }}
-                }
-              </span>
-            </div>
-          </header>
+          <a class="who" [routerLink]="['/u', r.author.username]">
+            <hc-avatar
+              [url]="r.author.avatarUrl"
+              [name]="r.author.displayName || r.author.username"
+            />
+            {{ r.author.displayName || r.author.username }}
+          </a>
+          <p class="rated">
+            <hc-rating [value]="r.rating" />
+            @if (r.title) {
+              <strong>{{ r.title }}</strong>
+            }
+          </p>
+          <p class="muted small">
+            {{
+              t('reviews.on', {
+                date: r.createdAt | date: 'longDate' : undefined : language.current(),
+              })
+            }}
+            @if (r.edited) {
+              · {{ t('reviews.edited') }}
+            }
+          </p>
           @if (r.body) {
             @if (r.containsSpoilers && !revealed().includes(r.id)) {
               <button mat-stroked-button class="spoiler" (click)="reveal(r.id)">
@@ -237,12 +269,9 @@ const PAGE = 10;
   styles: `
     .sortbar {
       display: flex;
-      gap: 4px;
-      margin-bottom: 8px;
-      .on {
-        color: var(--mat-sys-primary);
-        font-weight: 600;
-      }
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0 8px;
     }
     .reviews {
       max-width: 760px;
@@ -255,38 +284,76 @@ const PAGE = 10;
       font: var(--mat-sys-body-small);
     }
     .summary {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px 24px;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    .avg {
-      display: flex;
-      flex-direction: column;
+      max-width: 420px;
+      margin-bottom: 24px;
+      p {
+        margin: 0;
+      }
+      .avg {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+      }
+      hc-rating {
+        --star: 26px;
+      }
       strong {
-        font: var(--mat-sys-display-small);
+        font: var(--mat-sys-title-large);
       }
     }
     .bars {
-      flex: 1 1 200px;
-      max-width: 360px;
-      margin: 0;
+      margin: 12px 0 0;
       padding: 0;
       list-style: none;
-      li {
+      button {
         display: grid;
-        grid-template-columns: 12px 1fr 28px;
-        gap: 8px;
+        grid-template-columns: max-content 1fr 5ch;
+        gap: 12px;
         align-items: center;
-        font: var(--mat-sys-label-small);
+        width: calc(100% + 16px);
+        min-height: 36px;
+        margin: 0 -8px;
+        padding: 4px 8px;
+        border: 0;
+        border-radius: var(--hc-radius-sm);
+        background: none;
+        color: inherit;
+        font: var(--mat-sys-body-medium);
+        text-align: left;
+        cursor: pointer;
+        &:disabled {
+          cursor: default;
+        }
+        &:not(:disabled):hover {
+          background: var(--mat-sys-surface-container-high);
+        }
+        &[aria-pressed='true'] {
+          background: var(--mat-sys-secondary-container);
+          color: var(--mat-sys-on-secondary-container);
+        }
+        /* «1 estrella» ocupa lo mismo que «5 estrellas» */
+        > :first-child {
+          min-width: 10ch;
+        }
       }
     }
+    .only {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-top: 8px;
+    }
+    .share {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
     .bar {
-      height: 6px;
+      height: 20px;
       overflow: hidden;
       border-radius: var(--hc-radius-sm);
-      background: var(--mat-sys-surface-container-high);
+      background: var(--hc-well);
+      box-shadow: var(--hc-well-edge);
       span {
         display: block;
         height: 100%;
@@ -294,12 +361,8 @@ const PAGE = 10;
       }
     }
     .mine {
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      margin: 16px 0;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius);
+      padding: 16px 0;
+      border-block: 1px solid var(--mat-sys-outline-variant);
     }
     .ask {
       margin: 0 0 4px;
@@ -342,13 +405,25 @@ const PAGE = 10;
       padding: 16px 0;
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
-    .rhead {
-      display: flex;
-      gap: 12px;
+    .who {
+      display: inline-flex;
       align-items: center;
-      div {
-        display: flex;
-        flex-direction: column;
+      gap: 10px;
+      color: inherit;
+      font: var(--mat-sys-title-small);
+      text-decoration: none;
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+    .rated {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 10px;
+      margin: 8px 0 2px;
+      + p {
+        margin: 0;
       }
     }
     .rbody {
@@ -392,7 +467,7 @@ export class ItemReviews {
     effect(() => {
       this.itemId();
       this.auth.isAuthenticated();
-      untracked(() => this.load(0));
+      untracked(() => this.setOnly(null));
     });
   }
 
@@ -403,6 +478,7 @@ export class ItemReviews {
         page,
         size: PAGE,
         sort: this.sort() === 'helpful' ? 'helpful' : undefined,
+        stars: this.only() ?? undefined,
       })
       .then((d) => this.data.set(d))
       .catch(() => this.data.set(null));
@@ -413,6 +489,14 @@ export class ItemReviews {
 
   protected setSort(sort: 'recent' | 'helpful'): void {
     this.sort.set(sort);
+    this.load(0);
+  }
+
+  /** Solo las de esas estrellas; null, todas. */
+  protected readonly only = signal<number | null>(null);
+
+  protected setOnly(stars: number | null): void {
+    this.only.set(stars);
     this.load(0);
   }
 

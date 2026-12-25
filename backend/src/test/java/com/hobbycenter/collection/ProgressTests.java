@@ -215,6 +215,27 @@ class ProgressTests {
 			.isEqualTo(40);
 	}
 
+	/** Los libros van por páginas: se apuntan, pero no se votan de una en una (ADR-303). */
+	@Test
+	void booksGoByPages() {
+		String[] type = jdbc.sql("SELECT t.hobby_id, t.id FROM content_types t JOIN hobbies h ON h.id = t.hobby_id "
+				+ "WHERE h.slug = 'books' AND t.code = 'BOOK'")
+			.query((rs, n) -> new String[] { rs.getString(1), rs.getString(2) })
+			.single();
+		UUID book = UUID.randomUUID();
+		insert(book, type[0], type[1], "Libro", "{\"pages\":200}");
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + book + "/progress", "{\"unit\":\"page\",\"value\":50}"))
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.progress.percent").isEqualTo(25);
+				assertThat(json).extractingPath("$.units[0].parts").isEqualTo(false);
+			});
+		assertThat(send(ana, "GET", "/api/v1/items/" + book + "/parts", null)).bodyJson().extractingPath("$.count").isEqualTo(0);
+		UUID unknown = UUID.randomUUID();
+		insert(unknown, type[0], type[1], "Sin páginas", "{}");
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + unknown, null)).bodyJson().extractingPath("$.units").asArray().isEmpty();
+	}
+
 	@Test
 	void relevanceIsPopularityAndBestMatch() {
 		String word = "zq" + UUID.randomUUID().toString().substring(0, 6);

@@ -15,7 +15,7 @@ import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
 import { UserItemView } from '../../api/models/user-item-view';
 import { LanguageService } from '../../core/i18n/language.service';
-import { percentOf, reached, remaining } from '../../shared/item-progress';
+import { achievementsOf, percentOf, reached, remaining } from '../../shared/item-progress';
 import { problemKey } from '../../core/errors/problem';
 
 const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING', 'PAINTING'];
@@ -77,14 +77,16 @@ import { SkeletonGrid } from '../../shared/states';
                           }}{{ unit.total ? ' / ' + unit.total : '' }}</span
                         >
                       }
-                    } @else if (percent(u); as value) {
-                      <span class="progress">{{ value }}%</span>
+                    } @else if (achievements(u); as won) {
+                      <span class="progress"
+                        >{{ t('progress.achievements') }} {{ won.unlocked }} / {{ won.total }}</span
+                      >
                     }
                     @if (percent(u); as value) {
                       <span class="bar" aria-hidden="true"><i [style.width.%]="value"></i></span>
                     }
                   </span>
-                  @if (u.units[0] && remaining(u) !== 0 && col.state.code !== 'COMPLETED') {
+                  @if (u.units[0]?.parts && remaining(u) !== 0 && col.state.code !== 'COMPLETED') {
                     <button
                       mat-icon-button
                       class="more"
@@ -290,6 +292,7 @@ export class TrackingBoard {
   }
 
   protected readonly reached = reached;
+  protected readonly achievements = achievementsOf;
   protected readonly percent = percentOf;
   protected readonly remaining = remaining;
 

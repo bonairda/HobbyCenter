@@ -412,6 +412,11 @@ Solo en el móvil:
 - **Ficha:** copias con − y +; idioma y edición con botones ([ADR-296](08-registro-decisiones.md#adr-296)).
 - **Siempre un hobby elegido** ([ADR-297](08-registro-decisiones.md#adr-297)) en `/ledger`, `/ledger/trades`, `/money`, `/goals`, `/communities`, `/dashboards`, `/u/:username/stats` y `/u/:username/year`. Desaparecen «Todo junto», las tablas por hobby y «Todos los hobbies».
 
+## 0.30.2
+
+- **Ficha, inicio del hobby y tablero de seguimiento:** el progreso son los logros en los juegos, los episodios o capítulos en series, anime y manga, y la página en libros y cómics; si no hay nada que contar, no sale ([ADR-303](08-registro-decisiones.md#adr-303)).
+- **Reseñas de la ficha:** media, reparto por estrellas que se toca para ver solo esas, y respuestas con el campo a todo el ancho ([ADR-304](08-registro-decisiones.md#adr-304)).
+
 ## 0.30.1
 
 - **Campos** de toda la web, con su diseño propio ([ADR-298](08-registro-decisiones.md#adr-298)).

@@ -2344,7 +2344,6 @@
     "newListName": "Nombre de la nueva lista",
     "addedToList": "Añadido a «{{name}}»",
     "tracking": "Seguimiento",
-    "progress": "Progreso",
     "priority": "Prioridad",
     "priorities": {
       "5": "Imprescindible",
@@ -3007,7 +3006,13 @@
     "sortHelpful": "Más útiles",
     "notReleased": "Aún no ha salido: podrás escribir tu reseña cuando salga.",
     "ask": "¿Cuántas estrellas le das?",
-    "addTitle": "Poner un título"
+    "addTitle": "Poner un título",
+    "outOf": "{{value}} de 5",
+    "nStars": "{count, plural, one {# estrella} other {# estrellas}}",
+    "on": "Reseñado el {{date}}",
+    "helpfulNone": "Útil",
+    "only": "{count, plural, one {Solo las de # estrella} other {Solo las de # estrellas}}",
+    "all": "Ver todas"
   },
   "stats": {
     "link": "Estadísticas y logros",
@@ -5292,5 +5297,8 @@
       "4": "Muy bueno",
       "5": "Imprescindible"
     }
+  },
+  "progress": {
+    "achievements": "Logros"
   }
 }

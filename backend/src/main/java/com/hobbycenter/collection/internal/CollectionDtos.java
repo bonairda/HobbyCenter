@@ -112,9 +112,11 @@ final class CollectionDtos {
 	 * Unidad de progreso de un item (ADR-121); la primera es la principal.
 	 * @param key clave dentro de {@code progress}
 	 * @param total cuántas tiene; null si no se sabe (p. ej. en emisión)
+	 * @param parts son partes sueltas, que se suman de una en una (episodios sí, páginas no)
 	 */
 	record ProgressUnitView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) String label,
-			@Schema(requiredMode = REQUIRED) String plural, Integer total) {
+			@Schema(requiredMode = REQUIRED) String plural, Integer total,
+			@Schema(requiredMode = REQUIRED) boolean parts) {
 	}
 
 	/** @param value por dónde va (0 = sin empezar) */

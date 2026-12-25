@@ -73,6 +73,10 @@ class EngagementFlowTests {
 			.extractingPath("$.rating")
 			.isEqualTo(9);
 		assertThat(send(bob, "PUT", uri + "/me", "{\"rating\":6}")).hasStatus(HttpStatus.CREATED);
+		// Solo las de unas estrellas: un 9 son cuatro y media, que cuenta en las de cinco (ADR-304)
+		assertThat(send(bob, "GET", uri + "?stars=5", null)).bodyJson().extractingPath("$.totalElements").isEqualTo(1);
+		assertThat(send(bob, "GET", uri + "?stars=4", null)).bodyJson().extractingPath("$.totalElements").isEqualTo(0);
+		assertThat(send(bob, "GET", uri + "?stars=6", null)).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(send(bob, "GET", uri, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.summary.count").isEqualTo(2);
 			assertThat(json).extractingPath("$.summary.average").isEqualTo(7.5);

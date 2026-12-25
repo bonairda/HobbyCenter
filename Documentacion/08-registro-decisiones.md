@@ -3459,3 +3459,17 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** las notas se ponían y se enseñaban con números del 1 al 10, y elegir una entre diez casillas resultaba raro.
 - **Decisión** del propietario: cinco estrellas con medias en toda la web, con `hc-rating` (`shared/star-rating.ts`): se tocan, se desliza el dedo o se usa el teclado. Vale para la reseña, la puntuación propia, los episodios, las tarjetas, el perfil, «Tu año» y la actividad (`shared.text.Stars` en el servidor).
 - **Consecuencias:** la API, la base de datos, las importaciones y las exportaciones siguen de 1 a 10 (4 estrellas = 8), así que no se pierde ninguna nota. En pantalla, un número de nota pasa siempre por `outOf5`. La nota de la fuente sigue sobre 100, para no confundirla.
+
+### ADR-303 · El progreso sale de lo que se puede contar <a id="adr-303"></a>
+
+- **Contexto:** en los juegos, las películas o los sets el progreso era un porcentaje puesto a ojo.
+- **Decisión** del propietario: en los juegos, los logros; en series y anime, los episodios; en el manga, capítulos y tomos; en libros y cómics, la página. Donde no hay nada que contar, no sale.
+  - Los logros los pone Steam con `CollectionTransfers.achieved` en `user_items.progress` (`achievements`, `achievementsTotal` y su `percent`): al actualizar la cuenta, al añadir y al empezar a seguir un juego. La persona no puede cambiarlos (`ProgressRules.keepAchievements`).
+  - Las páginas son una unidad de `config.progress` con `"parts": false`: no se votan ni se suman de una en una, y solo salen si se sabe cuántas tiene el libro.
+- **Consecuencias:** los porcentajes puestos a mano se conservan en la base de datos, pero no se enseñan. Un juego que no está en Steam no tiene progreso; otra plataforma con logros solo tiene que llamar a `achieved`. Desaparece la barra que se arrastraba.
+
+### ADR-304 · Reseñas como en Amazon <a id="adr-304"></a>
+
+- **Contexto:** en el móvil, el reparto de estrellas salía roto (un texto para lectores de pantalla usaba una clase que no existe y se veía) y el campo de responder se cortaba.
+- **Decisión** del propietario: el estilo de Amazon. La media con sus estrellas («4,3 de 5»), una fila por estrella con su barra y su porcentaje, y cada reseña con quién la escribe, la nota, el título, la fecha y sus acciones en una línea. Tocar una fila deja solo esas reseñas (`GET /items/{id}/reviews?stars=`; las medias cuentan en la de arriba).
+- **Consecuencias:** las respuestas van con la cara de cada persona y el campo ocupa todo el ancho, con el botón de enviar dentro. Lo que solo es para lectores de pantalla lleva `cdk-visually-hidden`.

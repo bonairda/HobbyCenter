@@ -176,6 +176,7 @@ class PartRatingService {
 				: hobbies.contentType(item.contentTypeId())
 					.map(ContentTypeSummary::code)
 					.flatMap(code -> hobby.progressUnits(code).stream().findFirst())
+					.filter(ProgressUnit::parts)
 					.orElse(null);
 		return new Votable(item, unit, unit == null ? null : unit.totalOf(item.attributes()));
 	}
