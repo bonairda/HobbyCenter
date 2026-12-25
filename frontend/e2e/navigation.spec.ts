@@ -213,7 +213,11 @@ test('«Sale pronto» no se desplaza de lado y la fecha se ve entera', async ({ 
   await login(page, admin);
   await page.goto('/h/gaming');
   const rail = page.locator('.rail', { has: page.locator('.dated') });
-  await expect(rail).toBeVisible();
+  // Se pide al bajar (ADR-320)
+  await expect(async () => {
+    await page.locator('.shell__content').evaluate((e) => (e.scrollTop = e.scrollHeight));
+    await expect(rail).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 15000 });
   // Solo hacia abajo (ADR-241)
   expect(await rail.evaluate((r) => r.scrollWidth - r.clientWidth)).toBeLessThanOrEqual(1);
   const cut = await rail

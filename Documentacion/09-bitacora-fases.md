@@ -22,6 +22,7 @@ Plantilla:
 - Acciones rápidas en la portada del panel: actualizar fuentes, importar noticias, traer más items y reanudar lo atascado ([ADR-318](08-registro-decisiones.md#adr-318)).
 - «Desbloquear todo», para la propia cuenta y para cualquier persona, y se puede deshacer ([ADR-319](08-registro-decisiones.md#adr-319), V149).
 - Repaso de pantallas: notificaciones por días y con los mensajes de un chat juntos; opciones de cada reto en su menú; «Mis anuncios y ofertas» se llama igual en el menú y en la página, y sus tres pestañas caben en el móvil; Gastos y valor no compara ceros; Importar enseña primero los hobbies que se siguen; pantallas vacías centradas.
+- El inicio de un hobby carga lo de abajo al llegar, buscar sin resultados ofrece las fuentes y proponerlo, Explorar en filas y retos propios sin repetir ([ADR-320](08-registro-decisiones.md#adr-320)). Seis errores que salían con un mensaje genérico ya tienen el suyo.
 
 **Cambios de diseño decididos:** el orden fijo del botón del centro ([ADR-236](08-registro-decisiones.md#adr-236)) deja paso al del menú.
 

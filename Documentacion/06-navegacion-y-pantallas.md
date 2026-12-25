@@ -428,7 +428,8 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **Botón central del móvil:** hasta cuatro opciones en semicírculo; si hay más, tres y el resto en una tarjeta de cuatro columnas ([ADR-309](08-registro-decisiones.md#adr-309)). En el orden del menú de administración; las tres del arco son las principales ([ADR-317](08-registro-decisiones.md#adr-317)).
 - **Versión nueva:** la app se actualiza sola cuando no se está a mitad de nada; el icono de la barra es para no esperar ([ADR-317](08-registro-decisiones.md#adr-317)).
 - **Portada del panel (`/admin`):** «Acciones rápidas» arriba: actualizar fuentes, importar noticias, traer más items, reanudar lo atascado y desbloquear todo en la propia cuenta ([ADR-318](08-registro-decisiones.md#adr-318), [ADR-319](08-registro-decisiones.md#adr-319)). En la ficha de una persona, «Desbloquear todo».
-- **Inicio de un hobby:** sin «Qué puedes registrar».
+- **Inicio de un hobby:** sin «Qué puedes registrar»; lo de abajo se carga al llegar ([ADR-320](08-registro-decisiones.md#adr-320)).
+- **`/search` sin resultados:** se elige el hobby y se busca en su fuente, o se propone ([ADR-320](08-registro-decisiones.md#adr-320)). **`/explore`:** una fila por hobby.
 - **Menú del avatar:** «Contacto» en «Más opciones» (y dentro de Ayuda).
 
 ## 0.30.2

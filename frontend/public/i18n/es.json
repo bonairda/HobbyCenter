@@ -128,6 +128,12 @@
     "forbidden": "No tienes permiso para hacer esto.",
     "entitlement-required": "Tu plan no incluye esta función.",
     "cannot-modify-self": "No puedes modificar tu propia cuenta desde aquí.",
+    "day-in-future": "El día no puede ser posterior a hoy.",
+    "goal-exists": "Ya tienes ese reto este año. Cambia su meta en su menú.",
+    "import-format": "Ese fichero no es una exportación de MyAnimeList.",
+    "too-many-goals": "Puedes tener hasta 20 retos al año.",
+    "too-many-loans": "Puedes tener hasta 500 préstamos sin devolver.",
+    "too-many-sets": "Ya sigues demasiadas series y expansiones. Deja de seguir alguna.",
     "too-many-notes": "Ya tienes demasiados apuntes en tus calendarios. Borra alguno que ya no te haga falta.",
     "too-many-scans": "Tienes demasiadas cartas por revisar. Revisa algunas antes de seguir escaneando.",
     "version-conflict": "Otra persona ha modificado estos datos. Recarga la página.",
@@ -2336,6 +2342,8 @@
     "merged": "Items fusionados"
   },
   "search": {
+    "elsewhere": "Buscarlo en otras webs: ¿de qué hobby es?",
+    "propose": "Proponer «{{q}}»",
     "seeAllN": "Ver los {{count}}",
     "title": "Buscar",
     "placeholder": "Buscar items",

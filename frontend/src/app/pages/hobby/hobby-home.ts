@@ -124,6 +124,7 @@ import { ImportPrompt } from './import-prompt';
             [section]="section()"
             [types]="typesOf(d.contentTypes)"
             (covers)="covers.set($event)"
+            (bottom)="recommend()"
           />
 
           @if (recommendations().length && look.shows('RECOMMENDATIONS')) {
@@ -287,7 +288,7 @@ export class HobbyHome {
     effect(() => {
       const slug = this.hobby();
       this.language.current();
-      const section = this.sectionCode();
+      this.sectionCode();
       untracked(() => {
         this.notFound.set(false);
         this.covers.set([]);
@@ -295,15 +296,22 @@ export class HobbyHome {
           .load(getActiveHobby, { slug }, (d) => this.detail.set(d))
           .catch(() => this.notFound.set(true));
         this.recommendations.set([]);
-        if (this.auth.isAuthenticated() && this.auth.hasFeature('recommendations')) {
-          this.saved
-            .load(listMyRecommendations, { hobby: slug, section, limit: 8 }, (list) =>
-              this.recommendations.set(list),
-            )
-            .catch(() => this.recommendations.set([]));
-        }
       });
     });
+  }
+
+  /** Van al final: se piden al llegar abajo. */
+  protected recommend(): void {
+    if (!this.auth.isAuthenticated() || !this.auth.hasFeature('recommendations')) return;
+    const hobby = this.hobby();
+    const section = this.sectionCode();
+    this.saved
+      .load(listMyRecommendations, { hobby, section, limit: 8 }, (list) => {
+        if (hobby === this.hobby() && section === this.sectionCode()) {
+          this.recommendations.set(list);
+        }
+      })
+      .catch(() => this.recommendations.set([]));
   }
 
   /** Qué bloques y qué pestañas quiere cada persona (ADR-201). */

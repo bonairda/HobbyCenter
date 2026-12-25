@@ -141,6 +141,9 @@ class JournalGoalsTests {
 		String own = body(send(ana, "POST", "/api/v1/me/goals",
 				"{\"hobby\":\"gaming\",\"metric\":\"CUSTOM\",\"title\":\"Pasarme un juego sin morir\",\"target\":2}"));
 		assertThat(JsonPath.<String>read(own, "$.label")).isEqualTo("Pasarme un juego sin morir");
+		assertThat(send(ana, "POST", "/api/v1/me/goals",
+				"{\"hobby\":\"gaming\",\"metric\":\"CUSTOM\",\"title\":\"pasarme un juego SIN morir\",\"target\":5}"))
+			.hasStatus(409);
 		String count = "/api/v1/me/goals/" + JsonPath.<String>read(own, "$.id") + "/count";
 		assertThat(send(ana, "PUT", count, "{\"done\":1}")).bodyJson().extractingPath("$.reachedAt").isNull();
 		assertThat(send(ana, "PUT", count, "{\"done\":2}")).bodyJson().extractingPath("$.reachedAt").isNotNull();

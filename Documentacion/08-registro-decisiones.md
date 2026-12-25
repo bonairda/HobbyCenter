@@ -3624,3 +3624,14 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Los marcos entran con una feature nueva, `profile.all_frames`, que no da ningún plan.
 - **Descartado:** que el papel de administrador se salte los límites: el acceso solo depende de los entitlements ([ADR-006](#adr-006)).
 - **Consecuencias:** una feature nueva no se da sola a quien ya lo tenía todo: hay que volver a pulsarlo. No quita ninguna medida de seguridad: papeles, verificación en dos pasos y tope de gasto de la IA siguen igual.
+
+### ADR-320 · Lo de abajo, al llegar; y una búsqueda sin nada, fuera <a id="adr-320"></a>
+
+- **Contexto:** abrir el inicio de Anime hacía 45 peticiones, casi todas para bloques que en el móvil quedan varias pantallas más abajo. Y una búsqueda sin resultados acababa en «Prueba con otras palabras».
+- **Decisión:**
+  - El inicio de un hobby pide «Lo más popular»; los géneros y lo que sale, al acercarse a ellos, y noticias, comunidades, gente, mercado y recomendaciones, al llegar más abajo. Lo hace `hcNear` (`shared/near.ts`), que avisa una vez, 400 px antes. En el móvil quedan 34 peticiones en Anime y 19 en Videojuegos (antes 31).
+  - Buscar sin nada pregunta de qué hobby es y busca solo en su fuente (`hc-external-import` con `auto`; con varias fuentes, se elige), o lo propone con el título ya puesto. Exige `content.propose`, como el catálogo.
+  - Explorar pasa a filas con el color de cada hobby.
+  - Un reto propio con el mismo nombre en el mismo hobby y año da `goal-exists`, sin mirar mayúsculas.
+- **Descartado:** buscar en todas las fuentes de todos los hobbies a la vez: gastaría sus límites por cada errata.
+- **Consecuencias:** un bloque nuevo en `hobby-discover` va en su tramo de `more()`. Una prueba que mire algo de abajo tiene que bajar antes.

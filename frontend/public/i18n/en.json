@@ -128,6 +128,12 @@
     "forbidden": "You are not allowed to do this.",
     "entitlement-required": "Your plan does not include this feature.",
     "cannot-modify-self": "You cannot change your own account here.",
+    "day-in-future": "The day cannot be in the future.",
+    "goal-exists": "You already have that goal this year. Change its target from its menu.",
+    "import-format": "That file is not a MyAnimeList export.",
+    "too-many-goals": "You can have up to 20 goals a year.",
+    "too-many-loans": "You can have up to 500 active loans.",
+    "too-many-sets": "You follow too many series and expansions. Unfollow some.",
     "too-many-notes": "You already have too many notes in your calendars. Delete some you no longer need.",
     "too-many-scans": "You have too many cards to review. Review some before scanning more.",
     "version-conflict": "Someone else changed this data. Reload the page.",
@@ -2336,6 +2342,8 @@
     "merged": "Items merged"
   },
   "search": {
+    "elsewhere": "Look for it on other sites: which hobby is it?",
+    "propose": "Propose “{{q}}”",
     "seeAllN": "See all {{count}}",
     "title": "Search",
     "placeholder": "Search items",

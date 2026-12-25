@@ -28,12 +28,14 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { ItemCard } from '../../shared/item-card';
+import { Near } from '../../shared/near';
 
 const RAIL = 14;
 
 /**
  * Qué hay en un hobby (ADR-142): lo más popular, lo que sale pronto, lo recién añadido, noticias,
- * comunidades y lo que se vende. Cada bloque carga por su cuenta y solo sale si tiene algo.
+ * comunidades y lo que se vende. Cada bloque carga por su cuenta y solo sale si tiene algo; lo de
+ * abajo, al llegar a ello (ADR-320).
  */
 @Component({
   selector: 'hc-hobby-discover',
@@ -44,6 +46,7 @@ const RAIL = 14;
     DatePipe,
     ItemCard,
     HobbyGenres,
+    Near,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -65,7 +68,11 @@ const RAIL = 14;
         </section>
       }
 
-      @if (look.shows('GENRES')) {
+      @if (reached() === 0 && ready()) {
+        <div (hcNear)="more(1)"></div>
+      }
+
+      @if (reached() > 0 && look.shows('GENRES')) {
         <hc-hobby-genres [hobby]="hobby()" [types]="types()" [items]="popular()" />
       }
 
@@ -106,6 +113,10 @@ const RAIL = 14;
             }
           </div>
         </section>
+      }
+
+      @if (reached() === 1 && ready()) {
+        <div (hcNear)="more(2)"></div>
       }
 
       @if (news().length && look.shows('NEWS')) {
@@ -227,6 +238,14 @@ export class HobbyDiscover {
   readonly types = input<ContentTypeView[]>([]);
   /** Portadas de lo más popular: el fondo de la cabecera. */
   readonly covers = output<string[]>();
+  /** Se ha llegado al final: lo que vaya debajo ya se puede pedir. */
+  readonly bottom = output<void>();
+
+  /** Hasta dónde se ha bajado: 0, lo más popular; 1, géneros y lo que sale; 2, todo. */
+  protected readonly reached = signal(0);
+  /** Ya está pintado lo pedido: antes, la página es corta y parecería que se ha llegado abajo. */
+  protected readonly ready = signal(false);
+  private place = 0;
 
   protected readonly popular = signal<ItemCardView[]>([]);
   protected readonly upcoming = signal<ItemCardView[]>([]);
@@ -247,90 +266,88 @@ export class HobbyDiscover {
   }
 
   private load(hobby: string, section: HobbySectionNav | null): void {
+    this.place++;
+    this.reached.set(0);
+    for (const block of [this.popular, this.upcoming, this.newest]) block.set([]);
+    this.news.set([]);
+    this.communities.set([]);
+    this.people.set([]);
+    this.listings.set([]);
+    this.then([
+      this.show(searchItems, this.items(hobby, section), (p) => {
+        this.popular.set(p.content);
+        const covers = p.content.flatMap((i) => (i.coverUrl ? [i.coverUrl] : []));
+        this.covers.emit(covers.slice(0, 6));
+      }),
+    ]);
+  }
+
+  /** El tramo siguiente, al acercarse a él. */
+  protected more(stage: 1 | 2): void {
+    if (this.reached() >= stage) return;
+    this.reached.set(stage);
+    const hobby = this.hobby();
+    const section = this.section();
     const code = section?.code;
-    const items = {
+    const place = { hobby, section: code, size: 4 };
+    const has = (end: string) => this.navigation.hobbyHas(hobby, end);
+    if (stage === 1) {
+      const turn = this.place;
+      this.then([
+        this.show(
+          searchItems,
+          { ...this.items(hobby, section), sort: 'createdAt,desc' },
+          // Con un catálogo pequeño serían los mismos que arriba
+          (p) => this.newest.set(p.totalElements > RAIL ? p.content : []),
+        ),
+        has('/releases') &&
+          this.coming(hobby, code)
+            .then((list) => {
+              if (turn === this.place) this.upcoming.set(list);
+            })
+            .catch(() => undefined),
+      ]);
+      return;
+    }
+    this.bottom.emit();
+    this.then([
+      has('/news') && this.show(listNews, place, (p) => this.news.set(p.content)),
+      has('/community') &&
+        this.show(searchCommunities, place, (p) => this.communities.set(p.content)),
+      this.show(listPeopleLikeMe, { hobby, section: code }, (l) => this.people.set(l.slice(0, 4))),
+      has('/marketplace') && this.show(searchListings, place, (p) => this.listings.set(p.content)),
+    ]);
+  }
+
+  private items(hobby: string, section: HobbySectionNav | null) {
+    return {
       hobby,
       type: section?.contentType,
       attr: section ? [`${section.attribute}:${section.code}`] : undefined,
       size: RAIL,
     };
-    const has = (end: string) => this.navigation.hobbyHas(hobby, end);
-    const here = () => this.hobby() === hobby && this.section()?.code === code;
-    /** Pinta lo que llega si seguimos en el mismo sitio; un bloque que falla no sale. */
-    const show = <P, T, L>(
-      wanted: boolean,
-      fn: ApiFnRequired<P, T> | ApiFnOptional<P, T>,
-      params: P,
-      set: (list: L[]) => void,
-      list: (answer: T) => L[],
-    ): void => {
-      set([]);
-      if (!wanted) return;
-      this.saved
-        .load(fn, params, (answer) => {
-          if (here()) set(list(answer));
-        })
-        .catch(() => undefined);
-    };
-    const place = { hobby, section: code, size: 4 };
+  }
 
-    show(
-      true,
-      searchItems,
-      items,
-      (list: ItemCardView[]) => {
-        this.popular.set(list);
-        this.covers.emit(list.flatMap((i) => (i.coverUrl ? [i.coverUrl] : [])).slice(0, 6));
-      },
-      (p) => p.content,
-    );
-    show(
-      true,
-      searchItems,
-      { ...items, sort: 'createdAt,desc' },
-      (list: ItemCardView[]) => this.newest.set(list),
-      // Con un catálogo pequeño serían los mismos que arriba
-      (p) => (p.totalElements > RAIL ? p.content : []),
-    );
-    this.upcoming.set([]);
-    if (has('/releases')) {
-      this.coming(hobby, code)
-        .then((list) => {
-          if (here()) this.upcoming.set(list);
-        })
-        .catch(() => undefined);
-    }
-    show(
-      has('/news'),
-      listNews,
-      place,
-      (l: NewsView[]) => this.news.set(l),
-      (p) => p.content,
-    );
-    // Con mala red, lo de los demás espera a lo propio
-    this.quality.later(() => {
-      if (!here()) return;
-      show(
-        has('/community'),
-        searchCommunities,
-        place,
-        (l: CommunitySummaryView[]) => this.communities.set(l),
-        (p) => p.content,
-      );
-      show(
-        true,
-        listPeopleLikeMe,
-        { hobby, section: code },
-        (l: AlikePersonView[]) => this.people.set(l),
-        (l) => l.slice(0, 4),
-      );
-      show(
-        has('/marketplace'),
-        searchListings,
-        place,
-        (l: ListingSummaryView[]) => this.listings.set(l),
-        (p) => p.content,
-      );
+  /** Pinta lo que llega si seguimos en el mismo sitio; un bloque que falla no sale. */
+  private show<P, T>(
+    fn: ApiFnRequired<P, T> | ApiFnOptional<P, T>,
+    params: P,
+    set: (answer: T) => void,
+  ): Promise<unknown> {
+    const turn = this.place;
+    return this.saved
+      .load(fn, params, (answer) => {
+        if (turn === this.place) set(answer);
+      })
+      .catch(() => undefined);
+  }
+
+  /** Con el tramo ya puesto se mira si hace falta el siguiente. */
+  private then(blocks: (Promise<unknown> | false)[]): void {
+    const turn = this.place;
+    this.ready.set(false);
+    void Promise.all(blocks).then(() => {
+      if (turn === this.place) this.ready.set(true);
     });
   }
 

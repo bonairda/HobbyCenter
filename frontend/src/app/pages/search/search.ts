@@ -19,6 +19,8 @@ import { PickOne } from '../../shared/pick-one';
 import { onPhone } from '../../shared/screen';
 import { ItemCard } from '../../shared/item-card';
 import { SEARCH_ICONS, SEARCH_TYPES, SearchHitRow, SearchType } from '../../shared/search-hit';
+import { SearchElsewhere } from './search-elsewhere';
+import { AuthService } from '../../core/auth/auth.service';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
 /**
@@ -38,6 +40,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
     TranslocoDirective,
     ItemCard,
     SearchHitRow,
+    SearchElsewhere,
     EmptyState,
     SkeletonGrid,
   ],
@@ -139,6 +142,9 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       } @else {
         <p class="muted">{{ t('search.hint') }}</p>
       }
+      @if (nothing()) {
+        <hc-search-elsewhere [q]="q()!.trim()" />
+      }
     </ng-container>
   `,
   styles: `
@@ -226,6 +232,18 @@ export class Search {
   protected readonly filter = hobbyFilter({ remember: null, counts: this.counts });
   /** Las personas, tiendas, comunidades y temas no se reparten por hobby. */
   protected readonly withItems = computed(() => !this.type() || this.type() === 'ITEM');
+
+  private readonly auth = inject(AuthService);
+  /** Nada de nada: se ofrece buscarlo en las fuentes o proponerlo. */
+  protected readonly nothing = computed(
+    () =>
+      (this.q()?.trim().length ?? 0) > 1 &&
+      this.withItems() &&
+      !this.loading() &&
+      !this.total() &&
+      !this.groups().length &&
+      this.auth.hasFeature('content.propose'),
+  );
 
   /** Páginas vistas antes de irse (al volver atrás). */
   private restorePage = 0;
