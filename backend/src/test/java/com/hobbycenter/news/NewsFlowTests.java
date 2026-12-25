@@ -190,6 +190,14 @@ class NewsFlowTests {
 				assertThat(json).extractingPath("$.created").isEqualTo(1);
 			});
 
+		// Todas de una vez (ADR-318): ya estaban leídas
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/fetch", null)).hasStatusOk()
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.sources").asNumber().satisfies(n -> assertThat(n.intValue()).isGreaterThanOrEqualTo(2));
+				assertThat(json).extractingPath("$.failed").asArray().doesNotContain("Indie Feed");
+			});
+
 		// Lectura pública por hobby: más recientes primero, texto limpio, imagen y item relacionado
 		String page = body(send(null, "GET", "/api/v1/news?hobby=gaming&size=50", null));
 		List<String> titles = JsonPath.read(page, "$.content[*].title");

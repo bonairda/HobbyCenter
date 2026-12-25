@@ -665,6 +665,10 @@ Solo las novedades de la versión.
 
 Sin tablas nuevas. `hobby_modules.config.progress`: la unidad `PAGE` en libros y cómics, y `parts` en las unidades (`false`: ni se votan ni se suman de una en una). `user_items.progress` recibe los logros que ya había en `steam_games` ([ADR-303](08-registro-decisiones.md#adr-303)).
 
+## 0.30.5 (V149)
+
+Sin tablas nuevas. Feature `profile.all_frames` (BOOLEAN), que no da ningún plan. Lo que concede «Desbloquear todo» son filas de `user_entitlements` con `source = GRANT` y `reason = 'unlock-all'` ([ADR-319](08-registro-decisiones.md#adr-319)).
+
 ## 0.30.4 (V145 a V148)
 
 `dm_messages` gana `reply_to` (FK a la misma tabla, `ON DELETE SET NULL`) e `item_id` (item del catálogo, sin FK por ser de otro módulo). `body` puede ir vacío si lleva un item ([ADR-313](08-registro-decisiones.md#adr-313)).

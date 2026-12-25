@@ -8,7 +8,6 @@ import { HobbyMine } from './hobby-mine';
 import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -39,7 +38,6 @@ import { ImportPrompt } from './import-prompt';
     ImportPrompt,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatIconModule,
     TranslocoDirective,
   ],
@@ -138,24 +136,6 @@ import { ImportPrompt } from './import-prompt';
               </div>
             </section>
           }
-
-          <h2>{{ t('hobby.contentTypes') }}</h2>
-          <div class="grid">
-            @for (ct of typesOf(d.contentTypes); track ct.code) {
-              <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
-                <mat-card appearance="outlined">
-                  <mat-card-content>
-                    <!-- Solo lo que importa al usuario: qué es y que lleva a su catálogo (ADR-113) -->
-                    <div class="ct">
-                      <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
-                      <strong>{{ ct.name }}</strong>
-                      <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
-                    </div>
-                  </mat-card-content>
-                </mat-card>
-              </a>
-            }
-          </div>
         </div>
       }
     </ng-container>
@@ -228,20 +208,6 @@ import { ImportPrompt } from './import-prompt';
       color: var(--mat-sys-on-surface-variant);
       margin: 4px 0;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-    }
-    .ct {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      .go {
-        margin-left: auto;
-        color: var(--mat-sys-on-surface-variant);
-      }
-    }
     /* Sobre las portadas del fondo, el botón lleva el suyo */
     .actions :is(a, button) {
       background: var(--mat-sys-surface);
@@ -251,10 +217,6 @@ import { ImportPrompt } from './import-prompt';
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .tile {
-      text-decoration: none;
-      color: inherit;
     }
     @media (max-width: 599px) {
       /* En una fila (ADR-222) */

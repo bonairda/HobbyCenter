@@ -65,6 +65,7 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 | GET | `/admin/roles` | 🛡️ `admin.user.read` | Roles y sus permisos |
 | GET | `/admin/users/{id}/entitlements` | 🛡️ `admin.user.read` | Efectivo + concesiones |
 | POST | `/admin/users/{id}/entitlements` | 🛡️ `admin.entitlement.grant` | Concesión manual `{featureKey, enabled, limit?, validUntil?, reason?}` |
+| PUT · DELETE | `/admin/users/{id}/entitlements/all` | 🛡️ `admin.entitlement.grant` | «Desbloquear todo» (todas las features, sin límites) y deshacerlo; devuelve efectivo + concesiones ([ADR-319](08-registro-decisiones.md#adr-319)) |
 | GET | `/admin/plans` | 🛡️ `admin.billing.read` | Planes y sus features (solo lectura hasta Fase 14) |
 
 Todo `/admin/**` exige además el permiso `admin.access`. Los endpoints de `/auth` públicos tienen rate limiting por IP (429 `rate-limited`).
@@ -339,6 +340,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · POST | `/admin/news-sources` | Fuentes con hobby, estado, última importación, último error y nº de noticias · alta `{name, url, hobby, section, language, active, fetchIntervalMinutes}` (201; 400 `validation`; 409 `source-exists` si el hobby ya tiene esa URL) |
 | PUT · DELETE | `/admin/news-sources/{id}` | Editar (mismos campos) · borrar con sus noticias (204) |
 | POST | `/admin/news-sources/{id}/fetch` | Importa ahora (aunque esté en pausa): `{read, created, error}`; un fallo de la fuente no es un error HTTP, se devuelve en `error` y se guarda en la fuente |
+| POST | `/admin/news-sources/fetch` | Lee ahora todas las activas: `{sources, created, failed}`, con los nombres de las que fallan ([ADR-318](08-registro-decisiones.md#adr-318)) |
 
 ## Integration (Fase 7) <a id="integration"></a>
 
@@ -351,6 +353,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/admin/integrations/{code}/jobs` | `{type: FULL, limit}` (populares, máx. 50 000), `{type: FULL, all: true}` (todo lo que falte, ADR-128) `{type: INCREMENTAL}` (lo que ha cambiado) o `{type: INCREMENTAL, all: true}` (todo lo importado otra vez, [ADR-279](08-registro-decisiones.md#adr-279)); 202 y se ejecuta en segundo plano; 409 `job-running` si ya hay uno |
 | GET | `/integrations?hobby=` | Proveedores activos de un hobby, con su `section` si todo lo que traen es de una |
 | POST | `/admin/integrations/{code}/jobs/{jobId}/cancel` | Detiene un job en cola o en curso; lo importado se queda. 204; 404 si ya terminó |
+| POST | `/admin/integrations/sync` · `/admin/integrations/resume` | Actualiza todas las fuentes en uso · vuelve a lanzar lo que falló o se cortó. 202 `{started, running, failed}` ([ADR-318](08-registro-decisiones.md#adr-318)) |
 | GET | `/integrations/{code}/search?q=&limit=&set=&number=&total=&passcode=` | Con `number` o `passcode` (lo leído en el pie de una carta, ADR-127), esa impresión; si no la encuentra, por `q`. Búsqueda en el proveedor (`content.propose` o `integration.manage`; 20/min por usuario): título, año, portada, plataformas (etiquetas del schema) e `itemId` si ya está importado |
 | POST | `/items/import/{code}/{externalId}` | Importa el item (201) o devuelve el ya importado (200, `created: false`); cuenta para `content.max_proposals_per_day`; un DLC importa también su juego base |
 
@@ -651,7 +654,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/api/v1/admin/setup/checks` | `admin.access` (y el permiso de cada comprobación) | Lo que le falta a la instalación: `key`, `level` (`REQUIRED`/`RECOMMENDED`/`OPTIONAL`), `done`, `route`, ordenado por nivel |
 | GET | `/api/v1/admin/setup/catalog` | `integration.manage` | Fuentes del catálogo de los hobbies activos: estado (`READY`, `NEEDS_CREDENTIALS`, `IMPORTING`, `UNAVAILABLE`), importados y última importación |
 | POST | `/api/v1/admin/setup/test-email` | `config.read` | Correo de prueba a la propia cuenta (5 por hora; ADR-112). Devuelve `{to, sent, error}`: `error` es el motivo del servidor de correo si no salió |
-| POST | `/api/v1/admin/setup/catalog/load` | `integration.manage` | Carga inicial: `{perSource}` (1–1000, 200 por defecto). Activa las fuentes listas y lanza una importación `FULL` en cada una. 202 con el resultado por fuente (`STARTED`, `ALREADY_RUNNING`, `NEEDS_CREDENTIALS`, `FAILED`) |
+| POST | `/api/v1/admin/setup/catalog/load` | `integration.manage` | Carga inicial: `{perSource, onlyActive}` (1–1000, 200 por defecto). Activa las fuentes listas (salvo con `onlyActive`) y lanza una importación `FULL` en cada una. 202 con el resultado por fuente (`STARTED`, `ALREADY_RUNNING`, `NEEDS_CREDENTIALS`, `FAILED`) |
 
 ## 0.28.1 · Todo por hobby ([ADR-192](08-registro-decisiones.md#adr-192))
 

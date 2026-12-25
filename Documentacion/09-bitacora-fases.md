@@ -13,6 +13,19 @@ Plantilla:
 
 ---
 
+## La app se pone al día sola (0.30.5) — 2026-12-25
+
+**Hecho:**
+- La app se actualiza sola cuando no se está a mitad de nada, con la misma animación ([ADR-317](08-registro-decisiones.md#adr-317)).
+- El botón del centro del móvil sigue el orden que se pone en administración ([ADR-317](08-registro-decisiones.md#adr-317)).
+- Fuera «Qué puedes registrar» del inicio de cada hobby.
+- Acciones rápidas en la portada del panel: actualizar fuentes, importar noticias, traer más items y reanudar lo atascado ([ADR-318](08-registro-decisiones.md#adr-318)).
+- «Desbloquear todo», para la propia cuenta y para cualquier persona, y se puede deshacer ([ADR-319](08-registro-decisiones.md#adr-319), V149).
+
+**Cambios de diseño decididos:** el orden fijo del botón del centro ([ADR-236](08-registro-decisiones.md#adr-236)) deja paso al del menú.
+
+**Deuda / pendiente:** ninguna.
+
 ## Cada cosa en su módulo (0.30.4) — 2026-12-25
 
 **Hecho:**

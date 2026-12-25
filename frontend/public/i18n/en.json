@@ -810,7 +810,27 @@
   },
   "admin": {
     "title": "Administration",
+    "quick": {
+      "title": "Quick actions",
+      "sync": "Update sources",
+      "news": "Import news",
+      "load": "Bring in more items",
+      "resume": "Resume what is stuck",
+      "unlock": "Unlock everything on my account",
+      "lock": "Back to my plan",
+      "syncDone": "{count, plural, =0 {No sources to update.} one {# source updating.} other {# sources updating.}}",
+      "newsDone": "{count, plural, =0 {No new stories.} one {# new story.} other {# new stories.}}",
+      "newsFailed": "Not responding: {{names}}.",
+      "loadDone": "{count, plural, =0 {No sources to load.} one {Bringing in the most popular from # source.} other {Bringing in the most popular from # sources.}}",
+      "resumeDone": "{count, plural, =0 {Nothing was stuck.} one {# import running again.} other {# imports running again.}}",
+      "running": "{count, plural, one {# was already importing.} other {# were already importing.}}",
+      "failed": "{count, plural, one {# could not start.} other {# could not start.}}",
+      "unlockDone": "You have every feature, with no limits.",
+      "lockDone": "Your account is back to what your plan includes."
+    },
     "users": {
+      "unlockAll": "Unlock everything",
+      "lockAgain": "Remove what was unlocked",
       "title": "Users",
       "staffWithoutMfa": "Staff without two-step verification",
       "staffWithoutMfaHint": "They cannot open the panel until they turn it on in Settings → Security. Click a person to see their page or remove their role.",
@@ -1438,7 +1458,7 @@
       "rename": "Change the label",
       "visible": "Visible in this hobby",
       "primary": "Main section",
-      "primaryHelp": "Main: shown in the hobby bar and highlighted on its home. If none is marked, the first five are used."
+      "primaryHelp": "Main: shown in the hobby bar, highlighted on its home and, on phones, next to the centre button. If you mark none, the first ones are used."
     },
     "trackingStates": {
       "title": "Tracking states",
@@ -2111,7 +2131,6 @@
     "unfollowed": "{{name}} removed from your hobbies"
   },
   "hobby": {
-    "contentTypes": "What you can track",
     "collectible": "Collectible",
     "trackable": "Trackable",
     "follow": "Follow",
@@ -5139,7 +5158,7 @@
     "how": "Noted by other people or estimated from similar cards. If it looks wrong, note your own: it counts for your copies and helps others, without your name."
   },
   "updates": {
-    "ready": "There is a new version. Tap to update.",
+    "ready": "There is a new version: it will install itself. Tap to skip the wait.",
     "updating": "Updating…",
     "wait": "One moment: you will be right back where you were.",
     "done": "All up to date!",

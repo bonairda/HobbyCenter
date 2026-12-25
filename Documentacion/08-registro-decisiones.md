@@ -3594,3 +3594,33 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Un reto propio lleva el nombre que se quiera y se cuenta a mano. Su nombre pasa por `ContentGuard`, porque los retos se ven en el perfil.
 - **Descartado:** otra marca aparte de «100 %» junto al estado: dos sitios para decir lo mismo.
 - **Consecuencias:** los juegos ya marcados siguen en «Completado», porque no se puede saber cuáles eran solo terminados. Los retos que había pasan a `FINISHED` y cuentan lo mismo.
+
+### ADR-317 · La app se actualiza sola, y el menú del móvil sigue el orden del equipo <a id="adr-317"></a>
+
+- **Contexto:** pide el propietario (2026-12-25) que la app se ponga al día sola: el icono parpadeando ([ADR-265](#adr-265)) obligaba a pulsar. Además, cambiaba el orden de las secciones de un hobby en administración y en el móvil no se movían: el botón del centro ponía primero una lista fija (escanear, feria, colección…).
+- **Decisión:**
+  - Con la versión nueva descargada, `hc-update-button` recarga solo cuando no se está a mitad de nada: sin tocar la pantalla 10 s (60 s en segundo plano, donde se puede estar eligiendo una foto), o en cuanto está lista si la app se acaba de abrir. La animación es la misma ([ADR-311](#adr-311)).
+  - Espera si hay algo que se perdería (`nothingInHand`): un texto escrito, un formulario tocado, un diálogo o menú abierto, la cámara, un guardado en curso, el editor de dashboards o «Ver como». También si se está leyendo más abajo de la página.
+  - Una vez cada diez minutos como mucho: si tras recargar siguiera saliendo una versión nueva, no entra en un bucle. El icono sigue ahí para no esperar.
+  - El botón del centro usa el orden del menú del hobby. En el arco van las tres principales: las pestañas que eligió esa persona, las marcadas con la estrella en administración o, si no hay, las primeras. «Modo feria» va detrás de «Escanear».
+  - Se quita «Qué puedes registrar» del inicio del hobby: repetía el catálogo.
+- **Descartado:** recargar en cuanto hay versión: borraría lo que se está escribiendo.
+- **Consecuencias:** una pantalla con algo a medias que no sea un campo, un diálogo o un `.save-bar` tiene que declararlo con `NewVersion.waitFor` o sumarse a `calm.ts`. Sustituye en parte a [ADR-236](#adr-236) (qué va primero en el botón del centro).
+
+### ADR-318 · Acciones rápidas en administración <a id="adr-318"></a>
+
+- **Contexto:** actualizar las fuentes, importar noticias o traer items exigía ir pantalla por pantalla y fuente por fuente.
+- **Decisión:** en la portada del panel, un botón para cada cosa, con lo que ha pasado debajo. Cada uno sale solo con su permiso.
+  - «Actualizar fuentes»: lo nuevo de todas las fuentes en uso con algo importado.
+  - «Importar noticias»: lee ya todas las activas, cuatro a la vez, y dice cuáles no responden.
+  - «Traer más items»: los 200 más populares de cada fuente encendida. Las apagadas se quedan apagadas (`onlyActive`).
+  - «Reanudar lo atascado»: vuelve a lanzar las importaciones que fallaron o se cortaron, también las que ya se habían dejado tras cinco intentos o un día ([ADR-136](#adr-136)). Lo ya importado no se repite.
+- **Descartado:** dar por muertas antes de los 30 minutos las que siguen en marcha: una fuente lenta podría acabar con dos a la vez.
+
+### ADR-319 · Desbloquear todo a una persona <a id="adr-319"></a>
+
+- **Contexto:** para dar a alguien todo lo que la app tiene bloqueado había que conceder las features una a una, y los marcos del avatar solo se podían ganar.
+- **Decisión:** «Desbloquear todo» concede todas las features sin límites, y se quita igual, de un toque: son concesiones normales con el motivo `unlock-all`. Está en la portada del panel para la propia cuenta y en la ficha de cada persona, en «Funciones». Deja un solo aviso y una sola línea de auditoría.
+  - Los marcos entran con una feature nueva, `profile.all_frames`, que no da ningún plan.
+- **Descartado:** que el papel de administrador se salte los límites: el acceso solo depende de los entitlements ([ADR-006](#adr-006)).
+- **Consecuencias:** una feature nueva no se da sola a quien ya lo tenía todo: hay que volver a pulsarlo. No quita ninguna medida de seguridad: papeles, verificación en dos pasos y tope de gasto de la IA siguen igual.

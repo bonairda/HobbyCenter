@@ -36,6 +36,27 @@ describe('UpdateButton (ADR-265)', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('se actualiza sola cuando no se toca nada, una vez y no con un texto a medias (ADR-317)', async () => {
+    sessionStorage.clear();
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({
+      providers: [...commonProviders(new FakeApi()), { provide: RELOAD, useValue: reload }],
+    }).overrideComponent(UpdateButton, { set: { imports: [], template: '' } });
+    const main = document.body.appendChild(document.createElement('main'));
+    const text = main.appendChild(document.createElement('textarea'));
+    text.value = 'A medias';
+    TestBed.createComponent(UpdateButton);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reload).not.toHaveBeenCalled();
+    text.value = '';
+    document.dispatchEvent(new Event('pointerdown'));
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+    main.remove();
+  });
+
   it('no recarga con algo a medias', async () => {
     await press();
     TestBed.inject(NewVersion).waitFor(() => true);

@@ -44,8 +44,8 @@ import { EmptyState } from '../../shared/states';
               <button
                 type="button"
                 [class.on]="me.avatarFrame === a.frame"
-                [class.locked]="!a.unlockedAt"
-                [disabled]="!a.unlockedAt"
+                [class.locked]="!a.unlockedAt && !all"
+                [disabled]="!a.unlockedAt && !all"
                 [attr.aria-pressed]="me.avatarFrame === a.frame"
                 (click)="ref.close(a.frame)"
               >
@@ -56,12 +56,12 @@ import { EmptyState } from '../../shared/states';
                   [size]="64"
                 />
                 <strong>
-                  @if (!a.unlockedAt) {
+                  @if (!a.unlockedAt && !all) {
                     <mat-icon inline aria-hidden="true">lock</mat-icon>
                   }
                   {{ a.name }}
                 </strong>
-                @if (!a.unlockedAt) {
+                @if (!a.unlockedAt && !all) {
                   <small>{{ a.description }}</small>
                   <small class="count">{{ a.progress ?? 0 }} / {{ a.threshold }}</small>
                 }
@@ -129,6 +129,8 @@ export class FramesDialog {
   protected readonly ref = inject<MatDialogRef<FramesDialog, string>>(MatDialogRef);
   private readonly auth = inject(AuthService);
   protected readonly me = this.auth.me()!.profile;
+  /** El equipo le ha desbloqueado todos (ADR-319). */
+  protected readonly all = this.auth.hasFeature('profile.all_frames');
   protected readonly frames = signal<AchievementView[] | null>(null);
   protected readonly failed = signal(false);
 

@@ -38,8 +38,11 @@ class CatalogSetupController {
 			@Schema(requiredMode = REQUIRED) long imported, IntegrationsController.JobView lastJob) {
 	}
 
-	/** @param perSource items más populares a importar de cada fuente (por defecto 200, hasta 5000) */
-	record CatalogLoadRequest(Integer perSource) {
+	/**
+	 * @param perSource items más populares a importar de cada fuente (por defecto 200, hasta 5000)
+	 * @param onlyActive deja como están las fuentes apagadas; si no, las enciende
+	 */
+	record CatalogLoadRequest(Integer perSource, Boolean onlyActive) {
 	}
 
 	/** @param outcome STARTED, ALREADY_RUNNING, NEEDS_CREDENTIALS o FAILED */
@@ -63,7 +66,7 @@ class CatalogSetupController {
 	@PreAuthorize("hasAuthority('integration.manage')")
 	List<CatalogLoadResult> loadInitialCatalog(@RequestBody(required = false) CatalogLoadRequest r) {
 		int perSource = r == null || r.perSource() == null ? CatalogSetupService.DEFAULT_PER_SOURCE : r.perSource();
-		return setup.load(perSource, CurrentUser.id())
+		return setup.load(perSource, r != null && Boolean.TRUE.equals(r.onlyActive()), CurrentUser.id())
 			.stream()
 			.map(x -> new CatalogLoadResult(x.code(), x.outcome(), x.error()))
 			.toList();

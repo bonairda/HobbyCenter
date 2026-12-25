@@ -101,12 +101,15 @@ class CatalogSetupService implements SetupChecks {
 	 * importación de los {@code perSource} items más populares. Lo que ya se está importando o pide
 	 * clave se salta (y se dice).
 	 */
-	List<LoadResult> load(int perSource, UUID requestedBy) {
+	List<LoadResult> load(int perSource, boolean onlyActive, UUID requestedBy) {
 		if (perSource < 1 || perSource > MAX_PER_SOURCE) {
 			throw ApiException.badRequest("validation", "perSource: 1-" + MAX_PER_SOURCE);
 		}
 		List<LoadResult> out = new ArrayList<>();
 		for (Source s : sources()) {
+			if (onlyActive && !s.active()) {
+				continue;
+			}
 			switch (s.state()) {
 				case "IMPORTING" -> out.add(new LoadResult(s.code(), "ALREADY_RUNNING", null));
 				case "NEEDS_CREDENTIALS", "UNAVAILABLE" -> out.add(new LoadResult(s.code(), "NEEDS_CREDENTIALS", null));

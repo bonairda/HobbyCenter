@@ -7,8 +7,10 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HobbyNav } from '../../api/models/hobby-nav';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
+import { AppearanceService } from '../../core/theme/appearance.service';
 import { AddMenu } from './add-menu';
 import { FAN_ITEM, fanLayout } from './fan-layout';
+import { primarySections, tabsOf } from './hobby-tabs';
 import { MenuTile } from './menu-tiles';
 
 interface BottomEntry {
@@ -37,9 +39,7 @@ const FROM_BUTTON: ConnectedPosition[] = [
   { originX: 'center', originY: 'center', overlayX: 'center', overlayY: 'bottom' },
 ];
 
-/** En el menú rápido de un hobby, lo que va primero; el resto, en el orden de su menú. */
-const FIRST = ['/scan', '/fair', '/collection', '/tracking', '/wishlist', '/lists', '/releases'];
-/** Y lo que ya está en «Añadir». */
+/** Lo del menú de un hobby que ya está en «Añadir». */
 const ELSEWHERE = new Set(['/collection/import', '/items/new']);
 
 /** Del menú principal, lo que sale en el menú rápido de la barra inferior (ADR-228). */
@@ -370,6 +370,7 @@ const ARC_MAIN = 3;
 export class BottomBar {
   private readonly navigation = inject(NavigationService);
   private readonly auth = inject(AuthService);
+  private readonly appearance = inject(AppearanceService);
   /** El hobby en el que se está, si hay. */
   readonly hobby = input<HobbyNav | null>(null);
   readonly color = input<string | null>(null);
@@ -380,37 +381,39 @@ export class BottomBar {
   readonly choosing = input<HobbyNav | null>(null);
 
   /**
-   * Lo rápido del hobby en el que se está (ADR-236): primero lo que se hace (escanear, el modo feria),
-   * luego sus secciones empezando por las de uno. Nunca otros hobbies.
+   * Lo rápido del hobby en el que se está (ADR-236): sus secciones, en el orden que puso la
+   * administración (ADR-317). En el arco, las principales que eligió esa persona o el equipo y, si no hay,
+   * las primeras. Nunca otros hobbies.
    */
   protected readonly quickHere = computed<QuickEntry[]>(() => {
     const hobby = this.hobby();
     if (!hobby) return [];
     const base = `/h/${hobby.slug}`;
-    const rank = (route: string) => {
-      const i = FIRST.findIndex((end) => route === base + end);
-      return i < 0 ? FIRST.length : i;
-    };
-    const entries = hobby.items
-      .filter((i) => !ELSEWHERE.has(i.route.slice(base.length)))
-      .map<QuickEntry>((i) => ({
-        label: i.label,
-        icon: i.icon || 'chevron_right',
-        route: i.route,
-        exact: i.route === base || i.route === base + '/collection',
-      }));
+    const items = hobby.items.filter((i) => !ELSEWHERE.has(i.route.slice(base.length)));
+    const main = new Set(
+      primarySections(items, tabsOf(hobby, this.appearance.current().hobbyTabs[hobby.slug]))
+        .filter((i) => i.route !== base)
+        .slice(0, ARC_MAIN),
+    );
+    const entries = items.map<QuickEntry>((i) => ({
+      label: i.label,
+      icon: i.icon || 'chevron_right',
+      route: i.route,
+      exact: i.route === base || i.route === base + '/collection',
+      main: main.has(i),
+    }));
     // Las ferias son de las cartas: los hobbies que se dividen en juegos
     if (hobby.sections.length) {
-      entries.push({
+      // Junto a «Escanear», que es lo que se hace en ellas
+      const scan = entries.findIndex((e) => e.route === base + '/scan');
+      entries.splice(scan < 0 ? entries.length : scan + 1, 0, {
         labelKey: 'fair.title',
         icon: 'handshake',
         route: base + '/fair',
         exact: true,
       });
     }
-    return entries
-      .sort((a, b) => rank(a.route) - rank(b.route))
-      .map((e, i) => ({ ...e, main: i < ARC_MAIN }));
+    return entries;
   });
 
   /** El hobby del que es el botón del centro. */

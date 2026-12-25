@@ -326,6 +326,20 @@ class IntegrationFlowTests {
 			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].lastSyncAt").asArray().doesNotContainNull().hasSize(1);
 			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].references").asArray().containsExactly(4);
 		});
+
+		// «Actualizar fuentes» y «Reanudar lo atascado» (ADR-318): lo que se dejó por imposible hace días vuelve
+		assertThat(send(ana, "POST", "/api/v1/admin/integrations/sync", null)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/sync", null)).hasStatus(HttpStatus.ACCEPTED);
+		String synced = awaitJob(admin);
+		assertThat(JsonPath.<Integer>read(synced, "$.length()")).isEqualTo(JsonPath.<Integer>read(incremental, "$.length()") + 1);
+		jdbc.sql("""
+				UPDATE integration_jobs SET status = 'FAILED', params = params || '{"resumes": 5}', finished_at = now() - interval '3 days'
+				WHERE type = 'FULL' AND integration_id = (SELECT id FROM integrations WHERE code = 'IGDB')
+				""").update();
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/resume", null)).hasStatus(HttpStatus.ACCEPTED);
+		String resumed = awaitJob(admin);
+		assertThat(JsonPath.<String>read(resumed, "$[0].type")).isEqualTo("FULL");
+		assertThat(JsonPath.<String>read(resumed, "$[0].status")).isEqualTo("SUCCEEDED");
 		// El token de Twitch se reutiliza entre peticiones
 		assertThat(tokenRequests.get()).isLessThanOrEqualTo(4);
 	}

@@ -152,6 +152,44 @@ class JdbcEntitlementService implements EntitlementService {
 				names(feature.es(), feature.en(), featureKey), feature.counted()));
 	}
 
+	/** Un solo aviso y una sola línea de auditoría, no una por feature. */
+	private static final Map<String, String> EVERYTHING = Map.of("es", "todas las funciones, sin límites", "en",
+			"every feature, with no limits");
+
+	@Override
+	@Transactional
+	public void unlockAll(UUID userId, UUID grantedBy) {
+		deleteUnlockAll(userId);
+		for (UUID feature : jdbc.sql("SELECT id FROM features").query(UUID.class).list()) {
+			jdbc.sql("""
+					INSERT INTO user_entitlements (id, user_id, feature_id, enabled, limit_value, source, reason, created_by)
+					VALUES (:id, :userId, :featureId, true, NULL, 'GRANT', :reason, :grantedBy)
+					""")
+				.param("id", Ids.newId())
+				.param("userId", userId)
+				.param("featureId", feature)
+				.param("reason", UNLOCK_ALL)
+				.param("grantedBy", grantedBy)
+				.update();
+		}
+		events.publishEvent(new EntitlementGranted(userId, "*", true, null, null, grantedBy, EVERYTHING, false));
+	}
+
+	@Override
+	@Transactional
+	public void undoUnlockAll(UUID userId, UUID actorId) {
+		if (deleteUnlockAll(userId) > 0) {
+			events.publishEvent(new EntitlementGranted(userId, "*", false, null, null, actorId, EVERYTHING, false));
+		}
+	}
+
+	private int deleteUnlockAll(UUID userId) {
+		return jdbc.sql("DELETE FROM user_entitlements WHERE user_id = :u AND source = 'GRANT' AND reason = :reason")
+			.param("u", userId)
+			.param("reason", UNLOCK_ALL)
+			.update();
+	}
+
 	@Override
 	public List<Grant> grants(UUID userId) {
 		return jdbc.sql("""

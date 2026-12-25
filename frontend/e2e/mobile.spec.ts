@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { login, registerVerified } from './support';
+import { login, memberHeaders, registerVerified } from './support';
 
 /**
  * En un móvil (320 px, el más estrecho habitual) nada se sale por los lados (ADR-115): si una pantalla se desplaza en horizontal es que
@@ -206,7 +206,8 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   request,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await login(page, await registerVerified(request));
+  const me = await registerVerified(request);
+  await login(page, me);
   const bar = page.locator('.shell__bottom-nav');
   const center = bar.locator('> :nth-child(3)');
   await page.goto('/settings');
@@ -229,14 +230,21 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   await page.screenshot({ path: 'test-results/bar-hobby.png' });
   await menu.getByRole('menuitem', { name: 'Catálogo' }).click();
   await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
-  // Eligiendo el juego, los juegos; dentro de uno, lo primero es escanear
+  // Eligiendo el juego, los juegos; dentro de uno, sus secciones en el orden del menú (ADR-317)
   await page.goto('/h/tcg/choose');
   await expect(center).toHaveAccessibleName(/^Menú de Juegos de cartas/);
   await center.click();
   await menu.getByRole('menuitem', { name: /Magic/ }).click();
   await expect(page).toHaveURL(/\/h\/tcg\?section=MAGIC/);
   await center.click();
-  await expect(menu.getByRole('menuitem').first()).toContainText('Escanear');
+  const nav = await (
+    await request.get('/api/v1/me/navigation', { headers: await memberHeaders(request, me) })
+  ).json();
+  const cards = nav.hobbies.find((h: { slug: string }) => h.slug === 'tcg');
+  const wanted = cards.items
+    .map((i: { label: string }) => i.label)
+    .filter((l: string) => l !== 'Inicio' && l !== 'Inicio del hobby');
+  await expect(menu.locator('.arc').getByRole('menuitem')).toContainText(wanted.slice(0, 3));
   await expect(menu.getByRole('menuitem', { name: 'Modo feria' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'test-results/bar-cards.png' });
 });

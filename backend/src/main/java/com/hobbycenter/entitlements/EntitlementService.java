@@ -78,6 +78,15 @@ public interface EntitlementService {
 
 	List<Grant> grants(UUID userId);
 
+	/** Motivo de lo concedido con «Desbloquear todo»: así se puede quitar de una vez (ADR-319). */
+	String UNLOCK_ALL = "unlock-all";
+
+	/** Todas las features, sin límites, para una persona. Repetirlo añade las que falten. */
+	void unlockAll(UUID userId, UUID grantedBy);
+
+	/** Quita lo que dio {@link #unlockAll}; el plan y las concesiones sueltas se quedan. */
+	void undoUnlockAll(UUID userId, UUID actorId);
+
 	record Grant(UUID id, String featureKey, boolean enabled, Long limit, String source, Instant validFrom,
 			Instant validUntil, String reason) {
 	}

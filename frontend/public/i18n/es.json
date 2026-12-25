@@ -810,7 +810,27 @@
   },
   "admin": {
     "title": "Administración",
+    "quick": {
+      "title": "Acciones rápidas",
+      "sync": "Actualizar fuentes",
+      "news": "Importar noticias",
+      "load": "Traer más items",
+      "resume": "Reanudar lo atascado",
+      "unlock": "Desbloquear todo en mi cuenta",
+      "lock": "Volver a mi plan",
+      "syncDone": "{count, plural, =0 {Ninguna fuente por actualizar.} one {# fuente actualizándose.} other {# fuentes actualizándose.}}",
+      "newsDone": "{count, plural, =0 {No hay noticias nuevas.} one {# noticia nueva.} other {# noticias nuevas.}}",
+      "newsFailed": "No responden: {{names}}.",
+      "loadDone": "{count, plural, =0 {Ninguna fuente que cargar.} one {Trayendo lo más popular de # fuente.} other {Trayendo lo más popular de # fuentes.}}",
+      "resumeDone": "{count, plural, =0 {No había nada atascado.} one {# importación en marcha otra vez.} other {# importaciones en marcha otra vez.}}",
+      "running": "{count, plural, one {# ya estaba importando.} other {# ya estaban importando.}}",
+      "failed": "{count, plural, one {# no ha podido empezar.} other {# no han podido empezar.}}",
+      "unlockDone": "Tienes todas las funciones, sin límites.",
+      "lockDone": "Tu cuenta vuelve a lo que da tu plan."
+    },
     "users": {
+      "unlockAll": "Desbloquear todo",
+      "lockAgain": "Quitar lo desbloqueado",
       "title": "Usuarios",
       "staffWithoutMfa": "Equipo sin verificación en dos pasos",
       "staffWithoutMfaHint": "No pueden entrar en el panel hasta que la activen en Ajustes → Seguridad. Pulsa en una persona para ver su ficha o quitarle el rol.",
@@ -1438,7 +1458,7 @@
       "rename": "Cambiar el texto",
       "visible": "Visible en este hobby",
       "primary": "Sección principal",
-      "primaryHelp": "Principal: va en la barra del hobby y destacada en su inicio. Si no marcas ninguna, van las cinco primeras."
+      "primaryHelp": "Principal: va en la barra del hobby, destacada en su inicio y, en el móvil, junto al botón del centro. Si no marcas ninguna, van las primeras."
     },
     "trackingStates": {
       "title": "Estados de seguimiento",
@@ -2111,7 +2131,6 @@
     "unfollowed": "{{name}} quitado de tus hobbies"
   },
   "hobby": {
-    "contentTypes": "Qué puedes registrar",
     "collectible": "Coleccionable",
     "trackable": "Con seguimiento",
     "follow": "Seguir",
@@ -5139,7 +5158,7 @@
     "how": "Lo apuntan otras personas o se estima con cartas parecidas. Si no cuadra, apunta el tuyo: contará en tus copias y ayudará a los demás, sin tu nombre."
   },
   "updates": {
-    "ready": "Hay una versión nueva. Pulsa para actualizar.",
+    "ready": "Hay una versión nueva: se pondrá sola. Pulsa para no esperar.",
     "updating": "Actualizando…",
     "wait": "Un momento: enseguida vuelves a donde estabas.",
     "done": "¡Todo al día!",

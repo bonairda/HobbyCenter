@@ -425,7 +425,10 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/collection`, `/wishlist` y `/tracking` vacías:** solo qué hacer. En el móvil, un estado sin nada del tablero ocupa una línea.
 - **`/settings`:** la barra de guardar sale al cambiar algo; tema, idioma y zona horaria se guardan solos.
 - **`/lists`:** una sola tarjeta con una fila por lista ([ADR-308](08-registro-decisiones.md#adr-308)).
-- **Botón central del móvil:** hasta cuatro opciones en semicírculo; si hay más, tres y el resto en una tarjeta de cuatro columnas ([ADR-309](08-registro-decisiones.md#adr-309)).
+- **Botón central del móvil:** hasta cuatro opciones en semicírculo; si hay más, tres y el resto en una tarjeta de cuatro columnas ([ADR-309](08-registro-decisiones.md#adr-309)). En el orden del menú de administración; las tres del arco son las principales ([ADR-317](08-registro-decisiones.md#adr-317)).
+- **Versión nueva:** la app se actualiza sola cuando no se está a mitad de nada; el icono de la barra es para no esperar ([ADR-317](08-registro-decisiones.md#adr-317)).
+- **Portada del panel (`/admin`):** «Acciones rápidas» arriba: actualizar fuentes, importar noticias, traer más items, reanudar lo atascado y desbloquear todo en la propia cuenta ([ADR-318](08-registro-decisiones.md#adr-318), [ADR-319](08-registro-decisiones.md#adr-319)). En la ficha de una persona, «Desbloquear todo».
+- **Inicio de un hobby:** sin «Qué puedes registrar».
 - **Menú del avatar:** «Contacto» en «Más opciones» (y dentro de Ayuda).
 
 ## 0.30.2

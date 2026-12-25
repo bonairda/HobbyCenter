@@ -7,7 +7,7 @@ const CHECK_MS = 5 * 60_000;
 
 /**
  * Hay una versión nueva (ADR-226, ADR-265). El móvil abre la que tiene guardada y descarga la nueva
- * por detrás: cuando está lista sale un icono en la barra, y al pulsarlo se pasa a ella.
+ * por detrás: cuando está lista se pasa a ella sola en cuanto no se está a mitad de algo (ADR-317), o al pulsar el icono.
  */
 @Injectable({ providedIn: 'root' })
 export class NewVersion {

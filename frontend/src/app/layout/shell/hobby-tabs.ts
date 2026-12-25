@@ -27,6 +27,12 @@ export function primarySections<T extends { id: string }>(
   return items.filter((i, index) => index === 0 || chosen.has(i.id));
 }
 
+/** Las que eligió esa persona para el hobby (ADR-201) o, si no, las del equipo. */
+export function tabsOf(hobby: HobbyNav, routes: string[] | undefined): string[] {
+  const mine = hobby.items.filter((i) => routes?.includes(i.route)).map((i) => i.id);
+  return mine.length ? mine : hobby.primary;
+}
+
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
@@ -259,17 +265,12 @@ export class HobbyTabs {
   readonly hobby = input.required<HobbyNav>();
 
   private readonly appearance = inject(AppearanceService);
-  /** Las pestañas que esta persona eligió para este hobby (ADR-201). */
-  private readonly chosen = computed(() => {
-    const routes = this.appearance.current().hobbyTabs[this.hobby().slug];
-    const ids = this.hobby()
-      .items.filter((i) => routes?.includes(i.route))
-      .map((i) => i.id);
-    return ids.length ? ids : null;
-  });
 
   protected readonly main = computed(() =>
-    primarySections(this.hobby().items, this.chosen() ?? this.hobby().primary),
+    primarySections(
+      this.hobby().items,
+      tabsOf(this.hobby(), this.appearance.current().hobbyTabs[this.hobby().slug]),
+    ),
   );
   protected readonly more = computed(() => {
     const main = new Set(this.main());

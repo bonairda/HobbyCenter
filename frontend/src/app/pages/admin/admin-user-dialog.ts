@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { computed, Component, inject, signal } from '@angular/core';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -17,6 +17,8 @@ import { getUserSubscription } from '../../api/fn/entitlements-controller/get-us
 import { grantEntitlement } from '../../api/fn/entitlements-controller/grant-entitlement';
 import { listRoles } from '../../api/fn/admin-user-controller/list-roles';
 import { updateUser } from '../../api/fn/admin-user-controller/update-user';
+import { lockAgain } from '../../api/fn/entitlements-controller/lock-again';
+import { unlockEverything } from '../../api/fn/entitlements-controller/unlock-everything';
 import { updateUserSubscription } from '../../api/fn/entitlements-controller/update-user-subscription';
 import { userEntitlements } from '../../api/fn/entitlements-controller/user-entitlements';
 import { Subscription } from '../../api/models/subscription';
@@ -146,6 +148,19 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
                   }
                 </section>
               }
+              @if (canGrant && entitlements()) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="unlock"
+                  (click)="toggleEverything()"
+                  [disabled]="saving()"
+                >
+                  <mat-icon>{{ unlocked() ? 'lock' : 'lock_open' }}</mat-icon>{{
+                    t(unlocked() ? 'admin.users.lockAgain' : 'admin.users.unlockAll')
+                  }}
+                </button>
+              }
               @if (entitlements()?.effective; as eff) {
                 <p>
                   {{ t('settings.account.plan') }}: <strong>{{ eff.plan }}</strong>
@@ -249,6 +264,10 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-small);
     }
+    .unlock {
+      align-self: flex-start;
+      margin-top: 12px;
+    }
     .danger {
       color: var(--mat-sys-error);
     }
@@ -314,6 +333,28 @@ export class AdminUserDialog {
       });
       this.changed = true;
       this.ref.close(true);
+    } catch (e) {
+      this.error.set(problemCode(e));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Tiene lo que da «Desbloquear todo» (ADR-319). */
+  protected readonly unlocked = computed(() =>
+    this.entitlements()?.grants?.some((g) => g.reason === 'unlock-all'),
+  );
+
+  async toggleEverything(): Promise<void> {
+    this.error.set(null);
+    this.saving.set(true);
+    try {
+      this.entitlements.set(
+        await this.api.invoke(this.unlocked() ? lockAgain : unlockEverything, {
+          userId: this.user.id,
+        }),
+      );
+      this.changed = true;
     } catch (e) {
       this.error.set(problemCode(e));
     } finally {

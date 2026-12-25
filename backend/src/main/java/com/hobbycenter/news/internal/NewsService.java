@@ -354,6 +354,50 @@ class NewsService {
 		return ingest(find(id));
 	}
 
+	/**
+	 * @param sources fuentes leídas
+	 * @param created noticias nuevas
+	 * @param failed nombres de las que han fallado
+	 */
+	record FetchAll(int sources, int created, List<String> failed) {
+	}
+
+	/** Lee ya todas las fuentes activas (ADR-318), unas cuantas a la vez: una lenta no hace esperar a las demás. */
+	FetchAll fetchAll() {
+		Set<UUID> enabled = newsHobbies().stream().map(HobbySummary::id).collect(Collectors.toSet());
+		List<Source> active = jdbc.sql("SELECT * FROM news_sources WHERE active ORDER BY name")
+			.query(Source::map)
+			.list()
+			.stream()
+			.filter(s -> enabled.contains(s.hobbyId()))
+			.toList();
+		int created = 0;
+		List<String> failed = new ArrayList<>();
+		try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+			var results = active.stream().map(s -> pool.submit(() -> ingest(s))).toList();
+			for (int i = 0; i < results.size(); i++) {
+				String name = active.get(i).name();
+				try {
+					FetchResultView r = results.get(i).get();
+					created += r.created();
+					if (r.error() != null) {
+						failed.add(name);
+					}
+				}
+				catch (java.util.concurrent.ExecutionException ex) {
+					log.warn("News source {} failed", name, ex.getCause());
+					failed.add(name);
+				}
+				catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					pool.shutdownNow();
+					break;
+				}
+			}
+		}
+		return new FetchAll(active.size(), created, failed);
+	}
+
 	/** Importa las fuentes activas a las que les toca según su intervalo. */
 	void fetchDue() {
 		Instant now = clock.instant();

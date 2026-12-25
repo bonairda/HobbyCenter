@@ -357,6 +357,75 @@ class IntegrationService {
 		return true;
 	}
 
+	/**
+	 * @param started fuentes que se han puesto en marcha
+	 * @param running las que ya estaban importando
+	 * @param failed las que no se han podido lanzar
+	 */
+	record QuickRun(int started, int running, int failed) {
+	}
+
+	/** «Actualizar fuentes» (ADR-318): lo nuevo de todas las que se usan y ya tienen algo importado. */
+	QuickRun syncAll(UUID requestedBy) {
+		return quickRun(i -> refs.countByIntegrationId(i.getId()) == 0 ? null
+				: () -> startJob(i.getCode(), IntegrationJob.Type.INCREMENTAL, null, false, requestedBy));
+	}
+
+	/**
+	 * «Reanudar lo atascado» (ADR-318): lo que se quedó a medias vuelve a empezar aunque ya se hubiera
+	 * dejado por imposible o llevara más de un día así. Lo ya importado no se repite.
+	 */
+	QuickRun resumeStuck(UUID requestedBy) {
+		return quickRun(i -> {
+			IntegrationJob full = jobs
+				.findFirstByIntegrationIdAndTypeOrderByCreatedAtDesc(i.getId(), IntegrationJob.Type.FULL)
+				.orElse(null);
+			if (failed(full)) {
+				Map<String, Object> params = new LinkedHashMap<>(full.getParams());
+				params.remove(RESUMES);
+				return () -> startJob(i.getCode(), IntegrationJob.Type.FULL, params, requestedBy);
+			}
+			IntegrationJob sync = jobs
+				.findFirstByIntegrationIdAndTypeOrderByCreatedAtDesc(i.getId(), IntegrationJob.Type.INCREMENTAL)
+				.orElse(null);
+			return failed(sync)
+					? () -> startJob(i.getCode(), IntegrationJob.Type.INCREMENTAL, null, false, requestedBy) : null;
+		});
+	}
+
+	private static boolean failed(IntegrationJob job) {
+		return job != null && job.getStatus() == IntegrationJob.Status.FAILED;
+	}
+
+	/** @param action lo que hay que lanzar en esa fuente; null = nada */
+	private QuickRun quickRun(java.util.function.Function<Integration, Runnable> action) {
+		int started = 0;
+		int running = 0;
+		int failed = 0;
+		for (Integration i : integrations.findAllByOrderByName()) {
+			if (!usable(i)) {
+				continue;
+			}
+			if (importing(i)) {
+				running++;
+				continue;
+			}
+			Runnable run = action.apply(i);
+			if (run == null) {
+				continue;
+			}
+			try {
+				run.run();
+				started++;
+			}
+			catch (ApiException ex) {
+				log.info("Import of {} not started: {}", i.getCode(), ex.getMessage());
+				failed++;
+			}
+		}
+		return new QuickRun(started, running, failed);
+	}
+
 	private IntegrationJob startJob(String code, IntegrationJob.Type type, Map<String, Object> params,
 			UUID requestedBy) {
 		Integration integration = integration(code);

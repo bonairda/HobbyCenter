@@ -22,7 +22,6 @@ test('elegir las pestañas y los bloques del inicio de un hobby', async ({ page,
   // Va con la cuenta
   await page.reload();
   await expect(tabs.locator('a', { hasText: 'Calendario' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Qué puedes registrar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lo más popular' })).toBeHidden();
   await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeHidden();
 });
