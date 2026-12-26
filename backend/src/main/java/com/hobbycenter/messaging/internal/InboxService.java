@@ -33,6 +33,8 @@ public class InboxService {
 
 	static final int LIMIT = 100;
 
+	private static final int SEARCH_LIMIT = 50;
+
 	/** Hilo de la bandeja con su estado de lectura y la otra persona. */
 	record Thread(InboxThread thread, PublicUser other, boolean unread) {
 	}
@@ -56,21 +58,33 @@ public class InboxService {
 		this.clock = clock;
 	}
 
-	List<Thread> inbox(UUID userId, String source) {
-		List<InboxThread> all = sources.stream()
-			.filter(s -> source == null || source.isBlank() || s.source().equals(source))
-			.flatMap(s -> s.threads(userId, LIMIT).stream())
-			.sorted(Comparator.comparing(InboxThread::lastAt).reversed())
-			.limit(LIMIT)
-			.toList();
-		Map<String, Instant> reads = reads(userId);
+	/** Mensajes con ese texto en todas las conversaciones de la persona, los más nuevos primero (ADR-341). */
+	List<Thread> search(UUID userId, String text) {
+		String q = text == null ? "" : text.strip();
+		if (q.length() < 2 || q.length() > 100) {
+			throw ApiException.badRequest("validation", "q: 2-100 characters");
+		}
+		return people(sources.stream().flatMap(s -> s.search(userId, q, InboxSource.like(q), SEARCH_LIMIT).stream()), SEARCH_LIMIT,
+				t -> false);
+	}
+
+	private List<Thread> people(java.util.stream.Stream<InboxThread> threads, int limit,
+			java.util.function.Predicate<InboxThread> unread) {
+		List<InboxThread> all = threads.sorted(Comparator.comparing(InboxThread::lastAt).reversed()).limit(limit).toList();
 		Map<UUID, PublicUser> people = users.byIds(all.stream()
 			.map(InboxThread::otherUserId)
 			.filter(java.util.Objects::nonNull)
 			.collect(Collectors.toSet()));
 		return all.stream()
-			.map(t -> new Thread(t, t.otherUserId() == null ? null : people.get(t.otherUserId()), unread(t, userId, reads)))
+			.map(t -> new Thread(t, t.otherUserId() == null ? null : people.get(t.otherUserId()), unread.test(t)))
 			.toList();
+	}
+
+	List<Thread> inbox(UUID userId, String source) {
+		Map<String, Instant> reads = reads(userId);
+		return people(sources.stream()
+			.filter(s -> source == null || source.isBlank() || s.source().equals(source))
+			.flatMap(s -> s.threads(userId, LIMIT).stream()), LIMIT, t -> unread(t, userId, reads));
 	}
 
 	/** Hilos con mensajes sin leer (para el contador de la cabecera). */

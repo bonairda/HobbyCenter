@@ -391,6 +391,10 @@ export type { GetMyCollectionValue$Params as GetMyCollectionValue$Params } from 
 export { getMyCollectionValue as getMyCollectionValue } from './fn/collection-controller/get-my-collection-value';
 export type { GetMyItemStats$Params as GetMyItemStats$Params } from './fn/collection-controller/get-my-item-stats';
 export { getMyItemStats as getMyItemStats } from './fn/collection-controller/get-my-item-stats';
+export type { PickMyNextItem$Params as PickMyNextItem$Params } from './fn/collection-controller/pick-my-next-item';
+export { pickMyNextItem as pickMyNextItem } from './fn/collection-controller/pick-my-next-item';
+export type { GetMyInventory$Params as GetMyInventory$Params } from './fn/collection-controller/get-my-inventory';
+export { getMyInventory as getMyInventory } from './fn/collection-controller/get-my-inventory';
 export type { ListImportSources$Params as ListImportSources$Params } from './fn/collection-controller/list-import-sources';
 export { listImportSources as listImportSources } from './fn/collection-controller/list-import-sources';
 export type { ListMyItemIds$Params as ListMyItemIds$Params } from './fn/collection-controller/list-my-item-ids';
@@ -565,6 +569,8 @@ export type { ListMyInbox$Params as ListMyInbox$Params } from './fn/messaging-co
 export { listMyInbox as listMyInbox } from './fn/messaging-controller/list-my-inbox';
 export type { CountMyUnreadThreads$Params as CountMyUnreadThreads$Params } from './fn/messaging-controller/count-my-unread-threads';
 export { countMyUnreadThreads as countMyUnreadThreads } from './fn/messaging-controller/count-my-unread-threads';
+export type { SearchMyMessages$Params as SearchMyMessages$Params } from './fn/messaging-controller/search-my-messages';
+export { searchMyMessages as searchMyMessages } from './fn/messaging-controller/search-my-messages';
 export type { GetConversation$Params as GetConversation$Params } from './fn/messaging-controller/get-conversation';
 export { getConversation as getConversation } from './fn/messaging-controller/get-conversation';
 export type { DeleteDirectMessage$Params as DeleteDirectMessage$Params } from './fn/messaging-controller/delete-direct-message';
@@ -699,6 +705,8 @@ export type { ListListingOffers$Params as ListListingOffers$Params } from './fn/
 export { listListingOffers as listListingOffers } from './fn/marketplace-controller/list-listing-offers';
 export type { MakeOffer$Params as MakeOffer$Params } from './fn/marketplace-controller/make-offer';
 export { makeOffer as makeOffer } from './fn/marketplace-controller/make-offer';
+export type { CreateListings$Params as CreateListings$Params } from './fn/marketplace-controller/create-listings';
+export { createListings as createListings } from './fn/marketplace-controller/create-listings';
 export type { ResolveDispute$Params as ResolveDispute$Params } from './fn/marketplace-controller/resolve-dispute';
 export { resolveDispute as resolveDispute } from './fn/marketplace-controller/resolve-dispute';
 export type { GetListing$Params as GetListing$Params } from './fn/marketplace-controller/get-listing';
@@ -1111,6 +1119,12 @@ export type { ListTradeSuggestions$Params as ListTradeSuggestions$Params } from 
 export { listTradeSuggestions as listTradeSuggestions } from './fn/trades-controller/list-trade-suggestions';
 export type { DeleteLoan$Params as DeleteLoan$Params } from './fn/trades-controller/delete-loan';
 export { deleteLoan as deleteLoan } from './fn/trades-controller/delete-loan';
+export type { GetMyCalendarFeed$Params as GetMyCalendarFeed$Params } from './fn/calendar-feed-controller/get-my-calendar-feed';
+export { getMyCalendarFeed as getMyCalendarFeed } from './fn/calendar-feed-controller/get-my-calendar-feed';
+export type { CreateMyCalendarFeed$Params as CreateMyCalendarFeed$Params } from './fn/calendar-feed-controller/create-my-calendar-feed';
+export { createMyCalendarFeed as createMyCalendarFeed } from './fn/calendar-feed-controller/create-my-calendar-feed';
+export type { DeleteMyCalendarFeed$Params as DeleteMyCalendarFeed$Params } from './fn/calendar-feed-controller/delete-my-calendar-feed';
+export { deleteMyCalendarFeed as deleteMyCalendarFeed } from './fn/calendar-feed-controller/delete-my-calendar-feed';
 export type { GetProtectedPayment$Params as GetProtectedPayment$Params } from './fn/protected-payments-controller/get-protected-payment';
 export { getProtectedPayment as getProtectedPayment } from './fn/protected-payments-controller/get-protected-payment';
 export type { StartProtectedPayment$Params as StartProtectedPayment$Params } from './fn/protected-payments-controller/start-protected-payment';

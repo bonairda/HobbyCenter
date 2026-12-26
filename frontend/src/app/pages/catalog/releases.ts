@@ -241,6 +241,15 @@ export function calendarWeeks(
           <mat-icon>chevron_right</mat-icon>
         </button>
         <span class="spacer"></span>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="link()"
+          [attr.aria-label]="t('calendarLink.title')"
+          [title]="t('calendarLink.title')"
+        >
+          <mat-icon>add_link</mat-icon>
+        </button>
         <mat-button-toggle-group
           [value]="view()"
           (change)="view.set($event.value)"
@@ -803,6 +812,12 @@ export class Releases {
 
   protected open(key: string): void {
     this.opened.update((all) => new Set([...all, key]));
+  }
+
+  /** El calendario, también en el del móvil (ADR-340). */
+  protected async link(): Promise<void> {
+    const { CalendarLinkDialog } = await import('./calendar-link-dialog');
+    this.dialog.open(CalendarLinkDialog, { width: '480px', maxWidth: '96vw' });
   }
 
   protected note(day: string, note?: CalendarNoteView): void {

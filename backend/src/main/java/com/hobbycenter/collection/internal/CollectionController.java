@@ -59,9 +59,13 @@ class CollectionController {
 
 	private final CardScanService scans;
 
+	private final InventoryService inventory;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
 			CollectionImportService importer, ValuationService valuation,
-			BulkEditService bulk, ReleaseReminderService reminders, CardScanService scans) {
+			BulkEditService bulk, ReleaseReminderService reminders, CardScanService scans,
+			InventoryService inventory) {
+		this.inventory = inventory;
 		this.scans = scans;
 		this.reminders = reminders;
 		this.bulk = bulk;
@@ -193,6 +197,23 @@ class CollectionController {
 			.contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
 			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
 			.body(csv);
+	}
+
+	/** «¿Qué toca ahora?»: algo de lo pendiente o en pausa; 204 si no hay nada que empezar (ADR-336). */
+	@GetMapping("/me/items/next")
+	ResponseEntity<UserItemView> pickMyNextItem(@RequestParam String hobby, @RequestParam(required = false) String section,
+			@Parameter(description = "Lo último propuesto") @RequestParam(required = false) UUID not) {
+		return service.nextUp(CurrentUser.id(), hobby, section, not)
+			.map(ResponseEntity::ok)
+			.orElseGet(() -> ResponseEntity.noContent().build());
+	}
+
+	/** Lo que tengo en un hobby, con su foto, su estado y lo que vale: para el inventario en PDF (ADR-339). */
+	@GetMapping("/me/items/inventory")
+	@RequiresFeature("collection.export_csv")
+	InventoryService.InventoryView getMyInventory(@RequestParam String hobby,
+			@RequestParam(required = false) String section) {
+		return inventory.of(CurrentUser.id(), service.rows(CurrentUser.id(), hobby, section));
 	}
 
 	/** Mi relación con un item ({@code exists: false} si aún no hay). */

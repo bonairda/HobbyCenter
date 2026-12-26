@@ -132,6 +132,32 @@ class MessagingFlowTests {
 		assertThat(bobInbox).isEmpty();
 	}
 
+	/** ADR-341: se encuentra lo dicho en las conversaciones propias, sin acentos, ni lo borrado ni lo bloqueado. */
+	@Test
+	void searchInMessages() {
+		String conversation = JsonPath.read(body(send(ana, "POST", "/api/v1/conversations",
+				"{\"username\":\"%s\",\"body\":\"Llevo el Camión al 100%% el sábado\"}".formatted(bob.username()))), "$.conversationId");
+		String gone = JsonPath.read(body(send(ana, "POST", "/api/v1/conversations/" + conversation + "/messages",
+				"{\"body\":\"Otro camion que borro\"}")), "$.id");
+		send(ana, "DELETE", "/api/v1/direct-messages/" + gone, null);
+
+		for (LoggedIn who : List.of(ana, bob)) {
+			assertThat(send(who, "GET", "/api/v1/me/inbox/search?q=CAMION", null)).bodyJson().satisfies(json -> {
+				assertThat(json).extractingPath("$.length()").isEqualTo(1);
+				assertThat(json).extractingPath("$[0].lastBody").isEqualTo("Llevo el Camión al 100% el sábado");
+				assertThat(json).extractingPath("$[0].route").asString().startsWith("/messages/" + conversation + "?m=");
+			});
+		}
+		assertThat(send(carol, "GET", "/api/v1/me/inbox/search?q=camion", null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		// Los comodines de LIKE son texto
+		assertThat(send(ana, "GET", "/api/v1/me/inbox/search?q=0% el", null)).bodyJson().extractingPath("$.length()").isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/me/inbox/search?q=L%o", null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		assertThat(send(ana, "GET", "/api/v1/me/inbox/search?q=a", null)).hasStatus(HttpStatus.BAD_REQUEST);
+
+		send(bob, "PUT", "/api/v1/me/blocks/" + ana.username(), null);
+		assertThat(send(bob, "GET", "/api/v1/me/inbox/search?q=camion", null)).bodyJson().extractingPath("$").asArray().isEmpty();
+	}
+
 	/** Enviar un item, responder a un mensaje concreto y lo que se ve cuando ya no están (ADR-313). */
 	@Test
 	void itemsAndReplies() {

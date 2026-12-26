@@ -119,6 +119,10 @@ class CollectionPersonalData implements PersonalDataContributor {
 				SELECT hobby_id, section, day, at_time, title, notes, remind_before, created_at FROM calendar_notes
 				WHERE user_id = :u ORDER BY day
 				""").param("u", userId).query().listOfRows());
+		data.put("calendarLink", jdbc.sql("SELECT created_at, read_at FROM calendar_feeds WHERE user_id = :u")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		data.put("collectionValue", jdbc.sql("""
 				SELECT day, currency, value_cents, items FROM collection_value_snapshots WHERE user_id = :u ORDER BY day
 				""").param("u", userId).query().listOfRows());
@@ -164,6 +168,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM item_copies WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM decks WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM calendar_feeds WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM calendar_notes WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM release_reminders WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_shares WHERE user_id = :u").param("u", u).update();

@@ -138,42 +138,15 @@ public class ValuationService {
 	CollectionValue collectionValue(UUID userId, List<UserItem> rows, boolean recordSnapshot) {
 		HobbyRules.Visibility vis = rules.visibility();
 		List<UserItem> owned = rows.stream().filter(vis::inCollection).toList();
-		Map<UUID, UUID> editions = new HashMap<>();
-		owned.forEach(u -> editions.put(u.getItemId(), u.getEditionId()));
-		Map<UUID, Estimate> estimates = estimates(editions);
-		String currency = mainCurrency(estimates.values());
-		Map<UUID, List<LanguagePrice>> noted = owned.stream().allMatch(u -> u.getLanguages().isEmpty()) ? Map.of()
-				: book.prices(userId, owned.stream().filter(u -> !u.getLanguages().isEmpty()).map(UserItem::getItemId).toList(),
-						estimates)
-					.stream()
-					.collect(Collectors.groupingBy(LanguagePrice::itemId));
-		Map<UUID, List<Long>> ownValues = copyValues(userId, currency);
-		Map<String, Double> rate = new HashMap<>();
+		Worths worths = worths(userId, owned);
+		String currency = worths.currency();
 		long value = 0;
 		int valued = 0;
 		long purchase = 0;
 		Map<UUID, long[]> byHobby = new HashMap<>();
 		for (UserItem u : owned) {
-			Estimate e = estimates.get(u.getItemId());
-			boolean known = e != null && e.currency().equals(currency);
-			// Las copias en un idioma con precio, apuntado o estimado, valen eso (ADR-205, ADR-223); las demás, lo de la carta
-			long worth = 0;
-			int left = u.getQuantity();
-			// Una copia con su propio valor (graduada, firmada…) vale eso (ADR-248)
-			for (long own : ownValues.getOrDefault(u.getItemId(), List.of()).stream().limit(left).toList()) {
-				worth += own;
-				left--;
-			}
-			for (LanguagePrice p : noted.getOrDefault(u.getItemId(), List.of())) {
-				int copies = Math.min(left, u.getLanguages().getOrDefault(p.language(), 0));
-				Double r = copies == 0 ? null : rate.computeIfAbsent(p.currency(), c -> rates.rate(c, currency));
-				if (r != null) {
-					worth += Math.round(p.follow(e == null ? null : e.valueCents(), e == null ? null : e.currency()) * r) * copies;
-					left -= copies;
-				}
-			}
-			if (known || left < u.getQuantity()) {
-				worth += known ? e.valueCents() * left : 0;
+			Long worth = worths.byItem().get(u.getItemId());
+			if (worth != null) {
 				value += worth;
 				valued++;
 				long[] sum = byHobby.computeIfAbsent(u.getHobbyId(), k -> new long[2]);
@@ -211,6 +184,50 @@ public class ValuationService {
 		}
 		List<DayValue> history = valueDays(userId, null, currency, LocalDate.now(clock).minusDays(365));
 		return new CollectionValue(value, currency, valued, owned.size(), purchase, history);
+	}
+
+	/** Lo que valen todas las copias de cada item; los que no se sabe, no están. */
+	record Worths(String currency, Map<UUID, Long> byItem) {
+	}
+
+	@Transactional(readOnly = true)
+	Worths worths(UUID userId, List<UserItem> owned) {
+		Map<UUID, UUID> editions = new HashMap<>();
+		owned.forEach(u -> editions.put(u.getItemId(), u.getEditionId()));
+		Map<UUID, Estimate> estimates = estimates(editions);
+		String currency = mainCurrency(estimates.values());
+		Map<UUID, List<LanguagePrice>> noted = owned.stream().allMatch(u -> u.getLanguages().isEmpty()) ? Map.of()
+				: book.prices(userId, owned.stream().filter(u -> !u.getLanguages().isEmpty()).map(UserItem::getItemId).toList(),
+						estimates)
+					.stream()
+					.collect(Collectors.groupingBy(LanguagePrice::itemId));
+		Map<UUID, List<Long>> ownValues = copyValues(userId, currency);
+		Map<String, Double> rate = new HashMap<>();
+		Map<UUID, Long> worth = new HashMap<>();
+		for (UserItem u : owned) {
+			Estimate e = estimates.get(u.getItemId());
+			boolean known = e != null && e.currency().equals(currency);
+			// Las copias en un idioma con precio, apuntado o estimado, valen eso (ADR-205, ADR-223); las demás, lo de la carta
+			long sum = 0;
+			int left = u.getQuantity();
+			// Una copia con su propio valor (graduada, firmada…) vale eso (ADR-248)
+			for (long own : ownValues.getOrDefault(u.getItemId(), List.of()).stream().limit(left).toList()) {
+				sum += own;
+				left--;
+			}
+			for (LanguagePrice p : noted.getOrDefault(u.getItemId(), List.of())) {
+				int copies = Math.min(left, u.getLanguages().getOrDefault(p.language(), 0));
+				Double r = copies == 0 ? null : rate.computeIfAbsent(p.currency(), c -> rates.rate(c, currency));
+				if (r != null) {
+					sum += Math.round(p.follow(e == null ? null : e.valueCents(), e == null ? null : e.currency()) * r) * copies;
+					left -= copies;
+				}
+			}
+			if (known || left < u.getQuantity()) {
+				worth.put(u.getItemId(), sum + (known ? e.valueCents() * left : 0));
+			}
+		}
+		return new Worths(currency, worth);
 	}
 
 	/** Lo que la persona dice que valen algunas de sus copias, de más a menos, en esa moneda (ADR-248). */

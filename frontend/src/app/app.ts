@@ -1,5 +1,7 @@
 import { ApplicationRef, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { ConnectionService } from './core/network/connection.service';
+import { OfflineScreen } from './core/network/offline-screen';
 import { BackService } from './core/navigation/back.service';
 import { DateFields } from './core/theme/date-fields';
 import { PressFeedback } from './core/theme/press-feedback';
@@ -8,11 +10,27 @@ import { NewVersion } from './core/updates/new-version.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  template: '<router-outlet />',
+  imports: [RouterOutlet, OfflineScreen],
+  template: `
+    <div class="page" [inert]="offline()"><router-outlet /></div>
+    @if (offline()) {
+      <hc-offline-screen />
+    }
+  `,
+  styles: `
+    .page {
+      display: contents;
+    }
+  `,
 })
 export class App {
+  private readonly connection = inject(ConnectionService);
+  protected readonly offline = this.connection.offline;
+
   constructor() {
+    inject(Router).events.subscribe((e) => {
+      if (e instanceof NavigationStart) this.connection.opened();
+    });
     // Sigue el historial desde la primera página (ADR-149)
     inject(BackService);
     // Todo lo que se pulsa responde con un pequeño rebote (ADR-171)

@@ -54,6 +54,11 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
           <button mat-menu-item (click)="sell.emit()">
             <mat-icon>payments</mat-icon>{{ t('bulk.sell') }}
           </button>
+          @if (market()) {
+            <button mat-menu-item (click)="advertise.emit()">
+              <mat-icon>storefront</mat-icon>{{ t('bulk.advertise') }}
+            </button>
+          }
           <button mat-menu-item [matMenuTriggerFor]="tradeMenu">
             <mat-icon>swap_horiz</mat-icon>{{ t('bulk.trade') }}
           </button>
@@ -193,6 +198,9 @@ export class BulkBar {
   readonly all = output<void>();
   /** Venderlas todas juntas (ADR-295). */
   readonly sell = output<void>();
+  /** Si el hobby tiene mercado, anunciarlas todas (ADR-338). */
+  readonly market = input(false);
+  readonly advertise = output<void>();
   readonly clear = output<void>();
   protected readonly lists = signal<ListSummaryView[]>([]);
   protected readonly busy = signal(false);

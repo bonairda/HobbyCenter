@@ -43,7 +43,6 @@
       "DARK": "Theme: dark"
     },
     "userMenu": "User menu",
-    "offline": "No connection to HobbyCenter. You see what was last loaded; what you change in your collection is kept here and sent when you are back.",
     "dismissAnnouncement": "Dismiss the notice",
     "preferences": "Language and look",
     "saving": "Saving…",
@@ -2335,6 +2334,7 @@
     "allGenres": "See all tags",
     "marketPriceCheap": "Worth very little: check it on Cardmarket",
     "translate": "Translate",
+    "translatorLoading": "Getting the translator ready… {{percent}}%",
     "showOriginal": "Show the original",
     "uploadingImages": "Uploading images…",
     "imagesAdded": "Images added",
@@ -2926,7 +2926,8 @@
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
       "SHOP_PRODUCT": "is at {{where}} for {{price}}",
       "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}",
-      "RELEASED": "comes out today"
+      "RELEASED": "comes out today",
+      "MARKET_PRICE": "is now worth {{price}}"
     },
     "shopOrder": {
       "ORDER": "New order of \"{{title}}\" at {{shop}}",
@@ -4004,12 +4005,14 @@
     "dropReply": "Don’t reply to this message",
     "dropItem": "Remove the item",
     "section": "Section",
-    "itemGone": "This item is no longer in the catalogue"
+    "itemGone": "This item is no longer in the catalogue",
+    "search": "Search your messages",
+    "noHits": "Nothing with those words"
   },
   "wishlistAlert": {
     "notify": "Tell me when it's for sale",
     "maxPrice": "Maximum price",
-    "maxHint": "Empty: tell me at any price"
+    "maxHint": "We tell you if the market drops to it. Empty: any sale."
   },
   "collectionImport": {
     "state": "It will be: {{state}}",
@@ -4330,7 +4333,8 @@
       "REMOVE_FROM_WISHLIST": "Remove the selected items ({{count}}) from your wishlist?",
       "REMOVE": "Remove the selected items ({{count}}) completely? Their statuses, notes and ratings will be lost."
     },
-    "sell": "Sell together"
+    "sell": "Sell together",
+    "advertise": "List on the marketplace"
   },
   "protectedPay": {
     "title": "Protected payment",
@@ -4874,7 +4878,10 @@
     "finish": "Mark {{title}} as “{{state}}”",
     "queue": "Your queue",
     "genres": "Explore by genre",
-    "titles": "{count, plural, one {# title} other {# titles}}"
+    "titles": "{count, plural, one {# title} other {# titles}}",
+    "nextOther": "Something else",
+    "nextStart": "Start",
+    "nextNone": "You have nothing pending that is already out."
   },
   "quickTrack": {
     "group": "Quick mark",
@@ -5356,7 +5363,6 @@
     }
   },
   "outbox": {
-    "waiting": "{count, plural, one {# change to send.} other {# changes to send.}}",
     "sent": "{count, plural, one {Sent # pending change} other {Sent # pending changes}}",
     "partial": "Pending changes: {{count}} sent and {{failed}} that could no longer be applied"
   },
@@ -5511,5 +5517,54 @@
       "SELECTED": "By invitation"
     },
     "findPeople": "Search people"
+  },
+  "offline": {
+    "NETWORK": {
+      "title": "No internet",
+      "text": "Check your Wi-Fi or mobile data."
+    },
+    "SERVER": {
+      "title": "HobbyCenter is unavailable",
+      "text": "It will be back in a few minutes."
+    },
+    "UNKNOWN": {
+      "title": "Can’t reach HobbyCenter",
+      "text": "It may be your internet or our server."
+    },
+    "retry": "Try again",
+    "trying": "Connecting…"
+  },
+  "listMany": {
+    "title": "{count, plural, one {List for sale} other {List # things}}",
+    "percent": "Price based on value",
+    "noValue": "No known value",
+    "priceOf": "Price of {{title}}",
+    "more": "One more of {{title}}",
+    "drop": "Do not list {{title}}",
+    "publish": "{count, plural, one {Publish} other {Publish #}}",
+    "done": "{count, plural, one {# listing published} other {# listings published}}"
+  },
+  "inventory": {
+    "button": "PDF inventory",
+    "making": "Preparing…",
+    "title": "Inventory · {{hobby}}",
+    "copies": "{count, plural, one {# copy} other {# copies}}",
+    "unvalued": "{count, plural, one {# with no known value} other {# with no known value}}",
+    "paid": "Paid {{price}}",
+    "note": "HobbyCenter · Value estimated from market prices on {{day}}"
+  },
+  "calendarLink": {
+    "title": "See it in your phone calendar",
+    "about": "A private link with your releases and reminders. It updates by itself.",
+    "once": "Save it now: it will not be shown again. Anyone who has it can see your calendar.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open in my calendar",
+    "google": "Google Calendar can only read it if HobbyCenter is reachable from the internet.",
+    "read": "Your calendar last read it on {{day}}.",
+    "unread": "You already have a link, but no calendar has read it yet.",
+    "create": "Create link",
+    "replace": "Change link",
+    "remove": "Remove"
   }
 }

@@ -2009,6 +2009,8 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Descartado:** un túnel de Cloudflare (la dirección gratuita cambia en cada arranque; una fija pide dominio) y abrir puertos en el router.
 
 ### ADR-145 · Hay conexión si el servidor contesta <a id="adr-145"></a>
+*Cambiado en parte por [ADR-335](#adr-335): lo que se ve sin conexión.*
+
 **Contexto:** el aviso «Sin conexión» salía de `navigator.onLine`. En Android, con una VPN como Tailscale, puede decir que no hay red aunque la haya: el aviso se quedaba puesto mientras todo funcionaba. Además, cualquier fallo al renovar la sesión la cerraba, también un corte o un reinicio del servidor, y había que volver a entrar.
 
 **Decisión:**
@@ -2486,6 +2488,8 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - Los eventos entregados se borran (`spring.modulith.events.completion-mode: DELETE`). Antes se quedaban para siempre en `event_publication`.
 
 ### ADR-191 · Descripciones en otro idioma <a id="adr-191"></a>
+*Cambiado en parte por [ADR-334](#adr-334): del inglés al español traduce la propia ficha.*
+
 **Contexto:** las fuentes dan las descripciones en inglés. Guardarlas traducidas pide un servicio de pago para decenas de miles de textos.
 
 **Decisión:** si la descripción no está en el idioma de la web, la ficha ofrece «Traducir». Lo hace el propio navegador si sabe (Chrome y Edge de escritorio); si no, se abre el traductor de Google con el texto puesto.
@@ -3058,6 +3062,8 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Consecuencias:** un juego nuevo añade su línea en `RULES`. No se comprueba la legalidad de cada formato.
 
 ### ADR-251 · Cambios sin conexión <a id="adr-251"></a>
+*Cambiado en parte por [ADR-335](#adr-335): ya no hay barra de aviso.*
+
 **Contexto:** en una feria sin cobertura, lo que se apuntaba se perdía con un error.
 
 **Decisión:** 
@@ -3762,3 +3768,61 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Decisión:** no se añade. Ninguna fuente encontrada es gratuita, vale para una app con plan de pago y cubre todos los juegos. Pokémon Price Tracker tiene ventas de graduadas, pero solo de Pokémon, y el uso comercial exige su plan de 99 $ al mes; PriceCharting pide suscripción.
 - **Descartado:** calcularlo multiplicando el precio sin graduar: sería inventarlo, la diferencia cambia mucho de una carta a otra.
 - **Consecuencias:** si se contrata una, entra como otro `PriceSource` ([ADR-100](#adr-100)).
+
+### ADR-334 · Traducir en el propio dispositivo <a id="adr-334"></a>
+
+- **Contexto:** en el móvil, «Traducir» abría el traductor de Google y no salía el texto: lo más probable es que el enlace lo abra su app, que lo pierde. Cambia [ADR-191](#adr-191).
+- **Decisión:**
+  - Del inglés al español traduce la ficha, con el motor de Firefox (Bergamot, `@browsermt/bergamot-translator`) y el modelo de Mozilla (`@langle/mt-en-es`). Va en un worker (`shared/translator.ts`).
+  - Los ficheros se sirven desde `/mt` (unos 37 MB): se bajan la primera vez que alguien traduce y los guarda el service worker. Nadie los baja si no traduce.
+  - Si el navegador ya tiene su traductor listo, se usa el suyo. Para otros idiomas sigue el de Google; en la app, en una pestaña suya para que no se pierda el texto.
+- **Descartado:** un servicio de traducción o la IA: cuestan dinero por texto y sacan los datos fuera. Traducir todo el catálogo de antemano: son decenas de miles de textos.
+- **Consecuencias:** la primera traducción tarda lo que tarde la descarga, con su porcentaje. El motor se suelta de la memoria a los dos minutos sin usarse. El texto no sale del dispositivo. Los dos paquetes son MPL-2.0 y se sirven sin cambios.
+
+### ADR-335 · Sin conexión, una pantalla <a id="adr-335"></a>
+
+- **Contexto:** la barra de aviso era larga y dejaba usar la web a medias. Petición del propietario: sin conexión no se usa nada, y una pantalla dice si es el servidor o la conexión. Cambia lo que se ve de [ADR-145](#adr-145) y [ADR-251](#adr-251).
+- **Decisión:**
+  - `hc-offline-screen` lo tapa todo mientras no se llega al servidor y se quita sola. Dice «HobbyCenter no está disponible» si contesta con error, «Sin internet» si el dispositivo no tiene red, y las dos posibilidades si no se sabe.
+  - Un corte suelto no la enseña: se pregunta otra vez a los 1,5 segundos.
+  - Al volver, si la pantalla estaba a medio cargar, se carga de nuevo; si no, sigue donde estaba, con lo escrito.
+- **Consecuencias:** la cola de cambios ([ADR-251](#adr-251)) sigue por debajo: lo que se pulsó justo al cortarse se envía al volver. La pantalla propia de la app ([ADR-143](#adr-143)) no cambia.
+
+### ADR-336 · «¿Qué toca ahora?» propone de verdad <a id="adr-336"></a>
+
+- **Contexto:** el botón elegía entre lo pendiente de las 100 cosas cambiadas más recientes, y solo enlazaba a la ficha.
+- **Decisión:** lo elige el servidor (`GET /me/items/next`) entre todo lo pendiente o en pausa del hobby y su sección que ya haya salido. Sale en una ventana: empezarlo ahí mismo, pedir otra cosa o ir a su ficha.
+- **Consecuencias:** es al azar, sin repetir lo último propuesto si hay más.
+
+### ADR-337 · Aviso cuando baja el precio de mercado <a id="adr-337"></a>
+
+- **Contexto:** la alerta de la lista de deseos ([ADR-095](#adr-095)) solo miraba anuncios y tiendas de HobbyCenter.
+- **Decisión:** tras apuntar los precios de la noche se avisa si lo que se quiere vale lo mismo o menos que su precio máximo. Una vez al cruzarlo; si sube y vuelve a bajar, otra (`market_alerted_at`). Se apunta cada noche el precio de todo lo que tenga máximo, aunque nadie lo tenga (`PriceWatch`).
+- **Descartado:** avisar sin máximo: el precio de una carta se mueve cada día.
+- **Consecuencias:** solo compara si la moneda es la misma.
+
+### ADR-338 · Varios anuncios a la vez <a id="adr-338"></a>
+
+- **Contexto:** vender una carpeta pedía rellenar un anuncio por carta.
+- **Decisión:** en la colección, «Seleccionar» → «Anunciar en el mercado». Un porcentaje de lo que valen pone todos los precios y cada uno se puede cambiar. `POST /marketplace/listings/batch` admite 50 y cada anuncio va por su cuenta.
+- **Consecuencias:** lo que no se pueda anunciar se queda en la ventana con su motivo. Son ventas; para intercambiar o poner fotos, el anuncio de siempre.
+
+### ADR-339 · Inventario en PDF <a id="adr-339"></a>
+
+- **Contexto:** para un seguro hace falta un documento con lo que se tiene, su estado y lo que vale. El CSV no lleva fotos ni valor.
+- **Decisión:** el servidor da los datos (`GET /me/items/inventory`, con los mismos valores que «Valor de la colección») y el PDF se hace en el dispositivo, con un escritor propio y pequeño (`shared/pdf.ts`). Un título en otra escritura, como el japonés, se dibuja como imagen.
+- **Descartado:** una librería de PDF: pesa cientos de KB para texto, líneas y fotos. Hacerlo en el servidor: gasta su memoria con miles de fotos.
+- **Consecuencias:** llevan foto las 1.000 cosas más valiosas. Las de webs que no dejan leer sus imágenes salen sin ella. El valor es una estimación y lo dice cada página.
+
+### ADR-340 · El calendario, en el del móvil <a id="adr-340"></a>
+
+- **Contexto:** los recordatorios y lanzamientos solo se veían dentro de HobbyCenter.
+- **Decisión:** un enlace privado (iCalendar) con los apuntes, lo que se espera y lo deseado con fecha. Quien tiene el enlace lo lee sin cuenta; por eso el código es largo y aleatorio, solo se guarda su huella (SHA-256) y se enseña una vez. Cambiarlo o quitarlo deja sin valor el anterior.
+- **Descartado:** conectar con la cuenta de Google: pide permisos sobre todo el calendario y su revisión.
+- **Consecuencias:** cada calendario decide cuándo lo vuelve a leer. Google Calendar lo lee desde sus servidores: con HobbyCenter en una red privada no puede; el calendario del propio dispositivo, sí.
+
+### ADR-341 · Buscar en los mensajes <a id="adr-341"></a>
+
+- **Contexto:** no había forma de encontrar algo ya hablado.
+- **Decisión:** cada módulo con conversaciones busca en las suyas (`InboxSource.search`), sin acentos ni mayúsculas, y la bandeja junta lo encontrado. Al pulsar un mensaje directo se abre el chat en él, aunque sea antiguo (`?m=`).
+- **Consecuencias:** solo las conversaciones propias, sin mensajes borrados ni personas bloqueadas; 50 resultados como mucho. Un módulo nuevo con conversaciones tiene que implementar `search`.

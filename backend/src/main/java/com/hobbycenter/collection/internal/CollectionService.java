@@ -393,6 +393,29 @@ class CollectionService {
 			int size) {
 	}
 
+	/**
+	 * Algo al azar de lo pendiente o en pausa que ya se pueda empezar (ADR-336).
+	 * @param not lo último propuesto: no se repite mientras haya otra cosa
+	 */
+	@Transactional(readOnly = true)
+	Optional<UserItemView> nextUp(UUID userId, String hobby, String section, UUID not) {
+		HobbyRules.Visibility vis = rules.visibility();
+		List<UserItem> waiting = new ArrayList<>(rowsFor(userId, hobby, section).stream().filter(u -> {
+			String state = vis.trackingStatus(u);
+			return TrackingStates.PLANNED.equals(TrackingStates.common(state)) || TrackingStates.ON_HOLD.equals(state);
+		}).toList());
+		Map<UUID, ItemSummary> items = refs.summaries(waiting.stream().map(UserItem::getItemId).toList());
+		waiting.removeIf(u -> !items.containsKey(u.getItemId()) || items.get(u.getItemId()).upcoming(clock));
+		if (waiting.size() > 1) {
+			waiting.removeIf(u -> u.getItemId().equals(not));
+		}
+		if (waiting.isEmpty()) {
+			return Optional.empty();
+		}
+		UserItem chosen = waiting.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(waiting.size()));
+		return Optional.of(view(chosen, items.get(chosen.getItemId()), editionLabel(chosen)));
+	}
+
 	@Transactional(readOnly = true)
 	PageResponse<UserItemView> myItems(UUID userId, MyItemsQuery query) {
 		List<UserItem> rows = rowsFor(userId, query.hobby(), query.section());

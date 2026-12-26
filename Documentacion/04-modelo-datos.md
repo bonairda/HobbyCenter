@@ -700,3 +700,8 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 - **record_preferences.keep_wished** — bool, por defecto `false`.
 - **marketplace_shipments** (Marketplace, [ADR-331](08-registro-decisiones.md#adr-331)) — PK (`transaction_id` FK, `user_id`), `carrier` (60), `tracking` (60), `photo_file_ids` jsonb, `updated_at`. `files.purpose` admite `PACKAGE_PHOTO`.
 - **content_types.price_attribute** — atributo con el precio de mercado ([ADR-332](08-registro-decisiones.md#adr-332)). Tipo nuevo `SEALED` en `tcg`: `game`, `kind`, `set`, `setCode`, `year`, `marketPrice`.
+
+### 0.33.0 (V155)
+
+- **calendar_feeds** (Collection, [ADR-340](08-registro-decisiones.md#adr-340)) — `user_id` PK, `token_hash` único (SHA-256 del código), `language`, `created_at`, `read_at` (última lectura).
+- **wishlist_alert_settings.market_alerted_at** — cuándo se avisó de que el mercado llegó al máximo; vacío si está por encima ([ADR-337](08-registro-decisiones.md#adr-337)).

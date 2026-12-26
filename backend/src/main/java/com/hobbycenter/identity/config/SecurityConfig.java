@@ -103,6 +103,9 @@ public class SecurityConfig {
 				.permitAll()
 				// Imágenes públicas: el navegador las pide sin el token (<img>); su dirección no se puede adivinar
 				.requestMatchers(HttpMethod.GET, "/api/v1/files/*")
+				.permitAll()
+				// El enlace del calendario, que lee el móvil sin sesión: su dirección es la llave (ADR-340)
+				.requestMatchers(HttpMethod.GET, "/api/v1/calendar/*")
 				.permitAll())
 			.authorizeHttpRequests(auth -> {
 				// El resto, solo con cuenta (ADR-130)

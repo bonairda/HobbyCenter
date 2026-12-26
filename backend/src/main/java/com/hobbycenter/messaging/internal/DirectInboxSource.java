@@ -75,6 +75,25 @@ class DirectInboxSource implements InboxSource {
 		}).toList();
 	}
 
+	@Override
+	public List<InboxThread> search(UUID userId, String text, String like, int limit) {
+		var blocked = graph.blockedEitherWay(userId);
+		return jdbc.sql("""
+				SELECT c.id, CASE WHEN c.user_low = :u THEN c.user_high ELSE c.user_low END AS other, m.id AS message,
+				       m.author_id, m.body, m.created_at
+				FROM dm_conversations c JOIN dm_messages m ON m.conversation_id = c.id
+				WHERE (c.user_low = :u OR c.user_high = :u) AND m.deleted_at IS NULL
+				  AND hc_unaccent(lower(m.body)) LIKE hc_unaccent(:q)
+				ORDER BY m.id DESC LIMIT :limit
+				""").param("u", userId).param("q", like).param("limit", limit).query((rs, n) -> {
+			UUID id = rs.getObject("id", UUID.class);
+			return new InboxThread(SOURCE, id, null, rs.getObject("other", UUID.class),
+					InboxSource.around(rs.getString("body"), text), rs.getObject("author_id", UUID.class),
+					rs.getTimestamp("created_at").toInstant(),
+					"/messages/" + id + "?m=" + rs.getObject("message", UUID.class), "chat");
+		}).list().stream().filter(t -> !blocked.contains(t.otherUserId())).toList();
+	}
+
 	static String excerpt(String body) {
 		if (body == null) {
 			return "";

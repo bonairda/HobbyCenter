@@ -57,7 +57,7 @@ import { problemKey } from '../../core/errors/problem';
       margin-top: 8px;
     }
     .max {
-      width: 180px;
+      width: min(260px, 100%);
     }
   `,
 })

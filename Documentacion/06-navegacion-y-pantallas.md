@@ -469,3 +469,12 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby`**: cada recomendación se puede quitar, con «Deshacer» ([ADR-328](08-registro-decisiones.md#adr-328)).
 - **`/marketplace/transactions/:id`**: datos del envío de cada parte y botón para ponerlos; en `/admin/disputes` también se ven ([ADR-331](08-registro-decisiones.md#adr-331)).
 - **`/settings/record`**: mantener en deseados lo que se consigue.
+
+### 0.33.0
+
+- **Sin conexión**: una pantalla que lo tapa todo, dice si es el servidor o la red y se quita sola; ya no hay barra ([ADR-335](08-registro-decisiones.md#adr-335)).
+- **`/h/:hobby/items/:id`**: «Traducir» lo hace la propia ficha, del inglés al español ([ADR-334](08-registro-decisiones.md#adr-334)).
+- **`/h/:hobby`**: «¿Qué toca ahora?» abre una ventana para empezarlo o pedir otra cosa ([ADR-336](08-registro-decisiones.md#adr-336)).
+- **`/h/:hobby/collection`**: «Inventario en PDF» ([ADR-339](08-registro-decisiones.md#adr-339)) y, al seleccionar, «Anunciar en el mercado» ([ADR-338](08-registro-decisiones.md#adr-338)).
+- **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
+- **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).

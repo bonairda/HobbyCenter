@@ -58,6 +58,7 @@ test('app: la pantalla sin conexión entra aunque el móvil diga que no hay red'
   await expect(page.getByRole('heading', { name: 'Dentro' })).toBeVisible();
 });
 
+/** ADR-335: sin llegar al servidor no se usa nada: una pantalla lo dice y se quita sola. */
 test('web: «Sin conexión» depende de si el servidor contesta, y la sesión sigue', async ({
   page,
   request,
@@ -69,7 +70,7 @@ test('web: «Sin conexión» depende de si el servidor contesta, y la sesión si
   const asked = page.waitForResponse(/actuator\/health/);
   await login(page, account);
   expect((await asked).ok()).toBeTruthy();
-  const banner = page.getByText('Sin conexión con HobbyCenter');
+  const banner = page.getByRole('heading', { name: 'Sin internet' });
   await expect(page.locator('main')).toBeVisible();
   await expect(banner).toHaveCount(0);
 
@@ -77,6 +78,7 @@ test('web: «Sin conexión» depende de si el servidor contesta, y la sesión si
   await page.route(/\/(api|actuator)\//, (r) => r.abort());
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await expect(banner).toBeVisible();
+  await page.screenshot({ path: 'test-results/offline-screen.png' });
   await page.unroute(/\/(api|actuator)\//);
   await expect(banner).toHaveCount(0, { timeout: 15_000 });
 
@@ -101,8 +103,7 @@ test('lo cambiado sin conexión se envía solo al volver', async ({ page, reques
   await expect(add).toBeVisible();
   await context.setOffline(true);
   await add.click();
-  await expect(page.getByText(/1 cambio por enviar/)).toBeVisible();
-  await page.screenshot({ path: 'test-results/offline-change.png' });
+  await expect(page.getByRole('heading', { name: 'Sin internet' })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText('Enviado 1 cambio que faltaba')).toBeVisible({
     timeout: 30_000,

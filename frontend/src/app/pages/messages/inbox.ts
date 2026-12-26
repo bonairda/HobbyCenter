@@ -1,11 +1,14 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { sayLinks } from '../../core/links/link-cards.service';
 import { Api } from '../../api/api';
+import { searchMyMessages } from '../../api/fn/messaging-controller/search-my-messages';
 import { listMyInbox } from '../../api/fn/messaging-controller/list-my-inbox';
 import { InboxThreadView } from '../../api/models/inbox-thread-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -17,6 +20,17 @@ import { Choice, PickOne } from '../../shared/pick-one';
 import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/states';
 import { NewChatDialog } from './new-chat-dialog';
+
+interface Row {
+  th: InboxThreadView;
+  to: UrlTree;
+  key: string;
+}
+
+/** Sin acentos ni mayúsculas, para comparar. */
+function plain(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
 
 const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
 
@@ -31,7 +45,9 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
     DatePipe,
     RouterLink,
     MatButtonModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatInputModule,
     PickOne,
     Avatar,
     TranslocoDirective,
@@ -48,19 +64,34 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
           </button>
         </div>
       </header>
-      <hc-pick-one
-        class="filter"
-        [label]="t('messages.filter')"
-        [choices]="filters()"
-        [value]="filter()"
-        (picked)="setFilter($event)"
-      />
+      <mat-form-field class="hc-search find" subscriptSizing="dynamic">
+        <mat-label>{{ t('messages.search') }}</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </mat-form-field>
+      @if (!searching()) {
+        <hc-pick-one
+          class="filter"
+          [label]="t('messages.filter')"
+          [choices]="filters()"
+          [value]="filter()"
+          (picked)="setFilter($event)"
+        />
+      }
 
-      @if (threads(); as list) {
+      @if (rows(); as list) {
         <ul class="threads">
-          @for (th of list; track th.source + th.id) {
+          @for (row of list; track row.key) {
+            @let th = row.th;
             <li [class.unread]="th.unread && !current(th)" [class.current]="current(th)">
-              <a [routerLink]="th.route" [attr.aria-current]="current(th) ? 'page' : null">
+              <a [routerLink]="row.to" [attr.aria-current]="current(th) ? 'page' : null">
                 @if (th.other; as o) {
                   <hc-avatar
                     [url]="o.avatarUrl"
@@ -99,11 +130,15 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
             </li>
           } @empty {
             <li class="empty-item">
-              <hc-empty-state
-                icon="chat_bubble_outline"
-                [title]="t('messages.empty')"
-                [text]="t('messages.emptyText')"
-              />
+              @if (searching()) {
+                <hc-empty-state icon="search_off" [title]="t('messages.noHits')" />
+              } @else {
+                <hc-empty-state
+                  icon="chat_bubble_outline"
+                  [title]="t('messages.empty')"
+                  [text]="t('messages.emptyText')"
+                />
+              }
             </li>
           }
         </ul>
@@ -119,6 +154,10 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+    }
+    .find {
+      width: 100%;
+      margin-top: 8px;
     }
     .filter {
       margin: 8px 0 12px;
@@ -237,13 +276,49 @@ export class Inbox {
   protected readonly filter = signal('ALL');
   protected readonly threads = signal<InboxThreadView[] | null>(null);
 
+  /** Lo que se busca: gente por su nombre y lo dicho en cualquier conversación (ADR-341). */
+  protected readonly query = signal('');
+  protected readonly searching = computed(() => this.query().trim().length >= 2);
+  private readonly hits = signal<InboxThreadView[] | null>(null);
+  protected readonly rows = computed<Row[] | null>(() => {
+    const threads = this.threads();
+    if (!this.searching()) return threads && threads.map((th) => this.row(th));
+    const hits = this.hits();
+    if (!hits) return null;
+    const q = plain(this.query().trim());
+    const byName = (threads ?? []).filter((th) =>
+      plain(this.name(th) + ' ' + th.title).includes(q),
+    );
+    return [...byName, ...hits].map((th) => this.row(th));
+  });
+
   constructor() {
+    effect((onCleanup) => {
+      const q = this.query().trim();
+      this.hits.set(null);
+      if (q.length < 2) return;
+      let current = true;
+      const wait = setTimeout(() => {
+        this.api
+          .invoke(searchMyMessages, { q })
+          .then((hits) => current && this.hits.set(hits))
+          .catch(() => current && this.hits.set([]));
+      }, 300);
+      onCleanup(() => {
+        current = false;
+        clearTimeout(wait);
+      });
+    });
     effect(() => {
       // Recarga al llegar un aviso nuevo
       this.notifications.chats();
       this.messages.touched();
       untracked(() => this.load());
     });
+  }
+
+  private row(th: InboxThreadView): Row {
+    return { th, to: this.router.parseUrl(th.route), key: th.source + th.route + th.lastAt };
   }
 
   protected current(th: InboxThreadView): boolean {

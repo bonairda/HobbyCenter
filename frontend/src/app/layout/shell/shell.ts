@@ -3,8 +3,6 @@ import { SmallImage } from '../../shared/small-image';
 import { NetworkQuality } from '../../core/network/network-quality';
 import { Activity } from '../../core/network/activity';
 import { BottomBar } from './bottom-bar';
-import { OutboxStatus } from '../../core/network/outbox';
-import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
 import { MenuTile, MenuTiles } from './menu-tiles';
@@ -142,10 +140,6 @@ export class Shell {
     event.preventDefault();
     this.main()?.nativeElement.focus();
   }
-  /** Sin conexión: se avisa y se sigue mostrando lo ya cargado. */
-  protected readonly offline = inject(ConnectionService).offline;
-  /** Cambios guardados en el dispositivo que faltan por enviar (ADR-251). */
-  protected readonly waiting = inject(OutboxStatus).waiting;
   /** Con una versión nueva lista sale su icono en la barra (ADR-265). */
   protected readonly version = inject(NewVersion);
   private readonly api = inject(Api);

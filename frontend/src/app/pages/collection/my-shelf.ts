@@ -26,6 +26,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { exportMyItems } from '../../api/fn/collection-controller/export-my-items';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { getMyInventory } from '../../api/fn/collection-controller/get-my-inventory';
 import { getMyItemStats } from '../../api/fn/collection-controller/get-my-item-stats';
 import { countCardScans } from '../../api/fn/card-scans-controller/count-card-scans';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
@@ -91,6 +92,9 @@ type Shelf = 'collection' | 'wishlist';
               <button mat-menu-item type="button" (click)="export()">
                 <mat-icon>download</mat-icon>{{ t('shelf.export') }}
               </button>
+              <button mat-menu-item type="button" [disabled]="printing()" (click)="inventory()">
+                <mat-icon>description</mat-icon>{{ t('inventory.button') }}
+              </button>
             }
           </mat-menu>
         } @else if (shelf() === 'collection') {
@@ -101,6 +105,10 @@ type Shelf = 'collection' | 'wishlist';
             @if (auth.hasFeature('collection.export_csv')) {
               <button mat-stroked-button (click)="export()">
                 <mat-icon>download</mat-icon>{{ t('shelf.export') }}
+              </button>
+              <button mat-stroked-button [disabled]="printing()" (click)="inventory()">
+                <mat-icon>description</mat-icon
+                >{{ t(printing() ? 'inventory.making' : 'inventory.button') }}
               </button>
             }
           </span>
@@ -378,6 +386,8 @@ type Shelf = 'collection' | 'wishlist';
           (clear)="clearPicked()"
           (done)="afterBulk()"
           (sell)="sellPicked()"
+          [market]="!!hobbyDetail()?.hobby?.modules?.includes('MARKETPLACE')"
+          (advertise)="advertisePicked()"
         />
       }
       @if (items().length < total()) {
@@ -574,6 +584,7 @@ export class MyShelf {
   protected readonly items = signal<UserItemView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  protected readonly printing = signal(false);
   protected readonly view = signal<'grid' | 'list'>('grid');
   protected readonly q = signal('');
   protected readonly status = signal<string | null>(null);
@@ -740,6 +751,23 @@ export class MyShelf {
     this.afterBulk();
   }
 
+  /** Las marcadas, al mercado (ADR-338). */
+  protected async advertisePicked(): Promise<void> {
+    const ids = this.pickedIds();
+    const known = this.items().filter((u) => ids.includes(u.itemId));
+    const { openListMany } = await import('../marketplace/list-many-dialog');
+    const count = await openListMany(
+      this.dialog,
+      ids,
+      known.length === ids.length ? known : undefined,
+    );
+    if (!count) return;
+    this.snack.open(this.transloco.translate('listMany.done', { count }), undefined, {
+      duration: 5000,
+    });
+    this.clearPicked();
+  }
+
   protected afterBulk(): void {
     this.picked.set(new Set());
     this.load(0);
@@ -858,6 +886,30 @@ export class MyShelf {
         this.total.set(p.totalElements);
       })
       .finally(() => this.loading.set(false));
+  }
+
+  /** El inventario en PDF, con fotos y valor (ADR-339). */
+  protected async inventory(): Promise<void> {
+    if (this.printing()) return;
+    this.printing.set(true);
+    try {
+      const [data, { inventoryPdf }] = await Promise.all([
+        this.api.invoke(getMyInventory, { hobby: this.hobby(), section: this.section() }),
+        import('./inventory-pdf'),
+      ]);
+      const me = this.auth.me();
+      const pdf = await inventoryPdf(data, {
+        hobby: this.hobbyName(),
+        person: me?.username ?? '',
+        lang: this.language.current(),
+        say: (key, params) => this.transloco.translate(key, params),
+      });
+      await saveFile(pdf, `hobbycenter-${this.hobby()}.pdf`);
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    } finally {
+      this.printing.set(false);
+    }
   }
 
   protected export(): void {

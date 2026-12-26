@@ -20,6 +20,8 @@ public final class TrackingStates {
 	private static final Map<String, Map<String, String>> LABELS = Map.of(IN_PROGRESS,
 			Map.of("es", "En curso", "en", "In progress"), PLANNED, Map.of("es", "Pendiente", "en", "Planned"));
 
+	public static final String ON_HOLD = "ON_HOLD";
+
 	public static final String FINISHED = "FINISHED";
 
 	public static final String COMPLETED = "COMPLETED";

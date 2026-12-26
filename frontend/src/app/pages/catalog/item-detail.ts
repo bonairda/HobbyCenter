@@ -1,5 +1,5 @@
 import { SavedCopies } from '../../core/network/saved-copies';
-import { textLanguage, translateHere, translatorUrl } from '../../shared/translate';
+import { openTranslator, textLanguage, translateHere, translatorUrl } from '../../shared/translate';
 import { BackService } from '../../core/navigation/back.service';
 import { BackLink } from '../../shared/back-link';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
@@ -310,8 +310,12 @@ import { ShopOffers } from '../shop/shop-extras';
                   [disabled]="translating()"
                   (click)="translate(desc)"
                 >
-                  <mat-icon>translate</mat-icon
-                  >{{ t(translated() ? 'item.showOriginal' : 'item.translate') }}
+                  <mat-icon>translate</mat-icon>
+                  @if (translating() && modelProgress(); as p) {
+                    {{ t('item.translatorLoading', { percent: p }) }}
+                  } @else {
+                    {{ t(translated() ? 'item.showOriginal' : 'item.translate') }}
+                  }
                 </button>
               }
             }
@@ -1225,6 +1229,8 @@ export class ItemDetail {
     computation: () => null,
   });
   protected readonly translating = signal(false);
+  /** Cuánto se ha bajado del traductor, en tanto por ciento. */
+  protected readonly modelProgress = signal(0);
 
   /** La descripción no está en el idioma de la web (las fuentes la dan en inglés). */
   protected foreign(text: string): boolean {
@@ -1232,7 +1238,7 @@ export class ItemDetail {
     return !!lang && lang !== this.language.current();
   }
 
-  /** Traduce aquí mismo si el navegador sabe; si no, abre el traductor de Google (ADR-191). */
+  /** Traduce aquí mismo (ADR-334); si no se puede, abre el traductor de Google. */
   protected async translate(text: string): Promise<void> {
     if (this.translated()) {
       this.translated.set(null);
@@ -1242,10 +1248,20 @@ export class ItemDetail {
     const from = textLanguage(text) ?? 'en';
     const to = this.language.current();
     this.translating.set(true);
-    const result = await translateHere(text, from, to).finally(() => this.translating.set(false));
+    this.modelProgress.set(0);
+    let result = await translateHere(text, from, to);
+    if (!result) {
+      const { canTranslate, translateOnDevice } = await import('../../shared/translator');
+      if (canTranslate(from, to)) {
+        result = await translateOnDevice(text, (done) =>
+          this.modelProgress.set(done < 1 ? Math.floor(done * 100) : 0),
+        ).catch(() => null);
+      }
+    }
+    this.translating.set(false);
     if (this.item()?.id !== id) return;
     if (result) this.translated.set(result);
-    else window.open(translatorUrl(text, from, to), '_blank', 'noopener');
+    else await openTranslator(translatorUrl(text, from, to));
   }
 
   /** Descripción en el idioma del usuario si la hay; si no, la original. */

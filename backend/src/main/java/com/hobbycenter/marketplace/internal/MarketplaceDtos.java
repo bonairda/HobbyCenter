@@ -110,6 +110,19 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) long count) {
 	}
 
+	/** Varios anuncios a la vez (ADR-338), hasta 50. */
+	record ListingBatchRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ListingRequest> listings) {
+	}
+
+	record ListingBatchFailureView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID itemId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String error) {
+	}
+
+	/** @param created items anunciados; los demás vuelven con su motivo */
+	record ListingBatchView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<UUID> created,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ListingBatchFailureView> failures) {
+	}
+
 	/** @param editionId edición que se vende (ADR-099), de las del item */
 	record ListingRequest(UUID itemId, String type, Long priceCents, String currency, String condition,
 			String description, Integer quantity, List<String> shipping, String location, List<UUID> photoFileIds,

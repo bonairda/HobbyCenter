@@ -2,10 +2,9 @@ import { inject, Injectable, Injector, signal } from '@angular/core';
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { catchError, from, map } from 'rxjs';
 
-/** Cuántos cambios faltan por enviar: lo pone {@link Outbox}, que se carga aparte. */
+/** Lo que cuenta {@link Outbox}, que se carga aparte. */
 @Injectable({ providedIn: 'root' })
 export class OutboxStatus {
-  readonly waiting = signal(0);
   /** Sube al enviar lo que faltaba: lo que se esté viendo se vuelve a pedir. */
   readonly sent = signal(0);
 }

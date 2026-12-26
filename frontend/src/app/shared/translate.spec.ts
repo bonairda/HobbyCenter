@@ -18,6 +18,11 @@ describe('descriptions in another language', () => {
       create: async () => ({ translate: async (t: string) => `es:${t}` }),
     };
     expect(await translateHere('Hello', 'en', 'es')).toBe('es:Hello');
+    // Si tiene que bajarse algo primero, no se espera: traduce el nuestro
+    Object.assign((globalThis as { Translator?: object }).Translator!, {
+      availability: async () => 'downloadable',
+    });
+    expect(await translateHere('Hello', 'en', 'es')).toBeNull();
 
     const url = new URL(translatorUrl('a & b', 'en', 'es'));
     expect(url.searchParams.get('text')).toBe('a & b');

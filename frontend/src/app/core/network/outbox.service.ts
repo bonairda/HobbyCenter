@@ -53,7 +53,6 @@ export class Outbox {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    const status = this.status;
     // Lo que no llegó a salir antes de cerrar la web (ADR-284)
     void adoptUnsent((left) => {
       const next = left.reduce(enqueue, this.queue());
@@ -61,7 +60,6 @@ export class Outbox {
       this.queue.set(next);
       return true;
     });
-    effect(() => status.waiting.set(this.waiting()));
     effect(() => {
       if (!this.connection.offline() && this.waiting()) untracked(() => void this.flush());
     });
