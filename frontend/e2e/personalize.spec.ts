@@ -88,6 +88,7 @@ test('balance del día en compras y ventas', async ({ page, request }) => {
   const what = dialog.getByRole('combobox', { name: 'Qué es' });
   await expect(what).toBeFocused();
   await what.fill('Caja del día');
+  await what.press('Tab');
   await dialog.getByLabel('Pagado en total').fill('30');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   const report = page.locator('hc-ledger-report');

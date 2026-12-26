@@ -217,13 +217,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 48px;
   padding: 4px 8px 4px 24px;
   background: var(--mat-sys-tertiary-container);
   color: var(--mat-sys-on-tertiary-container);
   font: var(--mat-sys-body-medium);
 
-  span {
+  > span {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    flex: none;
+    color: inherit;
   }
 
   &.warning {

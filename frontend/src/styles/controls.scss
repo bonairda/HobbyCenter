@@ -72,6 +72,23 @@ html {
   );
 }
 
+// --- Fechas -------------------------------------------------------------------------------------
+// Material esconde el icono del calendario: aquí se ve, para que se sepa que se puede elegir (ADR-324)
+input.mat-mdc-input-element:is(
+    [type='date'],
+    [type='datetime-local'],
+    [type='time'],
+    [type='month']
+  ) {
+  cursor: pointer;
+}
+.mat-mdc-form-field input.mat-mdc-input-element::-webkit-calendar-picker-indicator {
+  display: block;
+  margin-inline-start: 8px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
 // --- Casillas ---------------------------------------------------------------------------------
 // Un hueco de esquinas suaves que se llena con la chispa; la marca, gruesa y redondeada
 .mat-mdc-checkbox .mdc-checkbox .mdc-checkbox__background {

@@ -20,9 +20,14 @@ import { cents } from './day';
 /** Los de siempre en una mesa: un toque y el precio queda puesto. */
 export const QUICK_PERCENTS = [100, 90, 80, 70];
 
-/** Qué parte de su valor es un precio, en %; null si no se sabe lo que vale. */
+/**
+ * Qué parte de su valor es un precio, en %; null si no se sabe lo que vale o si se va a más de diez
+ * veces: una carta de cinco céntimos vendida a 9 € está «al 18000 %», y eso no dice nada.
+ */
 export function percentOf(price?: number | null, value?: number | null): number | null {
-  return price == null || !value || value < 0 ? null : Math.round((price * 100) / value);
+  if (price == null || !value || value < 0) return null;
+  const percent = Math.round((price * 100) / value);
+  return percent > 1000 ? null : percent;
 }
 
 /** Lo que hay en la mesa: las cosas de cada lado y el dinero, en céntimos. */
@@ -34,13 +39,20 @@ export interface Table {
 }
 
 /**
- * A qué porcentaje sale (ADR-295): si pone algo por algo que vale 100 y le cuesta 80, al 80 %. Vendiendo,
- * lo que se cobra frente a lo que vale. El dinero de vuelta se descuenta de lo que se pone.
+ * A qué porcentaje sale (ADR-295, ADR-323). Quien pone dinero compra: lo que pone (cosas y dinero) entre lo
+ * que vale lo que se lleva. A quien le dan dinero vende: lo que se lleva (cosas y dinero) entre lo que vale
+ * lo suyo. Sin dinero, como quien compra.
  */
 export function tradePercent(t: Table): number | null {
-  if (!t.received) return percentOf(t.cashReceived - t.cashGiven, t.given);
-  const paid = t.given + t.cashGiven - t.cashReceived;
-  return paid > 0 ? percentOf(paid, t.received) : null;
+  const cash = t.cashReceived - t.cashGiven;
+  return cash > 0 || !t.received
+    ? percentOf(t.received + cash, t.given)
+    : percentOf(t.given - cash, t.received);
+}
+
+/** Cómo se dice ese porcentaje: con dinero para mí, «vendido al». */
+export function dealKind(t: { cashGiven: number; cashReceived: number }): 'sold' | 'traded' {
+  return t.cashReceived > t.cashGiven ? 'sold' : 'traded';
 }
 
 /** El dinero que hace falta para que el intercambio salga a ese porcentaje. */
@@ -49,8 +61,13 @@ export function cashFor(
   given: number,
   received: number,
 ): { cashGiven: number; cashReceived: number } {
+  // Lo mío vale más: me tienen que dar dinero, y el porcentaje es de lo que doy
+  if (given > received) {
+    const owed = Math.round((given * percent) / 100) - received;
+    if (owed > 0) return { cashGiven: 0, cashReceived: owed };
+  }
   const missing = Math.round((received * percent) / 100) - given;
-  return { cashGiven: Math.max(0, missing), cashReceived: Math.max(0, -missing) };
+  return { cashGiven: Math.max(0, missing), cashReceived: 0 };
 }
 
 const KEY = 'hc.deal.';

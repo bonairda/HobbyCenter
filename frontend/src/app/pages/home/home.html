@@ -24,6 +24,31 @@
     }
   </section>
 
+  @if (announcements.secondary(); as list) {
+    @if (list.length) {
+      <ul class="notices" [attr.aria-label]="t('home.announcements')">
+        @for (a of list; track a.id) {
+          <li [class.warning]="a.level === 'WARNING'">
+            <mat-icon aria-hidden="true">{{
+              a.level === 'WARNING' ? 'warning' : 'campaign'
+            }}</mat-icon>
+            <span>{{ a.message }}</span>
+            @if (a.dismissible) {
+              <button
+                mat-icon-button
+                type="button"
+                (click)="announcements.dismiss(a.id)"
+                [attr.aria-label]="t('shell.dismissAnnouncement')"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+
   @if (hobbies(); as hs) {
     @if (hs.length === 0) {
       <mat-card appearance="outlined" class="onboarding">

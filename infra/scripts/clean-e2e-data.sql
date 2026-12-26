@@ -36,6 +36,11 @@ WHERE deleted_at IS NULL AND status <> 'ACTIVE' AND slug LIKE 'e2e-scan-%'
 UPDATE reports SET status = 'DISMISSED', resolution = 'Limpieza de datos de prueba E2E', updated_at = now()
 WHERE status = 'OPEN' AND automatic AND created_at < now() - interval '1 hour';
 
+-- Sorteos de los E2E y del campo de pruebas
+UPDATE raffles SET published = false, updated_at = now()
+WHERE published AND created_at < now() - interval '1 hour'
+  AND title_i18n ->> 'es' ~ '^Sorteo (E2E|del campo) ';
+
 -- Las cuentas de prueba, al final (dejan de salir en búsquedas y sugerencias)
 UPDATE users SET deleted_at = now() WHERE id IN (SELECT id FROM e2e_users);
 

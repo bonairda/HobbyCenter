@@ -22,6 +22,7 @@ import { unlockEverything } from '../../api/fn/entitlements-controller/unlock-ev
 import { updateUserSubscription } from '../../api/fn/entitlements-controller/update-user-subscription';
 import { userEntitlements } from '../../api/fn/entitlements-controller/user-entitlements';
 import { Subscription } from '../../api/models/subscription';
+import { GrantRequest } from '../../api/models/grant-request';
 import { AdminUserEntitlements } from '../../api/models/admin-user-entitlements';
 import { AdminUserView } from '../../api/models/admin-user-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -162,6 +163,14 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
                 </button>
               }
               @if (entitlements()?.effective; as eff) {
+                @if (canGrant) {
+                  <mat-slide-toggle
+                    class="raffles"
+                    [checked]="eff.features['raffles.create'].enabled"
+                    (change)="allowRaffles($event.checked)"
+                    >{{ t('admin.users.raffles') }}</mat-slide-toggle
+                  >
+                }
                 <p>
                   {{ t('settings.account.plan') }}: <strong>{{ eff.plan }}</strong>
                 </p>
@@ -247,6 +256,10 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
     h3 {
       font: var(--mat-sys-title-small);
       margin: 16px 0 4px;
+    }
+    .raffles {
+      display: block;
+      margin: 16px 0;
     }
     .features {
       width: 100%;
@@ -362,17 +375,26 @@ export class AdminUserDialog {
     }
   }
 
-  async grant(): Promise<void> {
+  /** Organizar sorteos a su nombre (ADR-326). */
+  protected allowRaffles(enabled: boolean): Promise<void> {
+    return this.give({ featureKey: 'raffles.create', enabled });
+  }
+
+  grant(): Promise<void> {
+    return this.give({
+      featureKey: this.grantFeature,
+      enabled: this.grantEnabled,
+      limit: this.grantLimit ?? undefined,
+      reason: this.grantReason || undefined,
+    });
+  }
+
+  private async give(body: GrantRequest): Promise<void> {
     this.error.set(null);
     try {
       const res = await this.api.invoke(grantEntitlement, {
         userId: this.user.id,
-        body: {
-          featureKey: this.grantFeature,
-          enabled: this.grantEnabled,
-          limit: this.grantLimit ?? undefined,
-          reason: this.grantReason || undefined,
-        },
+        body,
       });
       this.entitlements.set(res);
       this.changed = true;

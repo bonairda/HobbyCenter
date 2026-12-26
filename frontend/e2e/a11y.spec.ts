@@ -144,6 +144,7 @@ test('accesibilidad: panel de administración', async ({ page }) => {
     '/admin/roles',
     '/admin/announcements',
     '/admin/broadcasts',
+    '/admin/raffles',
     '/admin/notifications',
     '/admin/news-sources',
     '/admin/releases',

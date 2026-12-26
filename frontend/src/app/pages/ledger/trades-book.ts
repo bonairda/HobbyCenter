@@ -107,6 +107,7 @@ const SIZE = 20;
               }}</strong>
               <small>{{ t('ledger.trades.thenHint') }}</small>
               <hc-deal-tag kind="traded" [percent]="percentOf(s.paidCents, s.gotCents)" />
+              <hc-deal-tag [percent]="percentOf(s.soldCents, s.soldValueCents)" />
             </div>
             <div class="tile">
               <span>{{ t('ledger.trades.today') }}</span>
@@ -223,7 +224,10 @@ const SIZE = 20;
               <p class="note">{{ x.note }}</p>
             }
             <footer>
-              <hc-deal-tag [kind]="kind(x) === 'sale' ? 'sold' : 'traded'" [percent]="percent(x)" />
+              <hc-deal-tag
+                [kind]="x.receivedCashCents > x.givenCashCents ? 'sold' : 'traded'"
+                [percent]="percent(x)"
+              />
               @if (known(x.differenceCents)) {
                 <span
                   >{{ t('ledger.trades.then') }}

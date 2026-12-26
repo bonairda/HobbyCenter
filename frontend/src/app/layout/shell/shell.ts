@@ -24,6 +24,7 @@ import {
   signal,
   untracked,
   viewChild,
+  Injector,
 } from '@angular/core';
 import { PageChrome } from './page-chrome';
 import { ShopContext } from '../../core/shops/shop-context.service';
@@ -47,11 +48,11 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { getAdminOverview } from '../../api/fn/admin-overview-controller/get-admin-overview';
 import { Api } from '../../api/api';
-import { listActiveAnnouncements } from '../../api/fn/announcements-controller/list-active-announcements';
-import { ActiveAnnouncementView } from '../../api/models/active-announcement-view';
+import { Announcements } from '../../core/announcements';
 import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';
+import { nextRafflePopup } from '../../api/fn/raffle-controller/next-raffle-popup';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -148,6 +149,7 @@ export class Shell {
   /** Con una versión nueva lista sale su icono en la barra (ADR-265). */
   protected readonly version = inject(NewVersion);
   private readonly api = inject(Api);
+  private readonly injector = inject(Injector);
   private readonly quality = inject(NetworkQuality);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
@@ -163,18 +165,6 @@ export class Shell {
   private readonly ticker = setInterval(() => this.clock.set(Date.now()), 30_000);
   private readonly stopTicker = inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
   private readonly router = inject(Router);
-
-  /** Cerrar un anuncio: no vuelve a salir en este navegador. */
-  protected dismiss(id: string): void {
-    const next = new Set(this.dismissed());
-    next.add(id);
-    this.dismissed.set(next);
-    try {
-      localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next].slice(-100)));
-    } catch {
-      // sin almacenamiento: solo hasta recargar
-    }
-  }
 
   /** Lo que espera al equipo, junto a «Administración»; se mira al abrir el menú, como mucho cada 5 min. */
   protected readonly adminWork = signal(0);
@@ -217,12 +207,17 @@ export class Shell {
   protected readonly messages = inject(MessagesService);
   protected readonly appearance = inject(AppearanceService);
 
-  /** Anuncios vigentes para quien mira (ADR-091), sin los que ha cerrado en este navegador. */
-  protected readonly announcements = signal<ActiveAnnouncementView[]>([]);
-  private readonly dismissed = signal<Set<string>>(readDismissed());
-  protected readonly visibleAnnouncements = computed(() =>
-    this.announcements().filter((a) => !this.dismissed().has(a.id)),
-  );
+  /** Los anuncios principales, de uno en uno (ADR-324). */
+  protected readonly announcements = inject(Announcements);
+  private readonly turn = signal(0);
+  protected readonly announcement = computed(() => {
+    const list = this.announcements.main();
+    const index = list.length ? this.turn() % list.length : 0;
+    return list.length ? { ...list[index], position: index + 1, total: list.length } : null;
+  });
+  protected nextAnnouncement(): void {
+    this.turn.update((n) => n + 1);
+  }
   protected readonly shops = inject(ShopContext);
   private readonly followed = inject(FollowedHobbies);
   /** Ver también los hobbies que no sigues (se recuerda en este navegador). */
@@ -364,20 +359,22 @@ export class Shell {
           /^\/h\/[^/?#]+\/choose(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects),
         );
       });
+    // Un sorteo para esta persona, la primera vez que entra (ADR-323)
     effect(() => {
-      this.language.current();
       const member = this.auth.isAuthenticated();
       untracked(() => {
-        if (!member) return this.announcements.set([]);
-        this.quality.later(
-          () =>
-            void this.api
-              .invoke(listActiveAnnouncements)
-              .then((a) => this.announcements.set(a))
-              .catch(() => this.announcements.set([])),
-        );
+        if (member) this.quality.later(() => void this.offerRaffle());
       });
     });
+  }
+
+  private async offerRaffle(): Promise<void> {
+    // Quien está registrándose termina antes; le saldrá la próxima vez
+    if (this.router.url.startsWith('/onboarding')) return;
+    const [raffle] = await this.api.invoke(nextRafflePopup).catch(() => []);
+    if (!raffle) return;
+    const { openRaffle } = await import('../../pages/raffles/raffle-popup');
+    openRaffle(this.injector, raffle);
   }
 
   protected toggle(section: string): void {
@@ -441,13 +438,3 @@ const PARENTS = new Set([
   'settings',
   'support',
 ]);
-
-const DISMISSED_KEY = 'hc-dismissed-announcements';
-
-function readDismissed(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]') as string[]);
-  } catch {
-    return new Set();
-  }
-}

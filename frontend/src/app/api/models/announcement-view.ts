@@ -4,11 +4,13 @@
 export interface AnnouncementView {
   active: boolean;
   audience: string;
+  dismissible: boolean;
   endsAt?: string;
   id: string;
   level: string;
   message: {
 [key: string]: string;
 };
+  placement: string;
   startsAt: string;
 }

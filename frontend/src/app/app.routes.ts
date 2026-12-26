@@ -372,6 +372,12 @@ export const routes: Routes = [
           import('./pages/shop/shop-events-admin').then((m) => m.ShopEventsAdmin),
       },
       {
+        path: 'shop/:slug/raffles',
+        canActivate: [authGuard],
+        data: { hosted: true },
+        loadComponent: () => import('./pages/raffles/raffle-manager').then((m) => m.RaffleManager),
+      },
+      {
         path: 'shop/:slug/stats',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/shop/shop-stats').then((m) => m.ShopStats),
@@ -418,6 +424,16 @@ export const routes: Routes = [
       {
         path: 'u/:username',
         loadComponent: () => import('./pages/profile/public-profile').then((m) => m.PublicProfile),
+      },
+
+      {
+        path: 'raffles',
+        loadComponent: () => import('./pages/raffles/raffles').then((m) => m.Raffles),
+      },
+      {
+        path: 'raffles/mine',
+        data: { hosted: true },
+        loadComponent: () => import('./pages/raffles/raffle-manager').then((m) => m.RaffleManager),
       },
 
       // Ajustes

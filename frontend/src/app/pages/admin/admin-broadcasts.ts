@@ -6,7 +6,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -14,22 +13,19 @@ import { cancelBroadcast } from '../../api/fn/broadcasts-controller/cancel-broad
 import { countAudience } from '../../api/fn/broadcasts-controller/count-audience';
 import { createBroadcast } from '../../api/fn/broadcasts-controller/create-broadcast';
 import { deleteBroadcast } from '../../api/fn/broadcasts-controller/delete-broadcast';
-import { listAudienceSegments } from '../../api/fn/broadcasts-controller/list-audience-segments';
 import { listBroadcasts } from '../../api/fn/broadcasts-controller/list-broadcasts';
 import { scheduleBroadcast } from '../../api/fn/broadcasts-controller/schedule-broadcast';
 import { sendTestBroadcast } from '../../api/fn/broadcasts-controller/send-test-broadcast';
 import { updateBroadcast } from '../../api/fn/broadcasts-controller/update-broadcast';
-import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { BroadcastAudienceView } from '../../api/models/broadcast-audience-view';
 import { BroadcastSegment } from '../../api/models/broadcast-segment';
 import { BroadcastView } from '../../api/models/broadcast-view';
-import { HobbyView } from '../../api/models/hobby-view';
-import { SegmentInfo } from '../../api/models/segment-info';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState } from '../../shared/states';
 import { I18nInput, I18nText } from '../../shared/i18n-input';
+import { AudienceEditor } from './audience-editor';
 
 interface Form {
   id: string | null;
@@ -58,10 +54,10 @@ interface Form {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatSelectModule,
     TranslocoDirective,
     EmptyState,
     I18nInput,
+    AudienceEditor,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -111,86 +107,17 @@ interface Form {
             <p class="muted small">{{ t('admin.broadcasts.emailConsent') }}</p>
           </fieldset>
 
-          <fieldset>
-            <legend>{{ t('admin.broadcasts.who') }}</legend>
-            <p class="muted small">{{ t('admin.broadcasts.whoLead') }}</p>
-            @for (s of f.segments; track $index; let i = $index) {
-              <div class="segment">
-                <mat-form-field subscriptSizing="dynamic">
-                  <mat-label>{{ t('admin.broadcasts.segment') }}</mat-label>
-                  <mat-select
-                    [(ngModel)]="s.key"
-                    [name]="'seg' + i"
-                    (selectionChange)="s.param = undefined; recount()"
-                  >
-                    @for (o of segmentInfo(); track o.key) {
-                      <mat-option [value]="o.key">{{
-                        t('admin.broadcasts.segments.' + o.key)
-                      }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-                @switch (paramOf(s.key)) {
-                  @case ('HOBBY') {
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('admin.items.hobby') }}</mat-label>
-                      <mat-select
-                        [(ngModel)]="s.param"
-                        [name]="'p' + i"
-                        (selectionChange)="recount()"
-                      >
-                        @for (h of hobbies(); track h.slug) {
-                          <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  }
-                  @case ('LANGUAGE') {
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('admin.broadcasts.language') }}</mat-label>
-                      <mat-select
-                        [(ngModel)]="s.param"
-                        [name]="'p' + i"
-                        (selectionChange)="recount()"
-                      >
-                        <mat-option value="es">Español</mat-option>
-                        <mat-option value="en">English</mat-option>
-                      </mat-select>
-                    </mat-form-field>
-                  }
-                }
-                <button
-                  mat-icon-button
-                  type="button"
-                  (click)="f.segments.splice(i, 1); recount()"
-                  [attr.aria-label]="t('admin.broadcasts.removeSegment')"
-                >
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
-            }
-            <button
-              mat-button
-              type="button"
-              (click)="f.segments.push({ key: 'NEW_ACCOUNTS' }); recount()"
-            >
-              <mat-icon>add</mat-icon>{{ t('admin.broadcasts.addSegment') }}
-            </button>
-            @if (audience(); as a) {
-              <p class="count" role="status">
-                <mat-icon aria-hidden="true">groups</mat-icon>
-                {{
-                  t('admin.broadcasts.recipients', {
-                    count: (a.recipients | number: undefined : lang.current()),
-                    email: (a.email | number: undefined : lang.current()),
-                  })
-                }}
-              </p>
-            }
-          </fieldset>
+          <hc-audience-editor #who [(segments)]="f.segments" />
+          @if (f.email && who.audience(); as a) {
+            <p class="muted small">
+              {{
+                t('admin.broadcasts.byEmail', { n: (a.email | number: undefined : lang.current()) })
+              }}
+            </p>
+          }
 
           <div class="save-bar">
-            <button mat-flat-button type="submit" [disabled]="!valid(f)">
+            <button mat-flat-button type="submit" [disabled]="!valid(f) || !who.valid()">
               {{ t('admin.broadcasts.saveDraft') }}
             </button>
             <button mat-button type="button" (click)="form.set(null)">
@@ -302,20 +229,6 @@ interface Form {
         margin: 4px 0;
       }
     }
-    .segment {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin: 6px 0;
-    }
-    .count {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font: var(--mat-sys-title-small);
-      color: var(--mat-sys-primary);
-    }
     .buttons {
       display: flex;
       gap: 8px;
@@ -370,21 +283,9 @@ export class AdminBroadcasts {
 
   protected readonly items = signal<BroadcastView[]>([]);
   protected readonly form = signal<Form | null>(null);
-  protected readonly segmentInfo = signal<SegmentInfo[]>([]);
-  protected readonly hobbies = signal<HobbyView[]>([]);
-  protected readonly audience = signal<BroadcastAudienceView | null>(null);
-  private debounce: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     this.load();
-    this.api
-      .invoke(listAudienceSegments)
-      .then((s) => this.segmentInfo.set(s.filter((x) => x.key !== 'ALL')))
-      .catch(() => this.segmentInfo.set([]));
-    this.api
-      .invoke(listActiveHobbies)
-      .then((h) => this.hobbies.set(h))
-      .catch(() => this.hobbies.set([]));
   }
 
   private load(): void {
@@ -394,16 +295,8 @@ export class AdminBroadcasts {
       .catch((e) => this.error(e));
   }
 
-  protected paramOf(key: string): string | null {
-    return this.segmentInfo().find((s) => s.key === key)?.param ?? null;
-  }
-
   protected valid(f: Form): boolean {
-    return (
-      !!f.title['es']?.trim() &&
-      !!f.body['es']?.trim() &&
-      f.segments.every((s) => !this.paramOf(s.key) || !!s.param)
-    );
+    return !!f.title['es']?.trim() && !!f.body['es']?.trim();
   }
 
   protected segmentsText(b: BroadcastView): string {
@@ -434,7 +327,6 @@ export class AdminBroadcasts {
       email: false,
       segments: [],
     });
-    this.recount();
   }
 
   protected edit(b: BroadcastView): void {
@@ -447,20 +339,6 @@ export class AdminBroadcasts {
       email: b.channels.includes('EMAIL'),
       segments: b.segments.map((s) => ({ ...s })),
     });
-    this.recount();
-  }
-
-  /** Recuento de destinatarios mientras se eligen los segmentos. */
-  protected recount(): void {
-    clearTimeout(this.debounce);
-    this.debounce = setTimeout(() => {
-      const f = this.form();
-      if (!f || !f.segments.every((s) => !this.paramOf(s.key) || !!s.param)) return;
-      this.api
-        .invoke(countAudience, { body: f.segments })
-        .then((a) => this.audience.set(a))
-        .catch(() => this.audience.set(null));
-    }, 250);
   }
 
   protected save(): void {

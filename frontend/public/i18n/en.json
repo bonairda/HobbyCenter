@@ -47,7 +47,8 @@
     "dismissAnnouncement": "Dismiss the notice",
     "preferences": "Language and look",
     "saving": "Saving…",
-    "back": "Back"
+    "back": "Back",
+    "nextAnnouncement": "{{n}} of {{total}}"
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -70,7 +71,8 @@
     "dashboardMenu": "Switch dashboard or edit it",
     "anyHobby": "For every hobby",
     "category": "Category",
-    "everyCategory": "All"
+    "everyCategory": "All",
+    "announcements": "Announcements"
   },
   "notFound": {
     "title": "Page not found",
@@ -334,7 +336,17 @@
     "deck-too-big": "A deck can hold up to 300 different cards.",
     "other-game": "That card is from another game.",
     "too-many-decks": "You have reached the maximum number of decks.",
-    "not-a-card-game": "This hobby has no decks."
+    "not-a-card-game": "This hobby has no decks.",
+    "raffle-closed": "This raffle is not open.",
+    "raffle-host": "You cannot run raffles.",
+    "raffle-limit": "You already have three unfinished raffles. Delete one or wait.",
+    "raffle-own": "This raffle is yours: you cannot join.",
+    "raffle-started": "People have already joined: you can extend it or add prizes, but not shorten it, remove prizes, change the terms or hide it.",
+    "raffle-terms": "Write the terms before publishing.",
+    "raffle-too-long": "A raffle lasts 90 days at most.",
+    "raffle-drawn": "The winners of this raffle have already been drawn.",
+    "raffle-link": "The link must be an app path (/…) or an https address.",
+    "raffle-not-ended": "The raffle has not ended yet."
   },
   "auth": {
     "fields": {
@@ -695,7 +707,8 @@
         "SHOP_INVITATION": "Invitations to a shop team",
         "REPORT_CLOSED": "Outcome of my reports",
         "STAFF_REVIEW": "Team: something to review",
-        "MARKETPLACE_OFFER_CLOSED": "Offers that missed out"
+        "MARKETPLACE_OFFER_CLOSED": "Offers that missed out",
+        "RAFFLE_WON": "Raffles I have won"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -879,7 +892,8 @@
         "reactivate": "Reactivate",
         "suspendConfirm": "Suspend {{count}} accounts? Their sessions will be closed.",
         "reactivateConfirm": "Reactivate {{count}} accounts?"
-      }
+      },
+      "raffles": "Can run raffles"
     },
     "common": {
       "name": "Name",
@@ -1546,7 +1560,8 @@
         "failedImports7d": "Failed imports (7 days)",
         "aiBudgetPercent": "AI budget spent this month",
         "staffWithoutMfa": "Team without two-step verification",
-        "supportTickets": "Requests to look at"
+        "supportTickets": "Requests to look at",
+        "rafflesToDraw": "Raffles to draw"
       },
       "todo": "To do",
       "waiting": "Oldest waiting since {{time}}",
@@ -1661,7 +1676,17 @@
         "auth_new_device": "New device",
         "auth_mfa_enabled": "Two-step verification on",
         "auth_mfa_disabled": "Two-step verification off",
-        "auth_mfa_recovery_used": "Recovery code used"
+        "auth_mfa_recovery_used": "Recovery code used",
+        "admin_raffle_created": "Raffle created",
+        "admin_raffle_updated": "Raffle changed",
+        "admin_raffle_deleted": "Raffle deleted",
+        "admin_raffle_drawn": "Winners drawn"
+      },
+      "sessions": {
+        "closed": "That session was closed automatically when it was detected.",
+        "left": "{count, plural, =0 {They have no other open sessions.} one {They have # open session left:} other {They have # open sessions left:}}",
+        "unknown": "Unknown device",
+        "person": "See their page"
       }
     },
     "shops": {
@@ -1832,7 +1857,6 @@
     },
     "announcements": {
       "title": "Announcements",
-      "lead": "Notices shown in the header, with dates, audience and level. Each person can dismiss them.",
       "new": "New announcement",
       "message": "Announcement text",
       "level": "Level",
@@ -1851,12 +1875,25 @@
       "endsAt": "Until",
       "endsAtHint": "Empty: until you delete it",
       "previewEmpty": "This is how it will look",
-      "active": "Live",
-      "scheduled": "Scheduled",
-      "ended": "Ended",
       "noEnd": "no end",
       "empty": "No announcements",
-      "deleteConfirm": "Delete this announcement?"
+      "deleteConfirm": "Delete this announcement?",
+      "placement": "Where it shows",
+      "placements": {
+        "MAIN": "Main",
+        "SECONDARY": "Secondary"
+      },
+      "where": {
+        "MAIN": "Top bar, across the site",
+        "SECONDARY": "Card on Home"
+      },
+      "fixed": "Cannot be closed",
+      "fixedShort": "pinned",
+      "groups": {
+        "active": "Active",
+        "scheduled": "Scheduled",
+        "ended": "Ended"
+      }
     },
     "broadcasts": {
       "title": "Group messages",
@@ -1876,7 +1913,6 @@
       "who": "For whom",
       "whoLead": "No segments: everyone. Several: people in all of them.",
       "segment": "Segment",
-      "language": "Language",
       "addSegment": "Add segment",
       "removeSegment": "Remove the segment",
       "segments": {
@@ -1886,9 +1922,10 @@
         "LANGUAGE": "Language",
         "HOBBY": "Follow a hobby",
         "PREMIUM": "Premium",
-        "SHOP_TEAM": "Shop teams"
+        "SHOP_TEAM": "Shop teams",
+        "ACTIVE": "Used the app recently",
+        "PARTICIPANTS": "With published activity"
       },
-      "recipients": "{{count}} people will get it ({{email}} by email)",
       "saveDraft": "Save draft",
       "saved": "Draft saved",
       "status": {
@@ -1912,7 +1949,15 @@
       "queued": "Queued: it goes out within a minute",
       "scheduled": "Message scheduled",
       "empty": "No messages yet",
-      "deleteConfirm": "Delete this draft?"
+      "deleteConfirm": "Delete this draft?",
+      "people": "People: {{n}}",
+      "byEmail": "By email: {{n}}",
+      "lastDays": "Last {{days}} days",
+      "param": {
+        "HOBBY": "Hobby",
+        "LANGUAGE": "Language",
+        "DAYS": "When"
+      }
     },
     "setup": {
       "title": "Getting started",
@@ -2055,7 +2100,39 @@
       "times": "Times",
       "p95": "95%",
       "max": "Recent max",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "zone": "Area",
+      "zones": {
+        "web": "Web",
+        "admin": "Administration"
+      }
+    },
+    "raffles": {
+      "new": "New raffle",
+      "name": "Title",
+      "text": "Text",
+      "image": "Add image",
+      "changeImage": "Change image",
+      "removeImage": "Remove image",
+      "link": "Button link (optional)",
+      "linkHint": "An app path or https://… Empty: the raffle page",
+      "prizes": "Prizes",
+      "popup": "Pop-up on entering, once per person",
+      "autoDraw": "Draw the winners automatically at the end",
+      "published": "Published",
+      "preview": "Preview",
+      "empty": "There are no raffles",
+      "seen": "{count, plural, one {seen by # person} other {seen by # people}}",
+      "draw": "Draw winners",
+      "drawConfirm": "{count, plural, one {Draw the winners from # participant?} other {Draw the winners from # participants?}} It cannot be repeated.",
+      "deleteConfirm": "Delete this raffle and its participants?",
+      "states": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Scheduled",
+        "OPEN": "Open",
+        "ENDED": "To be drawn",
+        "DRAWN": "Drawn"
+      }
     }
   },
   "profile": {
@@ -2834,7 +2911,8 @@
       "DONATION_CANCELLED": "Your donation of \"{{title}}\" was cancelled. Do you still have it?",
       "LOAN_RECEIVED": "{{actor}} has lent you \"{{title}}\"",
       "SHOP_INVITATION": "{{actor}} invites you to the {{shop}} team ({{role}}). Reply in Shops.",
-      "MARKETPLACE_OFFER_CLOSED": "\"{{title}}\" is no longer available: the listing closed"
+      "MARKETPLACE_OFFER_CLOSED": "\"{{title}}\" is no longer available: the listing closed",
+      "RAFFLE_WON": "You won! {{raffle}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -3566,6 +3644,7 @@
     "manage": "Manage shop",
     "notFound": "We couldn't find this shop.",
     "notMember": "You're not part of this shop's team.",
+    "goPublic": "Go to the shop",
     "verifiedText": "Shop verified by HobbyCenter.",
     "unverifiedText": "Pending verification: it's already visible; moderation will review it for the badge.",
     "yourRole": "Your role: {{role}}",
@@ -4958,7 +5037,7 @@
     "title": "Buying & selling",
     "bring": "Bring from my collection",
     "brought": "{count, plural, one {Added # purchase from your collection} other {Added # purchases from your collection}}",
-    "broughtNone": "Nothing new to bring: only items with a purchase price are added",
+    "broughtNone": "Nothing new to bring: only items with a price are brought in",
     "addSale": "Record a sale",
     "addBuy": "Record a purchase",
     "when": "Year",
@@ -5145,7 +5224,11 @@
       "chart": "What each side of the trade has been worth",
       "tooSoon": "Not enough days yet to see how it goes: prices are noted every night.",
       "deleteConfirm": "Delete this trade, also from your accounts? Your collection stays as it is. This cannot be undone."
-    }
+    },
+    "bringPaid": "Only what has a purchase price ({{count}})",
+    "bringAll": "Everything with a price ({{count}})",
+    "bringAllHint": "{count, plural, one {# without a purchase price comes} other {# without a purchase price come}} in at today’s value",
+    "bringDo": "Bring"
   },
   "customize": {
     "block": {
@@ -5366,5 +5449,32 @@
   },
   "progress": {
     "achievements": "Achievements"
+  },
+  "raffles": {
+    "title": "Raffles",
+    "empty": "There are no raffles right now",
+    "until": "Until {{date}}",
+    "ended": "Ended on {{date}}",
+    "entries": "{count, plural, one {# participant} other {# participants}}",
+    "prizes": "{count, plural, one {# prize} other {# prizes}}",
+    "enter": "Join",
+    "entered": "You are in",
+    "leave": "Leave",
+    "more": "More information",
+    "go": "See more",
+    "notNow": "Not now",
+    "terms": "Rules",
+    "won": "You won! The team will get in touch with you.",
+    "winners": "Winners:",
+    "noWinners": "Nobody joined",
+    "mine": "My raffles",
+    "auto": "Winners are drawn at random as soon as it ends.",
+    "by": "Run by {{name}}",
+    "wonHost": "You won! {{name}} will get in touch with you.",
+    "blocked": {
+      "NOT_VERIFIED": "You will be able to run raffles once we verify your shop.",
+      "NOT_ENABLED": "Running raffles is not enabled for you.",
+      "NOT_EDITOR": "Only the owner and managers can run them."
+    }
   }
 }
