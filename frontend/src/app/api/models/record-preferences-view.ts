@@ -6,6 +6,7 @@ export interface RecordPreferencesView {
   cardLanguages: Array<string>;
   currencies: Array<string>;
   currency: string;
+  keepWished: boolean;
   splitBy: string;
   tradesInAccounts: boolean;
   updateCollection: boolean;

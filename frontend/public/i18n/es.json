@@ -827,7 +827,8 @@
       "cardLanguage": "Idioma de mis cartas",
       "splitHint": "Cómo se divide lo pagado cuando compras varias cosas juntas",
       "updateCollection": "Cambiar también mi colección al registrar",
-      "tradesInAccounts": "Contar los intercambios en compras y ventas"
+      "tradesInAccounts": "Contar los intercambios en compras y ventas",
+      "keepWished": "Mantener en deseados lo que añada a la colección"
     }
   },
   "admin": {
@@ -2223,7 +2224,10 @@
     "following": "Siguiendo",
     "recommendations": "Te puede interesar",
     "sellable": "Se puede vender",
-    "options": "Opciones del hobby"
+    "options": "Opciones del hobby",
+    "notInterested": "No me interesa",
+    "notInterestedNamed": "No me interesa: {{title}}",
+    "dismissed": "«{{title}}» no volverá a salir aquí"
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -3310,7 +3314,8 @@
       "COMPLETED": "Recibida",
       "DISPUTED": "En disputa",
       "CANCELLED": "Cancelada",
-      "TRADE_SENT": "de camino por la otra parte"
+      "TRADE_SENT": "de camino por la otra parte",
+      "TRACKING": "ya tiene número de seguimiento"
     },
     "txStatusHelp": {
       "AGREED_SELLER": "Acordad el pago y el envío por mensajes. Cuando lo envíes o lo entregues, márcalo como enviado.",
@@ -3478,7 +3483,18 @@
     },
     "feedbackWaiting": "@{{username}} ya te ha valorado. Lo verás cuando dejes tu valoración.",
     "youOwn": "{count, plural, one {Tienes # copia} other {Tienes # copias}}",
-    "sellCta": "Vender"
+    "sellCta": "Vender",
+    "shipment": {
+      "title": "Datos del envío",
+      "carrier": "Empresa de transporte",
+      "tracking": "Número de seguimiento",
+      "trackingError": "Entre 4 y 60 letras, números o guiones",
+      "hint": "Tapa la dirección en las fotos.",
+      "mine": "Tu envío",
+      "theirs": "Envío de @{{username}}",
+      "add": "Añadir datos del envío",
+      "edit": "Cambiar datos del envío"
+    }
   },
   "scan": {
     "preparing": "Preparando el lector…",
@@ -4502,7 +4518,11 @@
       "unpriced": "{count, plural, one {# sin precio o de muy poco valor: no se cuenta.} other {# sin precio o de muy poco valor: no se cuentan.}}"
     },
     "notUnderstood": "No hay ninguna con: {{what}}",
-    "wishlistConfirm": "{count, plural, one {¿Añadir # a tu lista de deseos?} other {¿Añadir # a tu lista de deseos?}}"
+    "wishlistConfirm": "{count, plural, one {¿Añadir # a tu lista de deseos?} other {¿Añadir # a tu lista de deseos?}}",
+    "people": "De la gente",
+    "peopleEmpty": "Aún no hay listas públicas de otras personas",
+    "saveNamed": "Guardar «{{name}}», {{count}}",
+    "unsaveNamed": "Quitar «{{name}}» de mis guardadas, {{count}}"
   },
   "itemParts": {
     "range": "Ir a",

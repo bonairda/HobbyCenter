@@ -20,13 +20,16 @@ import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { PeopleLists } from './people-lists';
 import { SetCard } from './set-card';
 
 const PAGE = 24;
 
+type Tab = 'mine' | 'explore' | 'people';
+
 /**
  * Listas de un hobby (/h/:hobby/lists, ADR-177): «Lo mío» (mis listas, y las expansiones y series que
- * sigo o he empezado) y «Explorar» (todas las expansiones y series, y las listas de la comunidad).
+ * sigo o he empezado), «Explorar» (todas las expansiones y series) y «De la gente» (listas públicas, ADR-330).
  */
 @Component({
   selector: 'hc-sets-page',
@@ -41,6 +44,7 @@ const PAGE = 24;
     EmptyState,
     SkeletonGrid,
     SetCard,
+    PeopleLists,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -63,6 +67,7 @@ const PAGE = 24;
         >
           <mat-button-toggle value="mine">{{ t('sets.mine') }}</mat-button-toggle>
           <mat-button-toggle value="explore">{{ t('sets.explore') }}</mat-button-toggle>
+          <mat-button-toggle value="people">{{ t('sets.people') }}</mat-button-toggle>
         </mat-button-toggle-group>
       }
 
@@ -106,6 +111,8 @@ const PAGE = 24;
             </hc-empty-state>
           }
         }
+      } @else if (tab() === 'people') {
+        <hc-people-lists [hobby]="hobby()" [section]="section()" />
       } @else {
         <form class="filters" (submit)="$event.preventDefault(); search(q.value)">
           <mat-form-field subscriptSizing="dynamic">
@@ -210,9 +217,11 @@ export class SetsPage {
   /** Pestaña de la URL (`?tab=explore`); sin sesión, siempre «Explorar». */
   readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
-  protected readonly tab = computed(() =>
-    this.auth.isAuthenticated() && this.tabParam() !== 'explore' ? 'mine' : 'explore',
-  );
+  protected readonly tab = computed<Tab>(() => {
+    const asked = this.tabParam();
+    if (!this.auth.isAuthenticated()) return 'explore';
+    return asked === 'explore' || asked === 'people' ? asked : 'mine';
+  });
   protected readonly loading = signal(true);
   protected readonly mine = signal<SetSummaryView[]>([]);
   protected readonly goals = computed(() =>
@@ -250,16 +259,16 @@ export class SetsPage {
       this.section();
       untracked(() => {
         if (tab === 'mine') this.loadMine(hobby);
-        else this.loadExplore(true, restored);
+        else if (tab === 'explore') this.loadExplore(true, restored);
         restored = false;
       });
     });
   }
 
-  protected setTab(tab: 'mine' | 'explore'): void {
+  protected setTab(tab: Tab): void {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: tab === 'explore' ? 'explore' : null },
+      queryParams: { tab: tab === 'mine' ? null : tab },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

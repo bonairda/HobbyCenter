@@ -121,6 +121,23 @@ export default async function globalSetup(): Promise<void> {
       });
       if (!card.ok()) throw new Error(`No se pudo crear la carta: ${await card.text()}`);
     }
+
+    // Y una caja sin abrir de uno de ellos (ADR-332)
+    const box = await api.post('/api/v1/admin/items', {
+      headers: auth,
+      data: {
+        hobby: 'tcg',
+        type: 'SEALED',
+        title: 'E2E Booster Box',
+        attributes: {
+          game: 'POKEMON',
+          kind: 'BOOSTER_BOX',
+          set: 'Edición E2E',
+          marketPrice: { amount: 14990, currency: 'EUR' },
+        },
+      },
+    });
+    if (!box.ok()) throw new Error(`No se pudo crear la caja: ${await box.text()}`);
   } finally {
     await api.dispose();
   }

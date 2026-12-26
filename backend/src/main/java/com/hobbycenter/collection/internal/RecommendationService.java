@@ -88,6 +88,7 @@ class RecommendationService {
 				SELECT ui.item_id FROM user_items ui JOIN peers p ON p.user_id = ui.user_id
 				WHERE ui.hobby_id = :hobby AND ui.in_collection AND ui.deleted_at IS NULL
 				  AND NOT EXISTS (SELECT 1 FROM user_items o WHERE o.user_id = :user AND o.item_id = ui.item_id AND o.deleted_at IS NULL)
+				  AND NOT EXISTS (SELECT 1 FROM recommendation_dismissals d WHERE d.user_id = :user AND d.item_id = ui.item_id)
 				GROUP BY ui.item_id
 				HAVING count(DISTINCT ui.user_id) >= 2
 				ORDER BY sum(p.shared) DESC, count(DISTINCT ui.user_id) DESC, ui.item_id
@@ -116,6 +117,26 @@ class RecommendationService {
 			.toList();
 	}
 
+	/** «No me interesa»: ese item no se le vuelve a proponer (ADR-328). */
+	@Transactional
+	void dismiss(UUID userId, UUID itemId) {
+		if (refs.summaries(Set.of(itemId)).isEmpty()) {
+			throw ApiException.notFound("Item");
+		}
+		jdbc.sql("INSERT INTO recommendation_dismissals (user_id, item_id) VALUES (:u, :i) ON CONFLICT DO NOTHING")
+			.param("u", userId)
+			.param("i", itemId)
+			.update();
+	}
+
+	@Transactional
+	void restore(UUID userId, UUID itemId) {
+		jdbc.sql("DELETE FROM recommendation_dismissals WHERE user_id = :u AND item_id = :i")
+			.param("u", userId)
+			.param("i", itemId)
+			.update();
+	}
+
 	/** Los {@value #SECTION_CANDIDATES} que tiene más gente. Sin contar deseos, los que tienen al menos dos personas. */
 	private List<UUID> top(UUID hobbyId, boolean wishlistToo) {
 		return jdbc.sql("SELECT item_id FROM user_items WHERE hobby_id = :hobby AND deleted_at IS NULL AND "
@@ -133,7 +154,10 @@ class RecommendationService {
 		}
 		Set<UUID> mine = user == null ? Set.of()
 				: new HashSet<>(jdbc
-					.sql("SELECT item_id FROM user_items WHERE user_id = :user AND item_id IN (:ids) AND deleted_at IS NULL")
+					.sql("""
+							SELECT item_id FROM user_items WHERE user_id = :user AND item_id IN (:ids) AND deleted_at IS NULL
+							UNION SELECT item_id FROM recommendation_dismissals WHERE user_id = :user AND item_id IN (:ids)
+							""")
 					.param("user", user)
 					.param("ids", ids)
 					.query(UUID.class)

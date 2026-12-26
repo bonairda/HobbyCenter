@@ -146,6 +146,16 @@ class CollectionFlowTests {
 			assertThat(json).extractingPath("$.byStatus.PLAYING").isEqualTo(1);
 		});
 
+		// Lo deseado que llega deja de desearse, salvo que se diga lo contrario (ADR-155, ADR-328)
+		String prefs = "{\"currency\":\"EUR\",\"updateCollection\":true,\"tradesInAccounts\":true,\"splitBy\":\"VALUE\",\"keepWished\":%s}";
+		for (boolean keep : new boolean[] { false, true }) {
+			assertThat(send(ana, "PUT", "/api/v1/me/record-preferences", prefs.formatted(keep))).hasStatusOk();
+			assertThat(send(ana, "PATCH", "/api/v1/me/items/" + azul, "{\"inCollection\":true}")).bodyJson()
+				.extractingPath("$.inWishlist")
+				.isEqualTo(keep);
+			assertThat(send(ana, "PUT", "/api/v1/me/items/" + azul, "{\"inWishlist\":true,\"wishlistPriority\":5}")).hasStatusOk();
+		}
+
 		// Perfil público: colección y wishlist sin precios ni notas
 		assertThat(mvc.get().uri("/api/v1/users/{u}/collection", ana.username())).hasStatusOk()
 			.bodyJson()

@@ -184,7 +184,7 @@ class CollectionService {
 			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
 		}
 		UserItem.State before = existing.map(UserItem::state).orElse(null);
-		UserItem.State merged = granted(before, merge(before, r, replace));
+		UserItem.State merged = granted(userId, before, merge(before, r, replace));
 		if (byHand) {
 			merged = bought(before, dated(before, merged));
 		}
@@ -669,11 +669,12 @@ class CollectionService {
 
 	/**
 	 * Lo que se deseaba y entra en la colección deja de desearse (ADR-155), venga de donde venga. Con
-	 * el item ya en la colección se puede volver a desear: otra copia u otra edición.
+	 * el item ya en la colección se puede volver a desear: otra copia u otra edición. Quien quiera que se
+	 * quede lo dice en Ajustes (ADR-328).
 	 */
-	private static UserItem.State granted(UserItem.State before, UserItem.State next) {
+	private UserItem.State granted(UUID userId, UserItem.State before, UserItem.State next) {
 		boolean arrives = next.inCollection() && before != null && !before.inCollection() && before.inWishlist();
-		return arrives ? UserItem.withoutWish(next) : next;
+		return arrives && !preferences.of(userId).keepWished() ? UserItem.withoutWish(next) : next;
 	}
 
 	private static <T> T pick(T value, T fallback) {

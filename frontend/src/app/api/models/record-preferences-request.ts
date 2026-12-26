@@ -4,6 +4,7 @@
 export interface RecordPreferencesRequest {
   cardLanguage?: string;
   currency: string;
+  keepWished?: boolean;
   splitBy: string;
   tradesInAccounts?: boolean;
   updateCollection?: boolean;

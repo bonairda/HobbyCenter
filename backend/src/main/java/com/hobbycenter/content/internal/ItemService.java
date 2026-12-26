@@ -171,9 +171,8 @@ class ItemService {
 	private static String priceOf(List<ContentTypeSummary> types, UUID hobbyId, UUID typeId) {
 		return types.stream()
 			.filter(t -> hobbyId != null && t.hobbyId().equals(hobbyId) && (typeId == null || t.id().equals(typeId)))
-			.map(ContentTypeSummary::setGrouping)
-			.filter(g -> g != null && g.price() != null)
-			.map(HobbyCatalog.SetGrouping::price)
+			.map(ContentTypeSummary::priceAttribute)
+			.filter(java.util.Objects::nonNull)
 			.findFirst()
 			.orElse(null);
 	}

@@ -11,7 +11,7 @@ import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -102,7 +102,7 @@ const PAGE_SIZE = 24;
               <a
                 mat-menu-item
                 [routerLink]="['/h', hobby(), 'items', 'new']"
-                [queryParams]="{ type: type() ?? section()?.contentType }"
+                [queryParams]="{ type: section() ? searchType() : type() }"
               >
                 <mat-icon>post_add</mat-icon>{{ t('catalog.propose') }}
               </a>
@@ -110,7 +110,20 @@ const PAGE_SIZE = 24;
           }
         </header>
 
-        <!-- Con sección, el tipo ya está elegido (ADR-195) -->
+        <!-- Con sección, el tipo ya está elegido (ADR-195), salvo que tenga más: cartas y precintado (ADR-332) -->
+        @if (sectionTypes(d.contentTypes); as types) {
+          <mat-chip-listbox
+            class="types"
+            [attr.aria-label]="t('catalog.typeFilter')"
+            [value]="searchType()"
+            (change)="pickSectionType($event)"
+            hideSingleSelectionIndicator
+          >
+            @for (ct of types; track ct.code) {
+              <mat-chip-option [value]="ct.code">{{ ct.name }}</mat-chip-option>
+            }
+          </mat-chip-listbox>
+        }
         @if (!section() && withItems(d.contentTypes).length > 1) {
           <mat-chip-listbox
             class="types"
@@ -569,9 +582,11 @@ export class Catalog {
     equal: (a, b) => a?.code === b?.code,
   });
   /** Tipo con el que se busca: el de la ruta, el de la sección o el único con items (así salen ya sus filtros). */
-  private readonly searchType = computed(
-    () => this.section()?.contentType ?? this.type() ?? this.onlyType(),
-  );
+  protected readonly searchType = computed(() => {
+    const s = this.section();
+    if (!s) return this.type() ?? this.onlyType();
+    return s.otherTypes.find((t) => t === this.type()) ?? s.contentType;
+  });
   private readonly onlyType = computed(() => {
     const used = Object.entries(this.typeCounts() ?? {}).filter(([, n]) => n > 0);
     return used.length === 1 ? used[0][0] : undefined;
@@ -759,6 +774,13 @@ export class Catalog {
     });
   }
 
+  /** Los tipos de la sección; null si solo tiene uno. */
+  protected sectionTypes<T extends { code: string }>(types: T[]): T[] | null {
+    const s = this.section();
+    if (!s?.otherTypes.length) return null;
+    return types.filter((t) => t.code === s.contentType || s.otherTypes.includes(t.code));
+  }
+
   /** Tipos con items (los vacíos no se ofrecen, salvo el elegido); sin recuentos, todos. */
   protected withItems<T extends { code: string }>(types: T[]): T[] {
     const counts = this.typeCounts();
@@ -791,6 +813,12 @@ export class Catalog {
     this.router.navigate(
       code ? ['/h', this.hobby(), 'catalog', code] : ['/h', this.hobby(), 'catalog'],
     );
+  }
+
+  /** Aquí no hay «Todos»: volver a tocar el elegido lo deja como está. */
+  protected pickSectionType(e: MatChipListboxChange): void {
+    if (e.value) this.selectType(e.value === this.section()?.contentType ? '' : e.value);
+    else e.source.value = this.searchType();
   }
 
   protected setQuery(value: string): void {

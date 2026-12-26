@@ -39,6 +39,9 @@ class MarketplaceFlowTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	@Autowired
+	List<com.hobbycenter.files.FileReferences> fileReferences;
+
 	@Test
 	void listOfferNegotiateTradeAndRate() throws InterruptedException {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
@@ -149,6 +152,24 @@ class MarketplaceFlowTests {
 		assertThat(send(carol, "GET", txUri, null)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(send(bob, "POST", txUri + "/ship", null)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 		assertThat(send(ana, "POST", txUri + "/ship", null)).bodyJson().extractingPath("$.status").isEqualTo("SHIPPED");
+		// Con qué lo manda (ADR-331): lo escribe quien envía y lo ven los dos
+		UUID photo = packagePhoto(ana);
+		assertThat(send(bob, "PUT", txUri + "/shipment", "{\"tracking\":\"PQ123\"}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(ana, "PUT", txUri + "/shipment", "{\"tracking\":\"<b>\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(ana, "PUT", txUri + "/shipment", "{\"photoFileIds\":[\"%s\"]}".formatted(packagePhoto(bob))))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(ana, "PUT", txUri + "/shipment",
+				"{\"carrier\":\" Correos \",\"tracking\":\"PQ4F6E0123456780\",\"photoFileIds\":[\"%s\"]}".formatted(photo))).hasStatusOk();
+		assertThat(send(bob, "GET", txUri, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.canEditShipment").isEqualTo(false);
+			assertThat(json).extractingPath("$.shipments[0].role").isEqualTo("SELLER");
+			assertThat(json).extractingPath("$.shipments[0].carrier").isEqualTo("Correos");
+			assertThat(json).extractingPath("$.shipments[0].tracking").isEqualTo("PQ4F6E0123456780");
+			assertThat(json).extractingPath("$.shipments[0].photos[0].id").isEqualTo(photo.toString());
+		});
+		assertThat(send(admin, "GET", txUri, null)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(fileReferences).anySatisfy(r -> assertThat(r.inUse(List.of(photo))).containsExactly(photo));
+		await(bob, "/api/v1/me/notifications", b -> JsonPath.<List<String>>read(b, "$.content[*].payload.status").contains("TRACKING"));
 		assertThat(send(bob, "POST", txUri + "/messages", "{\"body\":\"¡Recibido mañana!\"}")).hasStatus(HttpStatus.CREATED);
 		assertThat(send(ana, "GET", txUri + "/messages", null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$[0].body").isEqualTo("¡Recibido mañana!");
@@ -263,6 +284,16 @@ class MarketplaceFlowTests {
 		assertThat(send(bob, "GET", "/api/v1/marketplace/listings/" + listing, null)).bodyJson()
 			.extractingPath("$.status")
 			.isEqualTo("RESERVED");
+	}
+
+	private UUID packagePhoto(LoggedIn owner) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO files (id, owner_id, bucket, object_key, content_type, size_bytes, checksum_sha256, purpose, visibility)
+				SELECT :id, u.id, 'test', 'package-photo/' || :id, 'image/png', 1, repeat('0', 64), 'PACKAGE_PHOTO', 'PUBLIC'
+				FROM users u WHERE u.email = :e
+				""").param("id", id).param("e", owner.email()).update();
+		return id;
 	}
 
 	private UUID gameItem(String title) {

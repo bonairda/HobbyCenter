@@ -27,7 +27,7 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) TraderView buyer,
 			Long amountCents, @Schema(requiredMode = REQUIRED) String currency,
 			@Schema(requiredMode = REQUIRED) String status, Instant disputedAt, String resolution, String resolutionNote,
-			Instant resolvedAt) {
+			Instant resolvedAt, @Schema(requiredMode = REQUIRED) List<ShipmentView> shipments) {
 	}
 
 	record ResolveDisputeRequest(@Schema(requiredMode = REQUIRED) String outcome, String note) {
@@ -166,7 +166,21 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED, description = "Completada y sin traspasar aún a mi colección") boolean canUpdateCollection,
 			@Schema(description = "Cuándo envió el comprador lo que da a cambio") Instant buyerShippedAt,
 			@Schema(requiredMode = REQUIRED, description = "Puede decir que ha enviado lo que da a cambio") boolean canShipMine,
-			@Schema(requiredMode = REQUIRED, description = "La otra parte ya valoró; se ve al valorar") boolean feedbackWaiting) {
+			@Schema(requiredMode = REQUIRED, description = "La otra parte ya valoró; se ve al valorar") boolean feedbackWaiting,
+			@Schema(requiredMode = REQUIRED, description = "Con qué ha mandado cada parte lo suyo") List<ShipmentView> shipments,
+			@Schema(requiredMode = REQUIRED, description = "Mando algo y puedo apuntar cómo va") boolean canEditShipment) {
+	}
+
+	/** @param role quién lo manda: SELLER o BUYER (en un intercambio) */
+	record ShipmentView(@Schema(requiredMode = REQUIRED) String role, String carrier, String tracking,
+			@Schema(requiredMode = REQUIRED) List<ShipmentPhotoView> photos) {
+	}
+
+	record ShipmentPhotoView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String url,
+			@Schema(requiredMode = REQUIRED) String thumbUrl) {
+	}
+
+	record ShipmentRequest(String carrier, String tracking, List<UUID> photoFileIds) {
 	}
 
 	record MessageView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) TraderView author,

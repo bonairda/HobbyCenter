@@ -3708,3 +3708,57 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Con gente apuntada, una tienda o una persona solo puede abrirlo a más gente: ni cerrarlo a Premium ni quitar a quien ya participa.
 - **Descartado:** cobrar por participar o vender papeletas. La Ley 13/2011 llama rifa al sorteo entre quienes compran una papeleta y hace falta autorización previa de la DGOJ; además, los pagos en la app están desactivados ([ADR-106](#adr-106)).
 - **Consecuencias:** en «Solo Premium» el plan se comprueba al apuntarse; si caduca después, se sigue participando. Antes de publicar el primero conviene que lo revise un profesional: no hemos encontrado un criterio oficial sobre sorteos reservados a quien paga una suscripción.
+
+### ADR-328 · «No me interesa» y deseados que se quedan <a id="adr-328"></a>
+
+- **Contexto:** en webs parecidas se pide poder quitar una recomendación y elegir qué pasa con lo deseado al conseguirlo. Lo segundo ya se quita solo ([ADR-155](#adr-155)), pero sin poder evitarlo.
+- **Decisión:**
+  - Cada recomendación lleva un botón para quitarla. Se guarda en `recommendation_dismissals`, no vuelve a salir en ningún dispositivo y se puede deshacer en el momento.
+  - `record_preferences.keep_wished`, en Ajustes → Al apuntar: lo que entra en la colección sigue en deseados. Desactivado, como hasta ahora.
+- **Descartado:** usar lo descartado para recomendar otras cosas: con tan poca gente quitaría más de lo que afina. Quitarlo también del catálogo: ahí se busca, no se propone.
+- **Consecuencias:** al unir dos items, lo descartado pasa al que queda. Sale en la descarga de datos y se borra con la cuenta.
+
+### ADR-329 · Reseñas a medias <a id="adr-329"></a>
+
+- **Contexto:** al salir de la ficha se perdía lo escrito.
+- **Decisión:** la nota y el texto se guardan en el dispositivo mientras se escriben (`core/network/drafts.ts`) y vuelven al abrir la ficha. Se borran al publicar, al cancelar y al cerrar sesión. Cada persona tiene los suyos.
+- **Descartado:** guardarlos en el servidor: habría que moderar y borrar texto que nadie ha querido publicar.
+- **Consecuencias:** un borrador no pasa de un dispositivo a otro. Otro formulario largo puede usar `readDraft` y `writeDraft`.
+
+### ADR-330 · Listas de la gente <a id="adr-330"></a>
+
+- **Contexto:** las listas públicas solo se encontraban desde el perfil de su autor o en el buscador.
+- **Decisión:**
+  - Pestaña «De la gente» en las listas de cada hobby (`GET /me/discover-lists`): listas públicas y no vacías de otras personas, las más guardadas primero, con el botón de guardar.
+  - Una lista sin hobby cuenta como de uno si al menos la mitad de sus items son de él; con sección, si lo son de esa sección.
+  - No salen las de quien no enseña sus listas ni las de gente con la que hay un bloqueo.
+- **Descartado:** mezclarlas con «Explorar»: allí hay miles de expansiones y quedaban al final.
+- **Consecuencias:** se miran las 300 más guardadas que puedan ser del hobby y 30 items de cada una. Si algún día hay más, habrá que guardar el hobby de cada lista.
+
+### ADR-331 · Con qué se envía una venta <a id="adr-331"></a>
+
+- **Contexto:** en una disputa por un paquete que no llega no había nada que mirar. Las tiendas ya ponían el seguimiento en sus pedidos; las ventas entre personas, no.
+- **Decisión:**
+  - Quien manda algo (quien vende y, en un intercambio, también quien compra) puede poner empresa, número de seguimiento y hasta cuatro fotos del paquete. Todo es opcional y se cambia hasta que se cierra la transacción (`marketplace_shipments`).
+  - Lo ven las dos partes y quien resuelve la disputa. Si el número llega después de marcarlo como enviado, se avisa a la otra parte.
+- **Descartado:** consultar el estado a las empresas de transporte: cada una pide su contrato y su clave. Enlazar a su web: el nombre lo escribe la persona y no se sabe cuál es.
+- **Consecuencias:** las fotos usan el propósito `PACKAGE_PHOTO` y se pide tapar la dirección. Se borran con la cuenta de quien las puso.
+
+### ADR-332 · Productos precintados <a id="adr-332"></a>
+
+- **Contexto:** quien colecciona cartas también guarda sobres y cajas sin abrir, y no había dónde apuntarlos ni su valor.
+- **Decisión:**
+  - Tipo de contenido `SEALED` («Precintado») en Juegos de cartas, con el mismo atributo de sección (`game`). Se colecciona, no se sigue ni entra en los sets.
+  - Fuente: TCGCSV ([ADR-246](#adr-246)), que ya se usa para otros juegos. Un producto es precintado si no tiene número, rareza ni tipo de carta; su clase sale del nombre (`SealedProducts`). Las cajas de cajas y los códigos del juego en línea no entran.
+  - Una integración por juego (`SEALED_<JUEGO>`), con sus precios al día cada semana. Entran activas en los juegos que ya tienen cartas, y ahí la primera importación arranca sola.
+  - Qué atributo es el precio de un tipo lo dice `content_types.price_attribute`; ya no depende de que el tipo tenga sets.
+  - En el catálogo, un juego con más de un tipo los enseña como «Carta» y «Precintado», sin «Todos» (`HobbySectionNav.otherTypes`).
+- **Descartado:** meterlos como cartas: ensuciarían los sets, los mazos y el escáner. Un hobby aparte: son del mismo juego.
+- **Consecuencias:** el precio es el de TCGplayer, en Estados Unidos y pasado a euros; muchos productos antiguos no lo tienen. Los nombres vienen en inglés.
+
+### ADR-333 · Precio de cartas graduadas: sin fuente <a id="adr-333"></a>
+
+- **Contexto:** se quiere el precio de una carta según la empresa y la nota. Cada copia ya guarda empresa, nota y el valor que le ponga su dueño ([ADR-248](#adr-248)).
+- **Decisión:** no se añade. Ninguna fuente encontrada es gratuita, vale para una app con plan de pago y cubre todos los juegos. Pokémon Price Tracker tiene ventas de graduadas, pero solo de Pokémon, y el uso comercial exige su plan de 99 $ al mes; PriceCharting pide suscripción.
+- **Descartado:** calcularlo multiplicando el precio sin graduar: sería inventarlo, la diferencia cambia mucho de una carta a otra.
+- **Consecuencias:** si se contrata una, entra como otro `PriceSource` ([ADR-100](#adr-100)).

@@ -801,3 +801,14 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | PUT · DELETE | `/raffles/hosted/{id}` | 🔐 quien lo organiza | Con gente apuntada no se puede empeorar (409 `raffle-started`) |
 | GET · POST · PUT · DELETE | `/admin/raffles` · `/admin/raffles/{id}` | 🛡️ `notification.broadcast` | `{title, text, terms, imageId, link, access, people, segments, startsAt, endsAt, prizes, popup, autoDraw, published}` |
 | POST | `/admin/raffles/{id}/draw` | 🛡️ `notification.broadcast` | Saca los ganadores: solo una vez y ya terminado |
+
+### 0.32.0
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| PUT · DELETE | `/me/recommendations/{itemId}/dismissed` | 🔐 | «No me interesa» y deshacerlo (204; [ADR-328](08-registro-decisiones.md#adr-328)) |
+| GET | `/me/discover-lists?hobby=&section=&page=&size=` | 🔐 | Listas públicas de otras personas, las más guardadas primero ([ADR-330](08-registro-decisiones.md#adr-330)) |
+| PUT | `/marketplace/transactions/{id}/shipment` | 🔐 quien envía | `{carrier?, tracking?, photoFileIds?}`; vacío, lo quita. 422 si no envía nada o la transacción está cerrada ([ADR-331](08-registro-decisiones.md#adr-331)) |
+
+- `TransactionView` y `DisputeView` llevan `shipments`; la primera, también `canEditShipment`.
+- `/me/record-preferences` lleva `keepWished`. Las secciones del menú llevan `otherTypes` ([ADR-332](08-registro-decisiones.md#adr-332)).

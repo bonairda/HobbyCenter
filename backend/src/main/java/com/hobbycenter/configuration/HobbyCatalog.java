@@ -61,10 +61,11 @@ public interface HobbyCatalog {
 	 * @param setGrouping qué atributos hacen de set de este tipo (ADR-116); null si sus items no van en
 	 *     sets
 	 * @param ownSection {@code content_types.section_attribute}; usar {@link #sectionAttribute()}
+	 * @param ownPrice {@code content_types.price_attribute}; usar {@link #priceAttribute()}
 	 */
 	record ContentTypeSummary(UUID id, UUID hobbyId, String hobbySlug, boolean hobbyActive, String code,
 			Map<String, String> name, String icon, boolean collectible, boolean trackable, Integer schemaVersion,
-			boolean sellable, SetGrouping setGrouping, String ownSection) {
+			boolean sellable, SetGrouping setGrouping, String ownSection, String ownPrice) {
 
 		/**
 		 * Atributo que divide el hobby en secciones (ADR-124, ADR-195): el propio del tipo o, si no lo
@@ -72,6 +73,11 @@ public interface HobbyCatalog {
 		 */
 		public String sectionAttribute() {
 			return ownSection != null ? ownSection : setGrouping == null ? null : setGrouping.group();
+		}
+
+		/** Atributo con el precio de mercado (ADR-332): el propio del tipo o el de sus sets. Null: no tiene. */
+		public String priceAttribute() {
+			return ownPrice != null ? ownPrice : setGrouping == null ? null : setGrouping.price();
 		}
 
 		public boolean isPublic() {

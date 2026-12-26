@@ -4,16 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
 
-import com.hobbycenter.configuration.HobbyCatalog.SetGrouping;
 import org.junit.jupiter.api.Test;
 
 class MarketPricesTests {
 
-	private static final SetGrouping CARDS = new SetGrouping("setCode", "set", "collectorNumber", "rarity", "game", null,
-			null, "marketPrice");
-
 	private static String url(String title, Map<String, Object> attributes) {
-		return MarketPrices.url(title, attributes, CARDS);
+		return MarketPrices.url(title, attributes, (String) attributes.get("game"), "collectorNumber");
 	}
 
 	@Test

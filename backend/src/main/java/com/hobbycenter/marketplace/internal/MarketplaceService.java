@@ -125,11 +125,14 @@ class MarketplaceService {
 
 	private final TradeBooks trades;
 
+	private final Shipments shipments;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
 			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard,
 			com.hobbycenter.collection.WishlistAlerts wishlistAlerts, ProtectedPaymentService payments,
-			com.hobbycenter.ledger.LedgerBooks ledger, TradeBooks trades) {
+			com.hobbycenter.ledger.LedgerBooks ledger, TradeBooks trades, Shipments shipments) {
+		this.shipments = shipments;
 		this.trades = trades;
 		this.ledger = ledger;
 		this.payments = payments;
@@ -820,6 +823,24 @@ class MarketplaceService {
 				"market:" + t.id());
 	}
 
+	/** Cómo va el envío de quien pregunta: al marcarlo o después, hasta que se cierra (ADR-331). */
+	TransactionView saveShipment(UUID id, UUID userId, MarketplaceDtos.ShipmentRequest request) {
+		Tx t = partyTx(id, userId);
+		require(canEditShipment(t, userId), "Only who sends something in an open transaction can say how");
+		boolean tracked = shipments.save(id, userId, request);
+		boolean seller = t.sellerId().equals(userId);
+		if (tracked && (seller ? t.shippedAt() : t.buyerShippedAt()) != null) {
+			events.publishEvent(new TransactionUpdated(seller ? t.buyerId() : t.sellerId(), userId, id,
+					title(findListing(t.listingId()).itemId()), "TRACKING"));
+		}
+		return transaction(id, userId);
+	}
+
+	private static boolean canEditShipment(Tx t, UUID userId) {
+		return (t.sellerId().equals(userId) || t.trade() && t.buyerId().equals(userId))
+				&& Set.of("AGREED", "SHIPPED", "DISPUTED").contains(t.status());
+	}
+
 	/** En un intercambio, el comprador dice que ha mandado lo suyo (el vendedor, con {@code ship}). */
 	private TransactionView shipMine(Tx t, UUID userId) {
 		require(t.trade() && t.buyerId().equals(userId), "Only the buyer of a trade sends something back");
@@ -873,7 +894,7 @@ class MarketplaceService {
 			TransactionView v = txViews(List.of(t), t.buyerId()).getFirst();
 			Resolution r = resolution(t.id());
 			out.add(new DisputeView(t.id(), v.item(), v.seller(), v.buyer(), v.amountCents(), v.currency(), v.status(),
-					t.disputedAt(), r.resolution(), r.note(), r.at()));
+					t.disputedAt(), r.resolution(), r.note(), r.at(), v.shipments()));
 		}
 		return out;
 	}
@@ -1126,6 +1147,7 @@ class MarketplaceService {
 			.update();
 		jdbc.sql("UPDATE marketplace_messages SET body = '[eliminado]' WHERE author_id = :u").param("u", userId).update();
 		jdbc.sql("UPDATE marketplace_feedback SET comment = NULL WHERE from_user_id = :u").param("u", userId).update();
+		jdbc.sql("DELETE FROM marketplace_shipments WHERE user_id = :u").param("u", userId).update();
 	}
 
 	Map<String, Object> export(UUID userId) {
@@ -1142,6 +1164,10 @@ class MarketplaceService {
 				SELECT id, listing_id, CASE WHEN seller_id = :u THEN 'SELLER' ELSE 'BUYER' END AS role, amount_cents,
 				       currency, status, created_at, completed_at
 				FROM marketplace_transactions WHERE seller_id = :u OR buyer_id = :u ORDER BY id
+				""").param("u", userId).query().listOfRows());
+		data.put("shipments", jdbc.sql("""
+				SELECT transaction_id, carrier, tracking, photo_file_ids::text AS photos, updated_at FROM marketplace_shipments
+				WHERE user_id = :u ORDER BY updated_at
 				""").param("u", userId).query().listOfRows());
 		data.put("messages", jdbc.sql("""
 				SELECT transaction_id, body, created_at FROM marketplace_messages WHERE author_id = :u ORDER BY id
@@ -1228,6 +1254,7 @@ class MarketplaceService {
 			.query((rs, n) -> new Fb(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3),
 					rs.getString(4), rs.getTimestamp(5).toInstant()))
 			.list();
+		Map<UUID, List<Shipments.Shipment>> sent = shipments.of(rows.stream().map(Tx::id).toList());
 		List<TransactionView> out = new ArrayList<>();
 		for (Tx t : rows) {
 			boolean seller = t.sellerId().equals(viewer);
@@ -1260,7 +1287,13 @@ class MarketplaceService {
 					"COMPLETED".equals(s) && (seller ? t.sellerCollectionAt() : t.buyerCollectionAt()) == null,
 					t.buyerShippedAt(), !seller && t.trade() && t.buyerShippedAt() == null
 							&& ("AGREED".equals(s) || "SHIPPED".equals(s)),
-					hidden(mine, theirs)));
+					hidden(mine, theirs),
+					sent.getOrDefault(t.id(), List.of())
+						.stream()
+						.map(x -> new MarketplaceDtos.ShipmentView(x.userId().equals(t.sellerId()) ? "SELLER" : "BUYER",
+								x.carrier(), x.tracking(), x.photos()))
+						.toList(),
+					canEditShipment(t, viewer)));
 		}
 		return out;
 	}

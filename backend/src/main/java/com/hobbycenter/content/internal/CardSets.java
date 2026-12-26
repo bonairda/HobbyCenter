@@ -102,7 +102,8 @@ class CardSets {
 	}
 
 	private List<HobbySection> readSections(List<ContentTypeSummary> types) {
-		List<HobbySection> out = new ArrayList<>();
+		// Dos tipos pueden compartir secciones: el primero manda y los demás se apuntan a ella
+		Map<String, HobbySection> out = new java.util.LinkedHashMap<>();
 		for (ContentTypeSummary type : types) {
 			String attribute = type.sectionAttribute();
 			Set<String> used = sectionsWithItems(type.id(), attribute);
@@ -112,9 +113,12 @@ class CardSets {
 				.ifPresent(a -> a.options()
 					.stream()
 					.filter(o -> used.contains(o.value()))
-					.forEach(o -> out.add(new HobbySection(type.id(), attribute, o.value(), o.label()))));
+					.forEach(o -> out.merge(type.hobbyId() + ":" + o.value(),
+							new HobbySection(type.id(), attribute, o.value(), o.label(), List.of()),
+							(s, more) -> new HobbySection(s.contentTypeId(), s.attribute(), s.code(), s.label(),
+									java.util.stream.Stream.concat(s.others().stream(), java.util.stream.Stream.of(type.id())).toList()))));
 		}
-		return out;
+		return List.copyOf(out.values());
 	}
 
 	/** Atributo que separa las secciones entre esos tipos; null si no se pide sección o no se dividen. */

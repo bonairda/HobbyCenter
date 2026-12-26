@@ -827,7 +827,8 @@
       "cardLanguage": "Language of my cards",
       "splitHint": "How the total is divided when you buy several things together",
       "updateCollection": "Update my collection too when recording",
-      "tradesInAccounts": "Count trades in purchases and sales"
+      "tradesInAccounts": "Count trades in purchases and sales",
+      "keepWished": "Keep what I add to my collection in my wishlist"
     }
   },
   "admin": {
@@ -2223,7 +2224,10 @@
     "following": "Following",
     "recommendations": "You might like",
     "sellable": "Can be sold",
-    "options": "Hobby options"
+    "options": "Hobby options",
+    "notInterested": "Not interested",
+    "notInterestedNamed": "Not interested: {{title}}",
+    "dismissed": "“{{title}}” won’t show up here again"
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -3310,7 +3314,8 @@
       "COMPLETED": "Received",
       "DISPUTED": "Disputed",
       "CANCELLED": "Cancelled",
-      "TRADE_SENT": "on its way from the other side"
+      "TRADE_SENT": "on its way from the other side",
+      "TRACKING": "now has a tracking number"
     },
     "txStatusHelp": {
       "AGREED_SELLER": "Agree on payment and shipping by message. When you send or hand it over, mark it as shipped.",
@@ -3478,7 +3483,18 @@
     },
     "feedbackWaiting": "@{{username}} has already rated you. You will see it once you leave your rating.",
     "youOwn": "{count, plural, one {You own # copy} other {You own # copies}}",
-    "sellCta": "Sell"
+    "sellCta": "Sell",
+    "shipment": {
+      "title": "Shipping details",
+      "carrier": "Carrier",
+      "tracking": "Tracking number",
+      "trackingError": "4 to 60 letters, digits or hyphens",
+      "hint": "Cover the address in the photos.",
+      "mine": "Your shipment",
+      "theirs": "Shipment from @{{username}}",
+      "add": "Add shipping details",
+      "edit": "Change shipping details"
+    }
   },
   "scan": {
     "preparing": "Getting the reader ready…",
@@ -4502,7 +4518,11 @@
       "unpriced": "{count, plural, one {# without a price or worth very little: not counted.} other {# without a price or worth very little: not counted.}}"
     },
     "notUnderstood": "Nothing matches: {{what}}",
-    "wishlistConfirm": "{count, plural, one {Add # to your wishlist?} other {Add # to your wishlist?}}"
+    "wishlistConfirm": "{count, plural, one {Add # to your wishlist?} other {Add # to your wishlist?}}",
+    "people": "From people",
+    "peopleEmpty": "No public lists from other people yet",
+    "saveNamed": "Save “{{name}}”, {{count}}",
+    "unsaveNamed": "Remove “{{name}}” from my saved lists, {{count}}"
   },
   "itemParts": {
     "range": "Go to",

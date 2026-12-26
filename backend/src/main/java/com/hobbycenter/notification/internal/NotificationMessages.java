@@ -75,6 +75,7 @@ class NotificationMessages {
 			case "PAID" -> en ? "payment received" : "pago recibido";
 			case "SHIPPED" -> en ? "on its way" : "enviado";
 			case "TRADE_SENT" -> en ? "the other part of the trade is on its way" : "la otra parte del intercambio va de camino";
+			case "TRACKING" -> en ? "it now has a tracking number" : "ya tiene número de seguimiento";
 			case "COMPLETED" -> en ? "completed" : "completado";
 			case "CANCELLED" -> (en ? "cancelled" : "cancelado") + reason;
 			case "EXPIRED" -> en ? "expired" : "caducado";

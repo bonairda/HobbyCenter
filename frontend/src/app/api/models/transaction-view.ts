@@ -3,6 +3,7 @@
 
 import { FeedbackView } from '../models/feedback-view';
 import { MarketItemView } from '../models/market-item-view';
+import { ShipmentView } from '../models/shipment-view';
 import { TraderView } from '../models/trader-view';
 export interface TransactionView {
   amountCents?: number;
@@ -15,6 +16,11 @@ export interface TransactionView {
   canCancel: boolean;
   canComplete: boolean;
   canDispute: boolean;
+
+  /**
+   * Mando algo y puedo apuntar cómo va
+   */
+  canEditShipment: boolean;
   canReview: boolean;
   canShip: boolean;
 
@@ -49,6 +55,11 @@ export interface TransactionView {
   quantity: number;
   role: string;
   seller: TraderView;
+
+  /**
+   * Con qué ha mandado cada parte lo suyo
+   */
+  shipments: Array<ShipmentView>;
   shippedAt?: string;
   status: string;
   theirFeedback?: FeedbackView;

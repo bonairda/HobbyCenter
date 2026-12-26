@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -172,6 +173,12 @@ class MarketplaceController {
 	@PostMapping("/marketplace/transactions/{id}/{action}")
 	TransactionView updateTransaction(@PathVariable UUID id, @PathVariable String action) {
 		return service.act(id, CurrentUser.id(), action);
+	}
+
+	/** Con qué mando lo mío: empresa, número de seguimiento y fotos del paquete; vacío, se quita (ADR-331). */
+	@PutMapping("/marketplace/transactions/{id}/shipment")
+	TransactionView saveTransactionShipment(@PathVariable UUID id, @RequestBody MarketplaceDtos.ShipmentRequest request) {
+		return service.saveShipment(id, CurrentUser.id(), request);
 	}
 
 	/** Aplica la transacción completada a mi colección (una vez). */
