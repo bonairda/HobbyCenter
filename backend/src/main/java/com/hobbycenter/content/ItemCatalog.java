@@ -151,6 +151,9 @@ public interface ItemCatalog {
 					"section: required, one of the sections of the hobby"));
 	}
 
+	/** La sección de cada uno de esos items; los que no tienen, no salen. */
+	Map<UUID, String> sectionOf(Collection<UUID> itemIds);
+
 	/** De esos items, los que son de una sección. */
 	java.util.Set<UUID> inSection(Collection<UUID> itemIds, String section);
 

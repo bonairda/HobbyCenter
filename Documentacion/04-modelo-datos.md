@@ -705,3 +705,7 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 
 - **calendar_feeds** (Collection, [ADR-340](08-registro-decisiones.md#adr-340)) — `user_id` PK, `token_hash` único (SHA-256 del código), `language`, `created_at`, `read_at` (última lectura).
 - **wishlist_alert_settings.market_alerted_at** — cuándo se avisó de que el mercado llegó al máximo; vacío si está por encima ([ADR-337](08-registro-decisiones.md#adr-337)).
+
+### 0.33.1 (V156)
+
+- **items** — índice parcial por `merged_into_id` ([ADR-342](08-registro-decisiones.md#adr-342)).

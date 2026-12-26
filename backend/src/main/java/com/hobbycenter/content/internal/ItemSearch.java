@@ -357,6 +357,19 @@ class ItemSearch {
 			params.put("sectionAttr", sectionAttribute);
 			params.put("section", section);
 		}
+		// Los que empiezan por el texto van siempre primero: si ya llenan la lista, no hay que ordenar el resto,
+		// que con «char» son 15.000 cartas de tipo «Character» (ADR-342)
+		List<UUID> starting = bind(jdbc.sql("""
+				SELECT i.id FROM items i
+				WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)%s
+				  AND hc_unaccent(lower(i.title)) LIKE hc_unaccent(lower(:like)) || '%%' ESCAPE '\\'
+				ORDER BY similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:q))) DESC,
+				         i.popularity_rank NULLS LAST, i.title
+				LIMIT :limit
+				""".formatted(hobby)), params).query(UUID.class).list();
+		if (starting.size() == limit) {
+			return starting;
+		}
 		String names = nameQuery(q);
 		if (names != null) {
 			params.put("names", names);

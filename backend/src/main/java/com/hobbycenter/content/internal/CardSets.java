@@ -158,6 +158,26 @@ class CardSets {
 	}
 
 	@Transactional(readOnly = true)
+	Map<UUID, String> sectionOf(Collection<UUID> itemIds) {
+		Map<UUID, String> out = new java.util.HashMap<>();
+		if (itemIds.isEmpty()) {
+			return out;
+		}
+		for (ContentTypeSummary type : typesWithSections(null)) {
+			jdbc.sql("""
+					SELECT id, attributes ->> :attr AS section FROM items
+					WHERE id IN (:ids) AND content_type_id = :type AND attributes ->> :attr IS NOT NULL
+					""")
+				.param("ids", itemIds)
+				.param("type", type.id())
+				.param("attr", type.sectionAttribute())
+				.query((rs, n) -> out.put(rs.getObject("id", UUID.class), rs.getString("section")))
+				.list();
+		}
+		return out;
+	}
+
+	@Transactional(readOnly = true)
 	Set<UUID> inSection(Collection<UUID> itemIds, String section) {
 		Set<UUID> out = new HashSet<>();
 		if (itemIds.isEmpty()) {

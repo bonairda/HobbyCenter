@@ -166,10 +166,13 @@ class MarketSearch {
 			}
 			Set<UUID> ids = listed.stream().map(Listed::item).collect(java.util.stream.Collectors.toSet());
 			var sections = items.sections(id);
+			Map<UUID, String> sectionOf = sections.isEmpty() ? Map.of() : items.sectionOf(ids);
 			for (var s : sections) {
-				Set<UUID> in = items.inSection(ids, s.code());
 				add(out, h.slug(), s.code(), s.label(), true,
-						listed.stream().filter(l -> in.contains(l.item())).mapToLong(Listed::count).sum());
+						listed.stream()
+							.filter(l -> s.code().equals(sectionOf.get(l.item())))
+							.mapToLong(Listed::count)
+							.sum());
 			}
 			if (sections.isEmpty()) {
 				hobbies.contentTypes()

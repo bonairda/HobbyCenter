@@ -100,11 +100,9 @@ class ItemCatalogService implements ItemCatalog {
 		if (ids.isEmpty()) {
 			return Map.of();
 		}
-		return items.findLive(new HashSet<>(ids))
+		return items.findRows(new HashSet<>(ids))
 			.stream()
-			.map(i -> new ItemSummary(i.getId(), i.getHobbyId(), i.getContentTypeId(), i.getTitle(),
-					Map.copyOf(i.getTitleI18n()), i.getSlug(), i.getCoverFileId(), i.getReleaseDate(),
-					i.getAttributes(), i.getStatus().name(), i.getMergedIntoId()))
+			.map(ItemRow::summary)
 			.collect(Collectors.toMap(ItemSummary::id, Function.identity()));
 	}
 
@@ -333,6 +331,11 @@ class ItemCatalogService implements ItemCatalog {
 	@Override
 	public java.util.Set<UUID> inPart(Collection<UUID> itemIds, UUID hobbyId, String part) {
 		return cardSets.inPart(itemIds, hobbyId, part);
+	}
+
+	@Override
+	public Map<UUID, String> sectionOf(Collection<UUID> itemIds) {
+		return cardSets.sectionOf(itemIds);
 	}
 
 	@Override

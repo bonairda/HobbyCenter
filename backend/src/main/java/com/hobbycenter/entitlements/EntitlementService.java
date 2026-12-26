@@ -72,6 +72,9 @@ public interface EntitlementService {
 			@Schema(requiredMode = REQUIRED) Instant startedAt, Instant endsAt) {
 	}
 
+	/** De esas personas, las que tienen la ventaja: para listas, sin preguntar una a una (ADR-342). */
+	java.util.Set<UUID> having(java.util.Collection<UUID> userIds, String featureKey);
+
 	/** Concesión manual (admin) o promoción. */
 	void grant(UUID userId, String featureKey, boolean enabled, Long limit, Instant validUntil, String reason,
 			UUID grantedBy);

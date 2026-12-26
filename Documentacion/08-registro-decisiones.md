@@ -3826,3 +3826,17 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** no había forma de encontrar algo ya hablado.
 - **Decisión:** cada módulo con conversaciones busca en las suyas (`InboxSource.search`), sin acentos ni mayúsculas, y la bandeja junta lo encontrado. Al pulsar un mensaje directo se abre el chat en él, aunque sea antiguo (`?m=`).
 - **Consecuencias:** solo las conversaciones propias, sin mensajes borrados ni personas bloqueadas; 50 resultados como mucho. Un módulo nuevo con conversaciones tiene que implementar `search`.
+
+### ADR-342 · Menos trabajo por petición <a id="adr-342"></a>
+
+- **Contexto:** con 175.000 items y una persona con 4.600 fichas, ordenar por precio tardaba 9 s y las tiendas 0,5 s. La configuración, ya en memoria, abría una transacción cada vez que se leía; varias listas preguntaban a la base de datos por cada elemento.
+- **Decisión:**
+  - Lo que está en memoria se lee sin transacción: `CatalogService` solo abre una para cargarlo.
+  - Para una lista se pregunta de una vez: `EntitlementService.having`, `UserDirectory.viewable` e `ItemCatalog.sectionOf`. Contestan lo mismo que `has`, `canViewProfile` e `inSection`.
+  - `ItemCatalog.find` lee solo las columnas del resumen (`ItemRow`), no la ficha entera.
+  - Al escribir en el buscador, si los que empiezan por el texto ya llenan la lista no se ordena el resto.
+  - PostgreSQL sin `jit`: en los recuentos de administración, preparar la consulta costaba 0,2 s de 0,6 s.
+  - Se quita `spring-modulith-observability`: medía cada llamada entre módulos y nadie leía esos datos. Las métricas HTTP siguen.
+  - A igual fecha, la colección y los lanzamientos se ordenan por id. Lo importado a la vez comparte fecha y podía repetirse o faltar al pasar de página.
+- **Descartado:** cambiar `random_page_cost` y `work_mem`: medidos, sin diferencia clara. Aligerar el arranque de la web quitando los campos de Material: casi todas las pantallas los usan.
+- **Consecuencias:** un listado nuevo no llama a `has`, `canSee` ni `inSection` dentro de un bucle. PostgreSQL se reinicia al desplegar esta versión, por el cambio de `jit`.

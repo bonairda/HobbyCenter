@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -66,6 +67,26 @@ class ShopService {
 	@Transactional(readOnly = true)
 	boolean shopHas(UUID shopId, String feature) {
 		return ownerIds(shopId).stream().anyMatch((u) -> entitlements.has(u, feature));
+	}
+
+	/** De esas tiendas, las que tienen la ventaja. */
+	@Transactional(readOnly = true)
+	Set<UUID> shopsHaving(java.util.Collection<UUID> shopIds, String feature) {
+		if (shopIds.isEmpty()) {
+			return Set.of();
+		}
+		record Owner(UUID shopId, UUID userId) {
+		}
+		List<Owner> owners = jdbc
+			.sql("SELECT shop_id, user_id FROM shop_members WHERE shop_id IN (:s) AND role = 'OWNER'")
+			.param("s", shopIds)
+			.query(Owner.class)
+			.list();
+		Set<UUID> having = entitlements.having(owners.stream().map(Owner::userId).toList(), feature);
+		return owners.stream()
+			.filter(o -> having.contains(o.userId()))
+			.map(Owner::shopId)
+			.collect(java.util.stream.Collectors.toSet());
 	}
 
 	/** El límite más alto de sus propietarios (null = sin límite). */

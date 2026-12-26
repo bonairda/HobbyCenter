@@ -229,11 +229,10 @@ class DashboardService {
 		Map<UUID, PublicUser> owners = users.byIds(found.values().stream().map(Dashboard::getUserId).distinct().toList());
 		Map<UUID, DashboardDtos.DashboardRatingView> rated = ratings.of(ids, userId);
 		Map<UUID, UUID> copies = copies(userId, ids);
-		Map<UUID, Boolean> seen = new HashMap<>();
+		Set<UUID> viewable = users.viewable(owners.values(), userId);
 		return ids.stream()
 			.map(found::get)
-			.filter(d -> owners.get(d.getUserId()) != null
-					&& seen.computeIfAbsent(d.getUserId(), id -> users.canSee(owners.get(id), userId, true)))
+			.filter(d -> viewable.contains(d.getUserId()))
 			.limit(30)
 			.map(d -> {
 				PublicUser owner = owners.get(d.getUserId());
@@ -252,10 +251,11 @@ class DashboardService {
 		boolean home = HobbyCount.GENERAL.equals(hobbySlug);
 		HobbySummary only = home ? null : hobby(hobbySlug);
 		Map<UUID, Integer> counts = ratings.owners(userId, only == null ? null : only.id(), home);
-		return users.byIds(List.copyOf(counts.keySet()))
-			.values()
+		Map<UUID, PublicUser> owners = users.byIds(List.copyOf(counts.keySet()));
+		Set<UUID> viewable = users.viewable(owners.values(), userId);
+		return owners.values()
 			.stream()
-			.filter(u -> users.canSee(u, userId, true))
+			.filter(u -> viewable.contains(u.id()))
 			.map(u -> new DashboardDtos.SharedDashboardOwnerView(u.username(), displayName(u), counts.get(u.id())))
 			.sorted(java.util.Comparator.comparing(DashboardDtos.SharedDashboardOwnerView::displayName,
 					String.CASE_INSENSITIVE_ORDER))

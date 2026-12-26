@@ -7,6 +7,7 @@ import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -1101,9 +1102,18 @@ class CommunityService {
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
 		List<CommunitySummaryView> result = new ArrayList<>();
 		Map<UUID, TopicTotals> totals = topicTotals(rows.stream().map(Community::id).toList());
+		Map<UUID, Member> members = new HashMap<>();
+		if (viewer != null && !rows.isEmpty()) {
+			jdbc.sql("SELECT community_id, role, status FROM community_members WHERE user_id = :u AND community_id IN (:c)")
+				.param("u", viewer)
+				.param("c", rows.stream().map(Community::id).toList())
+				.query((rs, n) -> members.put(rs.getObject("community_id", UUID.class),
+						new Member(rs.getString("role"), rs.getString("status"))))
+				.list();
+		}
 		for (Community c : rows) {
 			Optional<HobbySummary> hobby = hobby(c.hobbyId());
-			Member member = viewer == null ? null : member(c.id(), viewer);
+			Member member = members.get(c.id());
 			TopicTotals topics = c.isPublic() || (member != null && member.active())
 					? totals.getOrDefault(c.id(), TopicTotals.NONE) : TopicTotals.NONE;
 			result.add(new CommunitySummaryView(c.id(), c.slug(), c.name(), c.description(),

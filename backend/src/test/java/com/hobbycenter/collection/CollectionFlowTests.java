@@ -90,6 +90,34 @@ class CollectionFlowTests {
 			.isLenientlyEqualTo("[{\"hobby\":\"%s\",\"count\":1}]".formatted(slug));
 	}
 
+	/** Lo importado de golpe comparte fecha: cada ficha sale en una página y solo en una (ADR-342). */
+	@Test
+	void thingsWithTheSameDateKeepTheirOrderBetweenPages() {
+		for (String item : List.of(catan, azul)) {
+			assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true}")).hasStatusOk();
+		}
+		String mine = "FROM user_items WHERE user_id = (SELECT id FROM users WHERE username = :u)";
+		List<UUID> byId = jdbc.sql("SELECT item_id " + mine + " ORDER BY id")
+			.param("u", ana.username())
+			.query(UUID.class)
+			.list();
+		// Reescribir una fila la mueve en la tabla: el orden de la base de datos cambia, el de la página no
+		for (UUID moved : byId) {
+			jdbc.sql("UPDATE user_items SET updated_at = TIMESTAMPTZ '2026-01-01', created_at = TIMESTAMPTZ '2026-01-01' WHERE item_id = :i")
+				.param("i", moved)
+				.update();
+		}
+		jdbc.sql("UPDATE user_items SET notes = 'x' WHERE item_id = :i").param("i", byId.getFirst()).update();
+		for (String sort : List.of("updated", "added")) {
+			for (int page = 0; page < 2; page++) {
+				assertThat(send(ana, "GET", "/api/v1/me/items?size=1&sort=" + sort + "&page=" + page, null)).hasStatusOk()
+					.bodyJson()
+					.extractingPath("$.content[0].itemId")
+					.isEqualTo(byId.get(page).toString());
+			}
+		}
+	}
+
 	@Test
 	void userBuildsCollectionWishlistTrackingAndPublicList() {
 		assertThat(mvc.get().uri("/api/v1/hobbies/{s}/tracking-states", slug).header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
