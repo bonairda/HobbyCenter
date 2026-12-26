@@ -449,3 +449,4 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 
 - **`/activity/:id`:** debajo de la actividad, todo lo que hizo esa persona ese día en el mismo hobby, «Por actividad» o «Por elemento». Se abre pulsando la tarjeta en cualquier sitio libre.
 - **`/money`:** se puede elegir cualquier hobby, aunque no tenga nada.
+- **Móvil:** «Buscar», solo en la barra inferior; dentro de un hobby abre su catálogo ([ADR-322](08-registro-decisiones.md#adr-322)).

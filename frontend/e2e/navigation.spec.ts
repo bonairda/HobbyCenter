@@ -261,7 +261,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     // Donde no se escanea, no sale en lo rápido del hobby (ADR-236)
     await page.goto('/h/gaming');
     await bar.getByRole('button', { name: 'Menú de Videojuegos' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Catálogo' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Mi colección' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Escanear' })).toHaveCount(0);
   });
 
@@ -302,9 +302,12 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await page.getByRole('menuitem', { name: 'Lista de deseos' }).click();
     await expect(page).toHaveURL(/\/h\/gaming\/wishlist/);
 
-    // En el inicio, el buscador; en las cartas, además, el juego, que también se cambia desde el centro
+    // Buscar, solo en la barra de abajo (ADR-322); en las cartas, el juego, que también se cambia desde el centro
+    await page.goto('/h/gaming');
+    await expect(page.locator('hc-hobby-tabs')).toBeHidden();
+    await page.locator('.shell__bottom-nav').getByRole('link', { name: 'Buscar' }).click();
+    await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
     await page.goto('/h/tcg?section=POKEMON');
-    await expect(page.locator('hc-hobby-tabs').getByRole('searchbox')).toBeVisible();
     await expect(page.locator('hc-hobby-tabs .section')).toContainText('Pokémon');
     await quick.click();
     await expect(page.getByRole('menuitem', { name: 'Escanear' })).toBeVisible();

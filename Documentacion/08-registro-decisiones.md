@@ -3647,3 +3647,9 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Pulsar una actividad abre su detalle con todo lo que hizo esa persona ese día en el mismo hobby, por tipo de actividad o de elemento (`GET /activities/{id}/day`), con los mismos permisos que el feed.
 - **Descartado:** juntar en el resumen todos los hobbies ([ADR-297](#adr-297)).
 - **Consecuencias:** sin cookie de dispositivo (un script), cada entrada sigue abriendo su sesión.
+
+### ADR-322 · En el móvil, buscar en un solo sitio <a id="adr-322"></a>
+
+- **Contexto:** dentro de un hobby se llegaba al catálogo por cuatro sitios a la vez: «Buscar» en la barra, «Catálogo» en el botón del centro, la caja del inicio del hobby y «Buscar en el catálogo» en «Añadir».
+- **Decisión:** en el móvil queda «Buscar» en la barra, que dentro de un hobby abre su catálogo. El botón del centro, «Añadir» y el inicio del hobby ya no lo repiten; arriba del inicio solo queda el juego elegido, en las cartas. En el ordenador, sin cambios: la caja de arriba y la pestaña «Catálogo».
+- **Consecuencias:** lo que ya está en la barra se quita del botón del centro en `ELSEWHERE` (`bottom-bar.ts`). Cambia el [ADR-239](#adr-239).

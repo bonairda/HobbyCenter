@@ -4685,8 +4685,6 @@
     "skipped": "{count, plural, one {# ya estaba o no encaja en esta lista.} other {# ya estaban o no encajan en esta lista.}}"
   },
   "addMenu": {
-    "fromCatalog": "Buscar en el catálogo",
-    "search": "Buscar algo que tengo",
     "scan": "Escanear",
     "import": "Importar",
     "list": "Crear una lista",
@@ -4782,8 +4780,7 @@
     "cleared": "Quitado «{{state}}»"
   },
   "hobbySearch": {
-    "placeholder": "Buscar en {{name}}",
-    "label": "Buscar solo en {{name}}"
+    "placeholder": "Buscar en {{name}}"
   },
   "importPrompt": {
     "title": "¿Lo tienes ya apuntado en otra web?",

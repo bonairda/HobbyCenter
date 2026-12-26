@@ -132,7 +132,9 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
   }
   await page.goto('/h/gaming');
   await add.click();
-  await expect(page.getByRole('menuitem', { name: 'Buscar en el catálogo' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Crear una lista' })).toBeVisible();
+  // Está al lado, en la barra (ADR-322)
+  await expect(page.getByRole('menuitem', { name: /Buscar/ })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/add-menu.png' });
   await page.getByRole('menuitem', { name: 'Crear una lista' }).click();
 

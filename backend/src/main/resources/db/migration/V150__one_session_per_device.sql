@@ -20,5 +20,6 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "NEW", "text": {"es": "Pulsa una actividad para ver todo lo que hizo esa persona ese día, por tipo de actividad o de elemento.", "en": "Tap an activity to see everything that person did that day, by activity or by item type."}},
   {"type": "IMPROVED", "text": {"es": "Gastos y valor se puede mirar en cualquier hobby, y Steam está dentro de Videojuegos.", "en": "Spending and value works for any hobby, and Steam now lives inside Video games."}},
   {"type": "IMPROVED", "text": {"es": "«Personalizar» decide solo qué sale en el inicio de tus hobbies; el menú siempre está completo.", "en": "“Customise” only decides what your hobby homes show; the menu is always complete."}},
+  {"type": "IMPROVED", "text": {"es": "En el móvil, buscar está en un solo sitio: la barra de abajo.", "en": "On your phone, search is in one place: the bottom bar."}},
   {"type": "FIXED", "text": {"es": "Un mismo móvil u ordenador ya no sale varias veces en tus sesiones abiertas.", "en": "The same phone or computer no longer shows up several times in your open sessions."}}
 ]', true);

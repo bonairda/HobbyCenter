@@ -38,8 +38,8 @@ const FROM_BUTTON: ConnectedPosition[] = [
   { originX: 'center', originY: 'center', overlayX: 'center', overlayY: 'bottom' },
 ];
 
-/** Lo del menú de un hobby que ya está en «Añadir». */
-const ELSEWHERE = new Set(['/collection/import', '/items/new']);
+/** Lo del menú de un hobby que ya está en la barra: el catálogo es «Buscar» y lo demás, «Añadir» (ADR-322). */
+const ELSEWHERE = new Set(['/catalog', '/collection/import', '/items/new']);
 
 /** Del menú principal, lo que sale en el menú rápido de la barra inferior (ADR-228). */
 const QUICK = new Set(['/explore', '/lists', '/ledger']);

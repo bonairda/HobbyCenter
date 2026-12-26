@@ -19,6 +19,7 @@ Plantilla:
 - «Personalizar» decide solo qué sale en el inicio; el menú siempre está completo.
 - Una sesión por dispositivo; las repetidas se cierran.
 - «Gastos y valor» en cualquier hobby y Steam dentro de Videojuegos.
+- En el móvil, buscar solo en la barra de abajo ([ADR-322](08-registro-decisiones.md#adr-322)).
 - Al pulsar una actividad, el resumen de ese día por tipo de actividad o de elemento. La actividad que junta varias cosas enseña también la portada de la primera.
 
 **Cambios de diseño decididos:** fuera las pestañas propias del [ADR-201](08-registro-decisiones.md#adr-201).

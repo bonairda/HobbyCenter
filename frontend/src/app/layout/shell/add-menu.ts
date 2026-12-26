@@ -6,7 +6,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 
-/** «Añadir» de la barra inferior: qué se puede añadir desde aquí. Sale en todas las pantallas (ADR-217). */
+/** «Añadir» de la barra inferior, en todas las pantallas (ADR-217). Buscar está al lado: aquí no (ADR-322). */
 @Component({
   selector: 'hc-add-menu',
   imports: [RouterLink, MatIconModule, MatMenuModule, TranslocoDirective],
@@ -18,9 +18,6 @@ import { NavigationService } from '../../core/navigation/navigation.service';
       </button>
       <mat-menu #menu yPosition="above" xPosition="before">
         @if (hobby(); as h) {
-          <a mat-menu-item [routerLink]="['/h', h, 'catalog']">
-            <mat-icon>search</mat-icon>{{ t('addMenu.fromCatalog') }}
-          </a>
           @if (canScan()) {
             <a mat-menu-item [routerLink]="['/h', h, 'scan']">
               <mat-icon>qr_code_scanner</mat-icon>{{ t('addMenu.scan') }}
@@ -31,10 +28,6 @@ import { NavigationService } from '../../core/navigation/navigation.service';
               <mat-icon>handshake</mat-icon>{{ t('fair.title') }}
             </a>
           }
-        } @else {
-          <a mat-menu-item routerLink="/search">
-            <mat-icon>search</mat-icon>{{ t('addMenu.search') }}
-          </a>
         }
         <a mat-menu-item routerLink="/import">
           <mat-icon>cloud_download</mat-icon>{{ t('addMenu.import') }}
