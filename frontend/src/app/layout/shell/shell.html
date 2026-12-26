@@ -444,21 +444,28 @@
           }
         </div>
       }
-      @for (a of visibleAnnouncements(); track a.id) {
+      @if (announcement(); as a) {
         <div class="shell__announcement" [class.warning]="a.level === 'WARNING'" role="status">
           <mat-icon aria-hidden="true">{{
             a.level === 'WARNING' ? 'warning' : 'campaign'
           }}</mat-icon>
           <span>{{ a.message }}</span>
-          <button
-            mat-icon-button
-            type="button"
-            class="shell__announcement-close"
-            (click)="dismiss(a.id)"
-            [attr.aria-label]="t('shell.dismissAnnouncement')"
-          >
-            <mat-icon>close</mat-icon>
-          </button>
+          @if (a.total > 1) {
+            <button mat-button type="button" (click)="nextAnnouncement()">
+              {{ t('shell.nextAnnouncement', { n: a.position, total: a.total }) }}
+            </button>
+          }
+          @if (a.dismissible) {
+            <button
+              mat-icon-button
+              type="button"
+              class="shell__announcement-close"
+              (click)="announcements.dismiss(a.id)"
+              [attr.aria-label]="t('shell.dismissAnnouncement')"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
         </div>
       }
 

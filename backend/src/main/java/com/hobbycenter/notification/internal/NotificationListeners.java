@@ -304,6 +304,13 @@ class NotificationListeners {
 		notify(e.userId(), NotificationType.SET_ITEM_AVAILABLE, null, payload);
 	}
 
+	/** Le ha tocado un sorteo (ADR-323). */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.raffle.RaffleWon e) {
+		notify(e.userId(), NotificationType.RAFFLE_WON, null,
+				Map.of("raffle", e.title(), "raffleId", e.raffleId().toString()));
+	}
+
 	// --- Ayuda y sugerencias (ADR-122): sin actor, responde «el equipo» ---------------------
 
 	@ApplicationModuleListener

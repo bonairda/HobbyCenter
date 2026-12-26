@@ -12,6 +12,7 @@
     "format": "prettier --write \"src/**/*.{ts,html,scss,css,json}\" \"e2e/**/*.ts\"",
     "check:imports": "node scripts/check-api-imports.mjs",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss,css,json}\" \"e2e/**/*.ts\"",
+    "campo": "node scripts/campo-de-pruebas.mjs",
     "e2e": "playwright test",
     "e2e:serve-prod": "ng build && node e2e/serve-prod.mjs 4300",
     "mobile:sync": "cap sync android",

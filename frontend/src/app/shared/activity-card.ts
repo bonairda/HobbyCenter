@@ -95,16 +95,10 @@ export const REACTIONS: { code: string; emoji: string }[] = [
               }}</a>
             }
             @if (a.topic) {
-              <a class="who" [routerLink]="['/c', a.topic.communitySlug, 't', a.topic.id]"
-                >«{{ a.topic.title }}»</a
-              >
               {{ t('activity.inCommunity') }}
               <a class="who" [routerLink]="['/c', a.topic.communitySlug]">{{
                 a.topic.communityName
               }}</a>
-            }
-            @if (a.list) {
-              <a class="who" [routerLink]="['/lists', a.list.id]">«{{ a.list.name }}»</a>
             }
             <div class="when">
               <a [routerLink]="['/activity', a.id]">{{
@@ -135,16 +129,16 @@ export const REACTIONS: { code: string; emoji: string }[] = [
           }
         </header>
 
-        @if (covers().length > 1) {
-          <div class="group">
+        <!-- La misma pieza en todas: lo que es y, si son varias cosas, sus portadas (ADR-324). En una lista
+             lleva al detalle; dentro del detalle, a cada cosa -->
+        <div class="about">
+          @if (covers().length > 1) {
             @for (i of covers(); track i.id) {
-              <a [routerLink]="['/h', i.hobby, 'items', i.id]" [title]="i.title">
+              <a class="cover" [routerLink]="go(['/h', i.hobby, 'items', i.id])" [title]="i.title">
                 @if (i.coverUrl) {
                   <img [src]="i.coverUrl | smallImage" [alt]="i.title" loading="lazy" />
                 } @else {
-                  <span class="nocover"
-                    ><hc-cover-placeholder [title]="i.title" [hobby]="i.hobby"
-                  /></span>
+                  <hc-cover-placeholder [title]="i.title" [hobby]="i.hobby" />
                 }
               </a>
             }
@@ -156,19 +150,39 @@ export const REACTIONS: { code: string; emoji: string }[] = [
                 >+{{ a.groupCount - covers().length }}</a
               >
             }
-          </div>
-        } @else if (a.item) {
-          <a class="item" [routerLink]="['/h', a.item.hobby, 'items', a.item.id]">
-            @if (a.item.coverUrl) {
-              <img [src]="a.item.coverUrl | smallImage" alt="" loading="lazy" />
-            } @else {
-              <span class="nocover"
-                ><hc-cover-placeholder [title]="a.item.title" [hobby]="a.item.hobby"
-              /></span>
-            }
-            <strong>{{ a.item.title }}</strong>
-          </a>
-        }
+          } @else if (a.item) {
+            <a class="one" [routerLink]="go(['/h', a.item.hobby, 'items', a.item.id])">
+              <span class="cover">
+                @if (a.item.coverUrl) {
+                  <img [src]="a.item.coverUrl | smallImage" alt="" loading="lazy" />
+                } @else {
+                  <hc-cover-placeholder [title]="a.item.title" [hobby]="a.item.hobby" />
+                }
+              </span>
+              <strong>{{ a.item.title }}</strong>
+            </a>
+          } @else if (a.user) {
+            <a class="one" [routerLink]="go(['/u', a.user.username])">
+              <hc-avatar
+                [url]="a.user.avatarUrl"
+                [name]="a.user.displayName || a.user.username"
+                [frame]="a.user.avatarFrame"
+                [size]="48"
+              />
+              <strong>{{ a.user.displayName || a.user.username }}</strong>
+            </a>
+          } @else if (a.topic) {
+            <a class="one" [routerLink]="go(['/c', a.topic.communitySlug, 't', a.topic.id])">
+              <mat-icon class="sign" aria-hidden="true">forum</mat-icon>
+              <strong>{{ a.topic.title }}</strong>
+            </a>
+          } @else if (a.list) {
+            <a class="one" [routerLink]="go(['/lists', a.list.id])">
+              <mat-icon class="sign" aria-hidden="true">list_alt</mat-icon>
+              <strong>{{ a.list.name }}</strong>
+            </a>
+          }
+        </div>
 
         <footer>
           <div class="reactions" role="group" [attr.aria-label]="t('activity.reactions')">
@@ -254,7 +268,14 @@ export const REACTIONS: { code: string; emoji: string }[] = [
     </ng-container>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .card {
+      box-sizing: border-box;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-radius);
       padding: 12px 16px;
@@ -290,41 +311,59 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       color: var(--mat-sys-on-surface-variant);
       text-decoration: none;
     }
-    .item {
+    .about,
+    .one {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 12px 0 0 52px;
-      color: inherit;
-      text-decoration: none;
-      img,
-      .nocover {
-        width: 48px;
-        height: 64px;
-        border-radius: var(--hc-radius-sm);
-        object-fit: contain;
-        background: var(--mat-sys-surface-container-high);
-        position: relative;
-        overflow: hidden;
-      }
-    }
-    .group {
-      display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+    }
+    /* Siempre el mismo alto, y en una fila: con cinco portadas en el móvil, se estrechan */
+    .about {
+      height: 66px;
       margin: 12px 0 0 52px;
-      img,
-      .nocover {
-        display: block;
-        width: 48px;
-        height: 66px;
-        border-radius: var(--hc-radius-sm);
-        object-fit: contain;
-        background: var(--mat-sys-surface-container-high);
-        position: relative;
+    }
+    .one {
+      gap: 12px;
+      color: inherit;
+      text-decoration: none;
+      strong {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
         overflow: hidden;
+        overflow-wrap: anywhere;
       }
+      .cover {
+        flex: none;
+      }
+    }
+    .cover {
+      position: relative;
+      display: block;
+      flex: 0 1 48px;
+      width: 48px;
+      min-width: 0;
+      height: 66px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-surface-container-high);
+      overflow: hidden;
+      img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    }
+    .sign {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-surface-container-high);
+      color: var(--mat-sys-primary);
     }
     .rest {
       text-decoration: none;
@@ -332,12 +371,13 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       color: var(--mat-sys-on-surface-variant);
     }
     footer {
+      margin-top: auto;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin: 8px 0 0 52px;
+      padding: 8px 0 0 52px;
     }
     .reactions {
       display: flex;
@@ -422,6 +462,11 @@ export class ActivityCard {
 
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+
+  /** En una lista, todo lleva al detalle; dentro de él, a la cosa. */
+  protected go(link: string[]): string[] {
+    return this.expanded() ? link : ['/activity', this.activity().id];
+  }
 
   /** La actividad es del usuario actual. */
   protected own(): boolean {

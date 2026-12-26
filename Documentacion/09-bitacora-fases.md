@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## Sorteos y 20 personas a la vez (0.31.0) — 2026-12-26
+
+**Hecho** (V151):
+- Sorteos configurables desde administración, con ventana de entrada ([ADR-323](08-registro-decisiones.md#adr-323)).
+- Anuncios principales y secundarios, actividades iguales, intercambios con dinero, traer toda la colección, rendimiento por zonas, cerrar sesiones desde una alerta y calendario en las fechas ([ADR-324](08-registro-decisiones.md#adr-324)).
+- Campo de pruebas con 20 personas ([ADR-325](08-registro-decisiones.md#adr-325)). Sacó un fallo en tres cifras: miembros, votos y nota media.
+
+**Cambios de diseño decididos:** `Audience` pasa de Notification a `shared.audience`, para que la usen los sorteos.
+
+**Deuda / pendiente:** las bases de cada sorteo las escribe quien lo organiza.
+
 ## Todo en su sitio (0.30.6) — 2026-12-26
 
 **Hecho** ([ADR-321](08-registro-decisiones.md#adr-321), V150):

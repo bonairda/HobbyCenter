@@ -1,4 +1,4 @@
-package com.hobbycenter.notification.internal;
+package com.hobbycenter.shared.audience;
 
 import java.util.HashSet;
 import java.util.List;
@@ -8,16 +8,15 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
-import com.hobbycenter.shared.audience.AudienceSegments;
 import com.hobbycenter.shared.audience.AudienceSegments.SegmentInfo;
 import com.hobbycenter.shared.web.ApiException;
 
 /** Junta los segmentos que aporta cada módulo (ADR-091). */
 @Component
-class Audience {
+public class Audience {
 
 	/** Un segmento elegido: clave y, si lo pide, parámetro (slug del hobby, idioma). */
-	record Segment(String key, String param) {
+	public record Segment(String key, String param) {
 	}
 
 	private final List<AudienceSegments> sources;
@@ -26,7 +25,7 @@ class Audience {
 		this.sources = sources;
 	}
 
-	List<SegmentInfo> segments() {
+	public List<SegmentInfo> segments() {
 		return sources.stream()
 			.flatMap(s -> s.segments().stream())
 			.sorted(java.util.Comparator.comparingInt(SegmentInfo::order))
@@ -34,7 +33,7 @@ class Audience {
 	}
 
 	/** Personas activas que están en todos los segmentos (sin segmentos: todas). */
-	Set<UUID> resolve(List<Segment> segments) {
+	public Set<UUID> resolve(List<Segment> segments) {
 		Set<UUID> out = new HashSet<>(members(new Segment("ALL", null)));
 		for (Segment s : segments) {
 			if (!"ALL".equals(s.key())) {
@@ -44,7 +43,7 @@ class Audience {
 		return out;
 	}
 
-	boolean contains(Segment s, UUID userId) {
+	public boolean contains(Segment s, UUID userId) {
 		for (AudienceSegments source : sources) {
 			Optional<Boolean> r = source.contains(s.key(), s.param(), userId);
 			if (r.isPresent()) {
@@ -52,6 +51,11 @@ class Audience {
 			}
 		}
 		throw ApiException.badRequest("unknown-segment", "Unknown segment: " + s.key());
+	}
+
+	/** ¿Está en todos? Sin segmentos, sí. */
+	public boolean includes(List<Segment> segments, UUID userId) {
+		return segments.stream().allMatch(s -> contains(s, userId));
 	}
 
 	private Set<UUID> members(Segment s) {

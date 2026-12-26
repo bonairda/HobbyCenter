@@ -249,9 +249,10 @@ test('anuncios: crear uno, verlo en la cabecera y cerrarlo', async ({ page }) =>
     .getByRole('textbox', { name: /Texto del anuncio/ })
     .first()
     .fill(text);
-  await page.getByRole('radio', { name: /Aviso importante/ }).click();
+  await page.getByRole('combobox', { name: 'Nivel' }).click();
+  await page.getByRole('option', { name: 'Aviso importante' }).click();
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: text })).toContainText('Vigente');
+  await expect(page.getByRole('listitem').filter({ hasText: text })).toContainText('Principal');
 
   await page.goto('/');
   const banner = page.getByRole('status').filter({ hasText: text });
@@ -285,7 +286,7 @@ test('envíos a grupos: borrador con segmento, recuento, prueba y envío', async
     .first()
     .fill('Hay cosas nuevas en el panel');
   await page.getByRole('button', { name: 'Añadir segmento' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Lo recibirán' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Personas: ' })).toBeVisible();
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   const row = page.getByRole('listitem').filter({ hasText: subject });
   await expect(row).toContainText('Borrador');

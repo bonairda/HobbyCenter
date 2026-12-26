@@ -420,6 +420,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/profile/public-profile').then((m) => m.PublicProfile),
       },
 
+      {
+        path: 'raffles',
+        loadComponent: () => import('./pages/raffles/raffles').then((m) => m.Raffles),
+      },
+
       // Ajustes
       {
         path: 'settings',

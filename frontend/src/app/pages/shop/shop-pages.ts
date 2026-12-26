@@ -265,7 +265,9 @@ export class ShopPublic {
       @if (shop(); as s) {
         <hc-shop-header [shop]="s" />
         @if (!s.myRole) {
-          <hc-empty-state icon="lock" [title]="t('shop.notMember')" />
+          <hc-empty-state icon="lock" [title]="t('shop.notMember')">
+            <a mat-flat-button [routerLink]="['/s', s.slug]">{{ t('shop.goPublic') }}</a>
+          </hc-empty-state>
         } @else {
           <p class="status" [class.ok]="s.verified">
             <mat-icon>{{ s.verified ? 'verified' : 'hourglass_top' }}</mat-icon>
@@ -347,7 +349,7 @@ export class ShopPublic {
     }
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 12px;
       margin-top: 16px;
     }

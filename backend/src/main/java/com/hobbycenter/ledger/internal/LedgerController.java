@@ -93,10 +93,23 @@ class LedgerController {
 	record LedgerImportView(@Schema(requiredMode = REQUIRED) int added) {
 	}
 
-	/** Trae lo que tengo en la colección con su precio de compra y aún no está apuntado aquí. */
+	/** @param estimated lo que no tiene precio de compra pero se sabe lo que vale hoy */
+	record LedgerImportPreview(@Schema(requiredMode = REQUIRED) int paid, @Schema(requiredMode = REQUIRED) int estimated) {
+	}
+
+	@GetMapping("/from-collection")
+	LedgerImportPreview previewMyLedgerImport(@RequestParam(required = false) String hobby) {
+		return ledger.importable(CurrentUser.id(), hobby);
+	}
+
+	/**
+	 * Trae lo que tengo en la colección y aún no está apuntado aquí: con su precio de compra y, con
+	 * {@code estimated}, también lo demás por lo que vale hoy (ADR-323).
+	 */
 	@PostMapping("/from-collection")
-	LedgerImportView fillMyLedgerFromCollection() {
-		return new LedgerImportView(ledger.fromCollection(CurrentUser.id()));
+	LedgerImportView fillMyLedgerFromCollection(@RequestParam(required = false) String hobby,
+			@RequestParam(defaultValue = "false") boolean estimated) {
+		return new LedgerImportView(ledger.fromCollection(CurrentUser.id(), hobby, estimated));
 	}
 
 	/** Vende a la vez varias cosas de la colección, que salen de ella (ADR-232). */

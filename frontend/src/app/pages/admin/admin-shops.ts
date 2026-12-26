@@ -164,8 +164,12 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       color: var(--mat-sys-error);
     }
     @media (max-width: 600px) {
+      /* Los botones, debajo: al lado aplastan el nombre */
       .shops li {
         flex-wrap: wrap;
+      }
+      .main {
+        flex-basis: calc(100% - 56px);
       }
     }
   `,

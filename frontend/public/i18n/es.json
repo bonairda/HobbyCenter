@@ -47,7 +47,8 @@
     "dismissAnnouncement": "Cerrar el aviso",
     "preferences": "Idioma y aspecto",
     "saving": "Guardando…",
-    "back": "Atrás"
+    "back": "Atrás",
+    "nextAnnouncement": "{{n}} de {{total}}"
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
@@ -70,7 +71,8 @@
     "dashboardMenu": "Cambiar de dashboard o editarlo",
     "anyHobby": "De todos los hobbies",
     "category": "Categoría",
-    "everyCategory": "Todas"
+    "everyCategory": "Todas",
+    "announcements": "Anuncios"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -334,7 +336,11 @@
     "deck-too-big": "Un mazo puede llevar hasta 300 cartas distintas.",
     "other-game": "Esa carta es de otro juego.",
     "too-many-decks": "Has llegado al máximo de mazos.",
-    "not-a-card-game": "Este hobby no tiene mazos."
+    "not-a-card-game": "Este hobby no tiene mazos.",
+    "raffle-closed": "Este sorteo no está abierto.",
+    "raffle-drawn": "Ya se han sacado los ganadores de este sorteo.",
+    "raffle-link": "El enlace tiene que ser una ruta de la app (/…) o una dirección https.",
+    "raffle-not-ended": "El sorteo aún no ha terminado."
   },
   "auth": {
     "fields": {
@@ -695,7 +701,8 @@
         "SHOP_INVITATION": "Invitaciones al equipo de una tienda",
         "REPORT_CLOSED": "Respuesta a mis reportes",
         "STAFF_REVIEW": "Equipo: algo por revisar",
-        "MARKETPLACE_OFFER_CLOSED": "Ofertas que se quedan sin el artículo"
+        "MARKETPLACE_OFFER_CLOSED": "Ofertas que se quedan sin el artículo",
+        "RAFFLE_WON": "Sorteos que me han tocado"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1546,7 +1553,8 @@
         "failedImports7d": "Importaciones fallidas (7 días)",
         "aiBudgetPercent": "Presupuesto de IA gastado este mes",
         "staffWithoutMfa": "Equipo sin verificación en dos pasos",
-        "supportTickets": "Solicitudes por atender"
+        "supportTickets": "Solicitudes por atender",
+        "rafflesToDraw": "Sorteos por sacar"
       },
       "todo": "Por hacer",
       "waiting": "Lo más antiguo espera desde {{time}}",
@@ -1661,7 +1669,17 @@
         "auth_new_device": "Dispositivo nuevo",
         "auth_mfa_enabled": "Verificación en dos pasos activada",
         "auth_mfa_disabled": "Verificación en dos pasos desactivada",
-        "auth_mfa_recovery_used": "Código de recuperación usado"
+        "auth_mfa_recovery_used": "Código de recuperación usado",
+        "admin_raffle_created": "Sorteo creado",
+        "admin_raffle_updated": "Sorteo cambiado",
+        "admin_raffle_deleted": "Sorteo borrado",
+        "admin_raffle_drawn": "Ganadores sacados"
+      },
+      "sessions": {
+        "closed": "Esa sesión ya se cerró sola al detectarlo.",
+        "left": "{count, plural, =0 {No le queda ninguna otra abierta.} one {Le queda # sesión abierta:} other {Le quedan # sesiones abiertas:}}",
+        "unknown": "Dispositivo desconocido",
+        "person": "Ver su ficha"
       }
     },
     "shops": {
@@ -1832,7 +1850,6 @@
     },
     "announcements": {
       "title": "Anuncios",
-      "lead": "Avisos que salen en la cabecera, con fechas, público y nivel. Cada persona puede cerrarlos.",
       "new": "Nuevo anuncio",
       "message": "Texto del anuncio",
       "level": "Nivel",
@@ -1851,12 +1868,25 @@
       "endsAt": "Hasta",
       "endsAtHint": "Vacío: hasta que lo borres",
       "previewEmpty": "Así se verá el anuncio",
-      "active": "Vigente",
-      "scheduled": "Programado",
-      "ended": "Terminado",
       "noEnd": "sin fin",
       "empty": "No hay anuncios",
-      "deleteConfirm": "¿Borrar este anuncio?"
+      "deleteConfirm": "¿Borrar este anuncio?",
+      "placement": "Dónde sale",
+      "placements": {
+        "MAIN": "Principal",
+        "SECONDARY": "Secundario"
+      },
+      "where": {
+        "MAIN": "Barra de arriba, en toda la web",
+        "SECONDARY": "Tarjeta en Inicio"
+      },
+      "fixed": "No se puede cerrar",
+      "fixedShort": "fijo",
+      "groups": {
+        "active": "Vigentes",
+        "scheduled": "Programados",
+        "ended": "Terminados"
+      }
     },
     "broadcasts": {
       "title": "Envíos a grupos",
@@ -1876,7 +1906,6 @@
       "who": "Para quién",
       "whoLead": "Sin segmentos, a todas las personas. Con varios, a quien esté en todos.",
       "segment": "Segmento",
-      "language": "Idioma",
       "addSegment": "Añadir segmento",
       "removeSegment": "Quitar el segmento",
       "segments": {
@@ -1886,9 +1915,10 @@
         "LANGUAGE": "Idioma",
         "HOBBY": "Siguen un hobby",
         "PREMIUM": "Premium",
-        "SHOP_TEAM": "Equipos de tienda"
+        "SHOP_TEAM": "Equipos de tienda",
+        "ACTIVE": "Han entrado hace poco",
+        "PARTICIPANTS": "Con actividad publicada"
       },
-      "recipients": "Lo recibirán {{count}} personas ({{email}} por email)",
       "saveDraft": "Guardar borrador",
       "saved": "Borrador guardado",
       "status": {
@@ -1912,7 +1942,15 @@
       "queued": "En cola: se enviará en el próximo minuto",
       "scheduled": "Envío programado",
       "empty": "Todavía no hay envíos",
-      "deleteConfirm": "¿Borrar este borrador?"
+      "deleteConfirm": "¿Borrar este borrador?",
+      "people": "Personas: {{n}}",
+      "byEmail": "Por email: {{n}}",
+      "lastDays": "Últimos {{days}} días",
+      "param": {
+        "HOBBY": "Hobby",
+        "LANGUAGE": "Idioma",
+        "DAYS": "Cuándo"
+      }
     },
     "setup": {
       "title": "Puesta en marcha",
@@ -2055,7 +2093,39 @@
       "times": "Veces",
       "p95": "95 %",
       "max": "Máximo reciente",
-      "rejected": "Rechazadas"
+      "rejected": "Rechazadas",
+      "zone": "Zona",
+      "zones": {
+        "web": "Web",
+        "admin": "Administración"
+      }
+    },
+    "raffles": {
+      "new": "Nuevo sorteo",
+      "name": "Título",
+      "text": "Texto",
+      "image": "Añadir imagen",
+      "changeImage": "Cambiar imagen",
+      "removeImage": "Quitar imagen",
+      "link": "Enlace del botón (opcional)",
+      "linkHint": "Una ruta de la app o https://… Vacío: la página del sorteo",
+      "prizes": "Premios",
+      "popup": "Ventana al entrar, una vez por persona",
+      "autoDraw": "Sacar los ganadores solo al terminar",
+      "published": "Publicado",
+      "preview": "Vista previa",
+      "empty": "No hay sorteos",
+      "seen": "{count, plural, one {lo ha visto # persona} other {lo han visto # personas}}",
+      "draw": "Sacar ganadores",
+      "drawConfirm": "{count, plural, one {¿Sacar los ganadores entre # participante?} other {¿Sacar los ganadores entre # participantes?}} No se puede repetir.",
+      "deleteConfirm": "¿Borrar este sorteo y sus participantes?",
+      "states": {
+        "DRAFT": "Borrador",
+        "SCHEDULED": "Programado",
+        "OPEN": "Abierto",
+        "ENDED": "Por sortear",
+        "DRAWN": "Sorteado"
+      }
     }
   },
   "profile": {
@@ -2834,7 +2904,8 @@
       "DONATION_CANCELLED": "Se ha cancelado tu donación de «{{title}}». ¿Aún la tienes?",
       "LOAN_RECEIVED": "{{actor}} te ha prestado «{{title}}»",
       "SHOP_INVITATION": "{{actor}} te invita al equipo de {{shop}} ({{role}}). Responde en Tiendas.",
-      "MARKETPLACE_OFFER_CLOSED": "«{{title}}» ya no está disponible: el anuncio se cerró"
+      "MARKETPLACE_OFFER_CLOSED": "«{{title}}» ya no está disponible: el anuncio se cerró",
+      "RAFFLE_WON": "¡Te ha tocado! {{raffle}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -3566,6 +3637,7 @@
     "manage": "Gestionar la tienda",
     "notFound": "No encontramos esta tienda.",
     "notMember": "No formas parte del equipo de esta tienda.",
+    "goPublic": "Ir a la tienda",
     "verifiedText": "Tienda verificada por HobbyCenter.",
     "unverifiedText": "Pendiente de verificar: ya es visible; moderación revisará sus datos para darle la insignia.",
     "yourRole": "Tu papel: {{role}}",
@@ -4958,7 +5030,7 @@
     "title": "Compras y ventas",
     "bring": "Traer de mi colección",
     "brought": "{count, plural, one {Se ha registrado # compra de tu colección} other {Se han registrado # compras de tu colección}}",
-    "broughtNone": "No hay nada nuevo que traer: solo se trae lo que tiene precio de compra",
+    "broughtNone": "No hay nada nuevo que traer: solo se trae lo que tiene precio",
     "addSale": "Registrar venta",
     "addBuy": "Registrar compra",
     "when": "Año",
@@ -5145,7 +5217,11 @@
       "chart": "Lo que ha ido valiendo cada parte del intercambio",
       "tooSoon": "Aún no hay días suficientes para ver cómo va: el precio se registra cada noche.",
       "deleteConfirm": "¿Borrar este intercambio, también de tus cuentas? Tu colección no cambia. No se puede deshacer."
-    }
+    },
+    "bringPaid": "Solo lo que tiene precio de compra ({{count}})",
+    "bringAll": "Todo lo que tiene precio ({{count}})",
+    "bringAllHint": "{count, plural, one {# sin precio de compra entrará} other {# sin precio de compra entrarán}} con lo que vale hoy",
+    "bringDo": "Traer"
   },
   "customize": {
     "block": {
@@ -5366,5 +5442,23 @@
   },
   "progress": {
     "achievements": "Logros"
+  },
+  "raffles": {
+    "title": "Sorteos",
+    "empty": "No hay ningún sorteo ahora mismo",
+    "until": "Hasta el {{date}}",
+    "ended": "Terminó el {{date}}",
+    "entries": "{count, plural, one {# participante} other {# participantes}}",
+    "prizes": "{count, plural, one {# premio} other {# premios}}",
+    "enter": "Participar",
+    "entered": "Participas",
+    "leave": "Dejar de participar",
+    "more": "Más información",
+    "go": "Ver más",
+    "notNow": "Ahora no",
+    "terms": "Bases",
+    "won": "¡Te ha tocado! El equipo se pondrá en contacto contigo.",
+    "winners": "Ganadores:",
+    "noWinners": "Nadie participó"
   }
 }

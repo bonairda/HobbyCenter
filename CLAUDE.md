@@ -112,3 +112,6 @@
 - Cachés (ADR-310): lo de configuración, `ConfigCache`; lo demás igual para todos, `ShortMemory`; lo de una persona no se recuerda. En la web, lo que describe un hobby pasa por `core/network/share-reads.ts`.
 - Textos (ADR-307): cada cosa se dice una vez por pantalla. Frase bajo el título solo si añade algo; el estado vacío dice qué hacer. Nada de explicar lo que ya se ve («elige un hobby: solo saldrá lo suyo»). Una página de preferencias se guarda sola con `shared/auto-save.ts`.
 - Pantallas sencillas (ADR-306): lo que se usa poco va en el «⋮» del título, con su nombre; una pantalla vacía es solo un `hc-empty-state` con qué hacer; la barra de guardar sale con algo que guardar. En español, «lista de deseos» y «dashboard».
+
+- Personas a las que va algo (sorteo, envío): `shared.audience.Audience` y, en pantalla, `hc-audience-editor` (ADR-323). Una entrada del menú que solo sale a veces: `shared.menu.MenuCondition`.
+- Cifras guardadas que se cuentan de otras filas (ADR-325): bloquear la fila (`FOR NO KEY UPDATE`) y contar en otra sentencia, nunca `SET x = (SELECT count…)` a secas. Una función nueva entre personas añade su paso a `npm run campo` (20 personas a la vez, solo en local).

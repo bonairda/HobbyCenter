@@ -684,3 +684,11 @@ V148: `hobby_modules.config.goals` del módulo `ACHIEVEMENTS`, los retos de cada
 ## 0.30.6 (V150)
 
 Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `device_id`. `menu_items`: Steam pasa a `HOBBY`, de Videojuegos ([ADR-321](08-registro-decisiones.md#adr-321)).
+
+## 0.31.0 (V151)
+
+- **raffles** (Raffle, [ADR-323](08-registro-decisiones.md#adr-323)) — `id`, `title_i18n`, `text_i18n`, `terms_i18n`, `image_file_id`, `link`, `segments` JSON, `starts_at`, `ends_at`, `prizes`, `popup`, `auto_draw`, `published`, `drawn_at`, `created_by`, `created_at`, `updated_at`.
+- **raffle_entries** — `raffle_id`, `user_id`, `won`, `created_at`.
+- **raffle_views** — `raffle_id`, `user_id`, `seen_at`: a quién se le enseñó ya la ventana.
+- **announcements** suma `placement` MAIN/SECONDARY y `dismissible` ([ADR-324](08-registro-decisiones.md#adr-324)).
+- Se vuelven a contar `communities.member_count`, `posts.score` e `items.rating_avg`/`rating_count` ([ADR-325](08-registro-decisiones.md#adr-325)).

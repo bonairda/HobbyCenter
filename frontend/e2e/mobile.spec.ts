@@ -92,6 +92,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/communities',
     '/h/tcg/decks?section=MAGIC',
     '/feed',
+    '/raffles',
     '/shops',
     '/friends',
     '/messages',

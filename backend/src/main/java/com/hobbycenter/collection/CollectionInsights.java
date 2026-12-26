@@ -144,6 +144,14 @@ public interface CollectionInsights {
 	record Purchase(UUID itemId, int quantity, long unitCents, String currency, java.time.LocalDate day) {
 	}
 
+	/** Todo lo que tiene en la colección de un hobby (null = todos), con las copias en cada idioma (ADR-323). */
+	List<Holding> holdings(UUID userId, UUID hobbyId);
+
+	/** @param unitCents lo que costó cada copia; null si no lo dijo. {@code languages}, idioma → copias */
+	record Holding(UUID itemId, int quantity, Map<String, Integer> languages, Long unitCents, String currency,
+			java.time.LocalDate day) {
+	}
+
 	/** Lo que vale ahora cada item, de los que se sabe (ADR-100). */
 	Map<UUID, ItemValue> values(java.util.Collection<UUID> itemIds);
 
