@@ -687,8 +687,9 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 
 ## 0.31.0 (V151)
 
-- **raffles** (Raffle, [ADR-323](08-registro-decisiones.md#adr-323)) — `id`, `title_i18n`, `text_i18n`, `terms_i18n`, `image_file_id`, `link`, `segments` JSON, `starts_at`, `ends_at`, `prizes`, `popup`, `auto_draw`, `published`, `drawn_at`, `shop_id` o `owner_id` (quién lo organiza; sin ninguno, el equipo; [ADR-326](08-registro-decisiones.md#adr-326)), `created_by`, `created_at`, `updated_at`.
+- **raffles** (Raffle, [ADR-323](08-registro-decisiones.md#adr-323)) — `id`, `title_i18n`, `text_i18n`, `terms_i18n`, `image_file_id`, `link`, `segments` JSON, `starts_at`, `ends_at`, `prizes`, `popup`, `auto_draw`, `published`, `drawn_at`, `shop_id` o `owner_id` (quién lo organiza; sin ninguno, el equipo; [ADR-326](08-registro-decisiones.md#adr-326)), `access` (`OPEN`, `PREMIUM`, `SELECTED`; [ADR-327](08-registro-decisiones.md#adr-327)), `created_by`, `created_at`, `updated_at`.
 - **raffle_entries** — `raffle_id`, `user_id`, `won`, `created_at`.
+- **raffle_invites** — `raffle_id`, `user_id`, `notified_at`: las personas elegidas y si ya se les avisó.
 - **raffle_views** — `raffle_id`, `user_id`, `seen_at`: a quién se le enseñó ya la ventana.
 - **announcements** suma `placement` MAIN/SECONDARY y `dismissible` ([ADR-324](08-registro-decisiones.md#adr-324)).
 - Se vuelven a contar `communities.member_count`, `posts.score` e `items.rating_avg`/`rating_count` ([ADR-325](08-registro-decisiones.md#adr-325)).

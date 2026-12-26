@@ -66,6 +66,14 @@ import { RafflePoster } from './raffle-poster';
                   ><mat-icon aria-hidden="true">redeem</mat-icon
                   >{{ t('raffles.prizes', { count: r.prizes }) }}</span
                 >
+                @if (r.access !== 'OPEN') {
+                  <span
+                    ><mat-icon aria-hidden="true">{{
+                      r.access === 'PREMIUM' ? 'workspace_premium' : 'mail'
+                    }}</mat-icon
+                    >{{ t('raffles.badge.' + r.access) }}</span
+                  >
+                }
               </p>
               @if (r.won) {
                 <p class="won" role="status">

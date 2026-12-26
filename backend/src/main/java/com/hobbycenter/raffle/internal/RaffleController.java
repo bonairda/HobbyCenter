@@ -41,6 +41,13 @@ class RaffleController {
 			@Schema(requiredMode = REQUIRED) String displayName, String avatarUrl) {
 	}
 
+	/** Quién puede participar: todo el mundo, solo Premium o las personas elegidas (ADR-327). */
+	enum RaffleAccess {
+
+		OPEN, PREMIUM, SELECTED
+
+	}
+
 	/** Quién lo organiza: una tienda o una persona. */
 	record RaffleHostView(@Schema(requiredMode = REQUIRED) String name, @Schema(requiredMode = REQUIRED) String url) {
 	}
@@ -56,7 +63,8 @@ class RaffleController {
 			@Schema(requiredMode = REQUIRED) long entries, @Schema(requiredMode = REQUIRED) boolean open,
 			@Schema(requiredMode = REQUIRED) boolean drawn, @Schema(requiredMode = REQUIRED) boolean entered,
 			@Schema(requiredMode = REQUIRED) boolean won, @Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners,
-			RaffleHostView host, @Schema(requiredMode = REQUIRED) boolean own) {
+			RaffleHostView host, @Schema(requiredMode = REQUIRED) boolean own,
+			@Schema(requiredMode = REQUIRED) RaffleAccess access) {
 	}
 
 	record RaffleSegment(@Schema(requiredMode = REQUIRED) String key, String param) {
@@ -67,10 +75,12 @@ class RaffleController {
 	 * @param segments quién lo ve y puede entrar (en todos a la vez); vacío, todas las personas
 	 * @param popup si sale una ventana la primera vez que entra cada persona
 	 * @param autoDraw si los ganadores se sacan solos al terminar
+	 * @param access quién puede participar; vacío, todo el mundo
+	 * @param people usuarios elegidos, con {@code access} SELECTED
 	 */
 	record RaffleRequest(Map<String, String> title, Map<String, String> text, Map<String, String> terms, UUID imageId,
 			String link, List<RaffleSegment> segments, Instant startsAt, Instant endsAt, Integer prizes, Boolean popup,
-			Boolean autoDraw, Boolean published) {
+			Boolean autoDraw, Boolean published, RaffleAccess access, List<String> people) {
 	}
 
 	enum RaffleState {
@@ -89,7 +99,9 @@ class RaffleController {
 			@Schema(requiredMode = REQUIRED) boolean autoDraw, @Schema(requiredMode = REQUIRED) boolean published,
 			@Schema(requiredMode = REQUIRED) RaffleState state, @Schema(requiredMode = REQUIRED) long entries,
 			@Schema(requiredMode = REQUIRED) long seen,
-			@Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners, RaffleHostView host) {
+			@Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners, RaffleHostView host,
+			@Schema(requiredMode = REQUIRED) RaffleAccess access,
+			@Schema(requiredMode = REQUIRED) List<RaffleWinnerView> people) {
 	}
 
 	/** Por qué no puede organizar sorteos ahora mismo. */

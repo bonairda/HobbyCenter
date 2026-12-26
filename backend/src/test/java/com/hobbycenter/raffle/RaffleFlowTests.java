@@ -202,6 +202,48 @@ class RaffleFlowTests {
 		assertThat(send(ana, HttpMethod.DELETE, mine + "/" + raffle, null)).hasStatus(HttpStatus.NO_CONTENT);
 	}
 
+	@Test
+	void joinOnlyPremiumOrThePeopleChosen() {
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		String anaName = JsonPath.read(content(send(ana, HttpMethod.GET, "/api/v1/me", null)), "$.username");
+		String notices = "/api/v1/me/notifications?size=20";
+
+		// Personas elegidas: solo ellas lo ven, y reciben un aviso
+		String chosen = "\"published\":true,\"access\":\"SELECTED\",\"people\":[%s]";
+		assertThat(send(admin, HttpMethod.POST, ADMIN, body(tag, chosen.formatted("")))).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(admin, HttpMethod.POST, ADMIN, body(tag, chosen.formatted("\"nadie_asi\""))))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		String made = content(send(admin, HttpMethod.POST, ADMIN, body(tag, chosen.formatted("\"" + anaName + "\""))));
+		String id = JsonPath.read(made, "$.id");
+		assertThat(JsonPath.<String>read(made, "$.people[0].username")).isEqualTo(anaName);
+		assertThat(content(send(ana, HttpMethod.GET, MINE, null))).contains(id);
+		assertThat(content(send(bob, HttpMethod.GET, MINE, null))).doesNotContain(id);
+		assertThat(content(send(bob, HttpMethod.GET, MINE + "/popup", null))).doesNotContain(id);
+		assertThat(send(bob, HttpMethod.PUT, MINE + "/" + id + "/entry", null)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(ana, HttpMethod.PUT, MINE + "/" + id + "/entry", null)).hasStatusOk();
+		org.awaitility.Awaitility.await()
+			.atMost(java.time.Duration.ofSeconds(10))
+			.untilAsserted(() -> assertThat(content(send(ana, HttpMethod.GET, notices, null))).contains("RAFFLE_INVITED"));
+
+		// Guardarlo otra vez no vuelve a avisar
+		send(admin, HttpMethod.PUT, ADMIN + "/" + id, body(tag, chosen.formatted("\"" + anaName + "\"")));
+		assertThat(jdbc.sql("SELECT count(*) FROM raffle_invites WHERE raffle_id = :id AND notified_at IS NOT NULL")
+			.param("id", UUID.fromString(id))
+			.query(Long.class)
+			.single()).isEqualTo(1);
+
+		// Solo Premium
+		send(admin, HttpMethod.PUT, ADMIN + "/" + id, body(tag, "\"published\":true,\"access\":\"PREMIUM\""));
+		assertThat(send(bob, HttpMethod.PUT, MINE + "/" + id + "/entry", null)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(admin, HttpMethod.PUT, "/api/v1/admin/users/" + id(bob) + "/subscription",
+				"{\"plan\":\"PREMIUM\",\"endsAt\":\"" + Instant.now().plus(30, ChronoUnit.DAYS) + "\"}"))
+			.hasStatus2xxSuccessful();
+		assertThat(send(bob, HttpMethod.PUT, MINE + "/" + id + "/entry", null)).bodyJson()
+			.extractingPath("$.access")
+			.isEqualTo("PREMIUM");
+	}
+
 	private static String body(String title, String more) {
 		return "{\"title\":{\"es\":\"%s\"},\"text\":{\"es\":\"Un premio\"},\"endsAt\":\"%s\",%s}".formatted(title,
 				Instant.now().plus(2, ChronoUnit.DAYS), more);

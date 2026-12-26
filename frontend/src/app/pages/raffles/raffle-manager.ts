@@ -15,6 +15,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -32,6 +33,7 @@ import { updateRaffle } from '../../api/fn/raffle-controller/update-raffle';
 import { AdminRaffleView } from '../../api/models/admin-raffle-view';
 import { BroadcastSegment } from '../../api/models/broadcast-segment';
 import { HostedRafflesView } from '../../api/models/hosted-raffles-view';
+import { RaffleWinnerView } from '../../api/models/raffle-winner-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
@@ -39,6 +41,7 @@ import { I18nInput, I18nText } from '../../shared/i18n-input';
 import { localInput, toIso } from '../../shared/local-date';
 import { EmptyState } from '../../shared/states';
 import { AudienceEditor } from '../admin/audience-editor';
+import { RafflePeople } from './raffle-people';
 import { RafflePoster } from './raffle-poster';
 
 interface Form {
@@ -55,6 +58,8 @@ interface Form {
   autoDraw: boolean;
   published: boolean;
   segments: BroadcastSegment[];
+  access: AdminRaffleView['access'];
+  people: RaffleWinnerView[];
 }
 
 const WEEK = 7 * 24 * 3600_000;
@@ -77,6 +82,8 @@ const WEEK = 7 * 24 * 3600_000;
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatRadioModule,
+    RafflePeople,
     RafflePoster,
     RouterLink,
     TranslocoDirective,
@@ -156,7 +163,20 @@ const WEEK = 7 * 24 * 3600_000;
                 />
               </mat-form-field>
             </div>
-            @if (!hosted()) {
+            <mat-radio-group
+              class="access"
+              name="access"
+              [(ngModel)]="f.access"
+              [attr.aria-label]="t('raffles.who')"
+            >
+              <strong>{{ t('raffles.who') }}</strong>
+              @for (a of accesses; track a) {
+                <mat-radio-button [value]="a">{{ t('raffles.access.' + a) }}</mat-radio-button>
+              }
+            </mat-radio-group>
+            @if (f.access === 'SELECTED') {
+              <hc-raffle-people [(people)]="f.people" />
+            } @else if (!hosted()) {
               <hc-audience-editor [(segments)]="f.segments" />
             }
             <hc-i18n-input
@@ -216,6 +236,9 @@ const WEEK = 7 * 24 * 3600_000;
                 {{ r.startsAt | date: 'short' : undefined : lang.current() }} →
                 {{ r.endsAt | date: 'short' : undefined : lang.current() }} ·
                 {{ t('raffles.entries', { count: r.entries }) }}
+                @if (r.access !== 'OPEN') {
+                  · {{ t('raffles.access.' + r.access) }}
+                }
                 @if (r.popup) {
                   · {{ t('admin.raffles.seen', { count: r.seen }) }}
                 }
@@ -298,6 +321,17 @@ const WEEK = 7 * 24 * 3600_000;
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 16px;
+    }
+    .access {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 12px;
+      margin: 4px 0;
+      strong {
+        flex-basis: 100%;
+        font: var(--mat-sys-title-small);
+      }
     }
     .dates {
       display: grid;
@@ -390,6 +424,7 @@ export class RaffleManager {
   protected readonly items = signal<AdminRaffleView[]>([]);
   protected readonly form = signal<Form | null>(null);
   protected readonly uploading = signal(false);
+  protected readonly accesses: AdminRaffleView['access'][] = ['OPEN', 'PREMIUM', 'SELECTED'];
   protected readonly loaded = signal(false);
   /** Por qué no puede organizar sorteos; null, si puede. */
   protected readonly blocked = signal<HostedRafflesView['blocked'] | null>(null);
@@ -424,6 +459,7 @@ export class RaffleManager {
       !!f.title['es']?.trim() &&
       !!f.endsAt &&
       !this.uploading() &&
+      (f.access !== 'SELECTED' || !f.published || f.people.length > 0) &&
       (this.hosted() ? !f.published || !!f.terms['es']?.trim() : (this.who()?.valid() ?? true))
     );
   }
@@ -443,6 +479,8 @@ export class RaffleManager {
       autoDraw: false,
       published: false,
       segments: [],
+      access: 'OPEN',
+      people: [],
     });
   }
 
@@ -461,6 +499,8 @@ export class RaffleManager {
       autoDraw: r.autoDraw,
       published: r.published,
       segments: r.segments,
+      access: r.access,
+      people: r.people,
     });
   }
 
@@ -492,7 +532,9 @@ export class RaffleManager {
       popup: f.popup,
       autoDraw: f.autoDraw,
       published: f.published,
-      segments: f.segments,
+      segments: f.access === 'SELECTED' ? [] : f.segments,
+      access: f.access,
+      people: f.access === 'SELECTED' ? f.people.map((p) => p.username) : [],
     };
     const hosted = this.hosted();
     (f.id

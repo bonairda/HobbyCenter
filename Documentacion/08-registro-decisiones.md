@@ -3698,3 +3698,13 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Quien organiza, y el equipo de la tienda, no participa. Los de una tienda suspendida o de una cuenta inactiva desaparecen y no se sortean mientras siga así.
 - **Descartado:** revisar cada sorteo antes de publicarlo: la confianza ya se da al verificar la tienda o al dar el permiso. Dejarles poner la ventana de entrada: con varias tiendas, entrar en la app sería cerrar anuncios.
 - **Consecuencias:** otros módulos preguntan por las tiendas con `shops.ShopTeams`. Quitar el permiso impide crear y editar, pero lo ya publicado se sortea: hay gente apuntada. El premio lo entrega quien organiza.
+
+### ADR-327 · Quién puede participar en un sorteo <a id="adr-327"></a>
+
+- **Contexto:** se piden sorteos libres, de pago y con personas elegidas.
+- **Decisión:**
+  - `raffles.access`: `OPEN` (todo el mundo), `PREMIUM` (quien tiene un plan de pago) o `SELECTED` (las personas de `raffle_invites`, hasta 200, elegidas por su usuario). Lo eligen la administración, las tiendas y las personas con permiso. Los segmentos de la administración se suman a los dos primeros.
+  - Quien no puede participar no ve el sorteo. Las personas elegidas reciben un aviso (`RAFFLE_INVITED`), una sola vez y cuando ya está abierto.
+  - Con gente apuntada, una tienda o una persona solo puede abrirlo a más gente: ni cerrarlo a Premium ni quitar a quien ya participa.
+- **Descartado:** cobrar por participar o vender papeletas. La Ley 13/2011 llama rifa al sorteo entre quienes compran una papeleta y hace falta autorización previa de la DGOJ; además, los pagos en la app están desactivados ([ADR-106](#adr-106)).
+- **Consecuencias:** en «Solo Premium» el plan se comprueba al apuntarse; si caduca después, se sigue participando. Antes de publicar el primero conviene que lo revise un profesional: no hemos encontrado un criterio oficial sobre sorteos reservados a quien paga una suscripción.

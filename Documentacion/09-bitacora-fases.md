@@ -13,6 +13,12 @@ Plantilla:
 
 ---
 
+## Quién participa en un sorteo (0.31.1) — 2026-12-26
+
+**Hecho** (V153): un sorteo puede ser para todo el mundo, solo para Premium o para personas elegidas, que reciben un aviso ([ADR-327](08-registro-decisiones.md#adr-327)).
+
+**Deuda / pendiente:** ninguna.
+
 ## Sorteos y 20 personas a la vez (0.31.0) — 2026-12-26
 
 **Hecho** (V151, V152):

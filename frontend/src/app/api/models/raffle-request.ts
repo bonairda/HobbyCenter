@@ -3,10 +3,12 @@
 
 import { RaffleSegment } from '../models/raffle-segment';
 export interface RaffleRequest {
+  access?: 'OPEN' | 'PREMIUM' | 'SELECTED';
   autoDraw?: boolean;
   endsAt?: string;
   imageId?: string;
   link?: string;
+  people?: Array<string>;
   popup?: boolean;
   prizes?: number;
   published?: boolean;

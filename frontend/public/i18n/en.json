@@ -346,7 +346,9 @@
     "raffle-too-long": "A raffle lasts 90 days at most.",
     "raffle-drawn": "The winners of this raffle have already been drawn.",
     "raffle-link": "The link must be an app path (/…) or an https address.",
-    "raffle-not-ended": "The raffle has not ended yet."
+    "raffle-not-ended": "The raffle has not ended yet.",
+    "raffle-people": "Pick between 1 and 200 people.",
+    "raffle-person": "Some of the people you picked do not exist."
   },
   "auth": {
     "fields": {
@@ -708,7 +710,8 @@
         "REPORT_CLOSED": "Outcome of my reports",
         "STAFF_REVIEW": "Team: something to review",
         "MARKETPLACE_OFFER_CLOSED": "Offers that missed out",
-        "RAFFLE_WON": "Raffles I have won"
+        "RAFFLE_WON": "Raffles I have won",
+        "RAFFLE_INVITED": "Raffles I am invited to"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -2912,7 +2915,8 @@
       "LOAN_RECEIVED": "{{actor}} has lent you \"{{title}}\"",
       "SHOP_INVITATION": "{{actor}} invites you to the {{shop}} team ({{role}}). Reply in Shops.",
       "MARKETPLACE_OFFER_CLOSED": "\"{{title}}\" is no longer available: the listing closed",
-      "RAFFLE_WON": "You won! {{raffle}}"
+      "RAFFLE_WON": "You won! {{raffle}}",
+      "RAFFLE_INVITED": "{{host}} picked you: {{raffle}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -5475,6 +5479,17 @@
       "NOT_VERIFIED": "You will be able to run raffles once we verify your shop.",
       "NOT_ENABLED": "Running raffles is not enabled for you.",
       "NOT_EDITOR": "Only the owner and managers can run them."
-    }
+    },
+    "who": "Who can join?",
+    "access": {
+      "OPEN": "Everyone",
+      "PREMIUM": "Premium only",
+      "SELECTED": "Chosen people"
+    },
+    "badge": {
+      "PREMIUM": "Premium only",
+      "SELECTED": "By invitation"
+    },
+    "findPeople": "Search people"
   }
 }

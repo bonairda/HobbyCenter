@@ -56,6 +56,8 @@ enum NotificationType {
 	STAFF_REVIEW(false, true),
 	// Te ha tocado un sorteo (ADR-323)
 	RAFFLE_WON(true, true, true),
+	/** Le han elegido para un sorteo (ADR-327). */
+	RAFFLE_INVITED(true, false, true),
 	// ADR-266: el equipo te da o te cambia algo (plan, permisos, funciones, seguridad, tu tienda)
 	ACCOUNT_CHANGED(true, true, true);
 
