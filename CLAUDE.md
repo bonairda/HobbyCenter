@@ -118,3 +118,4 @@
 - Cifras guardadas que se cuentan de otras filas (ADR-325): bloquear la fila (`FOR NO KEY UPDATE`) y contar en otra sentencia, nunca `SET x = (SELECT count…)` a secas. Una función nueva entre personas añade su paso a `npm run campo` (20 personas a la vez, solo en local).
 - Tipos que comparten sección (ADR-332): el primero del hobby manda y los demás van en `otherTypes`; el precio de mercado de un tipo lo declara `content_types.price_attribute`. Un formulario largo guarda lo escrito a medias con `core/network/drafts.ts` (ADR-329).
 - Listas (ADR-342): nunca `has`, `canSee` ni `inSection` dentro de un bucle o de un `sort`; para muchos a la vez, `EntitlementService.having`, `UserDirectory.viewable` e `ItemCatalog.sectionOf`. Una lista por páginas termina su orden en el id. Lo que ya está en memoria se lee sin transacción.
+- Integraciones (ADR-343): `schedule_cron` va en hora de España; una fuente nueva empieza a las 23:00 (`0 0 23 …`).

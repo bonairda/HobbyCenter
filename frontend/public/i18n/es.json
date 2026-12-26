@@ -1224,7 +1224,7 @@
       "config": "Configuración",
       "credentialsHint": "Deja un campo vacío para conservar el valor guardado. Para IGDB: Client ID y Client Secret de una aplicación de Twitch (dev.twitch.tv).",
       "cron": "Sincronización programada (cron)",
-      "cronHint": "Segundos minutos horas día mes día-semana, en UTC. Vacío = sin programar.",
+      "cronHint": "Segundos minutos horas día mes día-semana, hora de España. Vacío = sin programar.",
       "activeToggle": "Activa",
       "mapping": "Mapping de ids externos",
       "mappingHint": "Traducción de ids del proveedor a valores de las opciones del schema (plataformas, géneros, modos) y tipo para DLC. Un id sin entrada se ignora.",

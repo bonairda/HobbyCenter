@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## Integraciones de noche (0.33.2) — 2026-12-27
+
+**Hecho** (V157, [ADR-343](08-registro-decisiones.md#adr-343)):
+
+- Todas las integraciones empiezan a las 23:00, hora de España, también en verano. Cada una conserva sus días.
+- Scryfall y YGOPRODeck, que no tenían horario, se sincronizan una vez por semana.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Todo más rápido (0.33.1) — 2026-12-26
 
 **Hecho** (V156), medido con una copia del catálogo del servidor (175.000 items) y una persona con 4.600 fichas ([ADR-342](08-registro-decisiones.md#adr-342)):
