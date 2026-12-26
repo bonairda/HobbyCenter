@@ -36,7 +36,7 @@ type Sort = 'PLAYTIME' | 'RECENT' | 'NAME' | 'ACHIEVEMENTS';
 const PAGE_SIZE = 50;
 
 /**
- * Steam (/steam, ADR-133): vincular la cuenta, ver juegos, horas y logros, y revisar qué juegos se
+ * Steam (/h/gaming/steam, ADR-133): vincular la cuenta, ver juegos, horas y logros, y revisar qué juegos se
  * les pone estado. Mientras se actualiza, la página se refresca sola.
  */
 @Component({
@@ -116,7 +116,7 @@ export class SteamPage implements OnInit {
     const failure = this.steamError();
     if (code || failure) {
       // El código es de un momento: fuera de la dirección, que se puede compartir o recargar
-      void this.router.navigate(['/steam'], { replaceUrl: true });
+      void this.router.navigate(['/h/gaming/steam'], { replaceUrl: true });
     }
     if (failure) {
       this.error.set('errors.' + knownCode(failure));

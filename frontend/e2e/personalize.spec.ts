@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { login, memberHeaders, registerVerified } from './support';
 
-/** Pestañas y bloques a gusto de cada persona (ADR-201). */
-test('elegir las pestañas y los bloques del inicio de un hobby', async ({ page, request }) => {
+/** Los bloques del inicio, a gusto de cada persona; el menú, el de la administración (ADR-201, ADR-321). */
+test('elegir los bloques del inicio de un hobby no toca el menú', async ({ page, request }) => {
   const me = await registerVerified(request);
   await login(page, me);
   await page.goto('/h/gaming');
@@ -13,17 +13,16 @@ test('elegir las pestañas y los bloques del inicio de un hobby', async ({ page,
   await page.getByRole('button', { name: 'Opciones del hobby' }).click();
   await page.getByRole('menuitem', { name: 'Personalizar' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('checkbox', { name: 'Catálogo' }).uncheck();
+  await expect(dialog.getByRole('checkbox', { name: 'Catálogo' })).toHaveCount(0);
   await dialog.getByRole('checkbox', { name: 'Lo más popular' }).uncheck();
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();
-  await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeHidden();
 
   // Va con la cuenta
   await page.reload();
   await expect(tabs.locator('a', { hasText: 'Calendario' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lo más popular' })).toBeHidden();
-  await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeHidden();
+  await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeVisible();
 });
 
 /** Un panel público lo puede usar otra persona (ADR-200). */

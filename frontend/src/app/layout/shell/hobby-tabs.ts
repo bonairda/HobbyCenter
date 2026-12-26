@@ -8,7 +8,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { HobbyNav } from '../../api/models/hobby-nav';
-import { AppearanceService } from '../../core/theme/appearance.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 
 /** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
@@ -27,22 +26,16 @@ export function primarySections<T extends { id: string }>(
   return items.filter((i, index) => index === 0 || chosen.has(i.id));
 }
 
-/** Las que eligió esa persona para el hobby (ADR-201) o, si no, las del equipo. */
-export function tabsOf(hobby: HobbyNav, routes: string[] | undefined): string[] {
-  const mine = hobby.items.filter((i) => routes?.includes(i.route)).map((i) => i.id);
-  return mine.length ? mine : hobby.primary;
-}
-
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
  * la administración por hobby; las demás, en «Más». En el móvil no hay
  * pestañas: las secciones van en el botón del centro (ADR-236, ADR-239), y aquí solo queda, en el inicio
- * del hobby, el buscador con el juego elegido.
+ * del hobby, el juego elegido.
  */
 @Component({
   selector: 'hc-hobby-tabs',
-  host: { '[class.empty]': 'mobile() && !atHome()' },
+  host: { '[class.empty]': 'mobile() && !(atHome() && section())' },
   imports: [
     MatTabsModule,
     MatMenuModule,
@@ -54,32 +47,18 @@ export function tabsOf(hobby: HobbyNav, routes: string[] | undefined): string[] 
   template: `
     <ng-container *transloco="let t">
       @if (mobile()) {
-        <!-- Móvil: el buscador y el juego, solo en el inicio; las secciones, en el botón del centro (ADR-239) -->
-        <div class="strip">
-          <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
-            <mat-icon aria-hidden="true">search</mat-icon>
-            <input
-              #box
-              type="search"
-              enterkeyhint="search"
-              [placeholder]="
-                t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })
-              "
-              [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
-            />
-          </form>
-          @if (section(); as s) {
-            <a
-              class="section"
-              [routerLink]="'/h/' + hobby().slug + '/choose'"
-              [queryParams]="{ next: place() }"
-              [attr.aria-label]="s.label + ': ' + t('sections.change')"
-            >
-              <span>{{ s.label }}</span>
-              <mat-icon aria-hidden="true">swap_horiz</mat-icon>
-            </a>
-          }
-        </div>
+        <!-- Móvil: el juego, solo en el inicio; las secciones, en el botón del centro (ADR-239), y buscar, abajo (ADR-322) -->
+        @if (section(); as s) {
+          <a
+            class="section pick"
+            [routerLink]="'/h/' + hobby().slug + '/choose'"
+            [queryParams]="{ next: place() }"
+            [attr.aria-label]="s.label + ': ' + t('sections.change')"
+          >
+            <span>{{ s.label }}</span>
+            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+          </a>
+        }
       } @else {
         @if (section(); as s) {
           <div class="section">
@@ -183,13 +162,7 @@ export function tabsOf(hobby: HobbyNav, routes: string[] | undefined): string[] 
         border-bottom: 1px solid var(--hc-hairline, var(--mat-sys-outline-variant));
       }
     }
-    .strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .strip .section {
+    .pick {
       display: inline-flex;
       flex-wrap: nowrap;
       align-items: center;
@@ -219,58 +192,14 @@ export function tabsOf(hobby: HobbyNav, routes: string[] | undefined): string[] 
         white-space: nowrap;
       }
     }
-    .strip .section {
-      flex: 0 1 auto;
-      max-width: 50%;
-      background: none;
-      color: var(--mat-sys-primary);
-    }
-    /* Sin el campo de Material: la cabecera va en la carga inicial y debe pesar poco */
-    .find {
-      position: relative;
-      flex: 1 1 0;
-      min-width: 0;
-      mat-icon {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--mat-sys-on-surface-variant);
-        pointer-events: none;
-      }
-      input {
-        box-sizing: border-box;
-        width: 100%;
-        min-height: 44px;
-        padding: 0 14px 0 44px;
-        border: 1px solid var(--mat-sys-outline);
-        border-radius: var(--hc-control-radius);
-        background: var(--mat-sys-surface-container-lowest);
-        color: var(--mat-sys-on-surface);
-        font: var(--mat-sys-body-large);
-        &::placeholder {
-          color: var(--mat-sys-on-surface-variant);
-        }
-        &:focus-visible {
-          outline: 2px solid var(--mat-sys-primary);
-          outline-offset: 1px;
-          border-color: var(--mat-sys-primary);
-        }
-      }
-    }
   `,
 })
 export class HobbyTabs {
   private readonly router = inject(Router);
   readonly hobby = input.required<HobbyNav>();
 
-  private readonly appearance = inject(AppearanceService);
-
   protected readonly main = computed(() =>
-    primarySections(
-      this.hobby().items,
-      tabsOf(this.hobby(), this.appearance.current().hobbyTabs[this.hobby().slug]),
-    ),
+    primarySections(this.hobby().items, this.hobby().primary),
   );
   protected readonly more = computed(() => {
     const main = new Set(this.main());
@@ -320,14 +249,6 @@ export class HobbyTabs {
       .pipe(map((state) => state.matches)),
     { initialValue: false },
   );
-
-  /** Busca solo en este hobby (y en su sección, que el catálogo ya respeta). */
-  protected find(q: string): void {
-    const query = q.trim();
-    void this.router.navigate(['/h', this.hobby().slug, 'catalog'], {
-      queryParams: query ? { q: query } : {},
-    });
-  }
 
   /** El juego elegido (ADR-124): manda en todo el hobby. */
   protected readonly section = computed(() => this.sections.current(this.hobby().slug));

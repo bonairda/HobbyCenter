@@ -211,21 +211,25 @@ class MfaFlowTests {
 		Cookie device = first.getResponse().getCookie("hc_device");
 		assertThat(device).isNotNull();
 		int before = mail.sent().size();
-		assertThat(loginWithDevice(device)).hasStatusOk();
+		MvcTestResult again = loginWithDevice(device);
+		assertThat(again).hasStatusOk();
 		assertThat(mail.sent()).hasSize(before);
+		// En el mismo dispositivo, la de antes se cierra: no salen dos (ADR-321)
+		List<Object> devices = JsonPath.read(body(send(JsonPath.read(body(again), "$.accessToken"), "GET", "/api/v1/me/sessions", null)), "$[*]");
 
-		// Desde otro dispositivo: aviso por email
+
+		// Desde otro dispositivo: aviso por email, y una sesión más
 		MvcTestResult other = loginWithDevice(null);
 		assertThat(mail.sent().stream().filter(m -> m.to().equals(ana.email()))
 			.anyMatch(m -> m.subject().contains("Nuevo inicio de sesión"))).isTrue();
 		String token = JsonPath.read(body(other), "$.accessToken");
 
 		List<Boolean> current = JsonPath.read(body(send(token, "GET", "/api/v1/me/sessions", null)), "$[*].current");
-		assertThat(current).containsOnlyOnce(true).hasSizeGreaterThan(2);
+		assertThat(current).containsOnlyOnce(true).hasSize(devices.size() + 1);
 		assertThat(send(token, "DELETE", "/api/v1/me/sessions", null)).bodyJson()
 			.extractingPath("$.closed")
 			.asNumber()
-			.satisfies(n -> assertThat(n.intValue()).isGreaterThanOrEqualTo(2));
+			.satisfies(n -> assertThat(n.intValue()).isEqualTo(devices.size()));
 		assertThat(send(token, "GET", "/api/v1/me/sessions", null)).bodyJson()
 			.extractingPath("$.length()")
 			.isEqualTo(1);

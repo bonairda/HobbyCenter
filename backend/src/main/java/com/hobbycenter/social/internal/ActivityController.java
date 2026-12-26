@@ -58,6 +58,17 @@ class ActivityController {
 		return service.activity(id, viewer());
 	}
 
+	/** @param zone zona horaria de quien mira, para saber cuándo empieza el día */
+	@GetMapping("/activities/{id}/day")
+	List<ActivityView> listActivityDay(@PathVariable UUID id, @RequestParam(defaultValue = "UTC") String zone) {
+		try {
+			return service.day(id, viewer(), java.time.ZoneId.of(zone));
+		}
+		catch (java.time.DateTimeException ex) {
+			throw ApiException.badRequest("validation", "zone: unknown");
+		}
+	}
+
 	@DeleteMapping("/activities/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteActivity(@PathVariable UUID id) {

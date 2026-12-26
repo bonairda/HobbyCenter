@@ -69,7 +69,10 @@ test('importar: las webs disponibles están juntas', async ({ page, request }) =
   await page.locator('label.pick', { hasText: 'Steam' }).click();
   await expect(page.getByRole('radio', { name: 'Steam' })).toBeChecked();
   await expect(page.getByText('Tus juegos, las horas que llevas y tus logros.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveAttribute('href', '/steam');
+  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveAttribute(
+    'href',
+    '/h/gaming/steam',
+  );
   await page.locator('label.pick', { hasText: 'Libros' }).click();
   await page.locator('label.pick', { hasText: 'Goodreads' }).click();
   await page.getByRole('link', { name: 'Continuar' }).click();
@@ -129,7 +132,9 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
   }
   await page.goto('/h/gaming');
   await add.click();
-  await expect(page.getByRole('menuitem', { name: 'Buscar en el catálogo' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Crear una lista' })).toBeVisible();
+  // Está al lado, en la barra (ADR-322)
+  await expect(page.getByRole('menuitem', { name: /Buscar/ })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/add-menu.png' });
   await page.getByRole('menuitem', { name: 'Crear una lista' }).click();
 

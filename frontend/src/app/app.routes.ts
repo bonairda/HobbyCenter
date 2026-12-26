@@ -64,10 +64,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/import-hub').then((m) => m.ImportHub),
       },
       {
-        path: 'steam',
+        // Solo es de Videojuegos (ADR-321)
+        path: 'h/gaming/steam',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/steam/steam-page').then((m) => m.SteamPage),
       },
+      { path: 'steam', redirectTo: 'h/gaming/steam' },
       // Colección, wishlist, seguimiento y listas (Fase 5)
       {
         path: 'h/:hobby/collection/import',

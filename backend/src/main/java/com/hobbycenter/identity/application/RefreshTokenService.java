@@ -61,9 +61,16 @@ public class RefreshTokenService {
 		return open(userId, client, false).token();
 	}
 
-	/** Como {@link #create}, indicando si la sesión pasó el segundo paso. */
+	/**
+	 * Como {@link #create}, indicando si la sesión pasó el segundo paso. En un dispositivo solo hay una
+	 * por persona: volver a entrar cierra la anterior, que ya no la tiene nadie (ADR-321).
+	 */
 	@Transactional
 	public Opened open(UUID userId, ClientInfo client, boolean mfa) {
+		UUID device = parseDevice(client.deviceId());
+		if (device != null) {
+			repository.revokeOfDevice(userId, device, clock.instant());
+		}
 		UUID family = UUID.randomUUID();
 		return new Opened(createInFamily(userId, family, client, mfa).raw(), family);
 	}

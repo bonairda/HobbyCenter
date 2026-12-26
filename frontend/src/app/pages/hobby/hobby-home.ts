@@ -317,7 +317,7 @@ export class HobbyHome {
   /** Qué bloques y qué pestañas quiere cada persona (ADR-201). */
   protected async customize(): Promise<void> {
     const { HobbyCustomize } = await import('./hobby-customize');
-    this.dialog.open(HobbyCustomize, { data: this.hobby(), width: '560px', maxWidth: '95vw' });
+    this.dialog.open(HobbyCustomize, { width: '560px', maxWidth: '95vw' });
   }
 
   protected toggleFollow(): void {

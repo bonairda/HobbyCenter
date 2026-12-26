@@ -226,10 +226,11 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   for (const link of await menu.getByRole('menuitem').all()) {
     await expect(link).toHaveAttribute('href', /^\/h\/gaming/);
   }
-  await expect(menu.getByRole('menuitem', { name: 'Catálogo' })).toBeInViewport({ ratio: 1 });
+  // El catálogo es «Buscar», en la barra (ADR-322)
+  await expect(menu.getByRole('menuitem', { name: 'Catálogo' })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/bar-hobby.png' });
-  await menu.getByRole('menuitem', { name: 'Catálogo' }).click();
-  await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
+  await menu.getByRole('menuitem', { name: 'Mi colección' }).click();
+  await expect(page).toHaveURL(/\/h\/gaming\/collection/);
   // Eligiendo el juego, los juegos; dentro de uno, sus secciones en el orden del menú (ADR-317)
   await page.goto('/h/tcg/choose');
   await expect(center).toHaveAccessibleName(/^Menú de Juegos de cartas/);
@@ -245,7 +246,7 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   const cards = nav.hobbies.find((h: { slug: string }) => h.slug === 'tcg');
   const wanted = cards.items
     .map((i: { label: string }) => i.label)
-    .filter((l: string) => l !== 'Inicio' && l !== 'Inicio del hobby');
+    .filter((l: string) => !['Inicio', 'Inicio del hobby', 'Catálogo'].includes(l));
   await expect(menu.locator('.arc').getByRole('menuitem')).toContainText(wanted.slice(0, 3));
   await expect(menu.getByRole('menuitem', { name: 'Modo feria' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'test-results/bar-cards.png' });

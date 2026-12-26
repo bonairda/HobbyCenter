@@ -937,6 +937,8 @@ export type { GetActivity$Params as GetActivity$Params } from './fn/activity-con
 export { getActivity as getActivity } from './fn/activity-controller/get-activity';
 export type { DeleteActivity$Params as DeleteActivity$Params } from './fn/activity-controller/delete-activity';
 export { deleteActivity as deleteActivity } from './fn/activity-controller/delete-activity';
+export type { ListActivityDay$Params as ListActivityDay$Params } from './fn/activity-controller/list-activity-day';
+export { listActivityDay as listActivityDay } from './fn/activity-controller/list-activity-day';
 export type { DeleteActivityComment$Params as DeleteActivityComment$Params } from './fn/activity-controller/delete-activity-comment';
 export { deleteActivityComment as deleteActivityComment } from './fn/activity-controller/delete-activity-comment';
 export type { ReceiveStripeWebhook$Params as ReceiveStripeWebhook$Params } from './fn/billing-controller/receive-stripe-webhook';

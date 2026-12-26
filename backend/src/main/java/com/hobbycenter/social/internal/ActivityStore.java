@@ -165,6 +165,25 @@ class ActivityStore {
 			.list();
 	}
 
+	/** Lo que hizo una persona en un hobby entre dos momentos, también lo que se juntó en otra actividad. */
+	List<Activity> between(UUID actor, UUID hobbyId, UUID viewer, Instant from, Instant to, int limit) {
+		return jdbc.sql("SELECT " + ACTIVITY_COLUMNS + """
+				 FROM activities
+				WHERE actor_id = :actor AND deleted_at IS NULL AND created_at >= :from AND created_at < :to
+				  AND hobby_id IS NOT DISTINCT FROM CAST(:hobby AS uuid)
+				  AND (visibility = 'PUBLIC' OR actor_id = :viewer)
+				ORDER BY id DESC LIMIT :limit
+				""")
+			.param("actor", actor)
+			.param("hobby", hobbyId)
+			.param("viewer", viewer)
+			.param("from", Timestamp.from(from))
+			.param("to", Timestamp.from(to))
+			.param("limit", limit)
+			.query(this::activity)
+			.list();
+	}
+
 	/** Para pedir lo que no es de ningún hobby. */
 	static final UUID NONE = new UUID(0, 0);
 

@@ -125,13 +125,11 @@ class PersonasFlowTests {
 	void eachPersonArrangesTheirScreens() {
 		LoggedIn ana = auth.registerVerifyAndLogin();
 		String look = """
-				{"appearance":{"cardSize":"LARGE","width":"CENTERED","hiddenBlocks":["NEWS"],
-				 "hobbyTabs":{"gaming":["/h/gaming/lists","https://fuera.example"]}}}""";
+				{"appearance":{"cardSize":"LARGE","width":"CENTERED","hiddenBlocks":["NEWS"]}}""";
 		assertThat(send(ana, HttpMethod.PUT, "/api/v1/me/preferences", look)).hasStatusOk().bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.appearance.cardSize").isEqualTo("LARGE");
 			assertThat(json).extractingPath("$.appearance.width").isEqualTo("CENTERED");
 			assertThat(json).extractingPath("$.appearance.hiddenBlocks").asArray().containsExactly("NEWS");
-			assertThat(json).extractingPath("$.appearance.hobbyTabs.gaming").asArray().containsExactly("/h/gaming/lists");
 			assertThat(json).extractingPath("$.appearance.accent").isEqualTo("AZURE");
 		});
 		assertThat(send(ana, HttpMethod.PUT, "/api/v1/me/preferences", "{\"appearance\":{\"cardSize\":\"HUGE\"}}"))

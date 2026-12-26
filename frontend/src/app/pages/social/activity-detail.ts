@@ -5,11 +5,12 @@ import { Api } from '../../api/api';
 import { getActivity } from '../../api/fn/activity-controller/get-activity';
 import { ActivityView } from '../../api/models/activity-view';
 import { ActivityCard } from '../../shared/activity-card';
+import { ActivityDay } from './activity-day';
 
-/** Una actividad con sus comentarios (/activity/:id), destino de las notificaciones. */
+/** Una actividad con sus comentarios y lo demás de ese día (/activity/:id), destino de las notificaciones. */
 @Component({
   selector: 'hc-activity-detail',
-  imports: [TranslocoDirective, ActivityCard],
+  imports: [TranslocoDirective, ActivityCard, ActivityDay],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -24,6 +25,7 @@ import { ActivityCard } from '../../shared/activity-card';
             (removed)="back()"
           />
         </div>
+        <hc-activity-day [activity]="a" />
       }
     </ng-container>
   `,

@@ -2677,6 +2677,27 @@
     "similar": "Something similar is already in the catalog:"
   },
   "activity": {
+    "day": {
+      "order": "Sort by",
+      "byVerb": "By activity",
+      "byType": "By item",
+      "seeAll": "See all",
+      "verb": {
+        "ADDED_TO_COLLECTION": "Added to collection",
+        "TRACKING_CHANGED": "Statuses",
+        "LOGGED": "In the journal",
+        "REVIEWED": "Reviews",
+        "ADDED_TO_WISHLIST": "Added to wishlist",
+        "CREATED_LIST": "New lists",
+        "POSTED_TOPIC": "Topics started",
+        "FOLLOWED": "Started following"
+      },
+      "type": {
+        "USER": "People",
+        "LIST": "Lists",
+        "TOPIC": "Topics"
+      }
+    },
     "title": "Activity",
     "verb": {
       "ADDED_TO_COLLECTION": "added to their collection",
@@ -4664,8 +4685,6 @@
     "skipped": "{count, plural, one {# was already there or does not fit this list.} other {# were already there or do not fit this list.}}"
   },
   "addMenu": {
-    "fromCatalog": "Search the catalog",
-    "search": "Search for something I own",
     "scan": "Scan",
     "import": "Import",
     "list": "Create a list",
@@ -4761,8 +4780,7 @@
     "cleared": "Removed \"{{state}}\""
   },
   "hobbySearch": {
-    "placeholder": "Search {{name}}",
-    "label": "Search only in {{name}}"
+    "placeholder": "Search {{name}}"
   },
   "importPrompt": {
     "title": "Already tracking it somewhere else?",
@@ -5147,10 +5165,7 @@
       "GENRES": "Explore by genre"
     },
     "action": "Customise",
-    "title": "Your way",
-    "tabs": "{{name}} tabs",
-    "tabsHint": "Any you leave out stay under “More”.",
-    "blocks": "What the home shows",
+    "title": "Your home",
     "blocksHint": "Applies to all your hobbies.",
     "reset": "Back to default",
     "more": "Colours, sizes and more in Appearance"

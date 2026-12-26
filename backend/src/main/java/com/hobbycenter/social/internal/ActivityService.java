@@ -61,6 +61,9 @@ class ActivityService {
 
 	private static final int MAX_ROUNDS = 5;
 
+	/** De un día se resumen como mucho las últimas. */
+	private static final int MAX_DAY = 300;
+
 	/** Portadas que se enseñan de una actividad que junta varias. */
 	private static final int GROUP_PREVIEW = 5;
 
@@ -149,6 +152,18 @@ class ActivityService {
 	ActivityView activity(UUID id, UUID viewer) {
 		Activity a = visibleActivity(id, viewer);
 		return new Context(viewer, true).views(List.of(a)).getFirst();
+	}
+
+	/**
+	 * Todo lo que hizo esa persona ese día en el mismo hobby, para resumirlo al abrir una actividad
+	 * (ADR-321). Lo que juntaba una sola («añadió 12 cartas») va suelto.
+	 */
+	@Transactional(readOnly = true)
+	List<ActivityView> day(UUID id, UUID viewer, java.time.ZoneId zone) {
+		Activity a = visibleActivity(id, viewer);
+		java.time.LocalDate day = a.createdAt().atZone(zone).toLocalDate();
+		return new Context(viewer).views(store.between(a.actorId(), a.hobbyId(), viewer,
+				day.atStartOfDay(zone).toInstant(), day.plusDays(1).atStartOfDay(zone).toInstant(), MAX_DAY));
 	}
 
 	/** Actividad reciente de un usuario vista por {@code viewer} (widget del dashboard). */

@@ -70,7 +70,9 @@ describe('SteamPage', () => {
     const page = create(fake, { steamCode: 'abc' });
     await page.ngOnInit();
     expect(fake.callsTo(confirmSteamLink)).toEqual([{ body: { code: 'abc' } }]);
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/steam'], { replaceUrl: true });
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/h/gaming/steam'], {
+      replaceUrl: true,
+    });
     await vi.waitFor(() => expect(page.games()).toHaveLength(2));
   });
 

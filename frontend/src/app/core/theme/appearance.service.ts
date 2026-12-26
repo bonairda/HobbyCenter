@@ -79,7 +79,6 @@ export const DEFAULT_APPEARANCE: AppearanceView = {
   cardSize: 'NORMAL',
   width: 'FULL',
   hiddenBlocks: [],
-  hobbyTabs: {},
 };
 
 /** Prefijos de las clases que pone este servicio en {@code <html>} (se quitan al cambiar). */
@@ -233,6 +232,5 @@ export function normalize(appearance: Partial<AppearanceView> | null | undefined
     hiddenBlocks: Array.isArray(a.hiddenBlocks)
       ? HOME_BLOCKS.filter((b) => a.hiddenBlocks.includes(b))
       : [],
-    hobbyTabs: a.hobbyTabs && typeof a.hobbyTabs === 'object' ? { ...a.hobbyTabs } : {},
   };
 }

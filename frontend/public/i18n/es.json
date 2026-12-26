@@ -2677,6 +2677,27 @@
     "similar": "Ya hay algo parecido en el catálogo:"
   },
   "activity": {
+    "day": {
+      "order": "Ordenar por",
+      "byVerb": "Por actividad",
+      "byType": "Por elemento",
+      "seeAll": "Ver todo",
+      "verb": {
+        "ADDED_TO_COLLECTION": "En la colección",
+        "TRACKING_CHANGED": "Estados",
+        "LOGGED": "En el diario",
+        "REVIEWED": "Reseñas",
+        "ADDED_TO_WISHLIST": "En la lista de deseos",
+        "CREATED_LIST": "Listas nuevas",
+        "POSTED_TOPIC": "Temas abiertos",
+        "FOLLOWED": "Empezó a seguir"
+      },
+      "type": {
+        "USER": "Personas",
+        "LIST": "Listas",
+        "TOPIC": "Temas"
+      }
+    },
     "title": "Actividad",
     "verb": {
       "ADDED_TO_COLLECTION": "añadió a su colección",
@@ -4664,8 +4685,6 @@
     "skipped": "{count, plural, one {# ya estaba o no encaja en esta lista.} other {# ya estaban o no encajan en esta lista.}}"
   },
   "addMenu": {
-    "fromCatalog": "Buscar en el catálogo",
-    "search": "Buscar algo que tengo",
     "scan": "Escanear",
     "import": "Importar",
     "list": "Crear una lista",
@@ -4761,8 +4780,7 @@
     "cleared": "Quitado «{{state}}»"
   },
   "hobbySearch": {
-    "placeholder": "Buscar en {{name}}",
-    "label": "Buscar solo en {{name}}"
+    "placeholder": "Buscar en {{name}}"
   },
   "importPrompt": {
     "title": "¿Lo tienes ya apuntado en otra web?",
@@ -5147,10 +5165,7 @@
       "GENRES": "Explora por género"
     },
     "action": "Personalizar",
-    "title": "A tu manera",
-    "tabs": "Pestañas de {{name}}",
-    "tabsHint": "Las que no marques quedan en «Más».",
-    "blocks": "Qué sale en el inicio",
+    "title": "Tu inicio",
     "blocksHint": "Vale para todos tus hobbies.",
     "reset": "Como al principio",
     "more": "Colores, tamaños y más en Apariencia"

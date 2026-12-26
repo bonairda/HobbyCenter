@@ -17,9 +17,6 @@ export interface AppearanceView {
   hobbyColors: {
 [key: string]: string;
 };
-  hobbyTabs: {
-[key: string]: Array<string>;
-};
   listView: string;
   motion: string;
   theme: string;

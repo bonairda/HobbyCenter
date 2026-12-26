@@ -269,7 +269,7 @@ export class ImportHub {
         name: 'Steam',
         about: 'steam',
         icon: 'sports_esports',
-        link: ['/steam'],
+        link: ['/h/gaming/steam'],
         params: {},
       });
     }

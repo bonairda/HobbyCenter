@@ -538,9 +538,14 @@ export class MyMoney {
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
-  /** En qué hobbies tiene algo; siempre se mira uno (ADR-297). */
+  /** En qué hobbies tiene algo: se empieza por uno de ellos, pero se puede mirar cualquiera (ADR-321). */
   private readonly owned = signal<HobbyTally[] | null>(null);
-  protected readonly filter = hobbyFilter({ remember: 'mine', counts: this.owned, silent: true });
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: this.owned,
+    all: true,
+    silent: true,
+  });
   protected readonly hobby = computed(() => this.filter.hobby() ?? '');
   protected readonly part = computed(() => this.params().get('part') ?? '');
   protected readonly period = computed<MoneyPeriod>(
@@ -650,17 +655,17 @@ export class MyMoney {
     this.loading.set(true);
     this.failed.set(null);
     try {
+      const hobby = this.hobby();
       const d = await this.api.invoke(getMyMoney, {
-        hobby: this.hobby() || undefined,
+        hobby: hobby || undefined,
         part: this.part() || undefined,
         period: this.period(),
         at: this.at() ?? undefined,
       });
       if (turn !== this.asked) return;
+      this.owned.set(d.owned.map((code) => ({ hobby: code, count: 1 })));
       // La primera vez se pide sin hobby solo para saber en cuáles hay algo; al elegirse uno, se pide ese
-      const first = !this.owned();
-      this.owned.set(d.owned.map((hobby) => ({ hobby, count: 1 })));
-      if (!first || !d.owned.length) this.data.set(d);
+      if (hobby === this.hobby()) this.data.set(d);
     } catch (e) {
       if (turn !== this.asked) return;
       this.failed.set(problemKey(e));
