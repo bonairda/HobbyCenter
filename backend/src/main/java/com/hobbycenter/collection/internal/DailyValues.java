@@ -48,8 +48,11 @@ class DailyValues {
 
 	private final CopyService copies;
 
+	private final WishlistAlertService alerts;
+
 	DailyValues(UserItemRepository userItems, ValuationService valuation, LivePrices prices, ItemCatalog catalog,
-			Clock clock, List<PriceWatch> watches, CopyService copies) {
+			Clock clock, List<PriceWatch> watches, CopyService copies, WishlistAlertService alerts) {
+		this.alerts = alerts;
 		this.copies = copies;
 		this.watches = watches;
 		this.catalog = catalog;
@@ -81,6 +84,7 @@ class DailyValues {
 		int changed = prices.refresh(items.stream().filter(i -> !cheap.contains(i)).toList(), lastNight())
 				+ (cheap.isEmpty() ? 0 : prices.refresh(cheap, lastNight().minus(Duration.ofDays(6))));
 		recordPrices(items);
+		alerts.marketPrices();
 		copies.forgetGone();
 		// Con precios nuevos se repite la foto de hoy de todos; si no, solo la de quien aún no la tiene
 		List<UUID> people = changed > 0 ? userItems.collectors()

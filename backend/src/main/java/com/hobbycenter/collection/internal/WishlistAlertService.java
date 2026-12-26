@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionEvents.WishlistItemAvailable;
+import com.hobbycenter.collection.PriceWatch;
 import com.hobbycenter.collection.WishlistAlerts;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.shared.web.ApiException;
@@ -24,7 +25,13 @@ import com.hobbycenter.shared.web.ApiException;
  */
 @Service
 @Transactional
-public class WishlistAlertService implements WishlistAlerts {
+public class WishlistAlertService implements WishlistAlerts, PriceWatch {
+
+	/** Con un máximo, avisos encendidos y todavía en la lista de deseos. */
+	private static final String WANTED = """
+			s.enabled AND s.max_price_cents IS NOT NULL AND EXISTS (SELECT 1 FROM user_items u
+			 WHERE u.user_id = s.user_id AND u.item_id = s.item_id AND u.in_wishlist AND u.deleted_at IS NULL)
+			""";
 
 	/** Como mucho un aviso al día por persona, item y tipo. */
 	static final Duration DEDUP = Duration.ofDays(1);
@@ -34,6 +41,12 @@ public class WishlistAlertService implements WishlistAlerts {
 		static final Settings DEFAULT = new Settings(true, null, "EUR");
 
 	}
+
+	/** El último precio apuntado no pasa del máximo, en la misma moneda. */
+	private static final String BELOW = """
+			(SELECT p.currency = s.currency AND p.price_cents <= s.max_price_cents FROM item_price_days p
+			 WHERE p.item_id = s.item_id ORDER BY p.day DESC LIMIT 1)
+			""";
 
 	private final JdbcClient jdbc;
 
@@ -155,7 +168,8 @@ public class WishlistAlertService implements WishlistAlerts {
 		jdbc.sql("""
 				INSERT INTO wishlist_alert_settings (user_id, item_id, enabled, max_price_cents, currency, updated_at)
 				VALUES (:u, :i, :e, :m, :c, :now)
-				ON CONFLICT (user_id, item_id) DO UPDATE SET enabled = :e, max_price_cents = :m, currency = :c, updated_at = :now
+				ON CONFLICT (user_id, item_id) DO UPDATE SET enabled = :e, max_price_cents = :m, currency = :c, updated_at = :now,
+				       market_alerted_at = NULL
 				""")
 			.param("u", userId)
 			.param("i", itemId)
@@ -164,7 +178,58 @@ public class WishlistAlertService implements WishlistAlerts {
 			.param("c", cur)
 			.param("now", Timestamp.from(clock.instant()))
 			.update();
+		// Si ya vale menos, quien pone el máximo lo está viendo: se avisará cuando suba y vuelva a bajar
+		jdbc.sql("UPDATE wishlist_alert_settings s SET market_alerted_at = :now WHERE user_id = :u AND item_id = :i AND " + BELOW)
+			.param("u", userId)
+			.param("i", itemId)
+			.param("now", Timestamp.from(clock.instant()))
+			.update();
 		return new Settings(enabled, maxPriceCents, cur);
+	}
+
+	/** Lo que alguien quiere a un precio: hay que saber cada noche a cuánto está, aunque nadie lo tenga. */
+	@Override
+	@Transactional(readOnly = true)
+	public java.util.Collection<UUID> watchedItems() {
+		return jdbc.sql("SELECT DISTINCT s.item_id FROM wishlist_alert_settings s WHERE " + WANTED).query(UUID.class).list();
+	}
+
+	/**
+	 * Tras apuntar los precios de la noche: avisa a quien quería algo por ese precio o menos, una vez al bajar
+	 * del máximo; si sube y vuelve a bajar, otra (ADR-337).
+	 * @return avisos enviados
+	 */
+	int marketPrices() {
+		jdbc.sql("UPDATE wishlist_alert_settings s SET market_alerted_at = NULL WHERE market_alerted_at IS NOT NULL AND NOT coalesce(" + BELOW + ", true)")
+			.update();
+		record Reached(UUID userId, UUID itemId) {
+		}
+		Instant now = clock.instant();
+		List<Reached> reached = jdbc.sql("UPDATE wishlist_alert_settings s SET market_alerted_at = :now WHERE market_alerted_at IS NULL AND "
+				+ WANTED + " AND " + BELOW + " RETURNING user_id, item_id")
+			.param("now", Timestamp.from(now))
+			.query((rs, n) -> new Reached(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))
+			.list();
+		Map<UUID, ItemSummary> items = refs.summaries(reached.stream().map(Reached::itemId).distinct().toList());
+		int sent = 0;
+		for (Reached r : reached) {
+			ItemSummary item = items.get(r.itemId());
+			if (item == null || !item.published() || !rules.moduleEnabled(item.hobbyId(), HobbyRules.WISHLIST)
+					|| !claim(r.userId(), r.itemId(), Kind.MARKET_PRICE, now)) {
+				continue;
+			}
+			record Price(long cents, String currency) {
+			}
+			Price price = jdbc.sql("SELECT price_cents, currency FROM item_price_days WHERE item_id = :i ORDER BY day DESC LIMIT 1")
+				.param("i", r.itemId())
+				.query((rs, n) -> new Price(rs.getLong(1), rs.getString(2)))
+				.single();
+			events.publishEvent(new WishlistItemAvailable(r.userId(), r.itemId(), Kind.MARKET_PRICE.name(),
+					ItemRefs.title(item), price.cents(), price.currency(), null,
+					"/h/" + refs.ref(item).hobby() + "/items/" + item.id()));
+			sent++;
+		}
+		return sent;
 	}
 
 	/** Ajustes de alertas de la persona (descarga de datos). */

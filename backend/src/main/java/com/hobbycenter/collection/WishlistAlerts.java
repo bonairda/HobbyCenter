@@ -19,7 +19,9 @@ public interface WishlistAlerts {
 		/** Una tienda lo ha rebajado. */
 		SHOP_PRICE_DROP,
 		/** Sale hoy (calendario de lanzamientos, ADR-103). */
-		RELEASED
+		RELEASED,
+		/** Su precio de mercado ha bajado hasta el máximo que se puso (ADR-337). */
+		MARKET_PRICE
 
 	}
 

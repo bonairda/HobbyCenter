@@ -812,3 +812,16 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 - `TransactionView` y `DisputeView` llevan `shipments`; la primera, también `canEditShipment`.
 - `/me/record-preferences` lleva `keepWished`. Las secciones del menú llevan `otherTypes` ([ADR-332](08-registro-decisiones.md#adr-332)).
+
+### 0.33.0
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/items/next?hobby=&section=&not=` | 🔐 | Algo pendiente o en pausa que ya se puede empezar; 204 si no hay ([ADR-336](08-registro-decisiones.md#adr-336)) |
+| GET | `/me/items/inventory?hobby=&section=` | 🔐 ⭐ `collection.export_csv` | Datos del inventario: `{currency, valueCents, copies, unvalued, lines[]}`, lo más valioso primero ([ADR-339](08-registro-decisiones.md#adr-339)) |
+| POST | `/marketplace/listings/batch` | 🔐 ⭐ `marketplace.sell` | `{listings[]}` (1 a 50) → `{created[], failures: [{itemId, error}]}` ([ADR-338](08-registro-decisiones.md#adr-338)) |
+| GET | `/me/inbox/search?q=` | 🔐 | Mensajes propios con ese texto (2 a 100 letras), como hilos de la bandeja ([ADR-341](08-registro-decisiones.md#adr-341)) |
+| GET · POST · DELETE | `/me/calendar-feed` | 🔐 | `{active, createdAt, readAt}`; crear o cambiar el enlace (`{path}`, solo esta vez); quitarlo ([ADR-340](08-registro-decisiones.md#adr-340)) |
+| GET | `/calendar/{token}.ics` | 🔓 con el enlace | El calendario; 404 si el enlace ya no vale, 429 con más de 120 lecturas por hora |
+
+- El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).

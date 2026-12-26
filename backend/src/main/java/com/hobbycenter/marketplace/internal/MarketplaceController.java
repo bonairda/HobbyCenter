@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingBatchFailureView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingBatchRequest;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingBatchView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.BrowseFilter;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.CounterRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackRequest;
@@ -29,6 +32,7 @@ import com.hobbycenter.marketplace.internal.MarketplaceDtos.OfferView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.TransactionView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.UserFeedbackView;
 import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.PageResponse;
 
 /** Mercado v1 (ADR-053): anuncios, ofertas, transacciones, mensajes y valoraciones. */
@@ -98,6 +102,28 @@ class MarketplaceController {
 	@ResponseStatus(HttpStatus.CREATED)
 	ListingView createListing(@RequestBody ListingRequest request) {
 		return service.create(CurrentUser.id(), request);
+	}
+
+	/** Varios de una vez: cada uno se crea por su cuenta, y si uno no se puede, los demás siguen (ADR-338). */
+	@PostMapping("/marketplace/listings/batch")
+	ListingBatchView createListings(@RequestBody ListingBatchRequest request) {
+		List<ListingRequest> listings = request.listings();
+		if (listings == null || listings.isEmpty() || listings.size() > 50
+				|| listings.stream().anyMatch(l -> l == null || l.itemId() == null)) {
+			throw ApiException.badRequest("validation", "listings: 1-50, each with its itemId");
+		}
+		List<UUID> created = new java.util.ArrayList<>();
+		List<ListingBatchFailureView> failures = new java.util.ArrayList<>();
+		for (ListingRequest l : listings) {
+			try {
+				service.create(CurrentUser.id(), l);
+				created.add(l.itemId());
+			}
+			catch (ApiException ex) {
+				failures.add(new ListingBatchFailureView(l.itemId(), ex.type()));
+			}
+		}
+		return new ListingBatchView(created, failures);
 	}
 
 	@PatchMapping("/marketplace/listings/{id}")

@@ -44,6 +44,16 @@
                 "output": "ocr/lang"
               },
               {
+                "glob": "*.{js,wasm}",
+                "input": "node_modules/@browsermt/bergamot-translator/worker",
+                "output": "mt"
+              },
+              {
+                "glob": "{manifest.json,*.bin*,*.spm}",
+                "input": "node_modules/@langle/mt-en-es",
+                "output": "mt"
+              },
+              {
                 "glob": "atkinson-hyperlegible-latin-[47]00-normal.woff2",
                 "input": "node_modules/@fontsource/atkinson-hyperlegible/files",
                 "output": "fonts"

@@ -586,6 +586,8 @@ export class Conversation {
   readonly id = input<string>();
   /** Alguien con quien aún no hay conversación. */
   readonly username = input<string>();
+  /** Mensaje al que ir (`?m=`), si se llega desde una búsqueda (ADR-341). */
+  readonly m = input<string>();
   protected readonly c = signal<DirectConversationView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly sending = signal(false);
@@ -636,6 +638,10 @@ export class Conversation {
         if (id) void this.load(id, true);
         else if (username) void this.start(username);
       });
+    });
+    effect(() => {
+      const m = this.m();
+      if (m && this.c()?.id === this.id()) untracked(() => void this.seek(m));
     });
     effect(() => this.cards.load((this.c()?.messages ?? []).flatMap((m) => urlsOf(m.body))));
     // Un mensaje nuevo llega al momento; con la pestaña oculta, al volver a ella (si no, quedaría leído)
@@ -734,6 +740,21 @@ export class Conversation {
     setTimeout(() => this.found.set(null), 1500);
   }
 
+  private sought: string | undefined;
+
+  /** A un mensaje que puede ser antiguo: se cargan los anteriores hasta llegar a él. */
+  private async seek(id: string): Promise<void> {
+    if (this.sought === id) return;
+    this.sought = id;
+    try {
+      while (this.m() === id && this.c()?.hasMore && this.c()!.messages[0]?.id > id)
+        await this.loadOlder();
+    } catch {
+      // Sin conexión: se queda donde haya llegado
+    }
+    setTimeout(() => this.m() === id && this.goTo(id));
+  }
+
   private focus(): void {
     setTimeout(() => this.box()?.nativeElement.focus());
   }
@@ -768,7 +789,7 @@ export class Conversation {
       }
       this.inbox.refresh();
       const more = (this.c()?.messages.length ?? 0) > before;
-      if (scroll || more) this.scrollToEnd();
+      if (scroll ? !this.m() : more) this.scrollToEnd();
       if (more) this.inbox.touched.update((n) => n + 1);
     } catch {
       if (!this.c()) this.notFound.set(true);

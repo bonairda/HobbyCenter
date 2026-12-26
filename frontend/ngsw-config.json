@@ -55,7 +55,8 @@
       "updateMode": "lazy",
       "resources": {
         "files": [
-          "/ocr/**"
+          "/ocr/**",
+          "/mt/**"
         ]
       }
     }

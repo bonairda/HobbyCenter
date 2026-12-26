@@ -104,6 +104,26 @@ class SupportContributions
 				(forStaff ? "/admin/support/" : "/support/") + id, "support_agent");
 	}
 
+	/** Solo en las conversaciones que abrió la propia persona. */
+	@Override
+	public List<InboxThread> search(UUID userId, String text, String like, int limit) {
+		return jdbc.sql("""
+				SELECT t.id, t.title, m.author_id, m.body, m.created_at
+				FROM support_tickets t
+				JOIN LATERAL (SELECT t.user_id AS author_id, t.body, t.created_at
+				              UNION ALL SELECT author_id, body, created_at FROM support_messages WHERE ticket_id = t.id) m ON true
+				WHERE t.user_id = :u AND hc_unaccent(lower(m.body)) LIKE hc_unaccent(:q)
+				ORDER BY m.created_at DESC LIMIT :limit
+				""")
+			.param("u", userId)
+			.param("q", like)
+			.param("limit", limit)
+			.query((rs, n) -> new InboxThread(source(), rs.getObject(1, UUID.class), rs.getString(2), null,
+					InboxSource.around(rs.getString(4), text), rs.getObject(3, UUID.class), rs.getTimestamp(5).toInstant(),
+					"/support/" + rs.getObject(1, UUID.class), "support_agent"))
+			.list();
+	}
+
 	@Override
 	public List<AdminMetric> metrics() {
 		return jdbc.sql("""

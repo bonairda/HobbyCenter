@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -137,32 +138,14 @@ const QUEUE = 12;
         }
       }
 
-      @if ((current().length || planned().length) && look.shows('CONTINUE')) {
+      @if ((current().length || waiting()) && look.shows('CONTINUE')) {
         <section aria-labelledby="continue-title">
           <div class="title">
             <h2 id="continue-title">{{ t('hobbyHome.continue') }}</h2>
-            @if (planned().length) {
+            @if (waiting()) {
               <button mat-stroked-button type="button" (click)="pick()">
                 <mat-icon>casino</mat-icon>{{ t('hobbyHome.next') }}
               </button>
-            }
-          </div>
-          <div aria-live="polite">
-            @if (picked(); as p) {
-              <a class="picked" [routerLink]="['/h', hobby(), 'items', p.itemId]">
-                <span class="cover">
-                  @if (p.item?.coverUrl) {
-                    <img [src]="p.item!.coverUrl | smallImage" alt="" />
-                  } @else {
-                    <hc-cover-placeholder [title]="p.item?.title ?? ''" [hobby]="hobby()" />
-                  }
-                </span>
-                <span class="text">
-                  <small>{{ t('hobbyHome.nextIs') }}</small>
-                  <strong>{{ p.item?.title }}</strong>
-                </span>
-                <mat-icon aria-hidden="true">chevron_right</mat-icon>
-              </a>
             }
           </div>
           <div class="continue">
@@ -300,6 +283,7 @@ export class HobbyMine {
   private readonly navigation = inject(NavigationService);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly tracking = inject(QuickTracking);
   private readonly mine = inject(MyItems);
@@ -318,7 +302,11 @@ export class HobbyMine {
   protected readonly sets = signal<SetSummaryView[]>([]);
   /** Expansiones o series que enseñar a quien aún no tiene nada. */
   protected readonly firstSets = signal<SetSummaryView[]>([]);
-  protected readonly picked = signal<UserItemView | null>(null);
+  /** Lo que se puede empezar: lo pendiente y lo que está en pausa. */
+  protected readonly waiting = computed(() => {
+    const s = this.stats();
+    return this.has('/tracking') && !!s && this.count(s, [...PLANNED, 'ON_HOLD']) > 0;
+  });
   protected readonly advancing = signal<string | null>(null);
 
   protected readonly current = computed(() =>
@@ -351,7 +339,6 @@ export class HobbyMine {
     this.tracked.set([]);
     this.sets.set([]);
     this.firstSets.set([]);
-    this.picked.set(null);
     const fresh = () => this.hobby() === hobby && this.section() === section;
     await Promise.all([
       this.saved
@@ -409,12 +396,16 @@ export class HobbyMine {
       : undefined;
   }
 
-  /** «¿Qué toca ahora?»: algo de lo pendiente, distinto del anterior si se puede. */
-  protected pick(): void {
-    const all = this.planned();
-    const others = all.filter((u) => u.itemId !== this.picked()?.itemId);
-    const from = others.length ? others : all;
-    this.picked.set(from[Math.floor(Math.random() * from.length)] ?? null);
+  /** «¿Qué toca ahora?» (ADR-336): propone algo pendiente o en pausa. */
+  protected async pick(): Promise<void> {
+    const { openNextUp } = await import('./next-up-dialog');
+    const started = await openNextUp(this.dialog, { hobby: this.hobby(), section: this.section() });
+    if (!started) return;
+    this.tracked.update((all) => [started, ...all.filter((x) => x.itemId !== started.itemId)]);
+    void this.api
+      .invoke(getMyItemStats, { hobby: this.hobby(), section: this.section() })
+      .then((s) => this.stats.set(s))
+      .catch(() => undefined);
   }
 
   protected advance(u: UserItemView): void {

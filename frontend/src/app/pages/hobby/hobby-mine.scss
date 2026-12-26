@@ -138,8 +138,7 @@ article.going {
 .up {
   color: var(--hc-hobby-text, var(--mat-sys-primary));
 }
-.going,
-.picked {
+.going {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -147,13 +146,6 @@ article.going {
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--hc-radius);
   background: var(--mat-sys-surface-container-low);
-}
-.picked {
-  gap: 12px;
-  margin-bottom: 12px;
-  border-color: var(--hobby-color, var(--mat-sys-primary));
-  color: inherit;
-  text-decoration: none;
 }
 .link {
   flex: 1;

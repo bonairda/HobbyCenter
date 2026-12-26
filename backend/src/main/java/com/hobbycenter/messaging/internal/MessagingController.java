@@ -113,9 +113,18 @@ class MessagingController {
 
 	@GetMapping("/me/inbox")
 	List<InboxThreadView> listMyInbox(@RequestParam(required = false) String source) {
+		return views(inbox.inbox(CurrentUser.id(), source));
+	}
+
+	/** Busca en mis mensajes, de cualquier tipo; cada resultado es un mensaje (ADR-341). */
+	@GetMapping("/me/inbox/search")
+	List<InboxThreadView> searchMyMessages(@RequestParam String q) {
+		return views(inbox.search(CurrentUser.id(), q));
+	}
+
+	private static List<InboxThreadView> views(List<InboxService.Thread> threads) {
 		UUID me = CurrentUser.id();
-		return inbox.inbox(me, source)
-			.stream()
+		return threads.stream()
 			.map(t -> new InboxThreadView(t.thread().source(), t.thread().id(), t.thread().title(),
 					ChatPersonView.of(t.other()), t.thread().lastBody(), me.equals(t.thread().lastAuthorId()),
 					t.thread().lastAt(), t.thread().route(), t.thread().icon(), t.unread()))

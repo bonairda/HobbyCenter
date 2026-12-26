@@ -436,14 +436,6 @@
         }
       </mat-toolbar>
 
-      @if (offline()) {
-        <div class="shell__offline" role="status">
-          <mat-icon>cloud_off</mat-icon>{{ t('shell.offline') }}
-          @if (waiting(); as n) {
-            {{ t('outbox.waiting', { count: n }) }}
-          }
-        </div>
-      }
       @if (announcement(); as a) {
         <div class="shell__announcement" [class.warning]="a.level === 'WARNING'" role="status">
           <mat-icon aria-hidden="true">{{

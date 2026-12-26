@@ -33,11 +33,48 @@ describe('ConnectionService', () => {
 
   it('goes offline when the server does not answer and comes back by itself', async () => {
     const connection = TestBed.inject(ConnectionService);
+    connection.answered();
     up = false;
-    await connection.check();
+    const asked = connection.check();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(connection.offline()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_500);
+    await asked;
     expect(connection.offline()).toBe(true);
+    expect(connection.reason()).toBe('UNKNOWN');
     up = true;
     await vi.advanceTimersByTimeAsync(10_000);
     expect(connection.offline()).toBe(false);
+  });
+
+  it('says whether it is the server or the network', async () => {
+    const connection = TestBed.inject(ConnectionService);
+    const ask = async () => {
+      const asked = connection.check();
+      await vi.advanceTimersByTimeAsync(1_500);
+      await asked;
+      return connection.reason();
+    };
+    vi.mocked(fetch).mockResolvedValue(new Response('', { status: 502 }));
+    expect(await ask()).toBe('SERVER');
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    expect(await ask()).toBe('NETWORK');
+  });
+
+  it('loads the page again if it was opening when the connection was lost', async () => {
+    const connection = TestBed.inject(ConnectionService);
+    const restart = vi
+      .spyOn(connection as unknown as { restart: () => void }, 'restart')
+      .mockImplementation(() => undefined);
+    connection.answered();
+    connection.missed();
+    up = false;
+    const asked = connection.check();
+    await vi.advanceTimersByTimeAsync(1_500);
+    await asked;
+    up = true;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(restart).toHaveBeenCalledOnce();
   });
 });

@@ -286,6 +286,30 @@ class MarketplaceFlowTests {
 			.isEqualTo("RESERVED");
 	}
 
+	/** ADR-338: varios anuncios de una vez; el que no se puede no impide los demás. */
+	@Test
+	void severalListingsAtOnce() {
+		LoggedIn seller = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		UUID mine = gameItem("Lote uno " + UUID.randomUUID());
+		UUID other = gameItem("Lote dos " + UUID.randomUUID());
+		UUID notMine = gameItem("Lote ajeno " + UUID.randomUUID());
+		for (UUID item : List.of(mine, other)) {
+			assertThat(send(seller, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true}")).hasStatusOk();
+		}
+		String line = "{\"itemId\":\"%s\",\"type\":\"SALE\",\"priceCents\":%d}";
+		String all = "{\"listings\":[" + String.join(",", line.formatted(mine, 800), line.formatted(notMine, 500),
+				line.formatted(other, 1200)) + "]}";
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings/batch", all)).hasStatusOk().bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.created").asArray().containsExactly(mine.toString(), other.toString());
+			assertThat(json).extractingPath("$.failures[0].itemId").isEqualTo(notMine.toString());
+			assertThat(json).extractingPath("$.failures[0].error").isEqualTo("not-in-collection");
+		});
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings/batch", all)).bodyJson()
+			.extractingPath("$.failures[0].error")
+			.isEqualTo("listing-exists");
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings/batch", "{\"listings\":[]}")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
 	private UUID packagePhoto(LoggedIn owner) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

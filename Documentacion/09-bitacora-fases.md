@@ -13,6 +13,22 @@ Plantilla:
 
 ---
 
+## Traducir, vender y no perder nada (0.33.0) — 2026-12-26
+
+**Hecho** (V155):
+- «Traducir» funciona en el propio dispositivo, del inglés al español ([ADR-334](08-registro-decisiones.md#adr-334)).
+- Una pantalla de sin conexión en lugar de la barra ([ADR-335](08-registro-decisiones.md#adr-335)).
+- «¿Qué toca ahora?» elige entre todo lo pendiente o en pausa y lo empieza ([ADR-336](08-registro-decisiones.md#adr-336)).
+- Aviso cuando el precio de mercado baja hasta el máximo de la lista de deseos ([ADR-337](08-registro-decisiones.md#adr-337)).
+- Anunciar varias cosas a la vez ([ADR-338](08-registro-decisiones.md#adr-338)).
+- Inventario en PDF ([ADR-339](08-registro-decisiones.md#adr-339)).
+- El calendario, en el del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
+- Buscar en los mensajes ([ADR-341](08-registro-decisiones.md#adr-341)).
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna. Google Calendar necesita que el servidor se vea desde internet.
+
 ## Sobres, listas de la gente y envíos (0.32.0) — 2026-12-26
 
 **Hecho** (V154):
