@@ -58,6 +58,8 @@ test('colección: anunciar lo elegido e inventario en PDF @mobile', async ({ pag
   await page.getByRole('menuitem', { name: 'Anunciar en el mercado' }).click();
   const dialog = page.getByRole('dialog');
   const publish = dialog.getByRole('button', { name: 'Publicar' });
+  // Si ya se vendió otro igual, viene con precio
+  await dialog.getByLabel(/^Precio de /).fill('');
   await expect(publish).toBeDisabled();
   await dialog.getByLabel(/^Precio de /).fill('12.5');
   await page.screenshot({ path: `test-results/list-many-${page.viewportSize()!.width}.png` });
@@ -142,6 +144,10 @@ test('ficha: traducir la descripción en el propio dispositivo', async ({ page, 
       },
     });
   });
+  // Hay navegadores cuyo traductor no contesta nunca: no se le puede esperar
+  await page.addInitScript(() =>
+    Object.assign(window, { Translator: { availability: () => new Promise(() => undefined) } }),
+  );
   const outside: string[] = [];
   page.on('request', (r) => {
     if (/google/.test(r.url())) outside.push(r.url());

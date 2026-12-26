@@ -29,6 +29,21 @@ describe('descriptions in another language', () => {
     expect(url.searchParams.get('tl')).toBe('es');
   });
 
+  it('does not wait for a browser translator that never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      (globalThis as { Translator?: unknown }).Translator = {
+        availability: () => new Promise(() => undefined),
+        create: () => new Promise(() => undefined),
+      };
+      const result = translateHere('Hello', 'en', 'es');
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(await result).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('names the language of a card in the language of the web', () => {
     expect(cardLanguageName('JA', 'es')).toBe('Japonés');
     expect(cardLanguageName('ES', 'en')).toBe('Spanish');

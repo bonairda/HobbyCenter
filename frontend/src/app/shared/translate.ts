@@ -22,6 +22,18 @@ interface TranslatorApi {
   }>;
 }
 
+/** Hay navegadores con traductor que no contestan nunca: pasado esto, se da por no tenerlo. */
+const ANSWER_MS = 1_500;
+const TRANSLATE_MS = 10_000;
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('translator: no answer')), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /** Traduce con lo que trae el navegador (Chrome y Edge de escritorio); null si no lo tiene ya listo. */
 export async function translateHere(
   text: string,
@@ -32,9 +44,10 @@ export async function translateHere(
   if (!api) return null;
   try {
     const languages = { sourceLanguage: from, targetLanguage: to };
-    if (api.availability && (await api.availability(languages)) !== 'available') return null;
-    const translator = await api.create(languages);
-    const result = await translator.translate(text);
+    if (api.availability && (await within(ANSWER_MS, api.availability(languages))) !== 'available')
+      return null;
+    const translator = await within(TRANSLATE_MS, api.create(languages));
+    const result = await within(TRANSLATE_MS, translator.translate(text));
     translator.destroy?.();
     return result || null;
   } catch {

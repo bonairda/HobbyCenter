@@ -3775,7 +3775,7 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Decisión:**
   - Del inglés al español traduce la ficha, con el motor de Firefox (Bergamot, `@browsermt/bergamot-translator`) y el modelo de Mozilla (`@langle/mt-en-es`). Va en un worker (`shared/translator.ts`).
   - Los ficheros se sirven desde `/mt` (unos 37 MB): se bajan la primera vez que alguien traduce y los guarda el service worker. Nadie los baja si no traduce.
-  - Si el navegador ya tiene su traductor listo, se usa el suyo. Para otros idiomas sigue el de Google; en la app, en una pestaña suya para que no se pierda el texto.
+  - Si el navegador ya tiene su traductor listo, se usa el suyo; si no contesta en 1,5 segundos, no se le espera. Para otros idiomas sigue el de Google; en la app, en una pestaña suya para que no se pierda el texto.
 - **Descartado:** un servicio de traducción o la IA: cuestan dinero por texto y sacan los datos fuera. Traducir todo el catálogo de antemano: son decenas de miles de textos.
 - **Consecuencias:** la primera traducción tarda lo que tarde la descarga, con su porcentaje. El motor se suelta de la memoria a los dos minutos sin usarse. El texto no sale del dispositivo. Los dos paquetes son MPL-2.0 y se sirven sin cambios.
 
