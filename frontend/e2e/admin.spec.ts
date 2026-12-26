@@ -125,9 +125,9 @@ test('tablas: ordenar, columnas, exportar y suspender varias cuentas a la vez', 
   await expect(table.getByRole('row').nth(1)).toContainText(a.email);
   // Ocultar una columna
   await page.getByRole('button', { name: 'Columnas' }).click();
-  await page.getByRole('checkbox', { name: 'Id' }).uncheck();
+  await page.getByRole('checkbox', { name: 'Id', exact: true }).uncheck();
   await page.keyboard.press('Escape');
-  await expect(table.getByRole('columnheader', { name: 'Id' })).toBeHidden();
+  await expect(table.getByRole('columnheader', { name: 'Id', exact: true })).toBeHidden();
   // Exportar CSV
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar CSV' }).click();
