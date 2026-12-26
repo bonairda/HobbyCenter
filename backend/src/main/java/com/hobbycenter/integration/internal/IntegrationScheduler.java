@@ -2,7 +2,7 @@ package com.hobbycenter.integration.internal;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
 import org.slf4j.Logger;
@@ -19,7 +19,7 @@ import com.hobbycenter.shared.web.ApiException;
 
 /**
  * Sincronización incremental programada: cada minuto revisa el {@code schedule_cron}
- * (UTC) de las integraciones activas y lanza un job INCREMENTAL cuando toca, contando desde
+ * (hora de España, ADR-343) de las integraciones activas y lanza un job INCREMENTAL cuando toca, contando desde
  * la última sincronización guardada (así da igual qué instancia lo revise, ADR-054). Los jobs
  * que llevan más de {@link #STALE} sin dar señales (la instancia que los ejecutaba se reinició
  * o cayó) se marcan como fallidos, y una importación que falló a medias se reanuda sola (ADR-136).
@@ -36,6 +36,12 @@ class IntegrationScheduler {
 	private final IntegrationService service;
 
 	private final Clock clock;
+
+	/** La hora de {@code schedule_cron}: la misma todo el año, también con el cambio de hora. */
+	static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
+
+	/** Margen para no saltarse la primera vez si la revisión llega unos segundos tarde. */
+	static final java.time.Duration FIRST_RUN_WINDOW = java.time.Duration.ofMinutes(5);
 
 	/** Un job sin dar señales durante este tiempo se da por interrumpido. */
 	static final java.time.Duration STALE = java.time.Duration.ofMinutes(30);
@@ -106,15 +112,10 @@ class IntegrationScheduler {
 					log.info("Import of {} not resumed yet: {}", integration.getCode(), ex.getMessage());
 				}
 				String cron = integration.getScheduleCron();
-				if (cron == null || !integration.isActive() || !service.credentialsReady(integration)
-						|| !CronExpression.isValidExpression(cron)) {
+				if (cron == null || !integration.isActive() || !service.credentialsReady(integration)) {
 					continue;
 				}
-				// Sin sincronizaciones previas no se recuperan ejecuciones perdidas: cuenta desde ahora
-				Instant last = jobs.lastIncremental(integration.getId());
-				Instant previous = last != null ? last : now.minusSeconds(60);
-				ZonedDateTime next = CronExpression.parse(cron).next(previous.atZone(ZoneOffset.UTC));
-				if (next != null && !next.toInstant().isAfter(now)) {
+				if (isDue(cron, jobs.lastIncremental(integration.getId()), now)) {
 					try {
 						service.startJob(integration.getCode(), IntegrationJob.Type.INCREMENTAL, null, false, null);
 						log.info("Scheduled incremental sync of {} started", integration.getCode());
@@ -125,6 +126,16 @@ class IntegrationScheduler {
 				}
 			}
 		});
+	}
+
+	/** Si ya toca, contando desde la última vez; sin ninguna, no se recuperan ejecuciones perdidas. */
+	static boolean isDue(String cron, Instant last, Instant now) {
+		if (!CronExpression.isValidExpression(cron)) {
+			return false;
+		}
+		Instant previous = last != null ? last : now.minus(FIRST_RUN_WINDOW);
+		ZonedDateTime next = CronExpression.parse(cron).next(previous.atZone(ZONE));
+		return next != null && !next.toInstant().isAfter(now);
 	}
 
 }

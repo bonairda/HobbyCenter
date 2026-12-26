@@ -709,3 +709,7 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 ### 0.33.1 (V156)
 
 - **items** — índice parcial por `merged_into_id` ([ADR-342](08-registro-decisiones.md#adr-342)).
+
+### 0.33.2 (V157)
+
+- **integrations.schedule_cron** — en hora de España (antes, UTC); todas a las 23:00, cada una en sus días ([ADR-343](08-registro-decisiones.md#adr-343)).
