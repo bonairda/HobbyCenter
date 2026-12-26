@@ -212,6 +212,15 @@ class LedgerTradesTests {
 			assertThat(json).extractingPath("$.paidCents").isEqualTo(14000);
 			assertThat(json).extractingPath("$.gotCents").isEqualTo(20000);
 		});
+		// Y otro en el que me dan dinero: 185 € y una de 10 céntimos por lo que vale 244,25 (ADR-323)
+		ok(send(ana, "POST", MINE + "/trades", """
+				{"receivedCashCents":18500,"currency":"EUR","lines":[{"side":"GIVEN","itemId":"%s"},{"side":"RECEIVED","itemId":"%s"}]}
+				""".formatted(card("Lote", 24425), card("Suelta", 10))));
+		assertThat(send(ana, "GET", MINE + "/trades/stats?hobby=" + cards, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.paidCents").isEqualTo(14000);
+			assertThat(json).extractingPath("$.soldCents").isEqualTo(18510);
+			assertThat(json).extractingPath("$.soldValueCents").isEqualTo(24425);
+		});
 		assertThat(send(ana, "GET", MINE + "/trades?hobby=general", null)).bodyJson().extractingPath("$.totalElements").isEqualTo(0);
 		assertThat(body(send(ana, "GET", MINE + "/hobbies?trades=true", null))).contains(cards);
 	}

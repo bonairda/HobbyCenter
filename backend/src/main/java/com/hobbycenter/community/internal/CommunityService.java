@@ -766,6 +766,7 @@ class CommunityService {
 					ON CONFLICT (post_id, user_id) DO UPDATE SET value = EXCLUDED.value, created_at = now()
 					""").param("p", postId).param("u", viewer).param("v", value).update();
 		}
+		jdbc.sql("SELECT id FROM posts WHERE id = :p FOR NO KEY UPDATE").param("p", postId).query(UUID.class).single();
 		int score = jdbc.sql("SELECT coalesce(sum(value), 0) FROM post_votes WHERE post_id = :p")
 			.param("p", postId)
 			.query(Integer.class)
@@ -1146,7 +1147,9 @@ class CommunityService {
 			.list();
 	}
 
+	/** Con la fila bloqueada antes de contar: si entran varias personas a la vez, nadie se queda sin contar (ADR-325). */
 	private void recount(UUID communityId) {
+		jdbc.sql("SELECT id FROM communities WHERE id = :c FOR NO KEY UPDATE").param("c", communityId).query(UUID.class).single();
 		jdbc.sql("UPDATE communities SET member_count = (SELECT count(*) FROM community_members WHERE community_id = :c AND status = 'ACTIVE') WHERE id = :c")
 			.param("c", communityId)
 			.update();

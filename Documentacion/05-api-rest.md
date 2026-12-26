@@ -505,8 +505,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/admin/system-settings` · `/admin/system-settings/{key}` | 🛡️ `config.read` · `config.settings.write` | Cada ajuste lleva `definition` `{group, type, min, max, options, order}`, `updatedAt` y `updatedBy`; el PUT valida por tipo (400 `invalid-setting`, 404 si no existe) ([ADR-090](08-registro-decisiones.md#adr-090)) |
 | GET · POST | `/admin/system-settings/{key}/history` · `/admin/system-settings/{key}/revert` `{changeId}` | 🛡️ `config.read` · `config.settings.write` | Últimos 50 cambios `{id, oldValue, newValue, changedBy, changedAt}` y volver al valor anterior a uno |
 | GET | `/system/settings` | 🔓 | Ya sin `announcement`: los avisos van en `/announcements/active` |
-| GET | `/announcements/active` | 🔓 | Anuncios vigentes para quien mira `[{id, message, level}]` ([ADR-091](08-registro-decisiones.md#adr-091)) |
-| GET · POST · PUT · DELETE | `/admin/announcements` · `/admin/announcements/{id}` | 🛡️ `notification.broadcast` | `{message: {es, en}, level, audience, startsAt, endsAt}` → `{…, active}` |
+| GET | `/announcements/active` | 🔓 | Anuncios vigentes para quien mira `[{id, message, level, placement, dismissible}]` ([ADR-091](08-registro-decisiones.md#adr-091)) |
+| GET · POST · PUT · DELETE | `/admin/announcements` · `/admin/announcements/{id}` | 🛡️ `notification.broadcast` | `{message: {es, en}, level, audience, placement, dismissible, startsAt, endsAt}` → `{…, active}` |
 | GET · POST | `/admin/audience-segments` · `/admin/audience-segments/count` `[{key, param}]` | 🛡️ `notification.broadcast` | Segmentos disponibles `{key, param, order}` y cuántas personas hay en su combinación `{recipients, email}` (400 `unknown-segment`) |
 | GET · POST · PUT · DELETE | `/admin/broadcasts` · `/admin/broadcasts/{id}` | 🛡️ `notification.broadcast` | Comunicaciones `{title, body, link, channels, segments}` → `{…, status, scheduledAt, sentAt, recipients, delivered, failed, pending}`; editar y borrar solo en borrador (422 `broadcast-status`) |
 | POST | `/admin/broadcasts/{id}/test` · `/schedule` `{scheduledAt?}` · `/cancel` | 🛡️ `notification.broadcast` | Prueba solo a quien la pide; programar (sin fecha: ahora); cancelar un envío programado |
@@ -694,7 +694,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/me/ledger/stats?hobby=&year=&currency=` | 🔐 | Ganado o perdido, comprado, vendido, sin vender, por meses, y lo mejor y lo peor |
 | POST · PUT · DELETE | `/me/ledger/lots`, `/me/ledger/lots/{id}` | 🔐 | Apuntar, corregir o borrar. Sin fecha de compra, hoy. 400 `ledger-date` y `ledger-date-order` |
 | POST | `/me/ledger/lots/{id}/sell` · `/reopen` | 🔐 | Vender (todo o parte) y deshacer la venta. 409 `ledger-sold` |
-| POST | `/me/ledger/from-collection` | 🔐 | Apunta lo que tiene precio de compra en mi colección: `{added}` |
+| GET · POST | `/me/ledger/from-collection?hobby=&estimated=` | 🔐 | Cuánto hay por traer (`{paid, estimated}`) y traerlo: `{added}`. Con `estimated`, también lo que no tiene precio de compra, con lo que vale hoy ([ADR-324](08-registro-decisiones.md#adr-324)) |
 | — | `/shops/{shopId}/ledger/…` | 🔐 equipo | Lo mismo para una tienda, sin `from-collection`. Cambiar algo, solo el dueño y los encargados |
 
 `GET /me/items/ids` añade `quantities: {id: copias}`, solo de lo que se tiene repetido.
@@ -788,3 +788,16 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 - Los apuntes llevan `language`, `buyValueCents` y `sellValueCents`; al apuntar, `valueCents` es lo que vale si no se sabe. `stats` y `report` suman `soldPricedCents`/`soldValueCents` y `boughtPricedCents`/`boughtValueCents`, y los intercambios `paidCents`/`gotCents` ([ADR-295](08-registro-decisiones.md#adr-295)).
 - `hobby=general`, lo que no es de ninguno, en `/me/ledger/…`, `/communities`, `/topics/recent`, `/shared-dashboards` y sus autores ([ADR-297](08-registro-decisiones.md#adr-297)).
 - `GET /users/{username}/stats` y `/users/{username}/year/{year}` admiten `hobby`: las cifras son de ese, y `hobbies` sigue diciendo en cuáles hay algo.
+
+## Sorteos ([ADR-323](08-registro-decisiones.md#adr-323))
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/raffles` | 🔐 | Los que son para mí, abiertos o terminados hace poco, con sus ganadores |
+| GET | `/raffles/popup` | 🔐 | Lista con el que toca enseñar en la ventana de entrada, o vacía |
+| POST | `/raffles/{id}/seen` | 🔐 | La ventana ya se ha visto |
+| PUT · DELETE | `/raffles/{id}/entry` | 🔐 | Participar y dejar de participar, mientras esté abierto |
+| GET · POST | `/raffles/hosted?shop=` | 🔐 | Los que organizo yo o, con `shop` (slug), esa tienda; `blocked` dice por qué no puede (`NOT_VERIFIED`, `NOT_ENABLED`, `NOT_EDITOR`). Mismo cuerpo que en administración, sin `segments`, `popup` ni `autoDraw` |
+| PUT · DELETE | `/raffles/hosted/{id}` | 🔐 quien lo organiza | Con gente apuntada no se puede empeorar (409 `raffle-started`) |
+| GET · POST · PUT · DELETE | `/admin/raffles` · `/admin/raffles/{id}` | 🛡️ `notification.broadcast` | `{title, text, terms, imageId, link, segments, startsAt, endsAt, prizes, popup, autoDraw, published}` |
+| POST | `/admin/raffles/{id}/draw` | 🛡️ `notification.broadcast` | Saca los ganadores: solo una vez y ya terminado |

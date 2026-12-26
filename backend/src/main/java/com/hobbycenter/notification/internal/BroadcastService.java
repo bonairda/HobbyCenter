@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.hobbycenter.shared.audience.Audience;
 import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.shared.security.CurrentUser;

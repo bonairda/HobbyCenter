@@ -8,5 +8,7 @@ export interface LedgerTradeStatsView {
   gotCents: number;
   paidCents: number;
   priced: number;
+  soldCents: number;
+  soldValueCents: number;
   trades: number;
 }

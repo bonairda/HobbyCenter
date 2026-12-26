@@ -580,6 +580,16 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
+	public List<Holding> holdings(UUID userId, UUID hobbyId) {
+		return rows(userId, hobbyId, false).stream()
+			.filter(UserItem::isInCollection)
+			.map(u -> new Holding(u.getItemId(), u.getQuantity(), u.getLanguages(), u.getPurchasePriceCents(),
+					u.getCurrency() == null ? "EUR" : u.getCurrency(), u.getAcquiredAt() != null ? u.getAcquiredAt()
+							: u.getCreatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate()))
+			.toList();
+	}
+
+	@Override
 	public Map<UUID, ItemValue> values(java.util.Collection<UUID> itemIds) {
 		Map<UUID, UUID> plain = new HashMap<>();
 		itemIds.forEach(i -> plain.put(i, null));

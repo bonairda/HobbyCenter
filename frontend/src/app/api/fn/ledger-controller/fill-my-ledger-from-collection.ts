@@ -10,11 +10,15 @@ import { RequestBuilder } from '../../request-builder';
 import { LedgerImportView } from '../../models/ledger-import-view';
 
 export interface FillMyLedgerFromCollection$Params {
+  hobby?: string;
+  estimated?: boolean;
 }
 
 export function fillMyLedgerFromCollection(http: HttpClient, rootUrl: string, params?: FillMyLedgerFromCollection$Params, context?: HttpContext): Observable<StrictHttpResponse<LedgerImportView>> {
   const rb = new RequestBuilder(rootUrl, fillMyLedgerFromCollection.PATH, 'post');
   if (params) {
+    rb.query('hobby', params.hobby, {});
+    rb.query('estimated', params.estimated, {});
   }
 
   return http.request(

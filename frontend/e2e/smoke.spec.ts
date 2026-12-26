@@ -85,6 +85,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
     '/trades',
     '/loans',
     '/goals',
+    '/raffles',
     '/money',
     '/ledger',
     '/ledger/trades',

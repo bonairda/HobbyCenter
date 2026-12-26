@@ -50,6 +50,7 @@ class ModerationActionsTests {
 		// Lista pública reportada: se oculta (pasa a privada) y su dueña recibe el aviso
 		String list = JsonPath.read(body(send(ana, "POST", "/api/v1/me/lists", "{\"name\":\"Ofertas falsas\"}")), "$.id");
 		String listReport = report(bob, "LIST", list);
+		String sameList = report(carol, "LIST", list);
 		assertThat(send(admin, "GET", "/api/v1/admin/reports?status=OPEN&size=100", null)).bodyJson()
 			.extractingPath("$.content[?(@.id == '" + listReport + "')].targetAuthor")
 			.asArray()
@@ -60,6 +61,12 @@ class ModerationActionsTests {
 				"{\"resolution\":\"Enlaces engañosos\",\"removeContent\":true,\"warnAuthor\":true}"))
 			.hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(bob, "GET", "/api/v1/lists/" + list, null)).hasStatus(HttpStatus.NOT_FOUND);
+		// Los demás reportes de lo mismo se cierran con él, y quien lo puso también se entera
+		assertThat(jdbc.sql("SELECT status FROM reports WHERE id = :id").param("id", UUID.fromString(sameList))
+			.query(String.class)
+			.single()).isEqualTo("RESOLVED");
+		await(carol, "/api/v1/me/notifications",
+				b -> JsonPath.<List<String>>read(b, "$.content[*].type").contains("REPORT_CLOSED"));
 		String warning = await(ana, "/api/v1/me/notifications",
 				b -> JsonPath.<List<String>>read(b, "$.content[*].type").contains("MODERATION_WARNING"));
 		assertThat(JsonPath.<List<String>>read(warning, "$.content[?(@.type == 'MODERATION_WARNING')].payload.reason"))

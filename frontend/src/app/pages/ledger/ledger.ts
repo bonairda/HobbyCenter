@@ -13,8 +13,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
 import { fillMyLedgerFromCollection } from '../../api/fn/ledger-controller/fill-my-ledger-from-collection';
+import { previewMyLedgerImport } from '../../api/fn/ledger-controller/preview-my-ledger-import';
 import { getShop } from '../../api/fn/shops-controller/get-shop';
 import { LedgerLotView } from '../../api/models/ledger-lot-view';
 import { LedgerStatsView } from '../../api/models/ledger-stats-view';
@@ -1037,7 +1039,20 @@ export class Ledger {
 
   protected async bring(): Promise<void> {
     try {
-      const { added } = await this.api.invoke(fillMyLedgerFromCollection, {});
+      const hobby = this.hobby() || undefined;
+      const found = await this.api.invoke(previewMyLedgerImport, { hobby });
+      if (!found.paid && !found.estimated) return this.say('ledger.broughtNone');
+      const { BringDialog } = await import('./bring-dialog');
+      const choice = await firstValueFrom(
+        this.dialog
+          .open<unknown, unknown, { estimated: boolean }>(BringDialog, {
+            data: found,
+            width: '440px',
+          })
+          .afterClosed(),
+      );
+      if (!choice) return;
+      const { added } = await this.api.invoke(fillMyLedgerFromCollection, { hobby, ...choice });
       this.snack.open(
         this.i18n.translate(added ? 'ledger.brought' : 'ledger.broughtNone', { count: added }),
         undefined,

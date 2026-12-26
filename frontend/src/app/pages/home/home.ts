@@ -19,6 +19,7 @@ import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { FollowedHobbyView } from '../../api/models/followed-hobby-view';
 import { HomeView } from '../../api/models/home-view';
+import { Announcements } from '../../core/announcements';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
@@ -58,6 +59,7 @@ export class Home {
   private readonly items = inject(MyItems);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
+  protected readonly announcements = inject(Announcements);
   protected readonly intervals = INTERVALS;
   protected readonly hobbies = signal<FollowedHobbyView[] | null>(null);
   protected readonly dashboards = signal<DashboardSummaryView[]>([]);

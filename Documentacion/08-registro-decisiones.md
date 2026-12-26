@@ -3653,3 +3653,48 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** dentro de un hobby se llegaba al catálogo por cuatro sitios a la vez: «Buscar» en la barra, «Catálogo» en el botón del centro, la caja del inicio del hobby y «Buscar en el catálogo» en «Añadir».
 - **Decisión:** en el móvil queda «Buscar» en la barra, que dentro de un hobby abre su catálogo. El botón del centro, «Añadir» y el inicio del hobby ya no lo repiten; arriba del inicio solo queda el juego elegido, en las cartas. En el ordenador, sin cambios: la caja de arriba y la pestaña «Catálogo».
 - **Consecuencias:** lo que ya está en la barra se quita del botón del centro en `ELSEWHERE` (`bottom-bar.ts`). Cambia el [ADR-239](#adr-239).
+
+### ADR-323 · Sorteos <a id="adr-323"></a>
+
+- **Contexto:** se quiere sortear cosas de vez en cuando, eligiendo quién participa, sin que se note el resto del tiempo.
+- **Decisión:**
+  - Módulo `raffle`, con sus tablas. Un sorteo tiene título, texto, imagen, bases, enlace, fechas, premios y a quién va, y todo se prepara en `/admin/raffles` con `notification.broadcast`.
+  - Sale en una ventana la primera vez que entra cada persona a la que va, y en el menú, que solo enseña «Sorteos» mientras hay algo que ver. Un módulo decide eso con `shared.menu.MenuCondition`.
+  - A quién va se elige con los mismos segmentos que los envíos (`shared.audience.Audience`, `hc-audience-editor`), más dos nuevos: `ACTIVE` (ha entrado en los últimos días) y `PARTICIPANTS` (ha hecho algo en los últimos días).
+  - Los ganadores salen al azar entre las cuentas activas, una sola vez, a mano o solos al terminar, y reciben un aviso. Sus nombres se ven en el sorteo.
+- **Descartado:** cobrar por participar o dar más papeletas por gastar: sería un juego de azar con dinero, que en España necesita licencia.
+- **Consecuencias:** quien organiza pone las bases y entrega el premio; la app no pide direcciones. Al borrar una cuenta se van sus participaciones.
+
+### ADR-324 · Anuncios, actividades, compras y administración, más cómodos <a id="adr-324"></a>
+
+- **Contexto:** ocho cosas vistas al usar la app a diario.
+- **Decisión:**
+  - **Anuncios:** principales (una sola barra arriba, «1 de 3») y secundarios (tarjetas en Inicio). Lo elige quien lo escribe; las advertencias van primero. «No se puede cerrar» lo deja fijo.
+  - **Actividades:** todas las tarjetas miden lo mismo y en las listas llevan a su detalle ([ADR-321](#adr-321)).
+  - **Intercambios:** si me dan dinero es una venta y el porcentaje es (lo que recibo + el dinero) entre lo que doy; si lo pongo yo, lo que doy cuenta con el dinero. Una carta de 244,25 € por 185 € y otra de 0,10 € sale al 76 %, no al 0 %. Un porcentaje de más de 1.000 no se enseña: sale de cosas que valen céntimos.
+  - **Traer de la colección:** pregunta si solo lo que tiene precio de compra o también el resto, con lo que vale hoy.
+  - **Rendimiento:** la web y la administración, por separado.
+  - **Auditoría:** una alerta de sesión enseña las sesiones que esa persona tiene abiertas y deja cerrarlas.
+  - **Fechas:** pulsar en cualquier parte del campo abre el calendario del dispositivo (`DateFields`).
+- **Descartado:** separar los anuncios por palabras clave: «mantenimiento» sale igual en uno urgente que en uno que cuenta que ya acabó.
+
+### ADR-325 · Campo de pruebas con 20 personas <a id="adr-325"></a>
+
+- **Contexto:** los E2E prueban una pantalla cada vez y con una o dos personas. Lo que falla cuando muchas usan lo mismo a la vez no salía.
+- **Decisión:** `npm run campo` (`frontend/scripts/campo-de-pruebas.mjs`) registra 20 personas y las pone a usar la app a la vez: colección, listas, reseñas, préstamos, mensajes, comunidades, mercado, disputas, tiendas, pedidos, eventos, reportes con una moderadora, ayuda, sorteos y compras y ventas. Comprueba lo que ve cada una y que nadie pueda tocar lo de otra. Con `-- --web`, además, recorre sus pantallas en ordenador y móvil. Solo admite `localhost:8080`.
+- **Lo que encontró:** los miembros de una comunidad, los votos de un mensaje y la nota media de un item se contaban mal si varias personas lo cambiaban a la vez (12 personas entraban juntas y salían 2). Contar dentro de un `UPDATE` no basta: la consulta mira los datos de antes de esperar su turno. Ahora se bloquea la fila antes de contar, y la V151 corrige lo ya guardado.
+- **Y también:** al retirar algo que habían reportado varias personas, los demás reportes seguían en la cola. Ahora se cierran con él y todas reciben el aviso.
+- **Consecuencias:** una cifra guardada que se calcula contando otras filas se bloquea primero (`FOR NO KEY UPDATE`, que no choca con las claves ajenas) y se cuenta después, en otra sentencia. Una función nueva entre personas añade su paso al campo.
+
+### ADR-326 · Sorteos de tiendas y de personas con permiso <a id="adr-326"></a>
+
+- **Contexto:** los sorteos solo los hacía la administración ([ADR-323](#adr-323)). Se quiere que también los hagan las tiendas y las personas a las que se les permita.
+- **Decisión:**
+  - Un sorteo es del equipo de HobbyCenter, de una tienda (`shop_id`) o de una persona (`owner_id`). Se ve quién lo organiza en la página, en la ventana y en el aviso a quien gana.
+  - **Tiendas:** las verificadas, con la función `shop.raffles`, que va en todos los planes: para cobrar por ella basta con quitarla de los que no la lleven. Los preparan el propietario y los encargados en `/shop/:slug/raffles`.
+  - **Personas:** la función `raffles.create` no está en ningún plan. La da la administración a cada una, con un interruptor en su ficha, y salen en `/raffles/mine`.
+  - Van a todo el mundo, sin ventana de entrada, y los ganadores salen solos al terminar. La ventana y los segmentos solo los pone la administración, que ve todos en `/admin/raffles` y puede editarlos o borrarlos.
+  - Para publicar hacen falta las bases. Como mucho tres sin sortear a la vez y 90 días cada uno. Con gente apuntada no se acorta, no se quitan premios, no se cambian las bases ni se oculta; uno ya sorteado no se borra.
+  - Quien organiza, y el equipo de la tienda, no participa. Los de una tienda suspendida o de una cuenta inactiva desaparecen y no se sortean mientras siga así.
+- **Descartado:** revisar cada sorteo antes de publicarlo: la confianza ya se da al verificar la tienda o al dar el permiso. Dejarles poner la ventana de entrada: con varias tiendas, entrar en la app sería cerrar anuncios.
+- **Consecuencias:** otros módulos preguntan por las tiendas con `shops.ShopTeams`. Quitar el permiso impide crear y editar, pero lo ya publicado se sortea: hay gente apuntada. El premio lo entrega quien organiza.

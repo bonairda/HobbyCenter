@@ -37,7 +37,7 @@ import { openCardSearch } from '../scan/card-result';
 import { openFairMine } from './fair-mine';
 import { emptyDraft, keepDraft, lineOf, restoreDraft } from './fair-draft';
 import { cents, today } from './day';
-import { DealBalance, DealPrice, DealTag, tradePercent } from './deal';
+import { DealBalance, DealPrice, DealTag, dealKind, tradePercent } from './deal';
 import { DraftLine, LedgerLines, LineNote } from './ledger-lines';
 import { LedgerStore } from './ledger-store';
 import {
@@ -152,7 +152,7 @@ import {
               <strong [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
                 t(v.key, { amount: v.amount })
               }}</strong>
-              <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
+              <hc-deal-tag [kind]="dealKind(table())" [percent]="percent()" />
             } @else {
               {{ t(hint()) }}
             }
@@ -383,7 +383,7 @@ import {
               <strong class="verdict" [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
                 t(v.key, { amount: v.amount })
               }}</strong>
-              <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
+              <hc-deal-tag [kind]="dealKind(table())" [percent]="percent()" />
             }
             <button mat-flat-button type="submit" [disabled]="!kind() || busy() || !!reading()">
               <mat-icon>handshake</mat-icon>{{ t(saveKey()) }}
@@ -738,6 +738,8 @@ export class Fair {
       untracked(() => void this.countDay(hobby, currency));
     });
   }
+
+  protected readonly dealKind = dealKind;
 
   protected balance(cash: { cashGiven: number; cashReceived: number } | null): void {
     this.cashGiven.set(cash?.cashGiven ? cash.cashGiven / 100 : null);

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.hobbycenter.shared.audience.AudienceSegments;
 
-/** Todas las cuentas, cuentas nuevas, sin actividad e idioma (ADR-091). */
+/** Todas las cuentas, cuentas nuevas, con y sin actividad, e idioma (ADR-091). */
 @Component
 class IdentityAudienceSegments implements AudienceSegments {
 
@@ -26,34 +26,45 @@ class IdentityAudienceSegments implements AudienceSegments {
 		return List.of(
 				new SegmentInfo("ALL", null, 10),
 				new SegmentInfo("NEW_ACCOUNTS", null, 20),
+				new SegmentInfo("ACTIVE", "DAYS", 25),
 				new SegmentInfo("INACTIVE", null, 30),
 				new SegmentInfo("LANGUAGE", "LANGUAGE", 40));
 	}
 
 	@Override
 	public Optional<Set<UUID>> members(String key, String param) {
-		String base = "SELECT u.id FROM users u WHERE u.status = 'ACTIVE' AND u.deleted_at IS NULL";
-		return switch (key) {
-			case "ALL" -> Optional.of(ids(base, null));
-			case "NEW_ACCOUNTS" -> Optional.of(ids(base + " AND u.created_at > now() - interval '30 days'", null));
-			case "INACTIVE" -> Optional.of(ids(base + " AND coalesce(u.last_login_at, u.created_at) < now() - interval '30 days'", null));
-			case "LANGUAGE" -> Optional.of(ids(base + " AND EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = u.id AND s.language = :p)",
-					"en".equals(param) ? "en" : "es"));
-			default -> Optional.empty();
-		};
+		return where(key, param).map(w -> new HashSet<>(query(w).query(UUID.class).list()));
 	}
 
+	/** Solo a quien pregunta: se mira al abrir la app (ADR-323). */
 	@Override
 	public Optional<Boolean> contains(String key, String param, UUID userId) {
-		return members(key, param).map(s -> s.contains(userId));
+		return where(key, param)
+			.map(w -> query(w + " AND u.id = :id").param("id", userId).query(UUID.class).optional().isPresent());
 	}
 
-	private Set<UUID> ids(String sql, String param) {
-		var stmt = jdbc.sql(sql);
-		if (param != null) {
-			stmt = stmt.param("p", param);
-		}
-		return new HashSet<>(stmt.query(UUID.class).list());
+	/** Usar la app renueva la sesión: quien la abre sin volver a entrar también cuenta como activo. */
+	private static final String USED = "EXISTS (SELECT 1 FROM refresh_tokens r WHERE r.user_id = u.id AND r.created_at > now() - ";
+
+	private static Optional<String> where(String key, String param) {
+		return Optional.ofNullable(switch (key) {
+			case "ALL" -> "";
+			case "NEW_ACCOUNTS" -> " AND u.created_at > now() - interval '30 days'";
+			case "ACTIVE" -> " AND " + USED + "make_interval(days => " + days(param) + "))";
+			case "INACTIVE" -> " AND coalesce(u.last_login_at, u.created_at) < now() - interval '30 days' AND NOT " + USED
+					+ "interval '30 days')";
+			case "LANGUAGE" -> " AND EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = u.id AND s.language = '"
+					+ ("en".equals(param) ? "en" : "es") + "')";
+			default -> null;
+		});
+	}
+
+	private static int days(String param) {
+		return "7".equals(param) ? 7 : "90".equals(param) ? 90 : 30;
+	}
+
+	private JdbcClient.StatementSpec query(String where) {
+		return jdbc.sql("SELECT u.id FROM users u WHERE u.status = 'ACTIVE' AND u.deleted_at IS NULL" + where);
 	}
 
 }

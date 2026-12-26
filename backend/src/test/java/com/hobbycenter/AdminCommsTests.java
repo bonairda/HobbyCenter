@@ -104,6 +104,17 @@ class AdminCommsTests {
 			.asArray()
 			.contains(tag + " todos", tag + " sesión")
 			.doesNotContain(tag + " tiendas");
+		// Secundario y fijo (ADR-323)
+		send(admin, HttpMethod.POST, "/api/v1/admin/announcements",
+				"{\"message\":{\"es\":\"%s fijo\"},\"placement\":\"SECONDARY\",\"dismissible\":false}".formatted(tag));
+		assertThat(send(ana, HttpMethod.GET, "/api/v1/announcements/active", null)).bodyJson()
+			.extractingPath("$[?(@.message == '" + tag + " fijo')].placement")
+			.asArray()
+			.containsExactly("SECONDARY");
+		assertThat(send(ana, HttpMethod.GET, "/api/v1/announcements/active", null)).bodyJson()
+			.extractingPath("$[?(@.dismissible == false)].message")
+			.asArray()
+			.containsExactly(tag + " fijo");
 		assertThat(send(ana, HttpMethod.POST, "/api/v1/admin/announcements", "{\"message\":{\"es\":\"x\"}}"))
 			.hasStatus(HttpStatus.FORBIDDEN);
 		jdbc.sql("DELETE FROM announcements WHERE message_i18n ->> 'es' LIKE :t").param("t", tag + "%").update();

@@ -54,6 +54,8 @@ enum NotificationType {
 	LOAN_RECEIVED(false, true), SHOP_INVITATION(true, true), REPORT_CLOSED(false, true),
 	// Para el equipo: un reporte, una propuesta o una tienda por revisar (uno por tipo sin leer)
 	STAFF_REVIEW(false, true),
+	// Te ha tocado un sorteo (ADR-323)
+	RAFFLE_WON(true, true, true),
 	// ADR-266: el equipo te da o te cambia algo (plan, permisos, funciones, seguridad, tu tienda)
 	ACCOUNT_CHANGED(true, true, true);
 

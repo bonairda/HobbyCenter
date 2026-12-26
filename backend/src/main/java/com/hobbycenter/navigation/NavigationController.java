@@ -25,6 +25,7 @@ import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.entitlements.EntitlementService.EffectiveEntitlements;
 import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.menu.MenuCondition;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -45,8 +46,12 @@ class NavigationController {
 
 	private final ItemCatalog catalog;
 
+	private final Map<String, MenuCondition> conditions;
+
 	NavigationController(MenuCatalog menu, HobbyCatalog hobbies, EntitlementService entitlements,
-			ItemCatalog catalog) {
+			ItemCatalog catalog, List<MenuCondition> conditions) {
+		this.conditions = conditions.stream()
+			.collect(java.util.stream.Collectors.toMap(MenuCondition::route, java.util.function.Function.identity()));
 		this.catalog = catalog;
 		this.menu = menu;
 		this.hobbies = hobbies;
@@ -92,7 +97,7 @@ class NavigationController {
 		return compose(currentViewer());
 	}
 
-	private record Viewer(String username, java.util.Set<String> authorities, EffectiveEntitlements entitlements) {
+	private record Viewer(UUID id, String username, java.util.Set<String> authorities, EffectiveEntitlements entitlements) {
 	}
 
 	private Viewer currentViewer() {
@@ -102,8 +107,8 @@ class NavigationController {
 		for (GrantedAuthority a : auth.getAuthorities()) {
 			authorities.add(a.getAuthority());
 		}
-		return new Viewer(jwt.getClaimAsString("username"), authorities,
-				entitlements.effective(UUID.fromString(jwt.getSubject())));
+		UUID id = UUID.fromString(jwt.getSubject());
+		return new Viewer(id, jwt.getClaimAsString("username"), authorities, entitlements.effective(id));
 	}
 
 	private NavigationView compose(Viewer viewer) {
@@ -185,8 +190,12 @@ class NavigationController {
 		return def -> scope.equals(def.scope());
 	}
 
-	private static boolean allowedFor(MenuItemDef def, Viewer viewer) {
+	private boolean allowedFor(MenuItemDef def, Viewer viewer) {
 		boolean authenticated = viewer != null;
+		MenuCondition condition = conditions.get(def.route());
+		if (condition != null && (!authenticated || !condition.shows(viewer.id()))) {
+			return false;
+		}
 		if ("ANONYMOUS".equals(def.audience()) && authenticated) {
 			return false;
 		}

@@ -338,6 +338,11 @@ class ReviewService {
 
 	/** Copia la nota media del item en Content (para ordenar el catálogo por nota). */
 	private void refreshRating(UUID itemId) {
+		// Por turnos: con dos reseñas a la vez, la segunda tiene que contar la primera (ADR-325)
+		jdbc.sql("SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended('item-rating:' || :item, 0))) l")
+			.param("item", itemId.toString())
+			.query(Integer.class)
+			.single();
 		record Stats(java.math.BigDecimal avg, int count) {
 		}
 		Stats st = jdbc.sql("""

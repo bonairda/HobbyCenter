@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.shared.audience.Audience;
 import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.cache.ShortMemory;
 import com.hobbycenter.shared.i18n.I18n;
@@ -37,7 +38,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Anuncios en la cabecera (ADR-091): texto en dos idiomas, nivel (información o aviso), público
+ * Anuncios (ADR-091, ADR-323): principales en la cabecera y secundarios en Inicio: texto en dos idiomas, nivel (información o aviso), público
  * (todas las personas, con sesión, Premium o equipos de tienda) y fechas de inicio y fin.
  */
 @RestController
@@ -47,6 +48,9 @@ class AnnouncementsController {
 	private static final List<String> LEVELS = List.of("INFO", "WARNING");
 
 	private static final List<String> AUDIENCES = List.of("ALL", "AUTHENTICATED", "PREMIUM", "SHOP_TEAM");
+
+	/** MAIN: la barra de arriba, en toda la web; SECONDARY: una tarjeta en Inicio (ADR-323). */
+	private static final List<String> PLACEMENTS = List.of("MAIN", "SECONDARY");
 
 	private final JdbcClient jdbc;
 
@@ -68,21 +72,24 @@ class AnnouncementsController {
 	}
 
 	record ActiveAnnouncementView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String message,
-			@Schema(requiredMode = REQUIRED) String level) {
+			@Schema(requiredMode = REQUIRED) String level, @Schema(requiredMode = REQUIRED) String placement,
+			@Schema(requiredMode = REQUIRED) boolean dismissible) {
 	}
 
 	record AnnouncementView(@Schema(requiredMode = REQUIRED) UUID id,
 			@Schema(requiredMode = REQUIRED) Map<String, String> message, @Schema(requiredMode = REQUIRED) String level,
 			@Schema(requiredMode = REQUIRED) String audience, @Schema(requiredMode = REQUIRED) Instant startsAt,
-			Instant endsAt, @Schema(requiredMode = REQUIRED) boolean active) {
+			Instant endsAt, @Schema(requiredMode = REQUIRED) boolean active,
+			@Schema(requiredMode = REQUIRED) String placement, @Schema(requiredMode = REQUIRED) boolean dismissible) {
 	}
 
+	/** @param dismissible si cada persona puede cerrarlo; sin decirlo, sí */
 	record AnnouncementRequest(Map<String, String> message, String level, String audience, Instant startsAt,
-			Instant endsAt) {
+			Instant endsAt, String placement, Boolean dismissible) {
 	}
 
 	private record Row(UUID id, Map<String, String> message, String level, String audience, Instant startsAt,
-			Instant endsAt) {
+			Instant endsAt, String placement, boolean dismissible) {
 	}
 
 	/**
@@ -104,12 +111,13 @@ class AnnouncementsController {
 	}
 
 	private List<Row> rows(String where) {
-		return jdbc.sql("SELECT id, message_i18n::text AS m, level, audience, starts_at, ends_at FROM announcements " + where
-				+ " ORDER BY starts_at DESC")
+		return jdbc.sql("SELECT id, message_i18n::text AS m, level, audience, starts_at, ends_at, placement, dismissible"
+				+ " FROM announcements " + where + " ORDER BY level = 'WARNING' DESC, starts_at DESC")
 			.query((rs, n) -> new Row(rs.getObject("id", UUID.class),
 					json.readValue(rs.getString("m"), new TypeReference<Map<String, String>>() {
 					}), rs.getString("level"), rs.getString("audience"), rs.getTimestamp("starts_at").toInstant(),
-					rs.getTimestamp("ends_at") == null ? null : rs.getTimestamp("ends_at").toInstant()))
+					rs.getTimestamp("ends_at") == null ? null : rs.getTimestamp("ends_at").toInstant(),
+					rs.getString("placement"), rs.getBoolean("dismissible")))
 			.list();
 	}
 
@@ -125,7 +133,8 @@ class AnnouncementsController {
 				case "AUTHENTICATED" -> viewer != null;
 				default -> viewer != null && audience.contains(new Audience.Segment(r.audience(), null), viewer);
 			})
-			.map(r -> new ActiveAnnouncementView(r.id(), I18n.resolve(r.message()), r.level()))
+			.map(r -> new ActiveAnnouncementView(r.id(), I18n.resolve(r.message()), r.level(), r.placement(),
+					r.dismissible()))
 			.toList();
 	}
 
@@ -135,7 +144,8 @@ class AnnouncementsController {
 		Instant now = clock.instant();
 		return rows("").stream()
 			.map(r -> new AnnouncementView(r.id(), r.message(), r.level(), r.audience(), r.startsAt(), r.endsAt(),
-					!r.startsAt().isAfter(now) && (r.endsAt() == null || r.endsAt().isAfter(now))))
+					!r.startsAt().isAfter(now) && (r.endsAt() == null || r.endsAt().isAfter(now)),
+					r.placement(), r.dismissible()))
 			.toList();
 	}
 
@@ -173,19 +183,22 @@ class AnnouncementsController {
 		}
 		String level = r.level() == null ? "INFO" : r.level();
 		String target = r.audience() == null ? "ALL" : r.audience();
-		if (!LEVELS.contains(level) || !AUDIENCES.contains(target)) {
-			throw ApiException.badRequest("validation", "level: " + LEVELS + "; audience: " + AUDIENCES);
+		String placement = r.placement() == null ? "MAIN" : r.placement();
+		if (!LEVELS.contains(level) || !AUDIENCES.contains(target) || !PLACEMENTS.contains(placement)) {
+			throw ApiException.badRequest("validation",
+					"level: " + LEVELS + "; audience: " + AUDIENCES + "; placement: " + PLACEMENTS);
 		}
 		Instant starts = r.startsAt() == null ? clock.instant() : r.startsAt();
 		if (r.endsAt() != null && !r.endsAt().isAfter(starts)) {
 			throw ApiException.badRequest("validation", "endsAt must be after startsAt");
 		}
 		String sql = create ? """
-				INSERT INTO announcements (id, message_i18n, level, audience, starts_at, ends_at, created_by)
-				VALUES (:id, CAST(:m AS jsonb), :level, :audience, :starts, :ends, :by)
+				INSERT INTO announcements (id, message_i18n, level, audience, starts_at, ends_at, created_by,
+				  placement, dismissible)
+				VALUES (:id, CAST(:m AS jsonb), :level, :audience, :starts, :ends, :by, :placement, :dismissible)
 				""" : """
 				UPDATE announcements SET message_i18n = CAST(:m AS jsonb), level = :level, audience = :audience,
-				  starts_at = :starts, ends_at = :ends, updated_at = now()
+				  starts_at = :starts, ends_at = :ends, placement = :placement, dismissible = :dismissible, updated_at = now()
 				WHERE id = :id
 				""";
 		int n = jdbc.sql(sql)
@@ -196,6 +209,8 @@ class AnnouncementsController {
 			.param("starts", Timestamp.from(starts))
 			.param("ends", r.endsAt() == null ? null : Timestamp.from(r.endsAt()), java.sql.Types.TIMESTAMP)
 			.param("by", CurrentUser.id())
+			.param("placement", placement)
+			.param("dismissible", !Boolean.FALSE.equals(r.dismissible()))
 			.update();
 		if (n == 0) {
 			throw ApiException.notFound("Announcement");

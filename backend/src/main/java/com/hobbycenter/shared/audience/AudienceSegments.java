@@ -24,7 +24,7 @@ public interface AudienceSegments {
 	Optional<Boolean> contains(String key, String param, UUID userId);
 
 	/**
-	 * @param param qué parámetro pide: null (ninguno), HOBBY (slug) o LANGUAGE (es/en)
+	 * @param param qué parámetro pide: null (ninguno), HOBBY (slug), LANGUAGE (es/en) o DAYS (7, 30, 90)
 	 */
 	record SegmentInfo(@Schema(requiredMode = REQUIRED) String key, String param,
 			@Schema(requiredMode = REQUIRED) int order) {

@@ -157,6 +157,8 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		long today = 0;
 		long paid = 0;
 		long got = 0;
+		long sold = 0;
+		long soldValue = 0;
 		for (Trade t : same) {
 			List<Line> own = lines.getOrDefault(t.id(), List.of());
 			if (own.stream().anyMatch(l -> l.unitCents() == null)) {
@@ -166,8 +168,12 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 			long cash = t.receivedCash() - t.givenCash();
 			long received = own.stream().filter(l -> l.side() == TradeSide.RECEIVED).mapToLong(l -> l.unitCents() * l.quantity()).sum();
 			long put = own.stream().filter(l -> l.side() == TradeSide.GIVEN).mapToLong(l -> l.unitCents() * l.quantity()).sum() - cash;
-			// Solo dinero por mis cosas es una venta: no tiene parte recibida con la que comparar
-			if (received > 0 && put > 0) {
+			// Si me dan dinero, estoy vendiendo: lo que me llevo (cosas y dinero) entre lo que doy (ADR-323)
+			if (cash > 0) {
+				sold += received + cash;
+				soldValue += put + cash;
+			}
+			else if (received > 0) {
 				paid += put;
 				got += received;
 			}
@@ -179,7 +185,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 				today += nowOf(l, now) * sign;
 			}
 		}
-		return new LedgerTradeStatsView(currency, same.size(), priced, then, today, paid, got);
+		return new LedgerTradeStatsView(currency, same.size(), priced, then, today, paid, got, sold, soldValue);
 	}
 
 	@Override

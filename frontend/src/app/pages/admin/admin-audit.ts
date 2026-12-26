@@ -25,9 +25,11 @@ import { listAuditActions } from '../../api/fn/audit-controller/list-audit-actio
 import { listAuditEntries } from '../../api/fn/audit-controller/list-audit-entries';
 import { AuditEntryView } from '../../api/models/audit-entry-view';
 import { AuditStatsView } from '../../api/models/audit-stats-view';
+import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { AuditChart } from './admin-audit-chart';
+import { AuditSessions } from './audit-sessions';
 
 const PAGE = 50;
 const FILTERS = ['action', 'actor', 'target', 'ip', 'from', 'to'] as const;
@@ -73,6 +75,7 @@ const PRESETS = [
     EmptyState,
     SkeletonGrid,
     AuditChart,
+    AuditSessions,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -308,6 +311,9 @@ const PRESETS = [
                   </button>
                 </div>
                 @if (open() === e.id) {
+                  @if (e.action === REUSED && e.actorId && auth.hasPermission('admin.user.write')) {
+                    <hc-audit-sessions [userId]="e.actorId" />
+                  }
                   <dl class="details">
                     <dt>{{ t('admin.audit.code') }}</dt>
                     <dd class="mono">{{ e.action }}</dd>
@@ -623,6 +629,8 @@ export class AdminAudit implements OnInit {
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
   protected readonly lang = inject(LanguageService);
+  protected readonly auth = inject(AuthService);
+  protected readonly REUSED = 'auth.refresh_token_reused';
 
   // Filtros desde la URL
   readonly action = input<string>();

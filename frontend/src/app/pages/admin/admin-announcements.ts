@@ -1,11 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -18,6 +19,7 @@ import { AnnouncementView } from '../../api/models/announcement-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
+import { localInput, toIso } from '../../shared/local-date';
 import { EmptyState } from '../../shared/states';
 import { I18nInput, I18nText } from '../../shared/i18n-input';
 
@@ -29,19 +31,13 @@ interface Form {
   /** datetime-local (hora del navegador) */
   startsAt: string;
   endsAt: string;
-}
-
-/** «2026-11-29T10:30» en la hora local, para un input datetime-local. */
-function localInput(iso?: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  placement: 'MAIN' | 'SECONDARY';
+  fixed: boolean;
 }
 
 /**
- * Anuncios de la cabecera (/admin/announcements, ADR-091): texto en dos idiomas, nivel, público y
- * fechas de inicio y fin. Se ven los vigentes, los programados y los pasados.
+ * Anuncios (/admin/announcements, ADR-091, ADR-324): principales, en la barra de arriba de toda la web, o
+ * secundarios, en una tarjeta de Inicio; con nivel, público, fechas y si se pueden cerrar.
  */
 @Component({
   selector: 'hc-admin-announcements',
@@ -49,10 +45,11 @@ function localInput(iso?: string | null): string {
     DatePipe,
     FormsModule,
     MatButtonModule,
-    MatButtonToggleModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatRadioModule,
     MatSelectModule,
     TranslocoDirective,
     EmptyState,
@@ -61,10 +58,7 @@ function localInput(iso?: string | null): string {
   template: `
     <ng-container *transloco="let t">
       <div class="head">
-        <div>
-          <h1 class="page-title">{{ t('admin.announcements.title') }}</h1>
-          <p class="muted">{{ t('admin.announcements.lead') }}</p>
-        </div>
+        <h1 class="page-title">{{ t('admin.announcements.title') }}</h1>
         @if (!form()) {
           <button mat-flat-button (click)="startNew()">
             <mat-icon>add</mat-icon>{{ t('admin.announcements.new') }}
@@ -74,22 +68,45 @@ function localInput(iso?: string | null): string {
 
       @if (form(); as f) {
         <form class="editor" (submit)="$event.preventDefault(); save()">
+          <div
+            class="preview"
+            [class.warning]="f.level === 'WARNING'"
+            [class.card]="f.placement === 'SECONDARY'"
+            role="note"
+          >
+            <mat-icon aria-hidden="true">{{
+              f.level === 'WARNING' ? 'warning' : 'campaign'
+            }}</mat-icon>
+            <span>{{
+              f.message[lang.current()] || f.message['es'] || t('admin.announcements.previewEmpty')
+            }}</span>
+            @if (!f.fixed) {
+              <mat-icon aria-hidden="true">close</mat-icon>
+            }
+          </div>
           <hc-i18n-input [label]="t('admin.announcements.message')" [(value)]="f.message" />
+          <mat-radio-group
+            class="places"
+            [attr.aria-label]="t('admin.announcements.placement')"
+            [(ngModel)]="f.placement"
+            name="placement"
+          >
+            @for (p of placements; track p) {
+              <mat-radio-button [value]="p">
+                <strong>{{ t('admin.announcements.placements.' + p) }}</strong>
+                <small>{{ t('admin.announcements.where.' + p) }}</small>
+              </mat-radio-button>
+            }
+          </mat-radio-group>
           <div class="row">
-            <mat-button-toggle-group
-              [attr.aria-label]="t('admin.announcements.level')"
-              [(ngModel)]="f.level"
-              name="level"
-            >
-              <mat-button-toggle value="INFO"
-                ><mat-icon>info</mat-icon>
-                {{ t('admin.announcements.levels.INFO') }}</mat-button-toggle
-              >
-              <mat-button-toggle value="WARNING"
-                ><mat-icon>warning</mat-icon>
-                {{ t('admin.announcements.levels.WARNING') }}</mat-button-toggle
-              >
-            </mat-button-toggle-group>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('admin.announcements.level') }}</mat-label>
+              <mat-select [(ngModel)]="f.level" name="level">
+                @for (l of levels; track l) {
+                  <mat-option [value]="l">{{ t('admin.announcements.levels.' + l) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('admin.announcements.audience') }}</mat-label>
               <mat-select [(ngModel)]="f.audience" name="audience">
@@ -108,14 +125,9 @@ function localInput(iso?: string | null): string {
               <mat-hint>{{ t('admin.announcements.endsAtHint') }}</mat-hint>
             </mat-form-field>
           </div>
-          <div class="preview" [class.warning]="f.level === 'WARNING'" role="note">
-            <mat-icon aria-hidden="true">{{
-              f.level === 'WARNING' ? 'warning' : 'campaign'
-            }}</mat-icon>
-            {{
-              f.message[lang.current()] || f.message['es'] || t('admin.announcements.previewEmpty')
-            }}
-          </div>
+          <mat-checkbox [(ngModel)]="f.fixed" name="fixed">{{
+            t('admin.announcements.fixed')
+          }}</mat-checkbox>
           <div class="save-bar">
             <button mat-flat-button type="submit" [disabled]="!f.message['es']?.trim()">
               {{ t('common.save') }}
@@ -127,37 +139,43 @@ function localInput(iso?: string | null): string {
         </form>
       }
 
-      <ul class="list">
-        @for (a of items(); track a.id) {
-          <li>
-            <span class="state" [class.on]="a.active">{{
-              a.active
-                ? t('admin.announcements.active')
-                : future(a)
-                  ? t('admin.announcements.scheduled')
-                  : t('admin.announcements.ended')
-            }}</span>
-            <div class="grow">
-              <strong>{{ a.message['es'] }}</strong>
-              <span class="muted small">
-                {{ t('admin.announcements.levels.' + a.level) }} ·
-                {{ t('admin.announcements.audiences.' + a.audience) }} ·
-                {{ a.startsAt | date: 'short' : undefined : lang.current() }}
-                →
-                {{
-                  a.endsAt
-                    ? (a.endsAt | date: 'short' : undefined : lang.current())
-                    : t('admin.announcements.noEnd')
-                }}
+      @for (g of groups(); track g.state) {
+        <h2>{{ t('admin.announcements.groups.' + g.state) }}</h2>
+        <ul class="list">
+          @for (a of g.items; track a.id) {
+            <li [class.warning]="a.level === 'WARNING'" [class.off]="g.state === 'ended'">
+              <mat-icon aria-hidden="true">{{
+                a.level === 'WARNING' ? 'warning' : 'campaign'
+              }}</mat-icon>
+              <div class="grow">
+                <strong>{{ a.message[lang.current()] || a.message['es'] }}</strong>
+                <span class="muted small">
+                  {{ t('admin.announcements.placements.' + a.placement) }} ·
+                  {{ t('admin.announcements.audiences.' + a.audience) }} ·
+                  {{ a.startsAt | date: 'short' : undefined : lang.current() }}
+                  →
+                  {{
+                    a.endsAt
+                      ? (a.endsAt | date: 'short' : undefined : lang.current())
+                      : t('admin.announcements.noEnd')
+                  }}
+                  @if (!a.dismissible) {
+                    · {{ t('admin.announcements.fixedShort') }}
+                  }
+                </span>
+              </div>
+              <span class="buttons">
+                <button mat-button (click)="edit(a)">{{ t('common.edit') }}</button>
+                <button mat-button class="danger" (click)="remove(a)">
+                  {{ t('common.delete') }}
+                </button>
               </span>
-            </div>
-            <button mat-button (click)="edit(a)">{{ t('common.edit') }}</button>
-            <button mat-button class="danger" (click)="remove(a)">{{ t('common.delete') }}</button>
-          </li>
-        } @empty {
-          <li><hc-empty-state icon="campaign" [title]="t('admin.announcements.empty')" /></li>
-        }
-      </ul>
+            </li>
+          }
+        </ul>
+      } @empty {
+        <hc-empty-state icon="campaign" [title]="t('admin.announcements.empty')" />
+      }
     </ng-container>
   `,
   styles: `
@@ -182,59 +200,87 @@ function localInput(iso?: string | null): string {
       border: 1px solid var(--mat-sys-outline-variant);
     }
     .row {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
       gap: 12px;
-      align-items: center;
-      margin-top: 8px;
+      align-items: start;
+      margin: 12px 0 8px;
+    }
+    .places {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: 4px 12px;
+      small {
+        display: block;
+        color: var(--mat-sys-on-surface-variant);
+      }
     }
     .preview {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-top: 12px;
+      margin-bottom: 16px;
       padding: 10px 14px;
       border-radius: var(--hc-radius);
-      background: var(--mat-sys-secondary-container);
-      color: var(--mat-sys-on-secondary-container);
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      span {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       &.warning {
         background: var(--mat-sys-error-container);
         color: var(--mat-sys-on-error-container);
       }
+      &.card {
+        max-width: 420px;
+        background: var(--mat-sys-surface-container-low);
+        color: var(--mat-sys-on-surface);
+        border: 1px solid var(--mat-sys-outline-variant);
+      }
     }
-    .buttons {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
+    h2 {
+      margin: 20px 0 8px;
+      font: var(--mat-sys-title-medium);
     }
     .list {
+      display: grid;
+      gap: 8px;
       list-style: none;
       margin: 0;
       padding: 0;
-      max-width: 860px;
+      max-width: 960px;
       li {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
-        padding: 10px 0;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        gap: 4px 12px;
+        padding: 10px 14px;
+        border-radius: var(--hc-radius);
+        border: 1px solid var(--mat-sys-outline-variant);
+        background: var(--mat-sys-surface-container-low);
+        > mat-icon {
+          flex: none;
+          color: var(--mat-sys-tertiary);
+        }
+        &.warning > mat-icon {
+          color: var(--mat-sys-error);
+        }
+        &.off {
+          background: none;
+        }
       }
     }
     .grow {
-      flex: 1;
+      flex: 1 1 220px;
       min-width: 0;
       display: flex;
       flex-direction: column;
+      overflow-wrap: anywhere;
     }
-    .state {
-      font: var(--mat-sys-label-small);
-      padding: 2px 8px;
-      border-radius: var(--hc-control-radius);
-      background: var(--mat-sys-surface-container-highest);
-      &.on {
-        background: var(--mat-sys-primary-container);
-        color: var(--mat-sys-on-primary-container);
-      }
+    .buttons {
+      margin-left: auto;
     }
     .danger {
       color: var(--mat-sys-error);
@@ -254,7 +300,14 @@ export class AdminAnnouncements {
     'PREMIUM',
     'SHOP_TEAM',
   ];
+  protected readonly levels: Form['level'][] = ['INFO', 'WARNING'];
+  protected readonly placements: Form['placement'][] = ['MAIN', 'SECONDARY'];
   protected readonly items = signal<AnnouncementView[]>([]);
+  protected readonly groups = computed(() =>
+    (['active', 'scheduled', 'ended'] as const)
+      .map((state) => ({ state, items: this.items().filter((a) => this.state(a) === state) }))
+      .filter((g) => g.items.length),
+  );
   protected readonly form = signal<Form | null>(null);
 
   constructor() {
@@ -268,8 +321,9 @@ export class AdminAnnouncements {
       .catch((e) => this.error(e));
   }
 
-  protected future(a: AnnouncementView): boolean {
-    return new Date(a.startsAt).getTime() > Date.now();
+  private state(a: AnnouncementView): 'active' | 'scheduled' | 'ended' {
+    if (a.active) return 'active';
+    return new Date(a.startsAt).getTime() > Date.now() ? 'scheduled' : 'ended';
   }
 
   protected startNew(): void {
@@ -280,6 +334,8 @@ export class AdminAnnouncements {
       audience: 'ALL',
       startsAt: localInput(new Date().toISOString()),
       endsAt: '',
+      placement: 'MAIN',
+      fixed: false,
     });
   }
 
@@ -291,6 +347,8 @@ export class AdminAnnouncements {
       audience: a.audience as Form['audience'],
       startsAt: localInput(a.startsAt),
       endsAt: localInput(a.endsAt),
+      placement: a.placement as Form['placement'],
+      fixed: !a.dismissible,
     });
   }
 
@@ -301,8 +359,10 @@ export class AdminAnnouncements {
       message: f.message,
       level: f.level,
       audience: f.audience,
-      startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : undefined,
-      endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : undefined,
+      startsAt: toIso(f.startsAt),
+      endsAt: toIso(f.endsAt),
+      placement: f.placement,
+      dismissible: !f.fixed,
     };
     const request = f.id
       ? this.api.invoke(updateAnnouncement, { id: f.id, body })

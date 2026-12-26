@@ -52,6 +52,7 @@ const ICONS: Record<string, string> = {
   DIRECT_MESSAGE: 'chat_bubble',
   WISHLIST_AVAILABLE: 'sell',
   GOAL_REACHED: 'flag',
+  RAFFLE_WON: 'redeem',
   LOAN_DUE: 'handshake',
   CALENDAR_NOTE: 'event_note',
   SET_COMPLETED: 'emoji_events',
@@ -363,6 +364,7 @@ export class Notifications implements OnInit {
         : this.i18n.translate('notifications.someone'),
       title:
         n.type === 'ANNOUNCEMENT' ? this.localized(n.payload['title']) : (n.payload['title'] ?? ''),
+      raffle: this.localized(n.payload['raffle']),
       body: n.type === 'ANNOUNCEMENT' ? this.localized(n.payload['body']) : '',
       community: n.payload['communityName'] ?? '',
       achievement: this.localized(n.payload['achievement']),
@@ -500,6 +502,8 @@ export class Notifications implements OnInit {
         return ['/support', p['ticketId']];
       case 'GOAL_REACHED':
         return ['/goals'];
+      case 'RAFFLE_WON':
+        return ['/raffles'];
       case 'CALENDAR_NOTE':
         return ['/h', String(p['route'] ?? '').split('/')[2] ?? '', 'releases'];
       case 'LOAN_DUE':

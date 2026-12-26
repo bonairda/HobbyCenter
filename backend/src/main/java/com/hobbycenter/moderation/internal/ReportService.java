@@ -460,6 +460,7 @@ class ReportService {
 				}
 			}
 			action(reportId, moderatorId, "HIDE", target.type(), target.id(), note);
+			closeSiblings(target.type(), target.id(), reportId, moderatorId, note);
 		}
 		boolean suspended = suspend && userModeration.suspend(author, moderatorId);
 		if (suspended) {
@@ -476,6 +477,38 @@ class ReportService {
 		if (target.reporter() != null) {
 			events.publishEvent(new com.hobbycenter.moderation.ModerationEvents.ReportClosed(reportId, target.reporter(),
 					target.type(), resolved));
+		}
+	}
+
+	/**
+	 * Retirado el contenido, los demás reportes de lo mismo se cierran con él: si no, siguen en la cola
+	 * apuntando a algo que ya no está y quien los puso no se entera (ADR-325).
+	 */
+	private void closeSiblings(String type, UUID target, UUID reportId, UUID moderatorId, String note) {
+		record Sibling(UUID id, UUID reporter) {
+		}
+		// Antes de cerrarlos, que guarden qué era y de quién: el primero ya lo sabe
+		List<Sibling> others = jdbc.sql("""
+				UPDATE reports r SET status = 'RESOLVED', resolution = :note, updated_at = now(), updated_by = :m,
+				  target_label = coalesce(r.target_label, f.target_label),
+				  target_author_id = coalesce(r.target_author_id, f.target_author_id)
+				FROM reports f
+				WHERE f.id = :id AND r.id <> f.id AND r.target_type = :type AND r.target_id = :target
+				  AND r.status IN ('OPEN', 'IN_REVIEW')
+				RETURNING r.id, r.reporter_id
+				""")
+			.param("note", note, java.sql.Types.VARCHAR)
+			.param("m", moderatorId)
+			.param("id", reportId)
+			.param("type", type)
+			.param("target", target)
+			.query((rs, n) -> new Sibling(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))
+			.list();
+		for (Sibling s : others) {
+			action(s.id(), moderatorId, "RESOLVE", type, target, note);
+			if (s.reporter() != null) {
+				events.publishEvent(new com.hobbycenter.moderation.ModerationEvents.ReportClosed(s.id(), s.reporter(), type, true));
+			}
 		}
 	}
 

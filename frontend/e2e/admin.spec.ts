@@ -125,9 +125,9 @@ test('tablas: ordenar, columnas, exportar y suspender varias cuentas a la vez', 
   await expect(table.getByRole('row').nth(1)).toContainText(a.email);
   // Ocultar una columna
   await page.getByRole('button', { name: 'Columnas' }).click();
-  await page.getByRole('checkbox', { name: 'Id' }).uncheck();
+  await page.getByRole('checkbox', { name: 'Id', exact: true }).uncheck();
   await page.keyboard.press('Escape');
-  await expect(table.getByRole('columnheader', { name: 'Id' })).toBeHidden();
+  await expect(table.getByRole('columnheader', { name: 'Id', exact: true })).toBeHidden();
   // Exportar CSV
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar CSV' }).click();
@@ -249,9 +249,10 @@ test('anuncios: crear uno, verlo en la cabecera y cerrarlo', async ({ page }) =>
     .getByRole('textbox', { name: /Texto del anuncio/ })
     .first()
     .fill(text);
-  await page.getByRole('radio', { name: /Aviso importante/ }).click();
+  await page.getByRole('combobox', { name: 'Nivel' }).click();
+  await page.getByRole('option', { name: 'Aviso importante' }).click();
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: text })).toContainText('Vigente');
+  await expect(page.getByRole('listitem').filter({ hasText: text })).toContainText('Principal');
 
   await page.goto('/');
   const banner = page.getByRole('status').filter({ hasText: text });
@@ -285,7 +286,7 @@ test('envíos a grupos: borrador con segmento, recuento, prueba y envío', async
     .first()
     .fill('Hay cosas nuevas en el panel');
   await page.getByRole('button', { name: 'Añadir segmento' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Lo recibirán' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Personas: ' })).toBeVisible();
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   const row = page.getByRole('listitem').filter({ hasText: subject });
   await expect(row).toContainText('Borrador');

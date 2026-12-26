@@ -107,7 +107,17 @@ class ReportsController {
 		ResolveReportRequest request = new ResolveReportRequest(r.resolution(),
 				resolve && Boolean.TRUE.equals(r.removeContent()), false, false);
 		UUID moderator = CurrentUser.id();
-		return com.hobbycenter.shared.web.Bulk.run(r.ids(), id -> service.close(id, moderator, resolve, request));
+		return com.hobbycenter.shared.web.Bulk.run(r.ids(), id -> {
+			try {
+				service.close(id, moderator, resolve, request);
+			}
+			catch (com.hobbycenter.shared.web.ApiException e) {
+				// Otro reporte elegido ya retiró lo mismo y cerró también este
+				if (!Boolean.TRUE.equals(request.removeContent()) || !"report-closed".equals(e.type())) {
+					throw e;
+				}
+			}
+		});
 	}
 
 	@PostMapping("/admin/reports/{id}/dismiss")

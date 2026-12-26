@@ -1,6 +1,7 @@
 import { ApplicationRef, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { BackService } from './core/navigation/back.service';
+import { DateFields } from './core/theme/date-fields';
 import { PressFeedback } from './core/theme/press-feedback';
 import { arriveFromUpdate } from './core/updates/arrival-flag';
 import { NewVersion } from './core/updates/new-version.service';
@@ -16,6 +17,7 @@ export class App {
     inject(BackService);
     // Todo lo que se pulsa responde con un pequeño rebote (ADR-171)
     inject(PressFeedback);
+    inject(DateFields);
     // Pasa a la versión nueva sin tener que cerrar la app (ADR-226)
     inject(NewVersion).watch();
     // Y si se acaba de pasar a ella, se nota (ADR-311)

@@ -450,3 +450,14 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/activity/:id`:** debajo de la actividad, todo lo que hizo esa persona ese día en el mismo hobby, «Por actividad» o «Por elemento». Se abre pulsando la tarjeta en cualquier sitio libre.
 - **`/money`:** se puede elegir cualquier hobby, aunque no tenga nada.
 - **Móvil:** «Buscar», solo en la barra inferior; dentro de un hobby abre su catálogo ([ADR-322](08-registro-decisiones.md#adr-322)).
+
+## 0.31.0 ([ADR-323](08-registro-decisiones.md#adr-323), [ADR-324](08-registro-decisiones.md#adr-324))
+
+- `/raffles`: los sorteos para mí. La entrada del menú solo sale cuando hay alguno. La ventana de entrada sale una vez por persona.
+- `/shop/:slug/raffles` y `/raffles/mine`: los que organiza una tienda verificada o una persona con permiso, que se da en su ficha de administración.
+- `/admin/raffles`: preparar, publicar y sortear, con la misma elección de personas que los envíos.
+- `/admin/announcements`: principal o secundario, «No se puede cerrar» y vista previa. Los secundarios salen en Inicio.
+- `/admin/performance`: «Web» o «Administración».
+- `/admin/audit`: en una alerta de sesión, las que siguen abiertas, para cerrar una o todas.
+- `/admin/shops`: en el móvil, los botones debajo del nombre.
+- `/shop/:slug` de una tienda ajena ofrece ir a su página pública.

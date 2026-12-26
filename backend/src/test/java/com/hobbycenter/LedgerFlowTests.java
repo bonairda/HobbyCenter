@@ -136,6 +136,11 @@ class LedgerFlowTests {
 			.extractingPath("$.quantities['" + item + "']")
 			.isEqualTo(2);
 
+		// Lo que no tiene precio de compra, solo si se pide y con lo que vale hoy (ADR-323)
+		assertThat(send(ana, HttpMethod.GET, MINE + "/from-collection", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.paid").isEqualTo(1);
+			assertThat(json).extractingPath("$.estimated").isEqualTo(0);
+		});
 		// Se trae una sola vez
 		assertThat(send(ana, HttpMethod.POST, MINE + "/from-collection", null)).bodyJson().extractingPath("$.added").isEqualTo(1);
 		assertThat(send(ana, HttpMethod.POST, MINE + "/from-collection", null)).bodyJson().extractingPath("$.added").isEqualTo(0);

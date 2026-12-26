@@ -23,7 +23,7 @@ import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money } from '../../shared/money';
 import { cents, today } from './day';
-import { DealBalance, DealPrice, DealTag, Table, tradePercent } from './deal';
+import { DealBalance, DealPrice, DealTag, Table, tradePercent, dealKind } from './deal';
 import { draft, DraftLine, LedgerLines, worth } from './ledger-lines';
 import { LedgerScopePicker, scopeMissing, startScope } from './ledger-scope';
 
@@ -187,7 +187,7 @@ function saved(l: LedgerTradeLineView): DraftLine {
           } @else if (kind()) {
             <span>{{ t('ledger.trades.missing') }}</span>
           }
-          <hc-deal-tag [kind]="kind() === 'sale' ? 'sold' : 'traded'" [percent]="percent()" />
+          <hc-deal-tag [kind]="dealKind(table())" [percent]="percent()" />
         </p>
         <details class="hc-more" [open]="!!data.trade">
           <summary>{{ t('deal.moreTrade') }}</summary>
@@ -370,6 +370,8 @@ export class TradeDialog {
   protected fmt(amount: number): string {
     return money(amount, this.currency(), this.language.current());
   }
+
+  protected readonly dealKind = dealKind;
 
   protected balance(cash: { cashGiven: number; cashReceived: number } | null): void {
     this.cashGiven.set(cash?.cashGiven ? cash.cashGiven / 100 : null);

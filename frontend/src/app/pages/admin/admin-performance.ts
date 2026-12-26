@@ -15,6 +15,10 @@ import { LanguageService } from '../../core/i18n/language.service';
 const SORTS = ['averageMs', 'p95Ms', 'maxMs', 'count', 'errors'] as const;
 type Sort = (typeof SORTS)[number];
 
+/** Qué parte de la API se mira: la de la gente o la del panel, que puede tardar más (ADR-324). */
+const ZONES = ['web', 'admin'] as const;
+type Zone = (typeof ZONES)[number];
+
 /** Lo que se nota al usar la web: a partir de aquí, la fila va marcada. */
 export const SLOW_MS = 500;
 
@@ -52,18 +56,30 @@ export const SLOW_MS = 500;
             })
           }}
         </p>
+        <mat-chip-listbox
+          class="hc-scroll-chips zones"
+          [attr.aria-label]="t('admin.performance.zone')"
+          [value]="zone()"
+          hideSingleSelectionIndicator
+        >
+          @for (z of zones; track z) {
+            <mat-chip-option [value]="z" [selectable]="zone() !== z" (click)="zone.set(z)">{{
+              t('admin.performance.zones.' + z)
+            }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
         <dl class="tiles">
           <div>
             <dt>{{ t('admin.performance.requests') }}</dt>
-            <dd>{{ num(d.requests) }}</dd>
+            <dd>{{ num(sum().requests) }}</dd>
           </div>
           <div>
             <dt>{{ t('admin.performance.average') }}</dt>
-            <dd>{{ ms(d.averageMs) }}</dd>
+            <dd>{{ ms(sum().averageMs) }}</dd>
           </div>
-          <div [class.bad]="d.errors">
+          <div [class.bad]="sum().errors">
             <dt>{{ t('admin.performance.errors') }}</dt>
-            <dd>{{ num(d.errors) }}</dd>
+            <dd>{{ num(sum().errors) }}</dd>
           </div>
           <div>
             <dt>{{ t('admin.performance.live') }}</dt>
@@ -164,6 +180,9 @@ export const SLOW_MS = 500;
     dd:not(.hint) {
       font: var(--mat-sys-headline-small);
     }
+    .zones {
+      margin-bottom: 12px;
+    }
     .table-wrap {
       overflow-x: auto;
       margin-top: 12px;
@@ -197,9 +216,27 @@ export class AdminPerformance {
   protected readonly loading = signal(false);
   protected readonly failed = signal<string | null>(null);
   protected readonly sort = signal<Sort>('averageMs');
+  protected readonly zones = ZONES;
+  protected readonly zone = signal<Zone>('web');
+  private readonly endpoints = computed(() =>
+    (this.data()?.endpoints ?? []).filter(
+      (e) => e.path.startsWith('/api/v1/admin') === (this.zone() === 'admin'),
+    ),
+  );
+  /** Los totales, solo de la zona elegida. */
+  protected readonly sum = computed(() => {
+    const list = this.endpoints();
+    const requests = list.reduce((n, e) => n + e.count, 0);
+    const time = list.reduce((n, e) => n + e.averageMs * e.count, 0);
+    return {
+      requests,
+      averageMs: requests ? time / requests : 0,
+      errors: list.reduce((n, e) => n + e.errors, 0),
+    };
+  });
   protected readonly rows = computed<EndpointTimeView[]>(() => {
     const key = this.sort();
-    return [...(this.data()?.endpoints ?? [])].sort((a, b) => b[key] - a[key]);
+    return [...this.endpoints()].sort((a, b) => b[key] - a[key]);
   });
 
   constructor() {

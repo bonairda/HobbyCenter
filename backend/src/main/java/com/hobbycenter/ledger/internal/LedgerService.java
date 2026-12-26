@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.collection.CollectionInsights.Holding;
 import com.hobbycenter.collection.CollectionInsights.ItemValue;
 import com.hobbycenter.collection.CollectionInsights.Owned;
 import com.hobbycenter.collection.CollectionInsights.Purchase;
@@ -38,6 +39,7 @@ import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.ledger.LedgerBooks;
 import com.hobbycenter.ledger.internal.ItemQuotes.DayQuotes;
+import com.hobbycenter.ledger.internal.LedgerController.LedgerImportPreview;
 import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.web.ApiException;
@@ -397,28 +399,82 @@ class LedgerService implements LedgerBooks {
 		jdbc.sql("DELETE FROM ledger_lots WHERE id = :id").param("id", id).update();
 	}
 
-	/** Trae de la colección lo que tiene precio de compra y aún no está en el cuaderno. */
-	int fromCollection(UUID userId) {
-		Owner owner = Owner.user(userId);
+	/** Algo de la colección que aún no está en el cuaderno; {@code estimated}, con lo que vale hoy. */
+	private record Missing(Holding held, ItemSummary item, long cents, String currency, boolean estimated) {
+	}
+
+	private List<Missing> missing(UUID userId, String hobby) {
+		if (HobbyCount.GENERAL.equals(hobby)) {
+			return List.of();
+		}
 		Set<UUID> known = new HashSet<>(
 				jdbc.sql("SELECT DISTINCT item_id FROM ledger_lots WHERE user_id = :u AND item_id IS NOT NULL")
 					.param("u", userId)
 					.query(UUID.class)
 					.list());
-		List<Purchase> news = collection.purchases(userId, null).stream().filter(p -> !known.contains(p.itemId())).toList();
-		Map<UUID, ItemSummary> summaries = items.find(news.stream().map(Purchase::itemId).toList());
-		long room = MAX_LOTS - count(owner);
-		int added = 0;
-		for (Purchase p : news) {
-			ItemSummary item = summaries.get(p.itemId());
-			if (item == null || added >= room) {
-				continue;
+		List<Holding> held = collection.holdings(userId, hobbyId(hobby))
+			.stream()
+			.filter(h -> !known.contains(h.itemId()))
+			.toList();
+		Map<UUID, ItemSummary> summaries = items.find(held.stream().map(Holding::itemId).toList());
+		String currency = preferences.of(userId).currency();
+		DayQuotes worth = quotes.on(userId, held.stream().filter(h -> h.unitCents() == null).map(Holding::itemId).toList(),
+				LocalDate.now(clock), currency);
+		List<Missing> out = new ArrayList<>();
+		for (Holding h : held) {
+			ItemSummary item = summaries.get(h.itemId());
+			Long cents = h.unitCents() == null ? worth(worth, h) : (Long) (h.unitCents() * h.quantity());
+			if (item != null && cents != null) {
+				out.add(new Missing(h, item, cents, h.unitCents() == null ? currency : h.currency(), h.unitCents() == null));
 			}
-			insert(owner, new Lot(Ids.newId(), item.id(), item.hobbyId(), title(item), p.quantity(), p.currency(),
-					p.unitCents() * p.quantity(), p.day(), null, 0, null, null, null, null, null, null, null));
-			added++;
 		}
-		return added;
+		return out;
+	}
+
+	/** Cada copia, al precio de su idioma. */
+	private static Long worth(DayQuotes day, Holding h) {
+		int left = h.quantity();
+		long sum = 0;
+		for (Map.Entry<String, Integer> l : h.languages().entrySet()) {
+			int n = Math.min(left, l.getValue());
+			Long part = n <= 0 ? (Long) 0L : day.worth(h.itemId(), l.getKey(), n);
+			if (part == null) {
+				return null;
+			}
+			sum += part;
+			left -= Math.max(0, n);
+		}
+		Long rest = left == 0 ? (Long) 0L : day.worth(h.itemId(), null, left);
+		return rest == null ? null : (Long) (sum + rest);
+	}
+
+	/** Cuánto hay por traer de la colección: con su precio de compra y con lo que vale hoy (ADR-323). */
+	@Transactional(readOnly = true)
+	LedgerImportPreview importable(UUID userId, String hobby) {
+		List<Missing> all = missing(userId, hobby);
+		int estimated = (int) all.stream().filter(Missing::estimated).count();
+		return new LedgerImportPreview(all.size() - estimated, estimated);
+	}
+
+	/**
+	 * Trae de la colección lo que aún no está en el cuaderno: lo que tiene precio de compra y, con
+	 * {@code estimated}, también lo demás por lo que vale hoy, dicho en su nota.
+	 */
+	int fromCollection(UUID userId, String hobby, boolean estimated) {
+		Owner owner = Owner.user(userId);
+		long room = MAX_LOTS - count(owner);
+		List<Missing> news = missing(userId, hobby).stream()
+			.filter(m -> estimated || !m.estimated())
+			.limit(Math.max(0, room))
+			.toList();
+		String note = I18n.resolve(Map.of("es", "Con el precio del día que se trajo", "en", "Priced on the day it was imported"));
+		for (Missing m : news) {
+			String only = m.held().languages().size() == 1 ? m.held().languages().keySet().iterator().next() : null;
+			insert(owner, new Lot(Ids.newId(), m.item().id(), m.item().hobbyId(), title(m.item()), m.held().quantity(),
+					m.currency(), m.cents(), m.held().day(), null, 0, null, m.estimated() ? note : null, null, null, only, null,
+					null));
+		}
+		return news.size();
 	}
 
 	/** Lo vendido sale de la colección; lo que costó, de lo ya apuntado o de la propia colección (ADR-232). */

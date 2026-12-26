@@ -3,10 +3,12 @@
 
 export interface AnnouncementRequest {
   audience?: string;
+  dismissible?: boolean;
   endsAt?: string;
   level?: string;
   message?: {
 [key: string]: string;
 };
+  placement?: string;
   startsAt?: string;
 }

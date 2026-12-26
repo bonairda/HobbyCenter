@@ -54,6 +54,7 @@ class NotificationMessages {
 		values.put("community", String.valueOf(n.payload().getOrDefault("communityName", "")));
 		values.put("achievement",
 				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "");
+		values.put("raffle", n.payload().get("raffle") instanceof Map<?, ?> raffle ? localized(raffle, language) : "");
 		values.put("change", n.payload().get("change") instanceof Map<?, ?> change ? localized(change, language) : "");
 		values.put("date", n.payload().get("date") instanceof String d ? date(d, language) : "");
 		values.put("status", status(n, en));
@@ -160,6 +161,7 @@ class NotificationMessages {
 			case "PREMIUM_STARTED", "PREMIUM_TRIAL_ENDING", "PREMIUM_PAYMENT_FAILED", "PREMIUM_ENDED" ->
 				"/settings/subscription";
 			case "GOAL_REACHED" -> "/goals";
+			case "RAFFLE_WON" -> "/raffles";
 			case "LOAN_DUE" -> "/loans";
 			case "LOAN_RECEIVED" -> "/loans?tab=borrowed";
 			case "SHOP_INVITATION" -> "/shops";
