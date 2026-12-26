@@ -115,7 +115,7 @@ export class ImportPrompt {
     const slug = this.hobby();
     const out: PromptSource[] = [];
     if (slug === 'gaming') {
-      out.push({ name: 'Steam', icon: 'sports_esports', link: ['/steam'], params: {} });
+      out.push({ name: 'Steam', icon: 'sports_esports', link: ['/h/gaming/steam'], params: {} });
     }
     for (const s of this.lists().filter((l) => l.hobby === slug)) {
       out.push({

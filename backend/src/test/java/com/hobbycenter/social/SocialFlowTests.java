@@ -91,6 +91,14 @@ class SocialFlowTests {
 			.contentOf(send(ana, "GET", "/api/v1/me/feed?size=1&cursor=" + cursor, null).getResponse());
 		assertThat(JsonPath.<String>read(second, "$.content[0].id")).isNotEqualTo(JsonPath.read(first, "$.content[0].id"));
 
+		// Todo lo de ese día en ese hobby, para el resumen de la actividad (ADR-321)
+		assertThat(send(bob, "GET", "/api/v1/activities/" + activityId + "/day?zone=Europe/Madrid", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.contains(activityId);
+		assertThat(send(bob, "GET", "/api/v1/activities/" + activityId + "/day?zone=Marte", null))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+
 		// Reacciones, comentarios y menciones
 		assertThat(send(bob, "PUT", "/api/v1/activities/" + activityId + "/reactions", "{\"reaction\":\"FIRE\"}"))
 			.hasStatus(HttpStatus.NO_CONTENT);
@@ -182,6 +190,7 @@ class SocialFlowTests {
 		});
 		assertThat(send(bob, "PUT", "/api/v1/me/following/" + ana.username(), null)).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send(bob, "GET", "/api/v1/activities/" + activityId, null)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(bob, "GET", "/api/v1/activities/" + activityId + "/day", null)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(send(ana, "GET", "/api/v1/activities/" + activityId + "/comments", null)).bodyJson()
 			.extractingPath("$")
 			.asArray()

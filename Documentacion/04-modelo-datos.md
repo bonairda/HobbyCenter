@@ -567,7 +567,7 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 - **Shops:** `shop_products.condition` admite `SEALED` ([ADR-199](08-registro-decisiones.md#adr-199)).
 - **Notification:** plantilla `MARKETPLACE_OFFER_CLOSED`.
-- **Identity:** `user_settings.appearance` lleva además `cardSize`, `width`, `hiddenBlocks` y `hobbyTabs` ([ADR-201](08-registro-decisiones.md#adr-201)).
+- **Identity:** `user_settings.appearance` lleva además `cardSize`, `width`, `hiddenBlocks` ([ADR-201](08-registro-decisiones.md#adr-201)). `hobbyTabs` desapareció en la V150.
 - **Audit:** acciones `admin.request`, `auth.new_device`, `auth.mfa_enabled`, `auth.mfa_disabled` y `auth.mfa_recovery_used` ([ADR-202](08-registro-decisiones.md#adr-202)).
 
 ## 0.28.9 (V119)
@@ -680,3 +680,7 @@ Sin tablas nuevas. Feature `profile.all_frames` (BOOLEAN), que no da ningún pla
 Sin tablas nuevas; la V142, la V143 y la V144 solo completan las novedades. «Wishlist» pasa a «Lista de deseos» en los textos en español (`modules`, `menu_items`, `widget_definitions`, `hobbies`, `dashboard_templates` y `achievements`) y «Contacto» queda dentro de «Más opciones» ([ADR-306](08-registro-decisiones.md#adr-306)).
 
 V148: `hobby_modules.config.goals` del módulo `ACHIEVEMENTS`, los retos de cada hobby: `[{code, metric, types, name, one, many}]`, con los textos en `{es, en}` y `{n}` donde va la meta. En `config.states` de Videojuegos, el estado `FINISHED` («Terminado») antes de `COMPLETED` ([ADR-316](08-registro-decisiones.md#adr-316)).
+
+## 0.30.6 (V150)
+
+Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `device_id`. `menu_items`: Steam pasa a `HOBBY`, de Videojuegos ([ADR-321](08-registro-decisiones.md#adr-321)).

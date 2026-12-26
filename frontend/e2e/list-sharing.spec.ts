@@ -69,7 +69,10 @@ test('importar: las webs disponibles están juntas', async ({ page, request }) =
   await page.locator('label.pick', { hasText: 'Steam' }).click();
   await expect(page.getByRole('radio', { name: 'Steam' })).toBeChecked();
   await expect(page.getByText('Tus juegos, las horas que llevas y tus logros.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveAttribute('href', '/steam');
+  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveAttribute(
+    'href',
+    '/h/gaming/steam',
+  );
   await page.locator('label.pick', { hasText: 'Libros' }).click();
   await page.locator('label.pick', { hasText: 'Goodreads' }).click();
   await page.getByRole('link', { name: 'Continuar' }).click();

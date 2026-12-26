@@ -7,10 +7,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HobbyNav } from '../../api/models/hobby-nav';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
-import { AppearanceService } from '../../core/theme/appearance.service';
 import { AddMenu } from './add-menu';
 import { FAN_ITEM, fanLayout } from './fan-layout';
-import { primarySections, tabsOf } from './hobby-tabs';
+import { primarySections } from './hobby-tabs';
 import { MenuTile } from './menu-tiles';
 
 interface BottomEntry {
@@ -370,7 +369,6 @@ const ARC_MAIN = 3;
 export class BottomBar {
   private readonly navigation = inject(NavigationService);
   private readonly auth = inject(AuthService);
-  private readonly appearance = inject(AppearanceService);
   /** El hobby en el que se está, si hay. */
   readonly hobby = input<HobbyNav | null>(null);
   readonly color = input<string | null>(null);
@@ -382,7 +380,7 @@ export class BottomBar {
 
   /**
    * Lo rápido del hobby en el que se está (ADR-236): sus secciones, en el orden que puso la
-   * administración (ADR-317). En el arco, las principales que eligió esa persona o el equipo y, si no hay,
+   * administración (ADR-317). En el arco, las principales que eligió el equipo y, si no hay,
    * las primeras. Nunca otros hobbies.
    */
   protected readonly quickHere = computed<QuickEntry[]>(() => {
@@ -391,7 +389,7 @@ export class BottomBar {
     const base = `/h/${hobby.slug}`;
     const items = hobby.items.filter((i) => !ELSEWHERE.has(i.route.slice(base.length)));
     const main = new Set(
-      primarySections(items, tabsOf(hobby, this.appearance.current().hobbyTabs[hobby.slug]))
+      primarySections(items, hobby.primary)
         .filter((i) => i.route !== base)
         .slice(0, ARC_MAIN),
     );

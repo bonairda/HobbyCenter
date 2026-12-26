@@ -1,9 +1,9 @@
 import { Avatar } from './avatar';
 import { SmallImage } from './small-image';
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -61,7 +61,12 @@ export const REACTIONS: { code: string; emoji: string }[] = [
   template: `
     <ng-container *transloco="let t">
       @let a = activity();
-      <article class="card" [attr.aria-label]="a.actor.displayName || a.actor.username">
+      <article
+        class="card"
+        [class.opens]="!expanded()"
+        (click)="openDetail($event)"
+        [attr.aria-label]="a.actor.displayName || a.actor.username"
+      >
         <header>
           <a
             class="avatar"
@@ -130,9 +135,9 @@ export const REACTIONS: { code: string; emoji: string }[] = [
           }
         </header>
 
-        @if (a.groupItems.length > 1) {
+        @if (covers().length > 1) {
           <div class="group">
-            @for (i of a.groupItems; track i.id) {
+            @for (i of covers(); track i.id) {
               <a [routerLink]="['/h', i.hobby, 'items', i.id]" [title]="i.title">
                 @if (i.coverUrl) {
                   <img [src]="i.coverUrl | smallImage" [alt]="i.title" loading="lazy" />
@@ -143,8 +148,13 @@ export const REACTIONS: { code: string; emoji: string }[] = [
                 }
               </a>
             }
-            @if (a.groupCount > a.groupItems.length) {
-              <span class="rest">+{{ a.groupCount - a.groupItems.length }}</span>
+            @if (a.groupCount > covers().length) {
+              <a
+                class="rest"
+                [routerLink]="['/activity', a.id]"
+                [attr.aria-label]="t('activity.day.seeAll')"
+                >+{{ a.groupCount - covers().length }}</a
+              >
             }
           </div>
         } @else if (a.item) {
@@ -250,6 +260,12 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       padding: 12px 16px;
       background: var(--mat-sys-surface-container-low);
     }
+    .opens {
+      cursor: pointer;
+      &:hover {
+        border-color: var(--mat-sys-primary);
+      }
+    }
     header {
       display: flex;
       gap: 12px;
@@ -311,6 +327,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       }
     }
     .rest {
+      text-decoration: none;
       font: var(--mat-sys-title-medium);
       color: var(--mat-sys-on-surface-variant);
     }
@@ -388,17 +405,23 @@ export class ActivityCard {
   protected readonly language = inject(LanguageService);
 
   readonly activity = input.required<ActivityView>();
-  /** Abrir los comentarios al mostrar la tarjeta (vista de detalle). */
+  /** Vista de detalle: enseña los comentarios, si hay. */
   readonly expanded = input(false);
   readonly changed = output<ActivityView>();
   readonly removed = output<string>();
 
+  /** Portadas de una actividad que junta varias cosas: la suya y las demás. */
+  protected readonly covers = computed(() => {
+    const a = this.activity();
+    return a.item ? [a.item, ...a.groupItems].slice(0, 5) : [];
+  });
   protected readonly reactions = REACTIONS;
   protected readonly open = signal(false);
   protected readonly comments = signal<CommentView[]>([]);
   protected draft = '';
 
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   /** La actividad es del usuario actual. */
   protected own(): boolean {
@@ -410,7 +433,7 @@ export class ActivityCard {
   }
 
   ngOnInit(): void {
-    if (this.expanded()) this.toggleComments();
+    if (this.expanded() && this.activity().commentCount) this.toggleComments();
   }
 
   protected react(code: string): void {
@@ -427,6 +450,15 @@ export class ActivityCard {
         this.changed.emit({ ...a, reactions: counts, myReaction: removing ? undefined : code }),
       )
       .catch((e) => this.error(e));
+  }
+
+  /** La tarjeta entera abre su detalle; lo que ya se pulsa (enlaces, botones, comentar) va a lo suyo. */
+  protected openDetail(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (this.expanded() || target.closest('a, button, .comments') || getSelection()?.toString()) {
+      return;
+    }
+    void this.router.navigate(['/activity', this.activity().id]);
   }
 
   protected toggleComments(): void {

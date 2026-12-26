@@ -136,7 +136,7 @@ export class AppCallback {
       return;
     }
     if (p.steamCode || p.steamError) {
-      await this.router.navigate(['/steam'], {
+      await this.router.navigate(['/h/gaming/steam'], {
         queryParams: p.steamError ? { steamError: p.steamError } : { steamCode: p.steamCode },
         replaceUrl: true,
       });

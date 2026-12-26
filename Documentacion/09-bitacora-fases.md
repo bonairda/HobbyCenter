@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## Todo en su sitio (0.30.6) — 2026-12-26
+
+**Hecho** ([ADR-321](08-registro-decisiones.md#adr-321), V150):
+- «Personalizar» decide solo qué sale en el inicio; el menú siempre está completo.
+- Una sesión por dispositivo; las repetidas se cierran.
+- «Gastos y valor» en cualquier hobby y Steam dentro de Videojuegos.
+- Al pulsar una actividad, el resumen de ese día por tipo de actividad o de elemento. La actividad que junta varias cosas enseña también la portada de la primera.
+
+**Cambios de diseño decididos:** fuera las pestañas propias del [ADR-201](08-registro-decisiones.md#adr-201).
+
+**Deuda / pendiente:** ninguna.
+
 ## La app se pone al día sola (0.30.5) — 2026-12-25
 
 **Hecho:**

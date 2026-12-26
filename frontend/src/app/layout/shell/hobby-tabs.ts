@@ -8,7 +8,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { HobbyNav } from '../../api/models/hobby-nav';
-import { AppearanceService } from '../../core/theme/appearance.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 
 /** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
@@ -25,12 +24,6 @@ export function primarySections<T extends { id: string }>(
   if (!primary?.length) return items.slice(0, MAIN_SECTIONS);
   const chosen = new Set(primary);
   return items.filter((i, index) => index === 0 || chosen.has(i.id));
-}
-
-/** Las que eligió esa persona para el hobby (ADR-201) o, si no, las del equipo. */
-export function tabsOf(hobby: HobbyNav, routes: string[] | undefined): string[] {
-  const mine = hobby.items.filter((i) => routes?.includes(i.route)).map((i) => i.id);
-  return mine.length ? mine : hobby.primary;
 }
 
 /**
@@ -264,13 +257,8 @@ export class HobbyTabs {
   private readonly router = inject(Router);
   readonly hobby = input.required<HobbyNav>();
 
-  private readonly appearance = inject(AppearanceService);
-
   protected readonly main = computed(() =>
-    primarySections(
-      this.hobby().items,
-      tabsOf(this.hobby(), this.appearance.current().hobbyTabs[this.hobby().slug]),
-    ),
+    primarySections(this.hobby().items, this.hobby().primary),
   );
   protected readonly more = computed(() => {
     const main = new Set(this.main());

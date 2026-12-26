@@ -226,6 +226,7 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | GET | `/me/feed?cursor=&size=` | Feed (propia, seguidos y amigos): `{content, nextCursor}` |
 | GET | `/users/{username}/activity?cursor=` | Actividad de un usuario (403 si el perfil o `showActivity` no lo permiten) |
 | GET · DELETE | `/activities/{id}` | Una actividad (404 si no es visible); borrarla (autor) |
+| GET | `/activities/{id}/day?zone=` | Todo lo que hizo esa persona ese día en el mismo hobby, sin juntar, como mucho 300 ([ADR-321](08-registro-decisiones.md#adr-321)) |
 | GET/POST | `/activities/{id}/comments` · DELETE `/activity-comments/{id}` | Comentarios `{body, parentId}`; borrar (autor, dueño de la actividad o moderación) |
 | PUT/DELETE | `/activities/{id}/reactions` | Reacción propia `{reaction}` (`LIKE, LOVE, FIRE, LAUGH, WOW`) |
 | GET | `/me/notifications?cursor=&size=&unread=` · `/me/notifications/unread-count` | Bandeja (`{content, nextCursor, unreadCount}`) y contador |

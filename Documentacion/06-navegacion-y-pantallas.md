@@ -143,7 +143,7 @@ MAIN (visitante):     (no hay menú: solo entrar y crear cuenta, ADR-130)
 MAIN (autenticado):   Inicio · Mis listas · Importar · Actividad · Explorar · Comunidades · Mercado · Tiendas (Buscar, en la barra superior, que dentro de un hobby busca en él, y en la inferior del móvil; ADR-169) · [Selector de hobby]   (mensajes y notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        [Actuar como, solo con tiendas] · Mi perfil · Amigos · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Préstamos · Steam) · Compras y ventas ▸ (… · Crear una tienda) · Premium · Ajustes · Más opciones ▸ (Dashboards · Mis propuestas · Administración · Novedades) · Idioma y aspecto ▸ · [Ver como usuario, solo el equipo, ADR-292] · Cerrar sesión (ADR-169)
+USER (avatar):        [Actuar como, solo con tiendas] · Mi perfil · Amigos · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Préstamos) · Compras y ventas ▸ (… · Crear una tienda) · Premium · Ajustes · Más opciones ▸ (Dashboards · Mis propuestas · Administración · Novedades) · Idioma y aspecto ▸ · [Ver como usuario, solo el equipo, ADR-292] · Cerrar sesión (ADR-169)
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
@@ -285,10 +285,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 
 ### Steam (ADR-133)
 
-- `/steam` (menú del avatar, en «Mi colección»; también desde «Importar» en Videojuegos): vincular la cuenta; después, totales, barras de los últimos 30 días y la lista de juegos con búsqueda, filtro y orden. Los que faltan en la colección se marcan y se añaden. Los logros de cada juego se despliegan en su fila. Mientras se actualiza, enseña por dónde va.
+- `/h/gaming/steam` (en el menú de Videojuegos, [ADR-321](08-registro-decisiones.md#adr-321); `/steam` redirige; también desde «Importar» en Videojuegos): vincular la cuenta; después, totales, barras de los últimos 30 días y la lista de juegos con búsqueda, filtro y orden. Los que faltan en la colección se marcan y se añaden. Los logros de cada juego se despliegan en su fila. Mientras se actualiza, enseña por dónde va.
 - Ficha de un videojuego: «En tu Steam», con el tiempo jugado y los logros, solo si se tiene allí.
 - `/admin/integrations`: tarjeta «Steam» con la clave del servidor.
-- `/auth/app-callback` reenvía a `/steam` la vuelta de Steam dentro de la app.
+- `/auth/app-callback` reenvía a `/h/gaming/steam` la vuelta de Steam dentro de la app.
 
 ## 0.28.1 · Todo por hobby y volver atrás ([ADR-192](08-registro-decisiones.md#adr-192))
 
@@ -323,7 +323,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/contact`** (menú del avatar, `/login` y `/support`): el correo y el texto de `/admin/settings`, con «Escribir un correo» y «Copiar la dirección» ([ADR-261](08-registro-decisiones.md#adr-261)).
 - **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260), [ADR-280](08-registro-decisiones.md#adr-280)).
 - **`/admin/integrations`:** «Sincronizar items» para todas las fuentes del hobby elegido, y «Volver a traer todo» en cada una ([ADR-279](08-registro-decisiones.md#adr-279)).
-- **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
+- **Inicio de un hobby:** «Personalizar» elige qué bloques salen; el menú es el de la administración ([ADR-321](08-registro-decisiones.md#adr-321)). En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 
 ## 0.28.12
@@ -444,3 +444,8 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **Notas** de toda la web, con cinco estrellas y medias ([ADR-302](08-registro-decisiones.md#adr-302)).
 - **`/h/:hobby/fair`:** una sola mesa para cambiar, vender o comprar, en cualquier hobby. Ya no hay modo feria en `/ledger`: su botón lleva aquí ([ADR-300](08-registro-decisiones.md#adr-300)).
 - **`/h/:hobby/releases`:** «Pendientes de salir» arriba, y lo que tiene campanita, marcado en su día ([ADR-301](08-registro-decisiones.md#adr-301)).
+
+## 0.30.6 ([ADR-321](08-registro-decisiones.md#adr-321))
+
+- **`/activity/:id`:** debajo de la actividad, todo lo que hizo esa persona ese día en el mismo hobby, «Por actividad» o «Por elemento». Se abre pulsando la tarjeta en cualquier sitio libre.
+- **`/money`:** se puede elegir cualquier hobby, aunque no tenga nada.

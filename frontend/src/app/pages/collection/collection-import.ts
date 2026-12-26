@@ -79,7 +79,7 @@ const RETRIES = 10;
       </p>
       @if (hobby() === 'gaming') {
         <p>
-          <a routerLink="/steam">{{ t('collectionImport.steam') }}</a>
+          <a routerLink="/h/gaming/steam">{{ t('collectionImport.steam') }}</a>
         </p>
       }
 
