@@ -124,6 +124,9 @@ export function matchingOptions(
   return found.sort((a, b) => place(a) - place(b)).slice(0, SHOWN);
 }
 
+/** Uno para todas las comparaciones: `localeCompare` prepara el suyo en cada una. */
+const byText = new Intl.Collator();
+
 /**
  * Opciones de una lista abierta a partir de sus facetas (y lo ya elegido, aunque ya no
  * tenga items): los años de mayor a menor, las demás cifras de menor a mayor y el resto por orden alfabético.
@@ -136,7 +139,7 @@ export function openOptions(
   const values = [...new Set([...Object.keys(facet), ...selected])];
   const numeric = values.every((v) => /^-?\d+$/.test(v));
   const way = newestFirst ? -1 : 1;
-  values.sort((a, b) => (numeric ? way * (Number(a) - Number(b)) : a.localeCompare(b)));
+  values.sort((a, b) => (numeric ? way * (Number(a) - Number(b)) : byText.compare(a, b)));
   return values.map((v) => ({ value: v, label: v, count: facet[v] ?? 0 }));
 }
 

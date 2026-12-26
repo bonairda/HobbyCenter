@@ -27,6 +27,7 @@ class ShopSearchProvider implements SearchProvider {
 	public List<SearchHit> search(String query, UUID viewer, int limit) {
 		return insights.directory(null, null, query, limit)
 			.stream()
+			.map(ShopInsights.Listed::entry)
 			.map((s) -> new SearchHit(s.slug(), s.name(), s.city(), FileCatalog.thumbUrl(s.logoFileId()), "storefront",
 					"/s/" + s.slug()))
 			.toList();

@@ -56,6 +56,17 @@ class JdbcUserDirectory implements UserDirectory {
 	}
 
 	@Override
+	public java.util.Set<UUID> viewable(java.util.Collection<PublicUser> owners, UUID viewer) {
+		java.util.Set<UUID> blocked = viewer == null || owners.isEmpty() ? java.util.Set.of()
+				: graph.blockedEitherWay(viewer);
+		return owners.stream()
+			.filter(o -> o.id().equals(viewer) || !blocked.contains(o.id()) && (o.profilePublic()
+					|| o.friendsOnly() && viewer != null && graph.areFriends(o.id(), viewer)))
+			.map(PublicUser::id)
+			.collect(java.util.stream.Collectors.toSet());
+	}
+
+	@Override
 	public Optional<PublicUser> byUsername(String username) {
 		if (username == null) {
 			return Optional.empty();

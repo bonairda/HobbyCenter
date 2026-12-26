@@ -123,9 +123,10 @@ class ListDiscovery {
 	private List<Candidate> visible(UUID viewer, List<Candidate> all) {
 		Set<UUID> blocked = sharing.blocked(viewer);
 		Map<UUID, PublicUser> owners = users.byIds(all.stream().map(Candidate::userId).distinct().toList());
-		Map<UUID, Boolean> sees = new java.util.HashMap<>();
-		owners.forEach((id, o) -> sees.put(id, !blocked.contains(id) && users.canSee(o, viewer, o.showLists())));
-		return all.stream().filter(c -> sees.getOrDefault(c.userId(), false)).toList();
+		Set<UUID> sees = users.viewable(owners.values(), viewer);
+		return all.stream()
+			.filter(c -> sees.contains(c.userId()) && !blocked.contains(c.userId()) && owners.get(c.userId()).showLists())
+			.toList();
 	}
 
 	private Map<UUID, List<UUID>> sample(List<Candidate> lists) {

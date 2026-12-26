@@ -824,9 +824,12 @@ class CollectionService {
 	}
 
 	private Comparator<UserItem> comparator(String sort, Map<UUID, ItemSummary> items) {
-		Comparator<UserItem> byTitle = Comparator
-			.comparing(u -> ItemRefs.title(items.get(u.getItemId())).toLowerCase(Locale.ROOT));
-		return switch (sort == null ? "updated" : sort) {
+		// El título y el precio se preparan una vez por ficha, no en cada comparación
+		Map<UUID, String> titles = new HashMap<>();
+		Comparator<UserItem> byTitle = Comparator.comparing(u -> titles.computeIfAbsent(u.getItemId(),
+				id -> ItemRefs.title(items.get(id)).toLowerCase(Locale.ROOT)));
+		Map<UUID, Long> prices = new HashMap<>();
+		Comparator<UserItem> chosen = switch (sort == null ? "updated" : sort) {
 			case "title" -> byTitle;
 			case "priority" -> Comparator
 				.comparing((UserItem u) -> u.getWishlistPriority() == null ? 0 : u.getWishlistPriority())
@@ -838,7 +841,8 @@ class CollectionService {
 				.thenComparing(byTitle);
 			case "quantity" -> Comparator.comparing(UserItem::getQuantity).reversed().thenComparing(byTitle);
 			case "price" -> Comparator
-				.comparing((UserItem u) -> itemCatalog.marketCents(items.get(u.getItemId())).orElse(-1L))
+				.comparing((UserItem u) -> prices.computeIfAbsent(u.getItemId(),
+						id -> itemCatalog.marketCents(items.get(id)).orElse(-1L)))
 				.reversed()
 				.thenComparing(byTitle);
 			// Lo que se lleva a vender, lo primero
@@ -847,6 +851,8 @@ class CollectionService {
 			case "updated" -> Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder());
 			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + sort);
 		};
+		// Lo importado de golpe comparte fecha: sin desempate, una ficha podía salir en dos páginas (ADR-342)
+		return chosen.thenComparing(UserItem::getId);
 	}
 
 	private static <E, T> PageResponse<T> page(List<E> all, int page, int size, java.util.function.Function<E, T> mapper) {

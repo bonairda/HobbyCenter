@@ -148,12 +148,16 @@ class ShopInsights {
 			Double distanceKm, Double ratingAvg, int ratingCount, int products) {
 	}
 
+	/** @param featured destacada (Tienda Pro) */
+	record Listed(DirectoryEntry entry, boolean featured) {
+	}
+
 	/**
 	 * Con coordenadas, las tiendas a menos de {@link #NEAR_KM} km por distancia; si no, por texto
 	 * (nombre o ciudad). La posición de quien busca se redondea (~1 km) y no se guarda.
 	 */
 	@Transactional(readOnly = true)
-	List<DirectoryEntry> directory(Double lat, Double lng, String q, int limit) {
+	List<Listed> directory(Double lat, Double lng, String q, int limit) {
 		StringBuilder sql = new StringBuilder("""
 				SELECT * FROM (
 				  SELECT s.id, s.slug, s.name, s.logo_file_id, s.city, s.verified,
@@ -182,8 +186,10 @@ class ShopInsights {
 		params.put("limit", Math.max(limit * 2, limit));
 		List<DirectoryEntry> rows = jdbc.sql(sql.toString()).params(params).query(DirectoryEntry.class).list();
 		// Las destacadas (Tienda Pro) primero, conservando el orden dentro de cada grupo
+		java.util.Set<UUID> featured = shops.shopsHaving(rows.stream().map(DirectoryEntry::id).toList(), "shop.featured");
 		return rows.stream()
-			.sorted(java.util.Comparator.comparing((DirectoryEntry e) -> !shops.shopHas(e.id(), "shop.featured")))
+			.map(e -> new Listed(e, featured.contains(e.id())))
+			.sorted(java.util.Comparator.comparing(e -> !e.featured()))
 			.limit(limit)
 			.toList();
 	}

@@ -13,6 +13,28 @@ Plantilla:
 
 ---
 
+## Todo más rápido (0.33.1) — 2026-12-26
+
+**Hecho** (V156), medido con una copia del catálogo del servidor (175.000 items) y una persona con 4.600 fichas ([ADR-342](08-registro-decisiones.md#adr-342)):
+
+| Petición | Antes | Ahora |
+|---|---|---|
+| Mi colección por precio (cartas) | 9.000 ms | 185 ms |
+| Inventario | 1.343 ms | 272 ms |
+| Traer la colección al libro de cuentas | 618 ms | 243 ms |
+| Tiendas | 536 ms | 10 ms |
+| Estadísticas de una persona | 426 ms | 168 ms |
+| Autocompletar «char» | 154 ms | 15 ms |
+| Listas de la gente | 46 ms | 12 ms |
+| Filtros del mercado | 47 ms | 14 ms |
+
+- Las respuestas son las mismas; solo cambia el orden entre cosas con la misma fecha.
+- Arreglado de paso: a igual fecha, la colección y los lanzamientos podían repetir o saltarse algo al pasar de página.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Traducir, vender y no perder nada (0.33.0) — 2026-12-26
 
 **Hecho** (V155):

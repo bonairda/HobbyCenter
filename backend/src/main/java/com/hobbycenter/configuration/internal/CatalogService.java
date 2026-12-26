@@ -5,18 +5,24 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.MenuCatalog;
 
-/** Implementación de las APIs de lectura (cacheadas) del módulo. */
+/**
+ * Implementación de las APIs de lectura (cacheadas) del módulo. Se preguntan por cada ficha de una lista: lo
+ * que ya está en memoria no abre transacción; solo la abre la carga (ADR-342).
+ */
 @Service
-@Transactional(readOnly = true)
 class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final HobbyRepository hobbies;
@@ -35,24 +41,21 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final tools.jackson.databind.json.JsonMapper json;
 
-	/**
-	 * El propio servicio a través de su proxy: los métodos de búsqueda de un hobby o un tipo usan la
-	 * lista en caché (llamarla directamente desde aquí se saltaría la caché).
-	 */
-	private final HobbyCatalog self;
-
 	private final ConfigCache cache;
+
+	private final TransactionTemplate reading;
 
 	private final org.springframework.beans.factory.ObjectProvider<com.hobbycenter.configuration.HobbyContent> content;
 
 	CatalogService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
 			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags,
 			tools.jackson.databind.json.JsonMapper json,
-			@org.springframework.context.annotation.Lazy HobbyCatalog self, ConfigCache cache,
+			ConfigCache cache, PlatformTransactionManager transactions,
 			org.springframework.beans.factory.ObjectProvider<com.hobbycenter.configuration.HobbyContent> content) {
 		this.content = content;
-		this.self = self;
 		this.cache = cache;
+		this.reading = new TransactionTemplate(transactions);
+		this.reading.setReadOnly(true);
 		this.json = json;
 		this.categories = categories;
 		this.tags = tags;
@@ -63,9 +66,14 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 		this.jdbc = jdbc;
 	}
 
+	/** Como {@link ConfigCache#get}, con la carga dentro de una transacción de solo lectura. */
+	private <T> T cached(String name, Object key, Supplier<T> loader) {
+		return cache.get(name, key, () -> reading.execute(tx -> loader.get()));
+	}
+
 	@Override
 	public List<HobbySummary> activeHobbies() {
-		return cache.get(ConfigCache.ACTIVE_HOBBIES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
+		return cached(ConfigCache.ACTIVE_HOBBIES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
 			Set<String> available = Set.copyOf(
 					jdbc.sql("SELECT code FROM modules WHERE available").query(String.class).list());
 			return hobbies.findPublished().stream().map(h -> summary(h, available)).toList();
@@ -78,7 +86,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 			.flatMap(c -> c.hobbiesWithItems().stream())
 			.collect(Collectors.toSet());
 		// De cada hobby que no se enseña siempre, si está oculto del todo (true) o solo mientras esté vacío
-		Map<UUID, Boolean> notAlways = cache.get(ConfigCache.ACTIVE_HOBBIES, "not-always-visible",
+		Map<UUID, Boolean> notAlways = cached(ConfigCache.ACTIVE_HOBBIES, "not-always-visible",
 				() -> jdbc.sql("SELECT id, visibility FROM hobbies WHERE status = 'ACTIVE' AND deleted_at IS NULL AND visibility <> 'VISIBLE'")
 					.query((rs, n) -> Map.entry(rs.getObject("id", UUID.class), "HIDDEN".equals(rs.getString("visibility"))))
 					.list()
@@ -93,13 +101,13 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	@Override
 	public Optional<HobbySummary> activeHobby(String slug) {
-		return self.activeHobbies().stream().filter(h -> h.slug().equals(slug)).findFirst();
+		return activeHobbies().stream().filter(h -> h.slug().equals(slug)).findFirst();
 	}
 
 	@Override
 	public Optional<PublishedSchema> publishedSchema(UUID contentTypeId) {
 		// Se pide en casi todas las pantallas y solo cambia al publicar otro desde la administración
-		return cache.get(ConfigCache.CONTENT_TYPES, "schema:" + contentTypeId,
+		return cached(ConfigCache.CONTENT_TYPES, "schema:" + contentTypeId,
 				() -> types.findLive(contentTypeId)
 					.filter(t -> t.getCurrentSchemaId() != null)
 					.flatMap(t -> schemas.findById(t.getCurrentSchemaId()))
@@ -108,7 +116,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	@Override
 	public List<ContentTypeSummary> contentTypes() {
-		return cache.get(ConfigCache.CONTENT_TYPES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
+		return cached(ConfigCache.CONTENT_TYPES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
 			return jdbc.sql("""
 					SELECT ct.id, ct.hobby_id, h.slug, h.status, ct.code, ct.name_i18n::text AS name, ct.icon,
 					       ct.is_collectible, ct.is_trackable, ct.is_sellable, cs.version AS schema_version,
@@ -152,23 +160,27 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	@Override
 	public List<ContentTypeSummary> publicContentTypes() {
-		return self.contentTypes().stream().filter(ContentTypeSummary::isPublic).toList();
+		return cached(ConfigCache.CONTENT_TYPES, "public",
+				() -> contentTypes().stream().filter(ContentTypeSummary::isPublic).toList());
 	}
 
 	@Override
 	public Optional<ContentTypeSummary> contentType(UUID id) {
-		return self.contentTypes().stream().filter(t -> t.id().equals(id)).findFirst();
+		Map<UUID, ContentTypeSummary> byId = cached(ConfigCache.CONTENT_TYPES, "by-id",
+				() -> contentTypes().stream().collect(Collectors.toMap(ContentTypeSummary::id, Function.identity())));
+		return id == null ? Optional.empty() : Optional.ofNullable(byId.get(id));
 	}
 
 	@Override
 	public Optional<ContentTypeSummary> contentType(String hobbySlug, String code) {
-		return self.contentTypes()
+		return contentTypes()
 			.stream()
 			.filter(t -> t.hobbySlug().equals(hobbySlug) && t.code().equals(code))
 			.findFirst();
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<CategorySummary> categories(UUID hobbyId) {
 		return categories.findByHobby(hobbyId)
 			.stream()
@@ -177,6 +189,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<TagSummary> tags(UUID hobbyId) {
 		return tags.findByHobbyOrGlobal(hobbyId)
 			.stream()
@@ -186,14 +199,14 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	@Override
 	public List<MenuItemDef> visibleItems() {
-		return cache.get(ConfigCache.MENU, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
+		return cached(ConfigCache.MENU, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
 			return menu.findVisible().stream().map(MenuItem::toDef).toList();
 		});
 	}
 
 	@Override
 	public List<com.hobbycenter.configuration.MenuCatalog.MenuOverride> hobbyOverrides() {
-		return cache.get(ConfigCache.MENU_OVERRIDES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
+		return cached(ConfigCache.MENU_OVERRIDES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
 			return jdbc.sql("SELECT hobby_id, menu_item_id, visible, label_i18n::text, sort_order, is_primary FROM hobby_menu_overrides")
 				.query((rs, n) -> new com.hobbycenter.configuration.MenuCatalog.MenuOverride(rs.getObject(1, UUID.class),
 						rs.getObject(2, UUID.class), rs.getBoolean(3),

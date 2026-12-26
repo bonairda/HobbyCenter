@@ -28,6 +28,9 @@ public interface UserDirectory {
 	 */
 	boolean canViewProfile(PublicUser owner, UUID viewer);
 
+	/** De esas personas, las que {@link #canViewProfile} deja ver: para listas, sin preguntar una a una (ADR-342). */
+	java.util.Set<UUID> viewable(java.util.Collection<PublicUser> owners, UUID viewer);
+
 	/** ¿Puede {@code viewer} ver una sección que el dueño muestra con {@code shown}? */
 	default boolean canSee(PublicUser owner, UUID viewer, boolean shown) {
 		return owner.id().equals(viewer) || (shown && canViewProfile(owner, viewer));

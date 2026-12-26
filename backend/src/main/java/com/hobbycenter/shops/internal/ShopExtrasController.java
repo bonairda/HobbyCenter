@@ -256,10 +256,12 @@ class ShopExtrasController {
 			throw ApiException.badRequest("validation", "lat and lng go together");
 		}
 		return insights.directory(lat, lng, q, 30).stream()
-			.map((e) -> new ShopCardView(e.slug(), e.name(), FileCatalog.thumbUrl(e.logoFileId()), e.city(), e.verified(),
-					shops.shopHas(e.id(), "shop.featured"),
-					e.distanceKm() == null ? null : Math.round(e.distanceKm() * 10) / 10.0, e.ratingAvg(), e.ratingCount(),
-					e.products()))
+			.map((l) -> {
+				var e = l.entry();
+				return new ShopCardView(e.slug(), e.name(), FileCatalog.thumbUrl(e.logoFileId()), e.city(), e.verified(),
+						l.featured(), e.distanceKm() == null ? null : Math.round(e.distanceKm() * 10) / 10.0,
+						e.ratingAvg(), e.ratingCount(), e.products());
+			})
 			.toList();
 	}
 

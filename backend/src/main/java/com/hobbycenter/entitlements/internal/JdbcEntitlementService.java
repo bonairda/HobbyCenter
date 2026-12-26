@@ -50,6 +50,25 @@ class JdbcEntitlementService implements EntitlementService {
 	}
 
 	@Override
+	public java.util.Set<UUID> having(java.util.Collection<UUID> userIds, String featureKey) {
+		if (userIds.isEmpty()) {
+			return java.util.Set.of();
+		}
+		// Como effective(): lo último dado a la persona manda sobre su plan
+		return java.util.Set.copyOf(jdbc.sql("""
+				SELECT u.id FROM users u CROSS JOIN (SELECT id FROM features WHERE key = :key) f
+				WHERE u.id IN (:ids) AND coalesce(
+				  (SELECT ue.enabled FROM user_entitlements ue
+				   WHERE ue.user_id = u.id AND ue.feature_id = f.id AND ue.valid_from <= now()
+				     AND (ue.valid_until IS NULL OR ue.valid_until > now())
+				   ORDER BY ue.created_at DESC LIMIT 1),
+				  (SELECT pf.enabled FROM user_subscriptions s
+				   JOIN plan_features pf ON pf.plan_id = s.plan_id AND pf.feature_id = f.id
+				   WHERE s.user_id = u.id AND s.status = 'ACTIVE' LIMIT 1), false)
+				""").param("key", featureKey).param("ids", userIds).query(UUID.class).list());
+	}
+
+	@Override
 	public Long limit(UUID userId, String featureKey) {
 		FeatureValue value = effective(userId).features().get(featureKey);
 		if (value == null || !value.enabled()) {

@@ -2,7 +2,11 @@ package com.hobbycenter.entitlements;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +46,9 @@ class EntitlementsTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	@Autowired
+	EntitlementService entitlements;
+
 	AuthTestSupport auth;
 
 	@TestConfiguration
@@ -79,6 +86,32 @@ class EntitlementsTests {
 		auth = new AuthTestSupport(mvc, mail);
 		jdbc.sql("INSERT INTO features (key, type, description) VALUES ('premium.test', 'BOOLEAN', 'test') "
 				+ "ON CONFLICT (key) DO NOTHING").update();
+	}
+
+	/** La versión para listas tiene que contestar lo mismo que preguntar una a una (ADR-342). */
+	@Test
+	void askingForManyPeopleAtOnceAnswersTheSame() {
+		List<UUID> people = Stream.generate(() -> auth.registerVerifyAndLogin().username())
+			.limit(4)
+			.map(u -> jdbc.sql("SELECT id FROM users WHERE username = :u").param("u", u).query(UUID.class).single())
+			.toList();
+		UUID given = people.get(1);
+		UUID takenBack = people.get(2);
+		UUID expired = people.get(3);
+		entitlements.grant(given, "premium.test", true, null, null, "test", given);
+		entitlements.grant(takenBack, "premium.test", true, null, null, "test", takenBack);
+		entitlements.grant(takenBack, "premium.test", false, null, null, "test", takenBack);
+		entitlements.grant(expired, "premium.test", true, null, Instant.now().plusSeconds(60), "test", expired);
+		jdbc.sql("UPDATE user_entitlements SET valid_from = now() - interval '2 days', valid_until = now() - interval '1 day' WHERE user_id = :u")
+			.param("u", expired)
+			.update();
+
+		assertThat(entitlements.having(people, "premium.test")).containsExactly(given);
+		for (String feature : List.of("premium.test", "collection.max_items", "shop.featured", "no.such.feature")) {
+			assertThat(entitlements.having(people, feature)).as(feature)
+				.containsExactlyInAnyOrderElementsOf(people.stream().filter(p -> entitlements.has(p, feature)).toList());
+		}
+		assertThat(entitlements.having(List.of(), "premium.test")).isEmpty();
 	}
 
 	@Test

@@ -94,7 +94,7 @@ class ReleaseCalendarController {
 				WHERE content_type_id IN (:types) AND status = 'PUBLISHED' AND deleted_at IS NULL
 				  AND release_date >= :from AND release_date < :to
 				  AND (CAST(:attr AS text) IS NULL OR attributes ->> CAST(:attr AS text) = :section)
-				ORDER BY release_date, lower(title) LIMIT :limit
+				ORDER BY release_date, lower(title), id LIMIT :limit
 				""")
 			.param("types", types)
 			.param("from", Date.valueOf(from))

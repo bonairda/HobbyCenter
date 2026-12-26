@@ -116,9 +116,10 @@ class PeopleService {
 			})
 			.list();
 		Map<UUID, PublicUser> people = users.byIds(found.keySet());
+		Set<UUID> viewable = users.viewable(people.values(), me);
 		List<UUID> chosen = found.keySet()
 			.stream()
-			.filter(u -> people.containsKey(u) && users.canSee(people.get(u), me, people.get(u).showCollection()))
+			.filter(u -> viewable.contains(u) && people.get(u).showCollection())
 			.limit(MAX_PEOPLE)
 			.toList();
 		Map<UUID, ItemSummary> covers = refs
