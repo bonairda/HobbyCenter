@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -40,13 +41,22 @@ class RaffleController {
 			@Schema(requiredMode = REQUIRED) String displayName, String avatarUrl) {
 	}
 
-	/** @param winners nombres de los premiados, cuando ya se ha sorteado */
+	/** Quién lo organiza: una tienda o una persona. */
+	record RaffleHostView(@Schema(requiredMode = REQUIRED) String name, @Schema(requiredMode = REQUIRED) String url) {
+	}
+
+	/**
+	 * @param winners nombres de los premiados, cuando ya se ha sorteado
+	 * @param host quién lo organiza; vacío, el equipo de HobbyCenter
+	 * @param own si lo organiza quien mira (o su tienda): no puede participar
+	 */
 	record RaffleView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
 			@Schema(requiredMode = REQUIRED) String text, String terms, String imageUrl, String link,
 			@Schema(requiredMode = REQUIRED) Instant endsAt, @Schema(requiredMode = REQUIRED) int prizes,
 			@Schema(requiredMode = REQUIRED) long entries, @Schema(requiredMode = REQUIRED) boolean open,
 			@Schema(requiredMode = REQUIRED) boolean drawn, @Schema(requiredMode = REQUIRED) boolean entered,
-			@Schema(requiredMode = REQUIRED) boolean won, @Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners) {
+			@Schema(requiredMode = REQUIRED) boolean won, @Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners,
+			RaffleHostView host, @Schema(requiredMode = REQUIRED) boolean own) {
 	}
 
 	record RaffleSegment(@Schema(requiredMode = REQUIRED) String key, String param) {
@@ -79,7 +89,19 @@ class RaffleController {
 			@Schema(requiredMode = REQUIRED) boolean autoDraw, @Schema(requiredMode = REQUIRED) boolean published,
 			@Schema(requiredMode = REQUIRED) RaffleState state, @Schema(requiredMode = REQUIRED) long entries,
 			@Schema(requiredMode = REQUIRED) long seen,
-			@Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners) {
+			@Schema(requiredMode = REQUIRED) List<RaffleWinnerView> winners, RaffleHostView host) {
+	}
+
+	/** Por qué no puede organizar sorteos ahora mismo. */
+	enum RaffleHostBlock {
+
+		NOT_VERIFIED, NOT_ENABLED, NOT_EDITOR
+
+	}
+
+	/** @param blocked vacío si puede organizarlos */
+	record HostedRafflesView(RaffleHostBlock blocked,
+			@Schema(requiredMode = REQUIRED) List<AdminRaffleView> raffles) {
 	}
 
 	@GetMapping("/raffles")
@@ -107,6 +129,29 @@ class RaffleController {
 	@DeleteMapping("/raffles/{id}/entry")
 	RaffleView leaveRaffle(@PathVariable UUID id) {
 		return raffles.leave(CurrentUser.id(), id);
+	}
+
+	/** Los que organizo yo o, con {@code shop}, esa tienda (ADR-326). */
+	@GetMapping("/raffles/hosted")
+	HostedRafflesView listHostedRaffles(@RequestParam(required = false) String shop) {
+		return raffles.hosted(CurrentUser.id(), shop);
+	}
+
+	@PostMapping("/raffles/hosted")
+	@ResponseStatus(HttpStatus.CREATED)
+	AdminRaffleView createHostedRaffle(@RequestParam(required = false) String shop, @RequestBody RaffleRequest r) {
+		return raffles.createHosted(CurrentUser.id(), shop, r);
+	}
+
+	@PutMapping("/raffles/hosted/{id}")
+	AdminRaffleView updateHostedRaffle(@PathVariable UUID id, @RequestBody RaffleRequest r) {
+		return raffles.updateHosted(CurrentUser.id(), id, r);
+	}
+
+	@DeleteMapping("/raffles/hosted/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteHostedRaffle(@PathVariable UUID id) {
+		raffles.deleteHosted(CurrentUser.id(), id);
 	}
 
 	@GetMapping("/admin/raffles")

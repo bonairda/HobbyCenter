@@ -865,6 +865,48 @@ await step(
   },
 );
 
+if (shop) {
+  await step(
+    'Sorteos',
+    'la tienda sortea lo suyo: su equipo no participa y no puede empeorarlo',
+    async () => {
+      const mine = `/raffles/hosted?shop=${shop.slug}`;
+      const body = {
+        title: { es: 'Sorteo de la tienda ' + TAG },
+        terms: { es: 'Una participación por persona' },
+        endsAt: day(1),
+        prizes: 2,
+        published: true,
+      };
+      await refused(post(bruno, mine, body), 'sortear en nombre de una tienda ajena');
+      await refused(post(bruno, '/raffles/hosted', body), 'sortear sin permiso');
+      const raffle = await post(julia, mine, body);
+      const team = [luis, julia];
+      const players = everyone.filter((p) => p !== raul && !team.includes(p));
+      await all(players, (p) => put(p, `/raffles/${raffle.id}/entry`));
+      await all(team, (p) =>
+        refused(put(p, `/raffles/${raffle.id}/entry`), 'participar en el sorteo propio'),
+      );
+      const edit = '/raffles/hosted/' + raffle.id;
+      await refused(put(julia, edit, { ...body, prizes: 1 }), 'quitar premios con gente apuntada');
+      const seen = (await get(bruno, '/raffles')).find((r) => r.id === raffle.id);
+      same(seen.entries, players.length, 'participantes');
+      same(seen.host.name, shop.name, 'quién lo organiza');
+      const now = new Date(Date.now() + 1500).toISOString();
+      await put(admin, '/admin/raffles/' + raffle.id, {
+        ...body,
+        popup: false,
+        startsAt: day(-1),
+        endsAt: now,
+      });
+      await new Promise((r) => setTimeout(r, 2000));
+      const drawn = await post(admin, `/admin/raffles/${raffle.id}/draw`);
+      same(drawn.winners.length, 2, 'ganadores');
+      await refused(del(julia, edit), 'borrar un sorteo ya hecho');
+    },
+  );
+}
+
 // --- Todas las pantallas de datos, a la vez -----------------------------------------------------------------
 
 await step('General', 'cada persona abre lo suyo a la vez y nada falla', () =>

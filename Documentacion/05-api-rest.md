@@ -797,5 +797,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/raffles/popup` | 🔐 | Lista con el que toca enseñar en la ventana de entrada, o vacía |
 | POST | `/raffles/{id}/seen` | 🔐 | La ventana ya se ha visto |
 | PUT · DELETE | `/raffles/{id}/entry` | 🔐 | Participar y dejar de participar, mientras esté abierto |
+| GET · POST | `/raffles/hosted?shop=` | 🔐 | Los que organizo yo o, con `shop` (slug), esa tienda; `blocked` dice por qué no puede (`NOT_VERIFIED`, `NOT_ENABLED`, `NOT_EDITOR`). Mismo cuerpo que en administración, sin `segments`, `popup` ni `autoDraw` |
+| PUT · DELETE | `/raffles/hosted/{id}` | 🔐 quien lo organiza | Con gente apuntada no se puede empeorar (409 `raffle-started`) |
 | GET · POST · PUT · DELETE | `/admin/raffles` · `/admin/raffles/{id}` | 🛡️ `notification.broadcast` | `{title, text, terms, imageId, link, segments, startsAt, endsAt, prizes, popup, autoDraw, published}` |
 | POST | `/admin/raffles/{id}/draw` | 🛡️ `notification.broadcast` | Saca los ganadores: solo una vez y ya terminado |

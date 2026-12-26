@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,21 +20,26 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { uploadFile } from '../../api/fn/files-controller/upload-file';
+import { createHostedRaffle } from '../../api/fn/raffle-controller/create-hosted-raffle';
 import { createRaffle } from '../../api/fn/raffle-controller/create-raffle';
+import { deleteHostedRaffle } from '../../api/fn/raffle-controller/delete-hosted-raffle';
 import { deleteRaffle } from '../../api/fn/raffle-controller/delete-raffle';
 import { drawRaffle } from '../../api/fn/raffle-controller/draw-raffle';
 import { listAdminRaffles } from '../../api/fn/raffle-controller/list-admin-raffles';
+import { listHostedRaffles } from '../../api/fn/raffle-controller/list-hosted-raffles';
+import { updateHostedRaffle } from '../../api/fn/raffle-controller/update-hosted-raffle';
 import { updateRaffle } from '../../api/fn/raffle-controller/update-raffle';
 import { AdminRaffleView } from '../../api/models/admin-raffle-view';
 import { BroadcastSegment } from '../../api/models/broadcast-segment';
+import { HostedRafflesView } from '../../api/models/hosted-raffles-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { I18nInput, I18nText } from '../../shared/i18n-input';
 import { localInput, toIso } from '../../shared/local-date';
 import { EmptyState } from '../../shared/states';
-import { RafflePoster } from '../raffles/raffle-poster';
-import { AudienceEditor } from './audience-editor';
+import { AudienceEditor } from '../admin/audience-editor';
+import { RafflePoster } from './raffle-poster';
 
 interface Form {
   id: string | null;
@@ -46,11 +60,12 @@ interface Form {
 const WEEK = 7 * 24 * 3600_000;
 
 /**
- * Sorteos (/admin/raffles, ADR-323): textos, imagen, a dónde lleva, fechas, premios, para quién, si sale la
- * ventana al entrar y si los ganadores se sacan solos. Mientras no se publica, no lo ve nadie.
+ * Preparar sorteos: los de la administración (/admin/raffles, ADR-323), los de una tienda
+ * (/shop/:slug/raffles) y los de una persona con permiso (/raffles/mine, ADR-326). Una tienda o una persona
+ * no eligen a quién van ni la ventana de entrada, y sus ganadores salen solos al terminar.
  */
 @Component({
-  selector: 'hc-admin-raffles',
+  selector: 'hc-raffle-manager',
   imports: [
     AudienceEditor,
     DatePipe,
@@ -69,14 +84,19 @@ const WEEK = 7 * 24 * 3600_000;
   template: `
     <ng-container *transloco="let t">
       <div class="head">
-        <h1 class="page-title">{{ t('raffles.title') }}</h1>
-        @if (!form()) {
+        <h1 class="page-title">{{ t(personal() ? 'raffles.mine' : 'raffles.title') }}</h1>
+        @if (!form() && !blocked() && loaded()) {
           <button mat-flat-button (click)="startNew()">
             <mat-icon>add</mat-icon>{{ t('admin.raffles.new') }}
           </button>
         }
       </div>
 
+      @if (blocked(); as why) {
+        <p class="blocked" role="status">
+          <mat-icon aria-hidden="true">lock</mat-icon>{{ t('raffles.blocked.' + why) }}
+        </p>
+      }
       @if (form(); as f) {
         <form class="editor" (submit)="$event.preventDefault(); save()">
           <div class="fields">
@@ -136,29 +156,31 @@ const WEEK = 7 * 24 * 3600_000;
                 />
               </mat-form-field>
             </div>
-            <hc-audience-editor #who [(segments)]="f.segments" />
+            @if (!hosted()) {
+              <hc-audience-editor [(segments)]="f.segments" />
+            }
             <hc-i18n-input
               class="terms"
               [label]="t('raffles.terms')"
               [(value)]="f.terms"
               [multiline]="true"
-              [required]="false"
+              [required]="hosted()"
             />
-            <mat-checkbox [(ngModel)]="f.popup" name="popup">{{
-              t('admin.raffles.popup')
-            }}</mat-checkbox>
-            <mat-checkbox [(ngModel)]="f.autoDraw" name="autoDraw">{{
-              t('admin.raffles.autoDraw')
-            }}</mat-checkbox>
+            @if (!hosted()) {
+              <mat-checkbox [(ngModel)]="f.popup" name="popup">{{
+                t('admin.raffles.popup')
+              }}</mat-checkbox>
+              <mat-checkbox [(ngModel)]="f.autoDraw" name="autoDraw">{{
+                t('admin.raffles.autoDraw')
+              }}</mat-checkbox>
+            } @else {
+              <p class="muted">{{ t('raffles.auto') }}</p>
+            }
             <mat-checkbox [(ngModel)]="f.published" name="published">{{
               t('admin.raffles.published')
             }}</mat-checkbox>
             <div class="save-bar">
-              <button
-                mat-flat-button
-                type="submit"
-                [disabled]="!f.title['es']?.trim() || !f.endsAt || !who.valid() || uploading()"
-              >
+              <button mat-flat-button type="submit" [disabled]="!ready(f)">
                 {{ t('common.save') }}
               </button>
               <button mat-button type="button" (click)="form.set(null)">
@@ -185,6 +207,11 @@ const WEEK = 7 * 24 * 3600_000;
             }}</span>
             <div class="grow">
               <strong>{{ r.title[lang.current()] || r.title['es'] }}</strong>
+              @if (!hosted() && r.host; as host) {
+                <a class="muted" [routerLink]="host.url">{{
+                  t('raffles.by', { name: host.name })
+                }}</a>
+              }
               <span class="muted">
                 {{ r.startsAt | date: 'short' : undefined : lang.current() }} →
                 {{ r.endsAt | date: 'short' : undefined : lang.current() }} ·
@@ -203,19 +230,23 @@ const WEEK = 7 * 24 * 3600_000;
               }
             </div>
             <span class="buttons">
-              @if (r.state === 'ENDED') {
+              @if (r.state === 'ENDED' && !hosted()) {
                 <button mat-flat-button (click)="draw(r)">{{ t('admin.raffles.draw') }}</button>
               }
-              @if (r.state !== 'DRAWN') {
+              @if (r.state !== 'DRAWN' && !blocked()) {
                 <button mat-button (click)="edit(r)">{{ t('common.edit') }}</button>
               }
-              <button mat-button class="danger" (click)="remove(r)">
-                {{ t('common.delete') }}
-              </button>
+              @if (r.state !== 'DRAWN' || !hosted()) {
+                <button mat-button class="danger" (click)="remove(r)">
+                  {{ t('common.delete') }}
+                </button>
+              }
             </span>
           </li>
         } @empty {
-          <li><hc-empty-state icon="redeem" [title]="t('admin.raffles.empty')" /></li>
+          <li [hidden]="!loaded() || !!blocked() || !!form()">
+            <hc-empty-state icon="redeem" [title]="t('admin.raffles.empty')" />
+          </li>
         }
       </ul>
     </ng-container>
@@ -227,6 +258,19 @@ const WEEK = 7 * 24 * 3600_000;
       justify-content: space-between;
       gap: 12px;
       align-items: flex-start;
+    }
+    .blocked {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 1100px;
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-high);
+      mat-icon {
+        flex: none;
+      }
     }
     .editor {
       display: grid;
@@ -330,7 +374,13 @@ const WEEK = 7 * 24 * 3600_000;
     }
   `,
 })
-export class AdminRaffles {
+export class RaffleManager {
+  /** La tienda, en /shop/:slug/raffles. */
+  readonly slug = input<string>();
+  /** Lo dice la ruta: son los de una tienda o una persona, no los de la administración. */
+  readonly hosted = input(false);
+  protected readonly personal = computed(() => this.hosted() && !this.slug());
+  private readonly who = viewChild(AudienceEditor);
   private readonly api = inject(Api);
   private readonly dialogs = inject(Dialogs);
   private readonly snack = inject(MatSnackBar);
@@ -340,16 +390,42 @@ export class AdminRaffles {
   protected readonly items = signal<AdminRaffleView[]>([]);
   protected readonly form = signal<Form | null>(null);
   protected readonly uploading = signal(false);
+  protected readonly loaded = signal(false);
+  /** Por qué no puede organizar sorteos; null, si puede. */
+  protected readonly blocked = signal<HostedRafflesView['blocked'] | null>(null);
 
   constructor() {
-    this.load();
+    effect(() => {
+      this.slug();
+      untracked(() => {
+        this.form.set(null);
+        this.load();
+      });
+    });
   }
 
   private load(): void {
-    this.api
-      .invoke(listAdminRaffles)
-      .then((r) => this.items.set(r))
+    (this.hosted()
+      ? this.api.invoke(listHostedRaffles, { shop: this.slug() }).then((h) => {
+          this.blocked.set(h.blocked ?? null);
+          return h.raffles;
+        })
+      : this.api.invoke(listAdminRaffles)
+    )
+      .then((r) => {
+        this.items.set(r);
+        this.loaded.set(true);
+      })
       .catch((e) => this.error(e));
+  }
+
+  protected ready(f: Form): boolean {
+    return (
+      !!f.title['es']?.trim() &&
+      !!f.endsAt &&
+      !this.uploading() &&
+      (this.hosted() ? !f.published || !!f.terms['es']?.trim() : (this.who()?.valid() ?? true))
+    );
   }
 
   protected startNew(): void {
@@ -418,9 +494,12 @@ export class AdminRaffles {
       published: f.published,
       segments: f.segments,
     };
+    const hosted = this.hosted();
     (f.id
-      ? this.api.invoke(updateRaffle, { id: f.id, body })
-      : this.api.invoke(createRaffle, { body })
+      ? this.api.invoke(hosted ? updateHostedRaffle : updateRaffle, { id: f.id, body })
+      : hosted
+        ? this.api.invoke(createHostedRaffle, { shop: this.slug(), body })
+        : this.api.invoke(createRaffle, { body })
     )
       .then(() => {
         this.form.set(null);
@@ -443,7 +522,7 @@ export class AdminRaffles {
     const text = this.i18n.translate('admin.raffles.deleteConfirm');
     if (!(await this.dialogs.confirm(text, { danger: true }))) return;
     this.api
-      .invoke(deleteRaffle, { id: r.id })
+      .invoke(this.hosted() ? deleteHostedRaffle : deleteRaffle, { id: r.id })
       .then(() => this.load())
       .catch((e) => this.error(e));
   }

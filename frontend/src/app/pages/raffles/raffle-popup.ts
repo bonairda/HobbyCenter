@@ -26,6 +26,9 @@ export function openRaffle(injector: Injector, raffle: RaffleView): void {
           [text]="raffle.text"
           [image]="raffle.imageUrl"
         />
+        @if (raffle.host; as host) {
+          <p class="by">{{ t('raffles.by', { name: host.name }) }}</p>
+        }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button mat-dialog-close>{{ t('raffles.notNow') }}</button>
@@ -47,6 +50,10 @@ export function openRaffle(injector: Injector, raffle: RaffleView): void {
     </ng-container>
   `,
   styles: `
+    .by {
+      margin: 8px 20px 0;
+      color: var(--mat-sys-on-surface-variant);
+    }
     .body {
       width: min(440px, 100%);
       padding: 0 0 8px !important;

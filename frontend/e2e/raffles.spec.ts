@@ -92,6 +92,105 @@ test('sorteo: se prepara en administración, sale al entrar una vez y se partici
   }
 });
 
+test('una tienda verificada y una persona con permiso organizan los suyos', async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now().toString(36);
+  const headers = await memberHeaders(request, ADMIN);
+  const owner = await registerVerified(request);
+  const own = await memberHeaders(request, owner);
+  const shop = await (
+    await request.post('/api/v1/shops', { headers: own, data: { name: 'Sorteos ' + tag } })
+  ).json();
+
+  await login(page, owner);
+  const panel = `/shop/${shop.slug}/raffles`;
+  await page.goto(panel);
+  await expect(page.getByText('cuando verifiquemos tu tienda')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nuevo sorteo' })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/hosted-blocked.png' });
+  const verified = await request.put(`/api/v1/admin/shops/${shop.id}/verification`, {
+    headers,
+    data: { verified: true },
+  });
+  expect(verified.ok()).toBeTruthy();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Nuevo sorteo' }).click();
+  await page
+    .getByRole('textbox', { name: /Título/ })
+    .first()
+    .fill('Caja ' + tag);
+  await page.getByRole('checkbox', { name: 'Publicado' }).check();
+  // Ni a quién va ni la ventana: eso es de la administración
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Añadir segmento' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  await page.getByRole('textbox', { name: /Bases/ }).first().fill('Una participación por persona');
+  await page.screenshot({ path: 'test-results/hosted-form.png', fullPage: true });
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Caja ' + tag })).toContainText(
+    'Abierto',
+  );
+  await page.screenshot({ path: 'test-results/hosted-list.png' });
+
+  try {
+    // Quien lo organiza lo ve sin botón de participar
+    await page.goto('/raffles');
+    const card = page.getByRole('article').filter({ hasText: 'Caja ' + tag });
+    await expect(card.getByRole('link', { name: 'Organiza Sorteos ' + tag })).toHaveAttribute(
+      'href',
+      '/s/' + shop.slug,
+    );
+    await expect(card.getByRole('button', { name: 'Participar' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Mis sorteos' })).toHaveCount(0);
+
+    // La administración da el permiso desde la ficha de la persona
+    const { id } = await (await request.get('/api/v1/me', { headers: own })).json();
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+    await login(page, ADMIN);
+    await page.goto('/admin/users?q=' + owner.username);
+    await page.getByRole('row', { name: new RegExp(owner.username) }).click();
+    await page.getByRole('button', { name: 'Cuenta y funciones' }).click();
+    await page.getByRole('tab', { name: 'Funciones' }).click();
+    const given = page.waitForResponse(
+      (r) => r.url().includes(`/users/${id}/entitlements`) && r.request().method() === 'POST',
+    );
+    await page.getByRole('switch', { name: 'Puede organizar sorteos' }).click();
+    expect((await given).ok()).toBeTruthy();
+    await page.screenshot({ path: 'test-results/hosted-grant.png' });
+    await page.goto('/admin/raffles');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Caja ' + tag })).toContainText(
+      'Organiza Sorteos ' + tag,
+    );
+
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+    await login(page, owner);
+    await page.goto('/raffles');
+    await page.getByRole('link', { name: 'Mis sorteos' }).click();
+    await expect(page.getByRole('button', { name: 'Nuevo sorteo' })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(panel);
+    await page.getByRole('button', { name: 'Nuevo sorteo' }).click();
+    const extra = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    expect(await extra()).toBeLessThanOrEqual(0);
+    await page.goto('/raffles');
+    await expect(card).toBeVisible();
+    expect(await extra()).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: 'test-results/hosted-mobile.png' });
+  } finally {
+    const all = await (await request.get('/api/v1/admin/raffles', { headers })).json();
+    const made = all.find((r: { title: { es: string } }) => r.title.es === 'Caja ' + tag);
+    if (made) await request.delete('/api/v1/admin/raffles/' + made.id, { headers });
+  }
+});
+
 test('un anuncio secundario y fijo sale en Inicio y no se puede cerrar', async ({
   page,
   request,

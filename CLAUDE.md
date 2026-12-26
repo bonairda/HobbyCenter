@@ -114,4 +114,5 @@
 - Pantallas sencillas (ADR-306): lo que se usa poco va en el «⋮» del título, con su nombre; una pantalla vacía es solo un `hc-empty-state` con qué hacer; la barra de guardar sale con algo que guardar. En español, «lista de deseos» y «dashboard».
 
 - Personas a las que va algo (sorteo, envío): `shared.audience.Audience` y, en pantalla, `hc-audience-editor` (ADR-323). Una entrada del menú que solo sale a veces: `shared.menu.MenuCondition`.
+- Tiendas desde otro módulo: `shops.ShopTeams` (ADR-326). Un sorteo puede ser del equipo, de una tienda o de una persona: `raffles.shop_id` y `owner_id`.
 - Cifras guardadas que se cuentan de otras filas (ADR-325): bloquear la fila (`FOR NO KEY UPDATE`) y contar en otra sentencia, nunca `SET x = (SELECT count…)` a secas. Una función nueva entre personas añade su paso a `npm run campo` (20 personas a la vez, solo en local).

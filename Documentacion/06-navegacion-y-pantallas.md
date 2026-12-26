@@ -454,6 +454,7 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 ## 0.31.0 ([ADR-323](08-registro-decisiones.md#adr-323), [ADR-324](08-registro-decisiones.md#adr-324))
 
 - `/raffles`: los sorteos para mí. La entrada del menú solo sale cuando hay alguno. La ventana de entrada sale una vez por persona.
+- `/shop/:slug/raffles` y `/raffles/mine`: los que organiza una tienda verificada o una persona con permiso, que se da en su ficha de administración.
 - `/admin/raffles`: preparar, publicar y sortear, con la misma elección de personas que los envíos.
 - `/admin/announcements`: principal o secundario, «No se puede cerrar» y vista previa. Los secundarios salen en Inicio.
 - `/admin/performance`: «Web» o «Administración».

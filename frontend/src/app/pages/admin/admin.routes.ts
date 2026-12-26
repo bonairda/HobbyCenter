@@ -36,7 +36,7 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'raffles',
         canActivate: [permissionGuard('notification.broadcast')],
-        loadComponent: () => import('./admin-raffles').then((m) => m.AdminRaffles),
+        loadComponent: () => import('../raffles/raffle-manager').then((m) => m.RaffleManager),
       },
       {
         path: 'broadcasts',

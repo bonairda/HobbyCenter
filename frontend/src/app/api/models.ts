@@ -201,6 +201,7 @@ export type { HobbyValueView } from './models/hobby-value-view';
 export type { HobbyView } from './models/hobby-view';
 export type { HobbyVisibilityRequest } from './models/hobby-visibility-request';
 export type { HomeView } from './models/home-view';
+export type { HostedRafflesView } from './models/hosted-raffles-view';
 export type { ImpersonationRequest } from './models/impersonation-request';
 export type { ImpersonationView } from './models/impersonation-view';
 export type { ImportApplyRowRequest } from './models/import-apply-row-request';
@@ -400,6 +401,7 @@ export type { PushSubscriptionRequest } from './models/push-subscription-request
 export type { PushTestResult } from './models/push-test-result';
 export type { QuickRunView } from './models/quick-run-view';
 export type { QuotedMessageView } from './models/quoted-message-view';
+export type { RaffleHostView } from './models/raffle-host-view';
 export type { RaffleRequest } from './models/raffle-request';
 export type { RaffleSegment } from './models/raffle-segment';
 export type { RaffleView } from './models/raffle-view';

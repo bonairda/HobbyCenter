@@ -8,6 +8,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { enterRaffle } from '../../api/fn/raffle-controller/enter-raffle';
 import { leaveRaffle } from '../../api/fn/raffle-controller/leave-raffle';
+import { listHostedRaffles } from '../../api/fn/raffle-controller/list-hosted-raffles';
 import { listRaffles } from '../../api/fn/raffle-controller/list-raffles';
 import { RaffleView } from '../../api/models/raffle-view';
 import { problemKey } from '../../core/errors/problem';
@@ -30,12 +31,24 @@ import { RafflePoster } from './raffle-poster';
   ],
   template: `
     <ng-container *transloco="let t">
-      <h1 class="page-title">{{ t('raffles.title') }}</h1>
+      <div class="head">
+        <h1 class="page-title">{{ t('raffles.title') }}</h1>
+        @if (organizer()) {
+          <a mat-stroked-button routerLink="/raffles/mine">
+            <mat-icon>edit_note</mat-icon>{{ t('raffles.mine') }}
+          </a>
+        }
+      </div>
       @if (list(); as raffles) {
         <div class="grid">
           @for (r of raffles; track r.id) {
             <article class="hc-rise">
               <hc-raffle-poster [title]="r.title" [text]="r.text" [image]="r.imageUrl" />
+              @if (r.host; as host) {
+                <a class="host" [routerLink]="host.url">{{
+                  t('raffles.by', { name: host.name })
+                }}</a>
+              }
               <p class="facts">
                 <span
                   ><mat-icon aria-hidden="true">event</mat-icon
@@ -56,7 +69,8 @@ import { RafflePoster } from './raffle-poster';
               </p>
               @if (r.won) {
                 <p class="won" role="status">
-                  <mat-icon aria-hidden="true">celebration</mat-icon>{{ t('raffles.won') }}
+                  <mat-icon aria-hidden="true">celebration</mat-icon
+                  >{{ r.host ? t('raffles.wonHost', { name: r.host.name }) : t('raffles.won') }}
                 </p>
               }
               @if (r.drawn) {
@@ -74,7 +88,7 @@ import { RafflePoster } from './raffle-poster';
                 </details>
               }
               <div class="buttons">
-                @if (r.open) {
+                @if (r.open && !r.own) {
                   @if (r.entered) {
                     <span class="in"
                       ><mat-icon aria-hidden="true">check_circle</mat-icon
@@ -110,6 +124,19 @@ import { RafflePoster } from './raffle-poster';
     </ng-container>
   `,
   styles: `
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .host {
+      margin: 6px 20px 0;
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-primary);
+      overflow-wrap: anywhere;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
@@ -184,8 +211,14 @@ export class Raffles {
   protected readonly lang = inject(LanguageService);
   protected readonly list = signal<RaffleView[] | null>(null);
   protected readonly busy = signal(false);
+  /** Puede organizar los suyos (ADR-326). */
+  protected readonly organizer = signal(false);
 
   constructor() {
+    this.api
+      .invoke(listHostedRaffles)
+      .then((h) => this.organizer.set(!h.blocked || h.raffles.length > 0))
+      .catch(() => undefined);
     this.api
       .invoke(listRaffles)
       .then((r) => this.list.set(r))

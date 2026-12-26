@@ -3,6 +3,7 @@ package com.hobbycenter.raffle.internal;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -41,14 +42,18 @@ class RaffleContributions implements FileReferences, PersonalDataContributor, Ad
 
 	@Override
 	public Object export(UUID userId) {
-		return jdbc.sql("""
+		return Map.of("entered", jdbc.sql("""
 				SELECT r.title_i18n ->> 'es' AS title, e.created_at, e.won FROM raffle_entries e
 				JOIN raffles r ON r.id = e.raffle_id WHERE e.user_id = :u ORDER BY e.created_at
-				""").param("u", userId).query().listOfRows();
+				""").param("u", userId).query().listOfRows(), "organized", jdbc.sql("""
+				SELECT title_i18n ->> 'es' AS title, starts_at, ends_at, prizes FROM raffles
+				WHERE owner_id = :u ORDER BY created_at
+				""").param("u", userId).query().listOfRows());
 	}
 
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
+		jdbc.sql("DELETE FROM raffles WHERE owner_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM raffle_entries WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM raffle_views WHERE user_id = :u").param("u", e.userId()).update();
 	}

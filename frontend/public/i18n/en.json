@@ -338,6 +338,12 @@
     "too-many-decks": "You have reached the maximum number of decks.",
     "not-a-card-game": "This hobby has no decks.",
     "raffle-closed": "This raffle is not open.",
+    "raffle-host": "You cannot run raffles.",
+    "raffle-limit": "You already have three unfinished raffles. Delete one or wait.",
+    "raffle-own": "This raffle is yours: you cannot join.",
+    "raffle-started": "People have already joined: you can extend it or add prizes, but not shorten it, remove prizes, change the terms or hide it.",
+    "raffle-terms": "Write the terms before publishing.",
+    "raffle-too-long": "A raffle lasts 90 days at most.",
     "raffle-drawn": "The winners of this raffle have already been drawn.",
     "raffle-link": "The link must be an app path (/…) or an https address.",
     "raffle-not-ended": "The raffle has not ended yet."
@@ -886,7 +892,8 @@
         "reactivate": "Reactivate",
         "suspendConfirm": "Suspend {{count}} accounts? Their sessions will be closed.",
         "reactivateConfirm": "Reactivate {{count}} accounts?"
-      }
+      },
+      "raffles": "Can run raffles"
     },
     "common": {
       "name": "Name",
@@ -5459,6 +5466,15 @@
     "terms": "Rules",
     "won": "You won! The team will get in touch with you.",
     "winners": "Winners:",
-    "noWinners": "Nobody joined"
+    "noWinners": "Nobody joined",
+    "mine": "My raffles",
+    "auto": "Winners are drawn at random as soon as it ends.",
+    "by": "Run by {{name}}",
+    "wonHost": "You won! {{name}} will get in touch with you.",
+    "blocked": {
+      "NOT_VERIFIED": "You will be able to run raffles once we verify your shop.",
+      "NOT_ENABLED": "Running raffles is not enabled for you.",
+      "NOT_EDITOR": "Only the owner and managers can run them."
+    }
   }
 }

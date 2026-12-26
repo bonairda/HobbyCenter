@@ -3685,3 +3685,16 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Lo que encontró:** los miembros de una comunidad, los votos de un mensaje y la nota media de un item se contaban mal si varias personas lo cambiaban a la vez (12 personas entraban juntas y salían 2). Contar dentro de un `UPDATE` no basta: la consulta mira los datos de antes de esperar su turno. Ahora se bloquea la fila antes de contar, y la V151 corrige lo ya guardado.
 - **Y también:** al retirar algo que habían reportado varias personas, los demás reportes seguían en la cola. Ahora se cierran con él y todas reciben el aviso.
 - **Consecuencias:** una cifra guardada que se calcula contando otras filas se bloquea primero (`FOR NO KEY UPDATE`, que no choca con las claves ajenas) y se cuenta después, en otra sentencia. Una función nueva entre personas añade su paso al campo.
+
+### ADR-326 · Sorteos de tiendas y de personas con permiso <a id="adr-326"></a>
+
+- **Contexto:** los sorteos solo los hacía la administración ([ADR-323](#adr-323)). Se quiere que también los hagan las tiendas y las personas a las que se les permita.
+- **Decisión:**
+  - Un sorteo es del equipo de HobbyCenter, de una tienda (`shop_id`) o de una persona (`owner_id`). Se ve quién lo organiza en la página, en la ventana y en el aviso a quien gana.
+  - **Tiendas:** las verificadas, con la función `shop.raffles`, que va en todos los planes: para cobrar por ella basta con quitarla de los que no la lleven. Los preparan el propietario y los encargados en `/shop/:slug/raffles`.
+  - **Personas:** la función `raffles.create` no está en ningún plan. La da la administración a cada una, con un interruptor en su ficha, y salen en `/raffles/mine`.
+  - Van a todo el mundo, sin ventana de entrada, y los ganadores salen solos al terminar. La ventana y los segmentos solo los pone la administración, que ve todos en `/admin/raffles` y puede editarlos o borrarlos.
+  - Para publicar hacen falta las bases. Como mucho tres sin sortear a la vez y 90 días cada uno. Con gente apuntada no se acorta, no se quitan premios, no se cambian las bases ni se oculta; uno ya sorteado no se borra.
+  - Quien organiza, y el equipo de la tienda, no participa. Los de una tienda suspendida o de una cuenta inactiva desaparecen y no se sortean mientras siga así.
+- **Descartado:** revisar cada sorteo antes de publicarlo: la confianza ya se da al verificar la tienda o al dar el permiso. Dejarles poner la ventana de entrada: con varias tiendas, entrar en la app sería cerrar anuncios.
+- **Consecuencias:** otros módulos preguntan por las tiendas con `shops.ShopTeams`. Quitar el permiso impide crear y editar, pero lo ya publicado se sortea: hay gente apuntada. El premio lo entrega quien organiza.

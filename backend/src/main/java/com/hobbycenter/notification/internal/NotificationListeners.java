@@ -308,7 +308,7 @@ class NotificationListeners {
 	@ApplicationModuleListener
 	void on(com.hobbycenter.raffle.RaffleWon e) {
 		notify(e.userId(), NotificationType.RAFFLE_WON, null,
-				Map.of("raffle", e.title(), "raffleId", e.raffleId().toString()));
+				Map.of("raffle", e.title(), "host", e.host(), "raffleId", e.raffleId().toString()));
 	}
 
 	// --- Ayuda y sugerencias (ADR-122): sin actor, responde «el equipo» ---------------------

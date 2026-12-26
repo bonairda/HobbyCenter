@@ -338,6 +338,12 @@
     "too-many-decks": "Has llegado al máximo de mazos.",
     "not-a-card-game": "Este hobby no tiene mazos.",
     "raffle-closed": "Este sorteo no está abierto.",
+    "raffle-host": "No puedes organizar sorteos.",
+    "raffle-limit": "Ya tienes tres sorteos sin terminar. Borra uno o espera.",
+    "raffle-own": "Este sorteo es tuyo: no puedes participar.",
+    "raffle-started": "Ya hay gente apuntada: puedes alargarlo o añadir premios, pero no acortarlo, quitar premios, cambiar las bases ni ocultarlo.",
+    "raffle-terms": "Escribe las bases antes de publicarlo.",
+    "raffle-too-long": "Un sorteo dura como mucho 90 días.",
     "raffle-drawn": "Ya se han sacado los ganadores de este sorteo.",
     "raffle-link": "El enlace tiene que ser una ruta de la app (/…) o una dirección https.",
     "raffle-not-ended": "El sorteo aún no ha terminado."
@@ -886,7 +892,8 @@
         "reactivate": "Reactivar",
         "suspendConfirm": "¿Suspender {{count}} cuentas? Se cerrarán sus sesiones.",
         "reactivateConfirm": "¿Reactivar {{count}} cuentas?"
-      }
+      },
+      "raffles": "Puede organizar sorteos"
     },
     "common": {
       "name": "Nombre",
@@ -5459,6 +5466,15 @@
     "terms": "Bases",
     "won": "¡Te ha tocado! El equipo se pondrá en contacto contigo.",
     "winners": "Ganadores:",
-    "noWinners": "Nadie participó"
+    "noWinners": "Nadie participó",
+    "mine": "Mis sorteos",
+    "auto": "Los ganadores salen al azar en cuanto termina.",
+    "by": "Organiza {{name}}",
+    "wonHost": "¡Te ha tocado! {{name}} se pondrá en contacto contigo.",
+    "blocked": {
+      "NOT_VERIFIED": "Podrás organizar sorteos cuando verifiquemos tu tienda.",
+      "NOT_ENABLED": "No tienes activada la opción de organizar sorteos.",
+      "NOT_EDITOR": "Solo pueden organizarlos el propietario y los encargados."
+    }
   }
 }

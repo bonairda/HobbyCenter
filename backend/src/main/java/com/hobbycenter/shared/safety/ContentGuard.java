@@ -23,7 +23,9 @@ public interface ContentGuard {
 		 * Nombre y descripción de un producto propio de una tienda (ADR-140). No entra en la cola de
 		 * reportes: las tiendas las verifica y suspende quien tiene {@code shop.moderate}.
 		 */
-		PRODUCT(false);
+		PRODUCT(false),
+		/** Un sorteo de una tienda o de una persona (ADR-326). Se retira desde {@code /admin/raffles}. */
+		RAFFLE(false);
 
 		private final boolean reviewable;
 

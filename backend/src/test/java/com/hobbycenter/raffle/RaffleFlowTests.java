@@ -119,6 +119,89 @@ class RaffleFlowTests {
 		assertThat(mvc.get().uri(MINE).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
 	}
 
+	@Test
+	void verifiedShopsRunTheirOwnRaffles() {
+		LoggedIn owner = auth.registerVerifyAndLogin();
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		String shop = content(send(owner, HttpMethod.POST, "/api/v1/shops",
+				"{\"name\":\"Tienda " + UUID.randomUUID().toString().substring(0, 8) + "\"}"));
+		String mine = MINE + "/hosted?shop=" + JsonPath.<String>read(shop, "$.slug");
+		UUID shopId = UUID.fromString(JsonPath.read(shop, "$.id"));
+		String ready = "\"published\":true,\"prizes\":2,\"popup\":true,\"terms\":{\"es\":\"Una por persona\"},"
+				+ "\"segments\":[{\"key\":\"LANGUAGE\",\"param\":\"en\"}]";
+
+		// Sin verificar no puede; quien no es del equipo, ni sabe que existe
+		assertThat(send(owner, HttpMethod.GET, mine, null)).bodyJson().extractingPath("$.blocked").isEqualTo("NOT_VERIFIED");
+		assertThat(send(owner, HttpMethod.POST, mine, body(tag, ready))).hasStatus(HttpStatus.FORBIDDEN);
+		jdbc.sql("UPDATE shops SET verified = true WHERE id = :s").param("s", shopId).update();
+		assertThat(send(ana, HttpMethod.POST, mine, body(tag, ready))).hasStatus(HttpStatus.NOT_FOUND);
+
+		// Sin bases no se publica
+		assertThat(send(owner, HttpMethod.POST, mine, body(tag, "\"published\":true"))).hasStatus(HttpStatus.BAD_REQUEST);
+		MvcTestResult created = send(owner, HttpMethod.POST, mine, body(tag, ready));
+		assertThat(created).hasStatus(HttpStatus.CREATED);
+		// La ventana y a quién va no los decide la tienda
+		assertThat(created).bodyJson().extractingPath("$.popup").isEqualTo(false);
+		assertThat(created).bodyJson().extractingPath("$.segments").asArray().isEmpty();
+		assertThat(created).bodyJson().extractingPath("$.autoDraw").isEqualTo(true);
+		String id = JsonPath.read(content(created), "$.id");
+
+		// Lo ve cualquiera, con quién lo organiza; el equipo de la tienda no participa
+		String seen = content(send(ana, HttpMethod.GET, MINE, null));
+		assertThat(JsonPath.<java.util.List<String>>read(seen, "$[?(@.id == '" + id + "')].host.name"))
+			.containsExactly(JsonPath.<String>read(shop, "$.name"));
+		assertThat(send(owner, HttpMethod.PUT, MINE + "/" + id + "/entry", null)).hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(ana, HttpMethod.PUT, MINE + "/" + id + "/entry", null)).hasStatusOk();
+
+		// Con gente apuntada no se quitan premios ni se cambian las bases
+		String update = MINE + "/hosted/" + id;
+		assertThat(send(owner, HttpMethod.PUT, update, body(tag, ready.replace(":2", ":1")))).hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(owner, HttpMethod.PUT, update, body(tag, ready.replace("Una", "Dos")))).hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(owner, HttpMethod.PUT, update, body(tag, ready.replace(":2", ":3")))).hasStatusOk();
+		assertThat(send(ana, HttpMethod.PUT, update, body(tag, ready))).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(ana, HttpMethod.DELETE, update, null)).hasStatus(HttpStatus.NOT_FOUND);
+
+		// Una tienda suspendida no sortea; la administración ve de quién es y lo sortea al volver
+		jdbc.sql("UPDATE shops SET status = 'SUSPENDED' WHERE id = :s").param("s", shopId).update();
+		assertThat(send(auth.registerVerifyAndLogin(), HttpMethod.PUT, MINE + "/" + id + "/entry", null))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		jdbc.sql("UPDATE shops SET status = 'ACTIVE' WHERE id = :s").param("s", shopId).update();
+		jdbc.sql("UPDATE raffles SET starts_at = now() - interval '2 days', ends_at = now() - interval '1 minute' WHERE id = :id")
+			.param("id", UUID.fromString(id))
+			.update();
+		assertThat(send(admin, HttpMethod.POST, ADMIN + "/" + id + "/draw", null)).bodyJson()
+			.extractingPath("$.winners.length()")
+			.isEqualTo(1);
+		assertThat(send(owner, HttpMethod.DELETE, update, null)).hasStatus(HttpStatus.CONFLICT);
+	}
+
+	@Test
+	void peopleRunRafflesOnlyWhenAllowed() {
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		String mine = MINE + "/hosted";
+		String ready = "\"published\":true,\"terms\":{\"es\":\"Una por persona\"}";
+		assertThat(send(ana, HttpMethod.GET, mine, null)).bodyJson().extractingPath("$.blocked").isEqualTo("NOT_ENABLED");
+		assertThat(send(ana, HttpMethod.POST, mine, body(tag, ready))).hasStatus(HttpStatus.FORBIDDEN);
+
+		// La administración se lo permite en su ficha
+		String grants = "/api/v1/admin/users/" + id(ana) + "/entitlements";
+		assertThat(send(admin, HttpMethod.POST, grants, "{\"featureKey\":\"raffles.create\",\"enabled\":true}"))
+			.hasStatus2xxSuccessful();
+		String raffle = JsonPath.read(content(send(ana, HttpMethod.POST, mine, body(tag, ready))), "$.id");
+		assertThat(send(bob, HttpMethod.PUT, MINE + "/" + raffle + "/entry", null)).hasStatusOk();
+		assertThat(send(bob, HttpMethod.DELETE, mine + "/" + raffle, null)).hasStatus(HttpStatus.NOT_FOUND);
+		for (int i = 0; i < 2; i++) {
+			assertThat(send(ana, HttpMethod.POST, mine, body(tag, ready))).hasStatus(HttpStatus.CREATED);
+		}
+		assertThat(send(ana, HttpMethod.POST, mine, body(tag, ready))).hasStatus(HttpStatus.CONFLICT);
+
+		// Y se lo quita: los que hay siguen, pero no hace más
+		send(admin, HttpMethod.POST, grants, "{\"featureKey\":\"raffles.create\",\"enabled\":false}");
+		assertThat(send(ana, HttpMethod.PUT, mine + "/" + raffle, body(tag, ready))).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(ana, HttpMethod.DELETE, mine + "/" + raffle, null)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
 	private static String body(String title, String more) {
 		return "{\"title\":{\"es\":\"%s\"},\"text\":{\"es\":\"Un premio\"},\"endsAt\":\"%s\",%s}".formatted(title,
 				Instant.now().plus(2, ChronoUnit.DAYS), more);
