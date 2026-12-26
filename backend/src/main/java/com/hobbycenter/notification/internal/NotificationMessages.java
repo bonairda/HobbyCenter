@@ -161,7 +161,7 @@ class NotificationMessages {
 			case "PREMIUM_STARTED", "PREMIUM_TRIAL_ENDING", "PREMIUM_PAYMENT_FAILED", "PREMIUM_ENDED" ->
 				"/settings/subscription";
 			case "GOAL_REACHED" -> "/goals";
-			case "RAFFLE_WON" -> "/raffles";
+			case "RAFFLE_WON", "RAFFLE_INVITED" -> "/raffles";
 			case "LOAN_DUE" -> "/loans";
 			case "LOAN_RECEIVED" -> "/loans?tab=borrowed";
 			case "SHOP_INVITATION" -> "/shops";

@@ -311,6 +311,12 @@ class NotificationListeners {
 				Map.of("raffle", e.title(), "host", e.host(), "raffleId", e.raffleId().toString()));
 	}
 
+	@ApplicationModuleListener
+	void on(com.hobbycenter.raffle.RaffleInvited e) {
+		notify(e.userId(), NotificationType.RAFFLE_INVITED, null,
+				Map.of("raffle", e.title(), "host", e.host(), "raffleId", e.raffleId().toString()));
+	}
+
 	// --- Ayuda y sugerencias (ADR-122): sin actor, responde «el equipo» ---------------------
 
 	@ApplicationModuleListener

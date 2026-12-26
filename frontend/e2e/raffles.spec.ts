@@ -191,6 +191,54 @@ test('una tienda verificada y una persona con permiso organizan los suyos', asyn
   }
 });
 
+test('un sorteo para personas elegidas solo les sale a ellas', async ({ page, request }) => {
+  const title = 'Elegidas ' + Date.now().toString(36);
+  const headers = await memberHeaders(request, ADMIN);
+  const chosen = await registerVerified(request);
+  const other = await registerVerified(request);
+  await login(page, ADMIN);
+  await page.goto('/admin/raffles');
+  await page.getByRole('button', { name: 'Nuevo sorteo' }).click();
+  await page
+    .getByRole('textbox', { name: /Título/ })
+    .first()
+    .fill(title);
+  await page.getByRole('checkbox', { name: 'Ventana al entrar' }).uncheck();
+  await page.getByRole('checkbox', { name: 'Publicado' }).check();
+  await page.getByRole('radio', { name: 'Personas elegidas' }).check();
+  await expect(page.getByRole('button', { name: 'Añadir segmento' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  await page.getByRole('textbox', { name: 'Buscar personas' }).fill(chosen.username);
+  await page.getByRole('button', { name: new RegExp(chosen.username) }).click();
+  await expect(page.getByText('@' + chosen.username)).toBeVisible();
+  await page.screenshot({ path: 'test-results/raffle-people.png' });
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: title })).toContainText(
+    'Personas elegidas',
+  );
+  const all = await (await request.get('/api/v1/admin/raffles', { headers })).json();
+  const raffle = all.find((r: { title: { es: string } }) => r.title.es === title);
+  try {
+    const outsider = await memberHeaders(request, other);
+    const hidden = await (await request.get('/api/v1/raffles', { headers: outsider })).json();
+    expect(hidden.some((r: { id: string }) => r.id === raffle.id)).toBe(false);
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+    await page.setViewportSize({ width: 390, height: 800 });
+    await login(page, chosen);
+    await page.goto('/notifications');
+    await page.getByText('El equipo te ha elegido: ' + title).click();
+    await expect(page).toHaveURL(/\/raffles$/);
+    const card = page.getByRole('article').filter({ hasText: title });
+    await expect(card).toContainText('Por invitación');
+    await card.getByRole('button', { name: 'Participar', exact: true }).click();
+    await expect(card.getByText('Participas')).toBeVisible();
+    await page.screenshot({ path: 'test-results/raffle-invited.png' });
+  } finally {
+    await request.delete('/api/v1/admin/raffles/' + raffle.id, { headers });
+  }
+});
+
 test('un anuncio secundario y fijo sale en Inicio y no se puede cerrar', async ({
   page,
   request,

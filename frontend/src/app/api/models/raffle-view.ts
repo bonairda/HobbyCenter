@@ -4,6 +4,7 @@
 import { RaffleHostView } from '../models/raffle-host-view';
 import { RaffleWinnerView } from '../models/raffle-winner-view';
 export interface RaffleView {
+  access: 'OPEN' | 'PREMIUM' | 'SELECTED';
   drawn: boolean;
   endsAt: string;
   entered: boolean;

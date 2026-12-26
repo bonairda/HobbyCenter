@@ -166,6 +166,8 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'raffle-link',
   'raffle-not-ended',
   'raffle-own',
+  'raffle-people',
+  'raffle-person',
   'raffle-started',
   'raffle-terms',
   'raffle-too-long',

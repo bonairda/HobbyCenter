@@ -29,9 +29,11 @@ import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.raffle.RaffleInvited;
 import com.hobbycenter.raffle.RaffleWon;
 import com.hobbycenter.raffle.internal.RaffleController.AdminRaffleView;
 import com.hobbycenter.raffle.internal.RaffleController.HostedRafflesView;
+import com.hobbycenter.raffle.internal.RaffleController.RaffleAccess;
 import com.hobbycenter.raffle.internal.RaffleController.RaffleHostBlock;
 import com.hobbycenter.raffle.internal.RaffleController.RaffleHostView;
 import com.hobbycenter.raffle.internal.RaffleController.RaffleRequest;
@@ -69,6 +71,10 @@ class RaffleService implements MenuCondition {
 	private static final Duration AFTER = Duration.ofDays(30);
 
 	private static final int MAX_PRIZES = 100;
+
+	private static final int MAX_PEOPLE = 200;
+
+	private static final Audience.Segment PREMIUM = new Audience.Segment("PREMIUM", null);
 
 	/** Una tienda o una persona: cuántos sin sortear a la vez y cuánto dura uno como mucho (ADR-326). */
 	private static final int MAX_HOSTED = 3;
@@ -124,7 +130,8 @@ class RaffleService implements MenuCondition {
 
 	private record Raffle(UUID id, Map<String, String> title, Map<String, String> text, Map<String, String> terms,
 			UUID imageId, String link, List<Audience.Segment> segments, Instant startsAt, Instant endsAt, int prizes,
-			boolean popup, boolean autoDraw, boolean published, Instant drawnAt, UUID shopId, UUID ownerId) {
+			boolean popup, boolean autoDraw, boolean published, Instant drawnAt, UUID shopId, UUID ownerId,
+			RaffleAccess access) {
 
 		boolean hosted() {
 			return shopId != null || ownerId != null;
@@ -146,7 +153,7 @@ class RaffleService implements MenuCondition {
 		return jdbc.sql("""
 				SELECT id, title_i18n::text AS title, text_i18n::text AS body, terms_i18n::text AS terms, image_file_id, link,
 				       segments::text AS segments, starts_at, ends_at, prizes, popup, auto_draw, published, drawn_at,
-				       shop_id, owner_id
+				       shop_id, owner_id, access
 				FROM raffles
 				""" + where)
 			.params(params)
@@ -157,7 +164,8 @@ class RaffleService implements MenuCondition {
 					}), rs.getTimestamp("starts_at").toInstant(), rs.getTimestamp("ends_at").toInstant(),
 					rs.getInt("prizes"), rs.getBoolean("popup"), rs.getBoolean("auto_draw"), rs.getBoolean("published"),
 					rs.getTimestamp("drawn_at") == null ? null : rs.getTimestamp("drawn_at").toInstant(),
-					rs.getObject("shop_id", UUID.class), rs.getObject("owner_id", UUID.class)))
+					rs.getObject("shop_id", UUID.class), rs.getObject("owner_id", UUID.class),
+					RaffleAccess.valueOf(rs.getString("access"))))
 			.list();
 	}
 
@@ -228,6 +236,21 @@ class RaffleService implements MenuCondition {
 			.list());
 	}
 
+	/** De estos, los que son para esta persona, participe ya o no. */
+	private List<Raffle> meant(List<Raffle> list, UUID userId) {
+		List<Raffle> selected = list.stream().filter(r -> r.access() == RaffleAccess.SELECTED).toList();
+		Set<UUID> invited = selected.isEmpty() ? Set.of() : mine("raffle_invites", userId, selected);
+		return list.stream()
+			.filter(r -> switch (r.access()) {
+				case OPEN -> true;
+				case PREMIUM -> audience.contains(PREMIUM, userId);
+				// Quien lo organiza también lo ve
+				case SELECTED -> invited.contains(r.id()) || organizers(r).contains(userId);
+			})
+			.filter(r -> audience.includes(r.segments(), userId) && !blocked(r, userId))
+			.toList();
+	}
+
 	/** Los abiertos para esta persona y los terminados en los que participó. */
 	private List<Raffle> visibleTo(UUID userId) {
 		List<Raffle> list = current();
@@ -236,9 +259,8 @@ class RaffleService implements MenuCondition {
 		}
 		Instant now = clock.instant();
 		Set<UUID> entered = mine("raffle_entries", userId, list);
-		return list.stream()
-			.filter(r -> entered.contains(r.id()) || r.open(now) && audience.includes(r.segments(), userId) && !blocked(r, userId))
-			.toList();
+		Set<Raffle> open = new HashSet<>(meant(list.stream().filter(r -> r.open(now)).toList(), userId));
+		return list.stream().filter(r -> entered.contains(r.id()) || open.contains(r)).toList();
 	}
 
 	@Override
@@ -264,9 +286,8 @@ class RaffleService implements MenuCondition {
 		Set<UUID> done = mine("raffle_views", userId, open);
 		done.addAll(mine("raffle_entries", userId, open));
 		return views(userId,
-				open.stream()
-					.filter(r -> !done.contains(r.id()) && audience.includes(r.segments(), userId) && !blocked(r, userId)
-							&& !organizers(r).contains(userId))
+				meant(open.stream().filter(r -> !done.contains(r.id())).toList(), userId).stream()
+					.filter(r -> !organizers(r).contains(userId))
 					.limit(1)
 					.toList());
 	}
@@ -282,8 +303,7 @@ class RaffleService implements MenuCondition {
 		return tx.execute(s -> {
 			// Bloqueada: nadie se apunta mientras se sacan los ganadores
 			Raffle r = one(id, true);
-			if (!r.published() || live(List.of(r)).isEmpty() || !audience.includes(r.segments(), userId)
-					|| blocked(r, userId)) {
+			if (!r.published() || live(List.of(r)).isEmpty() || meant(List.of(r), userId).isEmpty()) {
 				throw ApiException.notFound("Raffle");
 			}
 			requireOpen(r);
@@ -335,7 +355,8 @@ class RaffleService implements MenuCondition {
 			return new RaffleView(r.id(), I18n.resolve(r.title()), Objects.requireNonNullElse(I18n.resolve(r.text()), ""),
 					terms == null || terms.isBlank() ? null : terms, FileCatalog.url(r.imageId()), r.link(), r.endsAt(),
 					r.prizes(), counts.getOrDefault(r.id(), 0L), r.open(now), r.drawnAt() != null, entered.contains(r.id()),
-					won.contains(userId), named(won, people), hosts.get(r.id()), organizers(r).contains(userId));
+					won.contains(userId), named(won, people), hosts.get(r.id()), organizers(r).contains(userId),
+					r.access());
 		}).toList();
 	}
 
@@ -357,6 +378,19 @@ class RaffleService implements MenuCondition {
 		if (!drawn.isEmpty()) {
 			jdbc.sql("SELECT raffle_id, user_id FROM raffle_entries WHERE won AND raffle_id IN (:ids)")
 				.param("ids", drawn)
+				.query(rs -> {
+					out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(rs.getObject(2, UUID.class));
+				});
+		}
+		return out;
+	}
+
+	private Map<UUID, List<UUID>> invited(List<Raffle> list) {
+		List<UUID> ids = list.stream().filter(r -> r.access() == RaffleAccess.SELECTED).map(Raffle::id).toList();
+		Map<UUID, List<UUID>> out = new HashMap<>();
+		if (!ids.isEmpty()) {
+			jdbc.sql("SELECT raffle_id, user_id FROM raffle_invites WHERE raffle_id IN (:ids)")
+				.param("ids", ids)
 				.query(rs -> {
 					out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(rs.getObject(2, UUID.class));
 				});
@@ -394,13 +428,16 @@ class RaffleService implements MenuCondition {
 		Map<UUID, Long> seen = counts("raffle_views", list);
 		Map<UUID, List<UUID>> winners = winners(list);
 		Map<UUID, PublicUser> people = people(winners);
+		Map<UUID, List<UUID>> invited = invited(list);
+		Map<UUID, PublicUser> guests = people(invited);
 		Map<UUID, RaffleHostView> hosts = hosts(list);
 		return list.stream()
 			.map(r -> new AdminRaffleView(r.id(), r.title(), r.text(), r.terms(), r.imageId(), FileCatalog.url(r.imageId()),
 					r.link(), r.segments().stream().map(x -> new RaffleSegment(x.key(), x.param())).toList(), r.startsAt(),
 					r.endsAt(), r.prizes(), r.popup(), r.autoDraw(), r.published(), r.state(now),
 					entries.getOrDefault(r.id(), 0L), seen.getOrDefault(r.id(), 0L),
-					named(winners.getOrDefault(r.id(), List.of()), people), hosts.get(r.id())))
+					named(winners.getOrDefault(r.id(), List.of()), people), hosts.get(r.id()), r.access(),
+					named(invited.getOrDefault(r.id(), List.of()), guests)))
 			.toList();
 	}
 
@@ -440,6 +477,8 @@ class RaffleService implements MenuCondition {
 				: r.segments().stream().map(x -> new Audience.Segment(x.key(), x.param())).toList();
 		// Un segmento que no existe se rechaza al guardar, no cuando entre la gente
 		segments.forEach(x -> audience.contains(x, userId));
+		RaffleAccess access = r.access() == null ? RaffleAccess.OPEN : r.access();
+		Set<UUID> people = access == RaffleAccess.SELECTED ? chosen(userId, r) : Set.of();
 		UUID id = existing == null ? Ids.newId() : existing;
 		tx.executeWithoutResult(s -> {
 			Instant starts = r.startsAt() == null ? clock.instant() : r.startsAt();
@@ -451,18 +490,18 @@ class RaffleService implements MenuCondition {
 				throw ApiException.badRequest("validation", "endsAt must be after startsAt");
 			}
 			if (host != null) {
-				requireHostLimits(host, before, terms, starts, r);
+				requireHostLimits(host, before, terms, starts, r, access, people);
 			}
 			jdbc.sql("""
 					INSERT INTO raffles (id, title_i18n, text_i18n, terms_i18n, image_file_id, link, segments, starts_at, ends_at,
-					  prizes, popup, auto_draw, published, created_by, shop_id, owner_id)
+					  prizes, popup, auto_draw, published, created_by, shop_id, owner_id, access)
 					VALUES (:id, CAST(:title AS jsonb), CAST(:text AS jsonb), CAST(:terms AS jsonb), :image, :link,
-					  CAST(:segments AS jsonb), :starts, :ends, :prizes, :popup, :auto, :published, :by, :shop, :owner)
+					  CAST(:segments AS jsonb), :starts, :ends, :prizes, :popup, :auto, :published, :by, :shop, :owner, :access)
 					ON CONFLICT (id) DO UPDATE SET title_i18n = EXCLUDED.title_i18n, text_i18n = EXCLUDED.text_i18n,
 					  terms_i18n = EXCLUDED.terms_i18n, image_file_id = EXCLUDED.image_file_id, link = EXCLUDED.link,
 					  segments = EXCLUDED.segments, starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at,
 					  prizes = EXCLUDED.prizes, popup = EXCLUDED.popup, auto_draw = EXCLUDED.auto_draw,
-					  published = EXCLUDED.published, updated_at = now()
+					  published = EXCLUDED.published, access = EXCLUDED.access, updated_at = now()
 					""")
 				.param("id", id)
 				.param("title", json.writeValueAsString(title))
@@ -480,7 +519,9 @@ class RaffleService implements MenuCondition {
 				.param("by", userId)
 				.param("shop", host == null ? null : host.shopId(), java.sql.Types.OTHER)
 				.param("owner", host == null ? null : host.ownerId(), java.sql.Types.OTHER)
+				.param("access", access.name())
 				.update();
+			invite(id, people);
 			if (host == null) {
 				events.publishEvent(new AdminActionRecorded(userId,
 						existing == null ? "admin.raffle.created" : "admin.raffle.updated", "RAFFLE", id,
@@ -488,7 +529,81 @@ class RaffleService implements MenuCondition {
 			}
 		});
 		published.clear();
+		notifyInvited();
 		return adminViews(List.of(one(id, false))).getFirst();
+	}
+
+	// --- Personas elegidas (ADR-327) -----------------------------------------------------------
+
+	/** Las elegidas, que tienen que existir; un bloqueo con quien organiza cuenta como que no existe. */
+	private Set<UUID> chosen(UUID userId, RaffleRequest r) {
+		List<String> names = r.people() == null ? List.of() : r.people();
+		if (names.isEmpty() && Boolean.TRUE.equals(r.published()) || names.size() > MAX_PEOPLE) {
+			throw ApiException.badRequest("raffle-people", "people: 1 to " + MAX_PEOPLE);
+		}
+		Set<UUID> hidden = graph.blockedEitherWay(userId);
+		Set<UUID> out = new HashSet<>();
+		for (String name : names) {
+			out.add(users.byUsername(name)
+				.map(PublicUser::id)
+				.filter(id -> !hidden.contains(id))
+				.orElseThrow(() -> ApiException.badRequest("raffle-person", "Unknown user: " + name)));
+		}
+		return out;
+	}
+
+	/** Deja solo a estas; a quien ya estaba no se le vuelve a avisar. */
+	private void invite(UUID id, Set<UUID> people) {
+		Set<UUID> old = new HashSet<>(jdbc.sql("SELECT user_id FROM raffle_invites WHERE raffle_id = :id")
+			.param("id", id)
+			.query(UUID.class)
+			.list());
+		for (UUID u : old) {
+			if (!people.contains(u)) {
+				jdbc.sql("DELETE FROM raffle_invites WHERE raffle_id = :id AND user_id = :u")
+					.param("id", id)
+					.param("u", u)
+					.update();
+			}
+		}
+		for (UUID u : people) {
+			if (!old.contains(u)) {
+				jdbc.sql("INSERT INTO raffle_invites (raffle_id, user_id) VALUES (:id, :u)")
+					.param("id", id)
+					.param("u", u)
+					.update();
+			}
+		}
+	}
+
+	/** Avisa a las elegidas cuando el sorteo ya está abierto, una sola vez. */
+	@Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT2M")
+	void notifyInvited() {
+		tx.executeWithoutResult(s -> {
+			Map<UUID, List<UUID>> pending = new HashMap<>();
+			// La actualización reparte el trabajo: dos instancias a la vez no avisan dos veces
+			jdbc.sql("""
+					UPDATE raffle_invites i SET notified_at = now() FROM raffles r
+					WHERE r.id = i.raffle_id AND i.notified_at IS NULL AND r.access = 'SELECTED' AND r.published
+					  AND r.drawn_at IS NULL AND r.starts_at <= now() AND r.ends_at > now()
+					RETURNING i.raffle_id, i.user_id
+					""").query(rs -> {
+				pending.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(rs.getObject(2, UUID.class));
+			});
+			for (Raffle r : pending.isEmpty() ? List.<Raffle>of() : rows("WHERE id IN (:ids)", Map.of("ids", pending.keySet()))) {
+				Set<UUID> own = organizers(r);
+				Map<String, String> host = hostName(r);
+				pending.get(r.id())
+					.stream()
+					.filter(u -> !own.contains(u))
+					.forEach(u -> events.publishEvent(new RaffleInvited(r.id(), u, r.title(), host)));
+			}
+		});
+	}
+
+	private Map<String, String> hostName(Raffle r) {
+		RaffleHostView host = hosts(List.of(r)).get(r.id());
+		return host == null ? Map.of("es", "El equipo", "en", "The team") : Map.of("es", host.name(), "en", host.name());
 	}
 
 	// --- Los de una tienda o una persona (ADR-326) --------------------------------------------
@@ -557,7 +672,8 @@ class RaffleService implements MenuCondition {
 		AdminRaffleView saved = save(userId, existing, new RaffleRequest(r.title(), r.text(), r.terms(), r.imageId(),
 				r.link(), before == null ? List.of()
 						: before.segments().stream().map(x -> new RaffleSegment(x.key(), x.param())).toList(),
-				r.startsAt(), r.endsAt(), r.prizes(), before != null && before.popup(), true, r.published()), host);
+				r.startsAt(), r.endsAt(), r.prizes(), before != null && before.popup(), true, r.published(),
+				r.access(), r.people()), host);
 		guard.published(userId, ContentGuard.Kind.RAFFLE, saved.id(), all);
 		return saved;
 	}
@@ -567,7 +683,8 @@ class RaffleService implements MenuCondition {
 	}
 
 	/** Dentro de la transacción, con el sorteo ya bloqueado. */
-	private void requireHostLimits(Host host, Raffle before, Map<String, String> terms, Instant starts, RaffleRequest r) {
+	private void requireHostLimits(Host host, Raffle before, Map<String, String> terms, Instant starts, RaffleRequest r,
+			RaffleAccess access, Set<UUID> people) {
 		if (Boolean.TRUE.equals(r.published()) && !terms.containsKey("es")) {
 			throw ApiException.badRequest("raffle-terms", "terms: es is required to publish");
 		}
@@ -589,10 +706,16 @@ class RaffleService implements MenuCondition {
 		// Con gente apuntada no se empeora lo prometido
 		boolean worse = !Boolean.TRUE.equals(r.published()) || r.endsAt().isBefore(before.endsAt())
 				|| (r.prizes() == null ? 1 : r.prizes()) < before.prizes() || !terms.equals(before.terms())
-				|| !starts.equals(before.startsAt()) && starts.isAfter(clock.instant());
+				|| !starts.equals(before.startsAt()) && starts.isAfter(clock.instant())
+				|| access != before.access() && access != RaffleAccess.OPEN
+				|| access == RaffleAccess.SELECTED && !people.containsAll(entrants(before.id()));
 		if (worse && counts("raffle_entries", List.of(before)).containsKey(before.id())) {
 			throw ApiException.conflict("raffle-started", "People have already joined");
 		}
+	}
+
+	private List<UUID> entrants(UUID id) {
+		return jdbc.sql("SELECT user_id FROM raffle_entries WHERE raffle_id = :id").param("id", id).query(UUID.class).list();
 	}
 
 	void deleteHosted(UUID userId, UUID id) {
@@ -682,9 +805,7 @@ class RaffleService implements MenuCondition {
 					.update();
 			}
 			jdbc.sql("UPDATE raffles SET drawn_at = now(), updated_at = now() WHERE id = :id").param("id", id).update();
-			RaffleHostView host = hosts(List.of(r)).get(id);
-			Map<String, String> who = host == null ? Map.of("es", "El equipo", "en", "The team")
-					: Map.of("es", host.name(), "en", host.name());
+			Map<String, String> who = hostName(r);
 			winners.forEach(w -> events.publishEvent(new RaffleWon(id, w, r.title(), who)));
 			if (adminId != null) {
 				events.publishEvent(new AdminActionRecorded(adminId, "admin.raffle.drawn", "RAFFLE", id,

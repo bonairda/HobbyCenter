@@ -55,6 +55,7 @@ class RaffleContributions implements FileReferences, PersonalDataContributor, Ad
 	void on(UserAnonymized e) {
 		jdbc.sql("DELETE FROM raffles WHERE owner_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM raffle_entries WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM raffle_invites WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM raffle_views WHERE user_id = :u").param("u", e.userId()).update();
 	}
 

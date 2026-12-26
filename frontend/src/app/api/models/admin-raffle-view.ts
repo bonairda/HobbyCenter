@@ -5,6 +5,7 @@ import { RaffleHostView } from '../models/raffle-host-view';
 import { RaffleSegment } from '../models/raffle-segment';
 import { RaffleWinnerView } from '../models/raffle-winner-view';
 export interface AdminRaffleView {
+  access: 'OPEN' | 'PREMIUM' | 'SELECTED';
   autoDraw: boolean;
   endsAt: string;
   entries: number;
@@ -13,6 +14,7 @@ export interface AdminRaffleView {
   imageId?: string;
   imageUrl?: string;
   link?: string;
+  people: Array<RaffleWinnerView>;
   popup: boolean;
   prizes: number;
   published: boolean;

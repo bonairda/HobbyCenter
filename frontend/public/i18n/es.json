@@ -346,7 +346,9 @@
     "raffle-too-long": "Un sorteo dura como mucho 90 días.",
     "raffle-drawn": "Ya se han sacado los ganadores de este sorteo.",
     "raffle-link": "El enlace tiene que ser una ruta de la app (/…) o una dirección https.",
-    "raffle-not-ended": "El sorteo aún no ha terminado."
+    "raffle-not-ended": "El sorteo aún no ha terminado.",
+    "raffle-people": "Elige entre 1 y 200 personas.",
+    "raffle-person": "Alguna de las personas elegidas no existe."
   },
   "auth": {
     "fields": {
@@ -708,7 +710,8 @@
         "REPORT_CLOSED": "Respuesta a mis reportes",
         "STAFF_REVIEW": "Equipo: algo por revisar",
         "MARKETPLACE_OFFER_CLOSED": "Ofertas que se quedan sin el artículo",
-        "RAFFLE_WON": "Sorteos que me han tocado"
+        "RAFFLE_WON": "Sorteos que me han tocado",
+        "RAFFLE_INVITED": "Sorteos a los que me invitan"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -2912,7 +2915,8 @@
       "LOAN_RECEIVED": "{{actor}} te ha prestado «{{title}}»",
       "SHOP_INVITATION": "{{actor}} te invita al equipo de {{shop}} ({{role}}). Responde en Tiendas.",
       "MARKETPLACE_OFFER_CLOSED": "«{{title}}» ya no está disponible: el anuncio se cerró",
-      "RAFFLE_WON": "¡Te ha tocado! {{raffle}}"
+      "RAFFLE_WON": "¡Te ha tocado! {{raffle}}",
+      "RAFFLE_INVITED": "{{host}} te ha elegido: {{raffle}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -5475,6 +5479,17 @@
       "NOT_VERIFIED": "Podrás organizar sorteos cuando verifiquemos tu tienda.",
       "NOT_ENABLED": "No tienes activada la opción de organizar sorteos.",
       "NOT_EDITOR": "Solo pueden organizarlos el propietario y los encargados."
-    }
+    },
+    "who": "¿Quién puede participar?",
+    "access": {
+      "OPEN": "Todo el mundo",
+      "PREMIUM": "Solo Premium",
+      "SELECTED": "Personas elegidas"
+    },
+    "badge": {
+      "PREMIUM": "Solo Premium",
+      "SELECTED": "Por invitación"
+    },
+    "findPeople": "Buscar personas"
   }
 }
