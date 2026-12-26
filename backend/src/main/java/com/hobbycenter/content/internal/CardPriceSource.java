@@ -41,7 +41,7 @@ class CardPriceSource implements PriceSource {
 		Instant now = clock.instant();
 		List<PricePoint> out = new ArrayList<>();
 		for (ContentTypeSummary type : hobbies.publicContentTypes()) {
-			String attribute = type.setGrouping() == null ? null : type.setGrouping().price();
+			String attribute = type.priceAttribute();
 			if (attribute == null || attribute.isBlank()) {
 				continue;
 			}

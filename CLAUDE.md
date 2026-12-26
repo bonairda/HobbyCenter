@@ -116,3 +116,4 @@
 - Personas a las que va algo (sorteo, envío): `shared.audience.Audience` y, en pantalla, `hc-audience-editor` (ADR-323). Una entrada del menú que solo sale a veces: `shared.menu.MenuCondition`.
 - Tiendas desde otro módulo: `shops.ShopTeams` (ADR-326). Un sorteo puede ser del equipo, de una tienda o de una persona: `raffles.shop_id` y `owner_id`.
 - Cifras guardadas que se cuentan de otras filas (ADR-325): bloquear la fila (`FOR NO KEY UPDATE`) y contar en otra sentencia, nunca `SET x = (SELECT count…)` a secas. Una función nueva entre personas añade su paso a `npm run campo` (20 personas a la vez, solo en local).
+- Tipos que comparten sección (ADR-332): el primero del hobby manda y los demás van en `otherTypes`; el precio de mercado de un tipo lo declara `content_types.price_attribute`. Un formulario largo guarda lo escrito a medias con `core/network/drafts.ts` (ADR-329).

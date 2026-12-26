@@ -62,6 +62,25 @@ class RecommendationTests {
 		assertThat(ids).first().isEqualTo(y.toString());
 		assertThat(ids).doesNotContain(z.toString(), x.toString());
 
+		// «No me interesa»: no vuelve hasta que se deshace (ADR-328)
+		String dismissed = "/api/v1/me/recommendations/" + y + "/dismissed";
+		assertThat(mvc.put().uri(dismissed).header(HttpHeaders.AUTHORIZATION, ana.bearer())).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(mvc.put().uri(dismissed).header(HttpHeaders.AUTHORIZATION, ana.bearer())).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(mvc.put()
+			.uri("/api/v1/me/recommendations/" + UUID.randomUUID() + "/dismissed")
+			.header(HttpHeaders.AUTHORIZATION, ana.bearer())).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(mvc.get().uri("/api/v1/me/recommendations?hobby=gaming").header(HttpHeaders.AUTHORIZATION, ana.bearer()))
+			.bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.doesNotContain(y.toString());
+		assertThat(mvc.delete().uri(dismissed).header(HttpHeaders.AUTHORIZATION, ana.bearer())).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(mvc.get().uri("/api/v1/me/recommendations?hobby=gaming").header(HttpHeaders.AUTHORIZATION, ana.bearer()))
+			.bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.contains(y.toString());
+
 		assertThat(mvc.get().uri("/api/v1/me/recommendations?hobby=gaming")).hasStatus(HttpStatus.UNAUTHORIZED);
 		assertThat(mvc.get().uri("/api/v1/me/recommendations?hobby=nope").header(HttpHeaders.AUTHORIZATION, ana.bearer()))
 			.hasStatus(HttpStatus.NOT_FOUND);

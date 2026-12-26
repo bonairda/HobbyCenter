@@ -10,6 +10,7 @@ const DEFAULTS: RecordPreferencesView = {
   updateCollection: true,
   tradesInAccounts: true,
   splitBy: 'VALUE',
+  keepWished: false,
   currencies: ['EUR', 'USD', 'GBP', 'JPY'],
   cardLanguages: ['ES', 'EN', 'JA', 'FR', 'DE', 'IT', 'PT', 'KO', 'ZH'],
 };

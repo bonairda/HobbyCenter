@@ -157,6 +157,19 @@ class CollectionController {
 		return recommendations.forUser(CurrentUser.id(), hobby, section, limit);
 	}
 
+	/** «No me interesa»: no se vuelve a proponer. */
+	@PutMapping("/me/recommendations/{itemId}/dismissed")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void dismissRecommendation(@PathVariable UUID itemId) {
+		recommendations.dismiss(CurrentUser.id(), itemId);
+	}
+
+	@DeleteMapping("/me/recommendations/{itemId}/dismissed")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void restoreRecommendation(@PathVariable UUID itemId) {
+		recommendations.restore(CurrentUser.id(), itemId);
+	}
+
 	/** Cuánto tengo de cada hobby, de una vez: para elegir de cuál vender. */
 	@GetMapping("/me/items/by-hobby")
 	List<CollectionDtos.HobbyCountView> countMyItemsByHobby() {

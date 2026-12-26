@@ -461,3 +461,11 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - `/admin/audit`: en una alerta de sesión, las que siguen abiertas, para cerrar una o todas.
 - `/admin/shops`: en el móvil, los botones debajo del nombre.
 - `/shop/:slug` de una tienda ajena ofrece ir a su página pública.
+
+### 0.32.0
+
+- **`/h/:hobby/lists`**: tercera pestaña, «De la gente» (`?tab=people`, [ADR-330](08-registro-decisiones.md#adr-330)).
+- **`/h/:hobby/catalog`**: con sección y más de un tipo, «Carta» y «Precintado» ([ADR-332](08-registro-decisiones.md#adr-332)).
+- **`/h/:hobby`**: cada recomendación se puede quitar, con «Deshacer» ([ADR-328](08-registro-decisiones.md#adr-328)).
+- **`/marketplace/transactions/:id`**: datos del envío de cada parte y botón para ponerlos; en `/admin/disputes` también se ven ([ADR-331](08-registro-decisiones.md#adr-331)).
+- **`/settings/record`**: mantener en deseados lo que se consigue.

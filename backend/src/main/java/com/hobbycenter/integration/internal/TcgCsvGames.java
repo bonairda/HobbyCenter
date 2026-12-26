@@ -77,4 +77,69 @@ class TcgCsvGames {
 		return of("UNION_ARENA", 81);
 	}
 
+	/** Sobres, cajas y mazos: también los de los juegos cuyas cartas salen de otra fuente (ADR-332). */
+	private TcgCsvConnector sealed(String game, int category) {
+		return new TcgCsvConnector(new Game("SEALED_" + game, game, category, true), props, json, clock, rates);
+	}
+
+	@Bean
+	CatalogConnector pokemonSealed() {
+		return sealed("POKEMON", 3);
+	}
+
+	@Bean
+	CatalogConnector magicSealed() {
+		return sealed("MAGIC", 1);
+	}
+
+	@Bean
+	CatalogConnector yugiohSealed() {
+		return sealed("YUGIOH", 2);
+	}
+
+	@Bean
+	CatalogConnector onePieceSealed() {
+		return sealed("ONE_PIECE", 68);
+	}
+
+	@Bean
+	CatalogConnector lorcanaSealed() {
+		return sealed("LORCANA", 71);
+	}
+
+	@Bean
+	CatalogConnector digimonSealed() {
+		return sealed("DIGIMON", 63);
+	}
+
+	@Bean
+	CatalogConnector starWarsUnlimitedSealed() {
+		return sealed("STAR_WARS_UNLIMITED", 79);
+	}
+
+	@Bean
+	CatalogConnector riftboundSealed() {
+		return sealed("RIFTBOUND", 89);
+	}
+
+	@Bean
+	CatalogConnector dragonBallSealed() {
+		return sealed("DRAGON_BALL", 80);
+	}
+
+	@Bean
+	CatalogConnector fleshAndBloodSealed() {
+		return sealed("FLESH_AND_BLOOD", 62);
+	}
+
+	@Bean
+	CatalogConnector gundamSealed() {
+		return sealed("GUNDAM", 86);
+	}
+
+	@Bean
+	CatalogConnector unionArenaSealed() {
+		return sealed("UNION_ARENA", 81);
+	}
+
 }

@@ -10,12 +10,16 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 import { ItemCard } from '../../shared/item-card';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
 import { listMyRecommendations } from '../../api/fn/collection-controller/list-my-recommendations';
+import { dismissRecommendation } from '../../api/fn/collection-controller/dismiss-recommendation';
+import { restoreRecommendation } from '../../api/fn/collection-controller/restore-recommendation';
+import { problemKey } from '../../core/errors/problem';
 import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
@@ -132,7 +136,19 @@ import { ImportPrompt } from './import-prompt';
               <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
               <div class="rec-list">
                 @for (r of recommendations(); track r.id) {
-                  <hc-item-card [item]="r" />
+                  <div class="rec" animate.leave="hc-leave-row">
+                    <hc-item-card [item]="r" />
+                    <button
+                      mat-icon-button
+                      type="button"
+                      class="dismiss"
+                      [title]="t('hobby.notInterested')"
+                      [attr.aria-label]="t('hobby.notInterestedNamed', { title: r.title })"
+                      (click)="dismiss(r)"
+                    >
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  </div>
                 }
               </div>
             </section>
@@ -147,6 +163,17 @@ import { ImportPrompt } from './import-prompt';
       grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 150px), 1fr));
       gap: 12px;
       margin-bottom: 24px;
+    }
+    .rec {
+      position: relative;
+      min-width: 0;
+    }
+    .dismiss {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      z-index: 2;
+      background: var(--mat-sys-surface-container-highest);
     }
     .head {
       display: flex;
@@ -246,6 +273,9 @@ import { ImportPrompt } from './import-prompt';
   `,
 })
 export class HobbyHome {
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
   private readonly saved = inject(SavedCopies);
   private readonly language = inject(LanguageService);
   readonly hobby = input.required<string>();
@@ -265,8 +295,8 @@ export class HobbyHome {
   protected readonly section = computed(() => this.hobbySections.current(this.hobby()));
   /** Con sección, solo su tipo: en Anime no hace falta llevar a Manga (ADR-195). */
   protected typesOf<T extends { code: string }>(types: T[]): T[] {
-    const only = this.section()?.contentType;
-    return only ? types.filter((t) => t.code === only) : types;
+    const s = this.section();
+    return s ? types.filter((t) => t.code === s.contentType) : types;
   }
   /** Ya eligió un panel para este hobby. */
   protected readonly hasDashboard = computed(() => {
@@ -312,6 +342,38 @@ export class HobbyHome {
         }
       })
       .catch(() => this.recommendations.set([]));
+  }
+
+  /** «No me interesa» (ADR-328): se quita ya, y no vuelve salvo que se deshaga. */
+  protected async dismiss(r: CollectionItemRef): Promise<void> {
+    const before = this.recommendations();
+    this.recommendations.update((all) => all.filter((x) => x.id !== r.id));
+    const back = () => {
+      if (this.recommendations().some((x) => x.id === r.id)) return;
+      if (r.hobby === this.hobby())
+        this.recommendations.update((all) => {
+          const at = before.findIndex((x) => x.id === r.id);
+          return [...all.slice(0, at), r, ...all.slice(at)];
+        });
+    };
+    try {
+      await this.api.invoke(dismissRecommendation, { itemId: r.id });
+    } catch (e) {
+      back();
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+      return;
+    }
+    this.snack
+      .open(
+        this.transloco.translate('hobby.dismissed', { title: r.title }),
+        this.transloco.translate('common.undo'),
+        { duration: 6000 },
+      )
+      .onAction()
+      .subscribe(() => {
+        back();
+        void this.api.invoke(restoreRecommendation, { itemId: r.id }).catch(() => undefined);
+      });
   }
 
   /** Qué bloques y qué pestañas quiere cada persona (ADR-201). */

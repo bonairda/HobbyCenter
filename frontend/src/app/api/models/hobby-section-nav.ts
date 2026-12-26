@@ -6,4 +6,9 @@ export interface HobbySectionNav {
   code: string;
   contentType: string;
   label: string;
+
+  /**
+   * Otros tipos de contenido con algo de esta sección (ADR-332)
+   */
+  otherTypes: Array<string>;
 }

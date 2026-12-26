@@ -37,7 +37,9 @@ public interface FileCatalog {
 		/** Captura adjunta a una solicitud de ayuda (ADR-122). */
 		SUPPORT,
 		/** Foto de una copia de la colección (ADR-248). */
-		COPY_PHOTO
+		COPY_PHOTO,
+		/** Foto del paquete que se envía en una venta o un intercambio (ADR-331). */
+		PACKAGE_PHOTO
 
 	}
 

@@ -44,10 +44,12 @@ class NewCatalogsTests {
 			   {'name':'CardType','value':'Character'},{'name':'Cost Ink','value':'2'},{'name':'Strength','value':'3'},
 			   {'name':'Willpower','value':'4'},{'name':'Classification','value':'Storyborn;Ally'},
 			   {'name':'Property','value':'Monsters, Inc.'},{'name':'Description','value':'<strong>Rush</strong><br>Go'}]},
-			  {'productId':54,'name':'Booster Box','imageUrl':'x','extendedData':[]}]}""",
+			  {'productId':54,'name':'Attack of the Vine! - Booster Box','imageUrl':'https://cdn/54_200w.jpg','extendedData':[]},
+			  {'productId':55,'name':'Attack of the Vine! Booster Box Case','imageUrl':'x','extendedData':[]},
+			  {'productId':56,'name':'Puzzle Insert (Top)','imageUrl':'x','extendedData':[{'name':'Rarity','value':'None'}]}]}""",
 			"/tcg/71/9/prices", """
 			{'results':[{'productId':53,'marketPrice':2.5,'subTypeName':'Cold Foil'},{'productId':53,'marketPrice':1.0,'subTypeName':'Normal'},
-			  {'productId':52,'marketPrice':90,'subTypeName':'Holofoil'}]}""",
+			  {'productId':54,'marketPrice':120.5,'subTypeName':'Normal'},{'productId':52,'marketPrice':90,'subTypeName':'Holofoil'}]}""",
 			"/tcg/71/1/products", "{'results':[]}", "/tcg/71/2/products", """
 			{'results':[{'productId':7,'name':'Stitch - Promo','imageUrl':'x','extendedData':[{'name':'Number','value':'1/P1'}]}]}""",
 			"/tcg/71/2/prices", "{'results':[]}");
@@ -70,6 +72,8 @@ class NewCatalogsTests {
 
 	private static TcgCsvConnector lorcana;
 
+	private static TcgCsvConnector sealed;
+
 	@BeforeAll
 	static void start() throws Exception {
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -86,6 +90,8 @@ class NewCatalogsTests {
 		IntegrationProperties props = new Binder(new MapConfigurationPropertySource(config)).bindOrCreate("i", IntegrationProperties.class);
 		lorcana = new TcgCsvConnector(new Game("TCGCSV_LORCANA", "LORCANA", 71), props, JsonMapper.builder().build(), Clock.systemUTC(),
 				RATES);
+		sealed = new TcgCsvConnector(new Game("SEALED_LORCANA", "LORCANA", 71, true), props, JsonMapper.builder().build(),
+				Clock.systemUTC(), RATES);
 	}
 
 	@AfterAll
@@ -118,6 +124,26 @@ class NewCatalogsTests {
 			.containsEntry("defense", 4)
 			.containsEntry("cardType", "Character — Cost 2 · Power 3 · Defense 4")
 			.containsEntry("marketPrice", Map.of("amount", 90L, "currency", "EUR"));
+	}
+
+	/** ADR-332: lo que no lleva número ni rareza es un producto sin abrir; las cajas de cajas no entran. */
+	@Test
+	void sealedProductsComeApart() {
+		assertThat(sealed.popular(Map.of(), 100)).containsExactly("9-54");
+		assertThat(sealed.section()).isEqualTo("LORCANA");
+		ExternalRecord box = sealed.fetch(Map.of(), Map.of(), List.of("9-54", "9-53")).getFirst();
+		assertThat(box.title()).isEqualTo("Attack of the Vine! - Booster Box");
+		assertThat(box.coverUrl()).isEqualTo("https://cdn/54_400w.jpg");
+		assertThat(box.attributes()).containsEntry("game", "LORCANA")
+			.containsEntry("kind", "BOOSTER_BOX")
+			.containsEntry("set", "Attack of the Vine!")
+			.containsEntry("marketPrice", Map.of("amount", 10845L, "currency", "EUR"));
+		assertThat(sealed.search(Map.of(), Map.of(), "vine box", 5)).extracting(ExternalHit::externalId).containsExactly("9-54");
+		assertThat(List.of("Chaos Rising Elite Trainer Box", "Chaos Rising 3-Pack Blister [Charmeleon]", "Unova Mini Tin Display",
+				"Starter Deck 09: Destiny Ignition Display", "Chaos Rising Booster Pack Art Bundle [Set of 4]",
+				"Jujutsu Kaisen - Box Promotion Pack", "Unova Poster Collection", "Illumineer's Quest: Deep Trouble"))
+			.extracting(SealedProducts::kind)
+			.containsExactly("ELITE_TRAINER_BOX", "BLISTER", "TIN", "DECK", "BUNDLE", "BOOSTER_PACK", "COLLECTION", "OTHER");
 	}
 
 	@Test

@@ -274,6 +274,42 @@ class SetsTests {
 	}
 
 	/** La portada de una expansión es su carta más cara, sea cual sea su rareza (ADR-173). */
+	/** ADR-332: un precintado es del juego y vale lo suyo, pero no va en sets ni se toma por una carta. */
+	@Test
+	void sealedProductsBelongToTheGameButNotToItsSets() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		String tag = "Precinto" + Long.toString(System.nanoTime(), 36);
+		UUID box = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status, attributes)
+				SELECT :id, t.hobby_id, t.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED', CAST(:a AS jsonb) FROM content_types t
+				WHERE t.code = 'SEALED'
+				""")
+			.param("id", box)
+			.param("title", tag + " Booster Box")
+			.param("slug", "box-" + box)
+			.param("a", """
+					{"game": "LORCANA", "kind": "BOOSTER_BOX", "set": "%s", "setCode": "%s", "marketPrice": {"amount": 12345, "currency": "EUR"}}
+					""".formatted(tag, tag))
+			.update();
+
+		assertThat(send(ana, "GET", "/api/v1/items?hobby=tcg&type=SEALED&attr=game:LORCANA&attr=kind:BOOSTER_BOX&q=" + tag, null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.content[0].id").isEqualTo(box.toString());
+				assertThat(json).extractingPath("$.content[0].market.amountCents").isEqualTo(12345);
+				assertThat(json).extractingPath("$.content[0].market.source").isEqualTo("TCGPLAYER");
+				assertThat(json).extractingPath("$.content[0].market.url").asString().contains("/Lorcana/Products/Search");
+			});
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + box, "{\"inCollection\":true}")).hasStatusOk();
+		assertThat(send(ana, "GET", "/api/v1/me/items?hobby=tcg&section=LORCANA&inCollection=true", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+	}
+
 	@Test
 	void theCoverIsTheMostExpensiveCard() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();

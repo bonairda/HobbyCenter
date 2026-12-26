@@ -98,6 +98,42 @@ class ListSharingTests {
 			.isEqualTo(0);
 	}
 
+	/** ADR-330: listas públicas de otras personas sobre un hobby. */
+	@Test
+	void publicListsOfOthersAreFoundInTheirHobby() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		LoggedIn eva = auth.registerVerifyAndLogin();
+		UUID game = item("Descubierto");
+		String open = list(ana, "{\"name\":\"Imprescindibles\",\"visibility\":\"PUBLIC\"}");
+		String hidden = list(ana, "{\"name\":\"Solo mía\",\"visibility\":\"PRIVATE\"}");
+		String empty = list(ana, "{\"name\":\"Vacía\",\"visibility\":\"PUBLIC\"}");
+		for (String l : List.of(open, hidden)) {
+			assertThat(send(ana, "PUT", "/api/v1/me/lists/" + l + "/items/" + game, "{}")).hasStatus(204);
+		}
+		assertThat(send(eva, "PUT", "/api/v1/lists/" + open + "/save", null)).hasStatus2xxSuccessful();
+
+		String here = "/api/v1/me/discover-lists?size=48&hobby=gaming";
+		String found = body(send(bob, "GET", here, null));
+		assertThat(JsonPath.<List<String>>read(found, "$.content[*].id")).contains(open).doesNotContain(hidden, empty);
+		String mine = "$.content[?(@.id == '" + open + "')]";
+		assertThat(JsonPath.<List<Integer>>read(found, mine + ".saves")).containsExactly(1);
+		assertThat(JsonPath.<List<Boolean>>read(found, mine + ".saved")).containsExactly(false);
+		assertThat(JsonPath.<List<String>>read(found, mine + ".ownerUsername")).containsExactly(ana.username());
+		assertThat(JsonPath.<List<Boolean>>read(body(send(eva, "GET", here, null)), mine + ".saved")).containsExactly(true);
+
+		// Ni en otro hobby, ni las propias, ni con un bloqueo de por medio
+		assertThat(ids(bob, "/api/v1/me/discover-lists?size=48&hobby=books")).doesNotContain(open);
+		assertThat(ids(ana, here)).doesNotContain(open);
+		send(ana, "PUT", "/api/v1/me/blocks/" + bob.username(), null);
+		assertThat(ids(bob, here)).doesNotContain(open);
+	}
+
+	private List<String> ids(LoggedIn who, String uri) {
+		return JsonPath.read(body(send(who, "GET", uri, null)), "$.content[*].id");
+	}
+
 	@Test
 	void whoTakesNoMessagesTakesNoLists() {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);

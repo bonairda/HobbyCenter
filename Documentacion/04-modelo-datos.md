@@ -693,3 +693,10 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 - **raffle_views** — `raffle_id`, `user_id`, `seen_at`: a quién se le enseñó ya la ventana.
 - **announcements** suma `placement` MAIN/SECONDARY y `dismissible` ([ADR-324](08-registro-decisiones.md#adr-324)).
 - Se vuelven a contar `communities.member_count`, `posts.score` e `items.rating_avg`/`rating_count` ([ADR-325](08-registro-decisiones.md#adr-325)).
+
+### 0.32.0 (V154)
+
+- **recommendation_dismissals** (Collection, [ADR-328](08-registro-decisiones.md#adr-328)) — PK (`user_id`, `item_id`), `created_at`.
+- **record_preferences.keep_wished** — bool, por defecto `false`.
+- **marketplace_shipments** (Marketplace, [ADR-331](08-registro-decisiones.md#adr-331)) — PK (`transaction_id` FK, `user_id`), `carrier` (60), `tracking` (60), `photo_file_ids` jsonb, `updated_at`. `files.purpose` admite `PACKAGE_PHOTO`.
+- **content_types.price_attribute** — atributo con el precio de mercado ([ADR-332](08-registro-decisiones.md#adr-332)). Tipo nuevo `SEALED` en `tcg`: `game`, `kind`, `set`, `setCode`, `year`, `marketPrice`.

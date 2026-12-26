@@ -55,12 +55,14 @@ class ItemPricesController {
 
 	record RecordPreferencesView(@Schema(requiredMode = REQUIRED) String currency, String cardLanguage,
 			@Schema(requiredMode = REQUIRED) boolean updateCollection, @Schema(requiredMode = REQUIRED) boolean tradesInAccounts,
-			@Schema(requiredMode = REQUIRED) String splitBy, @Schema(requiredMode = REQUIRED) List<String> currencies,
+			@Schema(requiredMode = REQUIRED) String splitBy, @Schema(requiredMode = REQUIRED) boolean keepWished,
+			@Schema(requiredMode = REQUIRED) List<String> currencies,
 			@Schema(requiredMode = REQUIRED) List<String> cardLanguages) {
 	}
 
 	record RecordPreferencesRequest(@NotBlank @Size(max = 3) String currency, @Size(max = 2) String cardLanguage,
-			boolean updateCollection, boolean tradesInAccounts, @NotBlank @Size(max = 8) String splitBy) {
+			boolean updateCollection, boolean tradesInAccounts, @NotBlank @Size(max = 8) String splitBy,
+			boolean keepWished) {
 	}
 
 	@GetMapping("/items/{itemId}/language-prices")
@@ -89,12 +91,12 @@ class ItemPricesController {
 	@PutMapping("/record-preferences")
 	RecordPreferencesView saveRecordPreferences(@Valid @RequestBody RecordPreferencesRequest r) {
 		return view(prices.save(CurrentUser.id(), new Preferences(r.currency(), r.cardLanguage(), r.updateCollection(),
-				r.tradesInAccounts(), r.splitBy())));
+				r.tradesInAccounts(), r.splitBy(), r.keepWished())));
 	}
 
 	private static RecordPreferencesView view(Preferences p) {
 		return new RecordPreferencesView(p.currency(), p.cardLanguage(), p.updateCollection(), p.tradesInAccounts(),
-				p.splitBy(), ExchangeRates.CURRENCIES, RecordPreferences.CARD_LANGUAGES);
+				p.splitBy(), p.keepWished(), ExchangeRates.CURRENCIES, RecordPreferences.CARD_LANGUAGES);
 	}
 
 }

@@ -19,6 +19,7 @@ import { MessageView } from '../../api/models/message-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
+import { Shipment } from '../../shared/shipment';
 
 /**
  * Disputas del mercado (/admin/disputes): las abiertas, con la conversación de las partes, y
@@ -31,6 +32,7 @@ import { EmptyState } from '../../shared/states';
   imports: [
     EmptyState,
     HobbyChips,
+    Shipment,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -79,6 +81,16 @@ import { EmptyState } from '../../shared/states';
             </div>
             @if (d.resolutionNote) {
               <p class="note">{{ d.resolutionNote }}</p>
+            }
+            @for (s of d.shipments; track s.role) {
+              <div class="sent">
+                <span class="muted">{{
+                  t('market.shipment.theirs', {
+                    username: s.role === 'SELLER' ? d.seller.username : d.buyer.username,
+                  })
+                }}</span>
+                <hc-shipment [shipment]="s" />
+              </div>
             }
             <button mat-button (click)="toggleMessages(d)">
               <mat-icon>forum</mat-icon
@@ -148,6 +160,9 @@ import { EmptyState } from '../../shared/states';
       border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
+    }
+    .sent {
+      margin: 8px 0;
     }
     .note {
       font-style: italic;

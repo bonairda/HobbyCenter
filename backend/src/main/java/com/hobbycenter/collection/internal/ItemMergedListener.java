@@ -61,6 +61,12 @@ class ItemMergedListener {
 				ON CONFLICT (deck_id, item_id, zone) DO UPDATE SET quantity = least(99, deck_cards.quantity + excluded.quantity)
 				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
 		jdbc.sql("DELETE FROM deck_cards WHERE item_id = :source").param("source", e.itemId()).update();
+		jdbc.sql("""
+				INSERT INTO recommendation_dismissals (user_id, item_id, created_at)
+				SELECT user_id, :target, created_at FROM recommendation_dismissals WHERE item_id = :source
+				ON CONFLICT DO NOTHING
+				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
+		jdbc.sql("DELETE FROM recommendation_dismissals WHERE item_id = :source").param("source", e.itemId()).update();
 		jdbc.sql("UPDATE card_scans SET item_id = :target WHERE item_id = :source")
 			.param("target", e.targetItemId())
 			.param("source", e.itemId())

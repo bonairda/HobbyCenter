@@ -65,7 +65,8 @@ class NavigationController {
 
 	/** Una sección del hobby (ADR-124): p. ej. un juego de cartas. */
 	record HobbySectionNav(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label,
-			@Schema(requiredMode = REQUIRED) String contentType, @Schema(requiredMode = REQUIRED) String attribute) {
+			@Schema(requiredMode = REQUIRED) String contentType, @Schema(requiredMode = REQUIRED) String attribute,
+			@Schema(requiredMode = REQUIRED, description = "Otros tipos de contenido con algo de esta sección (ADR-332)") List<String> otherTypes) {
 	}
 
 	/** Una categoría del hobby (ADR-245): una sección o un tipo de contenido. */
@@ -154,7 +155,12 @@ class NavigationController {
 			.stream()
 			.map(s -> new HobbySectionNav(s.code(), I18n.resolve(s.label()),
 					hobbies.contentType(s.contentTypeId()).map(HobbyCatalog.ContentTypeSummary::code).orElse(""),
-					s.attribute()))
+					s.attribute(),
+					s.others()
+						.stream()
+						.flatMap(t -> hobbies.contentType(t).stream())
+						.map(HobbyCatalog.ContentTypeSummary::code)
+						.toList()))
 			.toList();
 		return out.size() > 1 ? out : List.of();
 	}

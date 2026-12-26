@@ -39,7 +39,7 @@ class ItemConflicts {
 	/** JSON con los atributos de la edición de cada tipo: {@code {"<id del tipo>": {"key": …}}}. */
 	String groupings(Collection<UUID> contentTypeIds) {
 		Map<String, Map<String, String>> out = new HashMap<>();
-		contentTypeIds.forEach(id -> out.put(id.toString(), keys(grouping(id))));
+		contentTypeIds.forEach(id -> out.put(id.toString(), keys(id)));
 		return json.writeValueAsString(out);
 	}
 
@@ -64,13 +64,18 @@ class ItemConflicts {
 		return json.writeValueAsString(out);
 	}
 
-	private static Map<String, String> keys(SetGrouping g) {
+	private Map<String, String> keys(UUID contentTypeId) {
+		SetGrouping g = grouping(contentTypeId);
 		Map<String, String> out = new HashMap<>();
 		if (g != null) {
 			out.put("key", g.key());
 			out.put("name", g.name());
 			out.put("number", g.number());
 			out.put("group", g.group());
+		}
+		else {
+			// Sin sets, al menos la sección: la caja de un juego no es la de otro (ADR-332)
+			out.put("group", catalog.contentType(contentTypeId).map(ContentTypeSummary::sectionAttribute).orElse(null));
 		}
 		return out;
 	}

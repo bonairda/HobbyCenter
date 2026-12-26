@@ -35,8 +35,11 @@ class ListsController {
 
 	private final ListService service;
 
-	ListsController(ListService service) {
+	private final ListDiscovery discovery;
+
+	ListsController(ListService service, ListDiscovery discovery) {
 		this.service = service;
+		this.discovery = discovery;
 	}
 
 	/** @param itemId opcional: marca qué listas contienen ese item */
@@ -114,6 +117,14 @@ class ListsController {
 	@GetMapping("/me/following-lists")
 	List<ListSummaryView> listFollowingLists() {
 		return service.followingLists(CurrentUser.id());
+	}
+
+	/** Listas públicas de otras personas sobre un hobby (y su sección), las más guardadas primero. */
+	@GetMapping("/me/discover-lists")
+	CollectionDtos.DiscoveredListPage discoverLists(@RequestParam String hobby,
+			@RequestParam(required = false) String section, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "24") int size) {
+		return discovery.discover(CurrentUser.id(), hobby, section, page, size);
 	}
 
 	/** Guardar en Mis listas la lista de otra persona que puedo ver. */

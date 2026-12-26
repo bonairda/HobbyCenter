@@ -129,9 +129,14 @@ class CollectionPersonalData implements PersonalDataContributor {
 				SELECT item_id, language, condition, sure, created_at FROM card_scans WHERE user_id = :u ORDER BY created_at
 				""").param("u", userId).query().listOfRows());
 		data.put("recordPreferences", jdbc.sql("""
-				SELECT currency, card_language, update_collection, trades_in_accounts, split_by
+				SELECT currency, card_language, update_collection, trades_in_accounts, split_by, keep_wished
 				FROM record_preferences WHERE user_id = :u
 				""").param("u", userId).query().listOfRows());
+		data.put("dismissedRecommendations", jdbc
+			.sql("SELECT item_id, created_at FROM recommendation_dismissals WHERE user_id = :u ORDER BY created_at")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		data.put("sets", jdbc.sql("""
 				SELECT set_key, hobby_id, goal, goal_due, alert_on_sale, completed_at, created_at FROM set_follows
 				WHERE user_id = :u ORDER BY created_at
@@ -155,6 +160,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 		jdbc.sql("DELETE FROM card_language_prices WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM card_scans WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM record_preferences WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM recommendation_dismissals WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM item_copies WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM decks WHERE user_id = :u").param("u", u).update();

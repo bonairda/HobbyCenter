@@ -27,6 +27,7 @@ class MarketplaceFileReferences implements FileReferences {
 		}
 		return new HashSet<>(jdbc.sql("""
 				SELECT DISTINCT CAST(p AS uuid) FROM marketplace_listings, jsonb_array_elements_text(photo_file_ids) p WHERE CAST(p AS uuid) IN (:ids)
+				UNION SELECT CAST(p AS uuid) FROM marketplace_shipments, jsonb_array_elements_text(photo_file_ids) p WHERE CAST(p AS uuid) IN (:ids)
 				""").param("ids", fileIds).query(UUID.class).list());
 	}
 

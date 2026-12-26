@@ -14,6 +14,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 
 import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.SetGrouping;
 import com.hobbycenter.configuration.SystemSettings;
 import com.hobbycenter.content.ItemCatalog.MarketPrice;
@@ -60,23 +61,26 @@ class MarketPrices {
 
 	/** Null si el tipo de contenido no tiene precio de mercado. */
 	MarketPrice of(UUID contentTypeId, String title, Map<String, Object> attributes) {
-		SetGrouping g = grouping(contentTypeId);
-		if (g == null) {
+		ContentTypeSummary type = priced(contentTypeId);
+		if (type == null) {
 			return null;
 		}
-		String url = url(title, attributes, g);
-		Long cents = cents(attributes, g);
+		SetGrouping g = type.setGrouping();
+		String game = type.sectionAttribute() == null ? null : String.valueOf(attributes.get(type.sectionAttribute()));
+		String url = url(title, attributes, game, g == null ? null : g.number());
+		Long cents = cents(attributes, type.priceAttribute());
 		if (cents == null && url == null) {
 			return null;
 		}
 		boolean shown = cents != null && cents >= minCents();
-		return new MarketPrice(shown ? cents : null, shown ? currency(attributes, g) : null, url,
-				g.group() == null || FROM_CARDMARKET.contains(String.valueOf(attributes.get(g.group()))) ? "CARDMARKET" : "TCGPLAYER");
+		return new MarketPrice(shown ? cents : null, shown ? currency(attributes, type.priceAttribute()) : null, url,
+				// Los precintados salen todos de TCGplayer (ADR-332)
+				g != null && (game == null || FROM_CARDMARKET.contains(game)) ? "CARDMARKET" : "TCGPLAYER");
 	}
 
 	/** Céntimos de mercado; vacío si no los hay. */
 	Optional<Long> cents(UUID contentTypeId, Map<String, Object> attributes) {
-		return Optional.ofNullable(grouping(contentTypeId)).map(g -> cents(attributes, g));
+		return Optional.ofNullable(priced(contentTypeId)).map(t -> cents(attributes, t.priceAttribute()));
 	}
 
 	int minCents() {
@@ -84,39 +88,36 @@ class MarketPrices {
 			.orElse(DEFAULT_MIN_CENTS);
 	}
 
-	private SetGrouping grouping(UUID contentTypeId) {
-		return catalog.contentType(contentTypeId)
-			.map(HobbyCatalog.ContentTypeSummary::setGrouping)
-			.filter(g -> g.price() != null)
-			.orElse(null);
+	private ContentTypeSummary priced(UUID contentTypeId) {
+		return catalog.contentType(contentTypeId).filter(t -> t.priceAttribute() != null).orElse(null);
 	}
 
-	private static Long cents(Map<String, Object> attributes, SetGrouping g) {
-		return attributes.get(g.price()) instanceof Map<?, ?> money && money.get("amount") instanceof Number n
+	private static Long cents(Map<String, Object> attributes, String price) {
+		return attributes.get(price) instanceof Map<?, ?> money && money.get("amount") instanceof Number n
 				&& n.longValue() > 0 ? n.longValue() : null;
 	}
 
-	private static String currency(Map<String, Object> attributes, SetGrouping g) {
-		return attributes.get(g.price()) instanceof Map<?, ?> money && money.get("currency") instanceof String c ? c
+	private static String currency(Map<String, Object> attributes, String price) {
+		return attributes.get(price) instanceof Map<?, ?> money && money.get("currency") instanceof String c ? c
 				: "EUR";
 	}
 
-	static String url(String title, Map<String, Object> attributes, SetGrouping g) {
-		String game = g.group() == null ? null : GAMES.get(String.valueOf(attributes.get(g.group())));
+	/** @param section el juego; @param number atributo con el número impreso, si es una carta */
+	static String url(String title, Map<String, Object> attributes, String section, String number) {
+		String game = section == null ? null : GAMES.get(section);
 		if (game == null) {
 			return null;
 		}
 		String lang = "es".equals(LocaleContextHolder.getLocale().getLanguage()) ? "es" : "en";
 		String base = "https://www.cardmarket.com/" + lang + "/" + game + "/Products";
 		return attributes.get(PRODUCT) instanceof String id && id.matches("\\d{1,12}") ? base + "?idProduct=" + id
-				: base + "/Search?searchString=" + URLEncoder.encode(searched(title, attributes, g), StandardCharsets.UTF_8);
+				: base + "/Search?searchString=" + URLEncoder.encode(searched(title, attributes, section, number), StandardCharsets.UTF_8);
 	}
 
 	/** El número impreso, que encuentra la carta con todas sus variantes; sin él, el título. */
-	private static String searched(String title, Map<String, Object> attributes, SetGrouping g) {
-		if (g.number() != null && BY_NUMBER.contains(String.valueOf(attributes.get(g.group())))
-				&& attributes.get(g.number()) instanceof String number) {
-			Matcher printed = PRINTED.matcher(number.strip().toUpperCase(Locale.ROOT));
+	private static String searched(String title, Map<String, Object> attributes, String game, String number) {
+		if (number != null && BY_NUMBER.contains(game) && attributes.get(number) instanceof String value) {
+			Matcher printed = PRINTED.matcher(value.strip().toUpperCase(Locale.ROOT));
 			if (printed.matches()) {
 				return printed.group(1);
 			}

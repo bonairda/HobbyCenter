@@ -18,6 +18,7 @@ import { ItemReviewsView } from '../api/models/item-reviews-view';
 import { ReviewView } from '../api/models/review-view';
 import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
+import { readDraft, writeDraft } from '../core/network/drafts';
 import { LanguageService } from '../core/i18n/language.service';
 import { Avatar } from './avatar';
 import { ReportButton } from './report-button';
@@ -26,6 +27,13 @@ import { isUpcoming } from './release';
 import { ReviewSocial } from './review-social';
 
 const PAGE = 10;
+
+interface ReviewDraft {
+  rating: number;
+  title: string;
+  body: string;
+  spoilers: boolean;
+}
 
 /**
  * Reseñas de un item (ADR-049): nota media y reparto, la reseña propia (escribir, editar,
@@ -100,7 +108,12 @@ const PAGE = 10;
           }
           @if (d.canReview) {
             @if (editing() || !d.mine) {
-              <form class="write" (submit)="$event.preventDefault(); save()">
+              <form
+                class="write"
+                (submit)="$event.preventDefault(); save()"
+                (input)="keepDraft()"
+                (change)="keepDraft()"
+              >
                 <!-- Primero la nota, de un toque; lo de contar algo sale después (ADR-299) -->
                 <p class="ask">{{ t(d.mine ? 'reviews.editMine' : 'reviews.ask') }}</p>
                 <div class="pick">
@@ -108,7 +121,8 @@ const PAGE = 10;
                     class="big"
                     [pickable]="true"
                     [label]="t('reviews.rating')"
-                    [(value)]="rating"
+                    [value]="rating"
+                    (valueChange)="rating = $event; keepDraft()"
                   />
                   @if (rating) {
                     <strong aria-hidden="true">{{ t('stars.words.' + word(rating)) }}</strong>
@@ -152,11 +166,11 @@ const PAGE = 10;
                       {{ t('reviews.publish') }}
                     </button>
                     @if (d.mine) {
-                      <button mat-button type="button" (click)="editing.set(false)">
+                      <button mat-button type="button" (click)="cancel()">
                         {{ t('common.cancel') }}
                       </button>
                     } @else {
-                      <button mat-button type="button" (click)="rating = null">
+                      <button mat-button type="button" (click)="cancel()">
                         {{ t('common.cancel') }}
                       </button>
                     }
@@ -468,7 +482,14 @@ export class ItemReviews {
     effect(() => {
       this.itemId();
       this.auth.isAuthenticated();
-      untracked(() => this.setOnly(null));
+      untracked(() => {
+        // De otro item no queda nada escrito aquí: lo suyo está en su borrador
+        this.rating = null;
+        this.title = this.body = '';
+        this.titled = this.spoilers = false;
+        this.editing.set(false);
+        this.setOnly(null);
+      });
     });
   }
 
@@ -481,8 +502,49 @@ export class ItemReviews {
         sort: this.sort() === 'helpful' ? 'helpful' : undefined,
         stars: this.only() ?? undefined,
       })
-      .then((d) => this.data.set(d))
+      .then((d) => {
+        this.data.set(d);
+        this.restoreDraft(d);
+      })
       .catch(() => this.data.set(null));
+  }
+
+  private draftKey(): string {
+    return 'review:' + this.itemId();
+  }
+
+  /** Lo que se deja a medias sigue ahí al volver (ADR-329). */
+  protected keepDraft(): void {
+    // Con ngModel, el valor llega después del evento
+    queueMicrotask(() => {
+      const { rating, title, body, spoilers } = this;
+      writeDraft(this.draftKey(), rating ? { rating, title, body, spoilers } : null);
+    });
+  }
+
+  private restoreDraft(d: ItemReviewsView): void {
+    if (!d.canReview || this.rating) return;
+    const draft = readDraft<ReviewDraft>(this.draftKey());
+    if (!draft) return;
+    this.rating = draft.rating;
+    this.title = draft.title;
+    this.body = draft.body;
+    this.spoilers = draft.spoilers;
+    if (d.mine) this.editing.set(true);
+  }
+
+  protected cancel(): void {
+    this.clear();
+    this.editing.set(false);
+  }
+
+  private clear(): void {
+    writeDraft(this.draftKey(), null);
+    this.rating = null;
+    this.title = '';
+    this.titled = false;
+    this.body = '';
+    this.spoilers = false;
   }
 
   /** Orden de las reseñas de los demás: recientes o más útiles. */
@@ -540,6 +602,7 @@ export class ItemReviews {
         },
       })
       .then(() => {
+        this.clear();
         this.editing.set(false);
         this.snack.open(this.i18n.translate('reviews.saved'), undefined, { duration: 2500 });
         this.load(this.page());
@@ -555,11 +618,7 @@ export class ItemReviews {
     this.api
       .invoke(deleteMyReview, { id: this.itemId() })
       .then(() => {
-        this.rating = null;
-        this.title = '';
-        this.titled = false;
-        this.body = '';
-        this.spoilers = false;
+        this.clear();
         this.load(0);
       })
       .catch((e) => this.error(e));

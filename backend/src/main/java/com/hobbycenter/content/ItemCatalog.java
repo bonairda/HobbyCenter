@@ -154,8 +154,12 @@ public interface ItemCatalog {
 	/** De esos items, los que son de una sección. */
 	java.util.Set<UUID> inSection(Collection<UUID> itemIds, String section);
 
-	/** @param attribute atributo que separa las secciones; @param label nombre por idioma */
-	record HobbySection(UUID contentTypeId, String attribute, String code, Map<String, String> label) {
+	/**
+	 * @param contentTypeId su tipo principal (en un juego, las cartas); {@code others}, los demás tipos con algo
+	 * de esa sección (los precintados, ADR-332)
+	 * @param attribute atributo que separa las secciones; @param label nombre por idioma
+	 */
+	record HobbySection(UUID contentTypeId, String attribute, String code, Map<String, String> label, List<UUID> others) {
 	}
 
 	/** Set de cartas de cada item (los que no estén en ninguno no aparecen). */

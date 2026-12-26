@@ -8,6 +8,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -29,6 +30,8 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { money } from './market-utils';
 import { RichText } from '../../shared/rich-text';
 import { OfferItems } from './offer-items';
+import { ShipmentDialogData } from './shipment-dialog';
+import { Shipment } from '../../shared/shipment';
 import { Dialogs } from '../../shared/dialogs';
 
 const STEPS = ['AGREED', 'SHIPPED', 'COMPLETED'];
@@ -49,6 +52,7 @@ const REFRESH_MS = 15_000;
     BackLink,
     ProtectedPayment,
     OfferItems,
+    Shipment,
     RichText,
     DatePipe,
     FormsModule,
@@ -110,6 +114,19 @@ const REFRESH_MS = 15_000;
           </section>
         }
 
+        @for (s of x.shipments; track s.role) {
+          <section class="exchange">
+            <h2>
+              {{
+                s.role === x.role
+                  ? t('market.shipment.mine')
+                  : t('market.shipment.theirs', { username: other(x).username })
+              }}
+            </h2>
+            <hc-shipment [shipment]="s" />
+          </section>
+        }
+
         @if (x.status === 'CANCELLED' || x.status === 'DISPUTED') {
           <p class="notice" [class.error]="x.status === 'DISPUTED'">
             {{ t('market.txStatusHelp.' + x.status) }}
@@ -150,6 +167,12 @@ const REFRESH_MS = 15_000;
           @if (x.canShipMine) {
             <button mat-stroked-button (click)="act('ship-mine')">
               <mat-icon>local_shipping</mat-icon>{{ t('market.shipMine') }}
+            </button>
+          }
+          @if (x.canEditShipment) {
+            <button mat-stroked-button (click)="editShipment(x)">
+              <mat-icon>package_2</mat-icon
+              >{{ t(mineShipment(x) ? 'market.shipment.edit' : 'market.shipment.add') }}
             </button>
           }
           @if (x.canComplete) {
@@ -406,6 +429,7 @@ export class TransactionPage {
   private readonly i18n = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly inbox = inject(MessagesService);
   readonly id = input.required<string>();
@@ -484,6 +508,24 @@ export class TransactionPage {
         });
       })
       .catch((e) => this.error(e));
+  }
+
+  protected mineShipment(x: TransactionView) {
+    return x.shipments.find((s) => s.role === x.role);
+  }
+
+  protected async editShipment(x: TransactionView): Promise<void> {
+    const { ShipmentDialog } = await import('./shipment-dialog');
+    this.dialog
+      .open<unknown, ShipmentDialogData, TransactionView>(ShipmentDialog, {
+        data: { id: x.id, shipment: this.mineShipment(x) },
+        width: '460px',
+        maxWidth: '95vw',
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) this.tx.set(saved);
+      });
   }
 
   protected other(x: TransactionView) {

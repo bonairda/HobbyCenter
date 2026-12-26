@@ -126,7 +126,7 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 	@Transactional(readOnly = true)
 	public Preferences of(UUID userId) {
 		return jdbc.sql("""
-				SELECT currency, card_language, update_collection, trades_in_accounts, split_by
+				SELECT currency, card_language, update_collection, trades_in_accounts, split_by, keep_wished
 				FROM record_preferences WHERE user_id = :u
 				""").param("u", userId).query(Preferences.class).optional().orElse(Preferences.DEFAULT);
 	}
@@ -140,10 +140,10 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 			throw ApiException.badRequest("validation", "splitBy: VALUE or EQUAL");
 		}
 		jdbc.sql("""
-				INSERT INTO record_preferences (user_id, currency, card_language, update_collection, trades_in_accounts, split_by)
-				VALUES (:u, :c, :l, :uc, :ta, :s)
+				INSERT INTO record_preferences (user_id, currency, card_language, update_collection, trades_in_accounts, split_by, keep_wished)
+				VALUES (:u, :c, :l, :uc, :ta, :s, :kw)
 				ON CONFLICT (user_id) DO UPDATE SET currency = :c, card_language = :l, update_collection = :uc,
-				  trades_in_accounts = :ta, split_by = :s
+				  trades_in_accounts = :ta, split_by = :s, keep_wished = :kw
 				""")
 			.param("u", userId)
 			.param("c", currency(p.currency()))
@@ -151,6 +151,7 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 			.param("uc", p.updateCollection())
 			.param("ta", p.tradesInAccounts())
 			.param("s", p.splitBy())
+			.param("kw", p.keepWished())
 			.update();
 		return of(userId);
 	}

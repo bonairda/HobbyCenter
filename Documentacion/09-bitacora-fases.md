@@ -13,6 +13,19 @@ Plantilla:
 
 ---
 
+## Sobres, listas de la gente y envíos (0.32.0) — 2026-12-26
+
+**Hecho** (V154):
+- Productos precintados de doce juegos de cartas, con su precio ([ADR-332](08-registro-decisiones.md#adr-332)).
+- Empresa, número de seguimiento y fotos del paquete en ventas e intercambios; también los ve quien revisa la disputa ([ADR-331](08-registro-decisiones.md#adr-331)).
+- Pestaña «De la gente» en las listas de cada hobby ([ADR-330](08-registro-decisiones.md#adr-330)).
+- «No me interesa» en las recomendaciones, y un ajuste para no quitar de deseados lo que se consigue ([ADR-328](08-registro-decisiones.md#adr-328)).
+- Las reseñas a medias se guardan en el dispositivo ([ADR-329](08-registro-decisiones.md#adr-329)).
+
+**Desviaciones respecto al plan:** el precio de las cartas graduadas no se ha hecho, por falta de una fuente que se pueda usar ([ADR-333](08-registro-decisiones.md#adr-333)).
+
+**Deuda / pendiente:** ninguna.
+
 ## Quién participa en un sorteo (0.31.1) — 2026-12-26
 
 **Hecho** (V153): un sorteo puede ser para todo el mundo, solo para Premium o para personas elegidas, que reciben un aviso ([ADR-327](08-registro-decisiones.md#adr-327)).

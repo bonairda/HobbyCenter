@@ -195,6 +195,22 @@ final class CollectionDtos {
 			String ownerUsername, String ownerDisplayName) {
 	}
 
+	/**
+	 * Lista pública de otra persona (ADR-330).
+	 * @param saves cuánta gente la ha guardado; @param saved si la tengo guardada; @param covers algunas portadas
+	 */
+	record DiscoveredListView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String description, @Schema(requiredMode = REQUIRED) boolean set,
+			@Schema(requiredMode = REQUIRED) String ownerUsername, String ownerDisplayName,
+			@Schema(requiredMode = REQUIRED) int itemCount, @Schema(requiredMode = REQUIRED) long saves,
+			@Schema(requiredMode = REQUIRED) boolean saved, @Schema(requiredMode = REQUIRED) List<String> covers) {
+	}
+
+	record DiscoveredListPage(@Schema(requiredMode = REQUIRED) List<DiscoveredListView> content,
+			@Schema(requiredMode = REQUIRED) int page, @Schema(requiredMode = REQUIRED) int size,
+			@Schema(requiredMode = REQUIRED) int totalElements) {
+	}
+
 	/** @param addedBy quién lo puso; solo para quien participa en la lista */
 	record ListEntryView(@Schema(requiredMode = REQUIRED) int position, String note,
 			@Schema(requiredMode = REQUIRED) CollectionItemRef item, String addedBy) {

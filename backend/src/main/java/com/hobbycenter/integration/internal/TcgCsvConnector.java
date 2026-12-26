@@ -39,7 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Juegos de cartas que salen de TCGCSV (ADR-246; sin clave), que publica cada día el catálogo y los
  * precios de TCGplayer. Cada juego es una categoría suya y aquí una integración ({@link TcgCsvGames}).
  * Se pide por ediciones: el id de una carta lleva la suya («{edición}-{producto}»). Los productos
- * sin número (sobres, cajas, fundas) no son cartas y no entran.
+ * sin número (sobres, cajas, mazos) no son cartas: los trae el conector de precintados del mismo juego
+ * ({@link SealedProducts}, ADR-332).
  */
 class TcgCsvConnector implements CatalogConnector {
 
@@ -111,8 +112,14 @@ class TcgCsvConnector implements CatalogConnector {
 	/**
 	 * @param code código de la integración; @param section valor de «game» de sus cartas
 	 * @param category número de categoría de TCGplayer
+	 * @param sealed trae los productos sin abrir en vez de las cartas
 	 */
-	record Game(String code, String section, int category) {
+	record Game(String code, String section, int category, boolean sealed) {
+
+		Game(String code, String section, int category) {
+			this(code, section, category, false);
+		}
+
 	}
 
 	private record Group(int id, String name, String code, LocalDate released, boolean promo) {
@@ -198,7 +205,7 @@ class TcgCsvConnector implements CatalogConnector {
 	public List<ExternalHit> searchPrint(Map<String, String> credentials, PrintRef print, int limit) {
 		// Un número suelto («74») está en todas las ediciones: solo con el suyo dice qué carta es
 		boolean whole = print.number() != null && print.number().matches(".*[A-Za-z].*\\d{2,3}");
-		if (print.number() == null || !whole && print.setCode() == null) {
+		if (game.sealed() || print.number() == null || !whole && print.setCode() == null) {
 			return List.of();
 		}
 		return find(limit, (group, c) -> base(c.number()).equalsIgnoreCase(print.number())
@@ -218,7 +225,8 @@ class TcgCsvConnector implements CatalogConnector {
 			for (Light c : cards == null ? List.<Light>of() : cards) {
 				if (matches.test(g, c)) {
 					hits.add(new ExternalHit(c.id(), c.name(), g.released() == null ? null : g.released().getYear(), c.image(),
-							List.of(g.name() + " #" + c.number()), g.name(), c.number()));
+							List.of(game.sealed() ? g.name() : g.name() + " #" + c.number()), g.name(),
+							game.sealed() ? null : c.number()));
 					if (hits.size() >= Math.clamp(limit, 1, 50)) {
 						return hits;
 					}
@@ -241,7 +249,8 @@ class TcgCsvConnector implements CatalogConnector {
 				Full all = full(group);
 				Card card = all.cards().get(id);
 				if (card != null) {
-					out.add(toRecord(group, card, all.prices().get(id), euros));
+					BigDecimal price = all.prices().get(id);
+					out.add(game.sealed() ? sealed(group, card, price, euros) : toRecord(group, card, price, euros));
 				}
 			}
 		}
@@ -352,11 +361,23 @@ class TcgCsvConnector implements CatalogConnector {
 			Map<String, String> data = new LinkedHashMap<>();
 			p.path("extendedData").forEach(e -> data.put(text(e.path("name")), text(e.path("value"))));
 			String number = number(data.get("Number"));
-			String name = name(text(p.path("name")), data.get("Number"));
-			if (number != null && !name.isEmpty()) {
+			// Los guiones de una carta separan su número; los de un producto son de su nombre
+			String name = game.sealed() ? text(p.path("name")).strip() : name(text(p.path("name")), data.get("Number"));
+			if (game.sealed()) {
+				if (number == null && SealedProducts.sealed(name, data)) {
+					raw.add(new Card(group.id() + "-" + p.path("productId").asInt(), name, "",
+							blankToNull(text(p.path("imageUrl")).replace("_200w.", "_400w.")), data));
+				}
+			}
+			else if (number != null && !name.isEmpty()) {
 				raw.add(new Card(group.id() + "-" + p.path("productId").asInt(), name, number,
 						blankToNull(text(p.path("imageUrl")).replace("_200w.", "_400w.")), data));
 			}
+		}
+		if (game.sealed()) {
+			Map<String, Card> products = new LinkedHashMap<>();
+			raw.forEach(c -> products.put(c.id(), c));
+			return new Full(products, products.isEmpty() ? Map.of() : prices(group), clock.instant());
 		}
 		// La misma carta con otro dibujo lleva el mismo número: la normal se lo queda y las demás, un sufijo
 		raw.sort(Comparator.comparing((Card c) -> c.name().contains("("))
@@ -395,6 +416,26 @@ class TcgCsvConnector implements CatalogConnector {
 	}
 
 	// --- Traducción ----------------------------------------------------------------------------
+
+	private ExternalRecord sealed(Group group, Card product, BigDecimal price, Double euros) {
+		Map<String, Object> attributes = new LinkedHashMap<>();
+		attributes.put("game", section());
+		attributes.put("kind", SealedProducts.kind(product.name()));
+		attributes.put("set", group.name());
+		attributes.put("setCode", group.code());
+		attributes.put("year", CardTraits.year(group.released()));
+		attributes.put("marketPrice", euros(price, euros));
+		String text = first(product.data(), "CardText", "Description", "OracleText");
+		return new ExternalRecord(product.id(), null, null, null, null, cut(product.name(), 300),
+				text == null ? null : cut(plain(text.replace("\r\n", "\n")), 4000), group.promo() ? null : group.released(),
+				attributes, product.image(), List.of());
+	}
+
+	/** En dólares: se guarda en euros, como el de los demás juegos. */
+	private static Map<String, Object> euros(BigDecimal price, Double euros) {
+		return euros == null || price == null ? null
+				: CardTraits.euros(price.multiply(BigDecimal.valueOf(euros)).setScale(2, RoundingMode.HALF_UP).toPlainString());
+	}
 
 	private ExternalRecord toRecord(Group group, Card card, BigDecimal price, Double euros) {
 		Map<String, String> d = card.data();
@@ -446,9 +487,7 @@ class TcgCsvConnector implements CatalogConnector {
 		}
 		attributes.put("treatment", List.copyOf(treatment));
 		attributes.put("cardType", type == null ? null : cut(line(type, cost, power, defense), 200));
-		// En dólares: se guarda en euros, como el de los demás juegos
-		attributes.put("marketPrice", euros == null || price == null ? null : CardTraits
-			.euros(price.multiply(BigDecimal.valueOf(euros)).setScale(2, RoundingMode.HALF_UP).toPlainString()));
+		attributes.put("marketPrice", euros(price, euros));
 		String text = d.get("Description");
 		// Las promos llevan la fecha en que la fuente las dio de alta, no la de salida
 		return new ExternalRecord(card.id(), null, null, null, null, cut(card.name(), 300),

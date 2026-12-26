@@ -17,6 +17,7 @@ import { LanguageService } from '../i18n/language.service';
 import { Lang } from '../i18n/transloco-loader';
 import { ThemeMode, ThemeService } from '../theme/theme.service';
 import { NetworkQuality } from '../network/network-quality';
+import { forgetDrafts } from '../network/drafts';
 import { readSaved, savedFor, writeSaved } from '../network/saved-copies';
 
 /** La cuenta de la última vez, para abrir sin esperar a la sesión. */
@@ -389,10 +390,11 @@ export function mfaStepToken(e: unknown): string | null {
 }
 
 /**
- * Borra la copia de la colección que guarda el service worker para verla sin conexión: al cerrar
+ * Borra los borradores y la copia de la colección que guarda el service worker para verla sin conexión: al cerrar
  * sesión no deben quedar datos de la cuenta en el dispositivo.
  */
 export async function clearOfflineCopy(): Promise<void> {
+  forgetDrafts();
   if (typeof caches === 'undefined') return;
   try {
     const keys = await caches.keys();

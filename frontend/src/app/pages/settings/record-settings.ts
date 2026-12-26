@@ -56,6 +56,9 @@ import { autoSave } from '../../shared/auto-save';
       <mat-slide-toggle formControlName="tradesInAccounts">{{
         t('settings.record.tradesInAccounts')
       }}</mat-slide-toggle>
+      <mat-slide-toggle formControlName="keepWished">{{
+        t('settings.record.keepWished')
+      }}</mat-slide-toggle>
     </form>
   `,
   styles: `
@@ -82,6 +85,7 @@ export class RecordSettings {
     splitBy: 'VALUE',
     updateCollection: true,
     tradesInAccounts: true,
+    keepWished: false,
   });
 
   constructor() {
@@ -94,6 +98,7 @@ export class RecordSettings {
         splitBy: p.splitBy,
         updateCollection: p.updateCollection,
         tradesInAccounts: p.tradesInAccounts,
+        keepWished: p.keepWished,
       });
       watch.subscribe(changed);
     });
