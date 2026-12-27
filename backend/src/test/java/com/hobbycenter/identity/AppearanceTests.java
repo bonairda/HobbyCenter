@@ -65,6 +65,39 @@ class AppearanceTests {
 		}
 	}
 
+	/** Pantalla al abrir y accesos rápidos (ADR-347): se guardan aparte y no tocan lo demás. */
+	@Test
+	void startScreenAndShortcuts() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		assertThat(send(ana, "GET", "/api/v1/me", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.settings.start.open").isEqualTo("HOME");
+			assertThat(json).extractingPath("$.settings.start.shortcuts").asArray().isEmpty();
+		});
+
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences", """
+				{"start":{"open":"HOBBY","hobby":"tcg","section":"POKEMON","shortcuts":[
+				 {"route":"/h/tcg/scan","section":"POKEMON"},{"route":"/lists/abc","label":"Mis cartas","icon":"list"}]}}
+				""")).hasStatusOk();
+		send(ana, "PUT", "/api/v1/me/preferences", "{\"home\":{\"mode\":\"ROTATE\",\"intervalSeconds\":60}}");
+		assertThat(send(ana, "GET", "/api/v1/me", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.settings.start.open").isEqualTo("HOBBY");
+			assertThat(json).extractingPath("$.settings.start.section").isEqualTo("POKEMON");
+			assertThat(json).extractingPath("$.settings.start.shortcuts[*].route").asArray()
+				.containsExactly("/h/tcg/scan", "/lists/abc");
+			assertThat(json).extractingPath("$.settings.start.shortcuts[1].label").isEqualTo("Mis cartas");
+			assertThat(json).extractingPath("$.settings.home.mode").isEqualTo("ROTATE");
+		});
+
+		String nine = java.util.Collections.nCopies(9, "{\"route\":\"/lists\"}").toString();
+		for (String bad : new String[] { "\"open\":\"OTHER\",\"shortcuts\":[]", "\"open\":\"HOBBY\",\"shortcuts\":[]",
+				"\"open\":\"HOME\"", "\"open\":\"HOME\",\"shortcuts\":" + nine,
+				"\"open\":\"HOME\",\"shortcuts\":[{\"route\":\"//evil.example\"}]",
+				"\"open\":\"HOME\",\"shortcuts\":[{\"route\":\"javascript:alert(1)\"}]" }) {
+			assertThat(send(ana, "PUT", "/api/v1/me/preferences", "{\"start\":{" + bad + "}}"))
+				.hasStatus(HttpStatus.BAD_REQUEST);
+		}
+	}
+
 	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
 		var request = "PUT".equals(method) ? mvc.put().uri(uri) : mvc.get().uri(uri);
 		request = request.header(HttpHeaders.AUTHORIZATION, who.bearer());

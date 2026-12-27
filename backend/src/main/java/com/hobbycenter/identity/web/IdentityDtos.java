@@ -108,13 +108,14 @@ final class IdentityDtos {
 			@Schema(requiredMode = REQUIRED) ThemeMode theme, @Schema(requiredMode = REQUIRED) String timezone,
 			@Schema(requiredMode = REQUIRED) PrivacyView privacy, @Schema(requiredMode = REQUIRED) AppearanceView appearance,
 			@Schema(requiredMode = REQUIRED) HomeView home,
-			@Schema(requiredMode = REQUIRED, description = "Dashboard que se ve en el inicio de cada hobby (slug → id)") Map<String, UUID> hobbyDashboards) {
+			@Schema(requiredMode = REQUIRED, description = "Dashboard que se ve en el inicio de cada hobby (slug → id)") Map<String, UUID> hobbyDashboards,
+			@Schema(requiredMode = REQUIRED) StartView start) {
 
 		static SettingsView of(UserSettings s) {
 			Map<String, Object> prefs = s.getPreferences() == null ? Map.of() : s.getPreferences();
 			return new SettingsView(s.getLanguage(), s.getTheme(), s.getTimezone(), PrivacyView.of(s.getPrivacy()),
 					AppearanceView.of(prefs.get("appearance")), HomeView.of(prefs.get("home")),
-					hobbyDashboards(prefs.get("hobbyDashboards")));
+					hobbyDashboards(prefs.get("hobbyDashboards")), StartView.of(prefs.get("start")));
 		}
 
 		private static Map<String, UUID> hobbyDashboards(Object raw) {
@@ -362,10 +363,99 @@ final class IdentityDtos {
 	}
 
 	/**
+	 * Por dónde se empieza (ADR-347): qué se ve al abrir la app y los accesos rápidos de Inicio.
+	 * @param open HOME (por defecto), HOBBY ({@code hobby} y, si se divide, {@code section}) o LAST, el
+	 * último hobby que se usó en ese dispositivo
+	 * @param shortcuts en su orden, como mucho {@value #MAX_SHORTCUTS}
+	 */
+	record StartView(@Schema(requiredMode = REQUIRED) String open, String hobby, String section,
+			@Schema(requiredMode = REQUIRED) List<ShortcutView> shortcuts) {
+
+		static final int MAX_SHORTCUTS = 8;
+
+		private static final java.util.Set<String> OPEN = java.util.Set.of("HOME", "HOBBY", "LAST");
+
+		static final java.util.regex.Pattern SECTION = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,60}");
+
+		static StartView of(Object raw) {
+			Map<?, ?> m = raw instanceof Map<?, ?> map ? map : Map.of();
+			List<ShortcutView> shortcuts = m.get("shortcuts") instanceof List<?> list
+					? list.stream().map(ShortcutView::of).filter(java.util.Objects::nonNull).toList() : List.of();
+			String open = m.get("open") instanceof String o && OPEN.contains(o) ? o : "HOME";
+			return new StartView(open, text(m.get("hobby")), text(m.get("section")), shortcuts);
+		}
+
+		static String text(Object value) {
+			return value instanceof String s && !s.isBlank() ? s : null;
+		}
+
+		/** Qué valor no es válido (o null si todos lo son). */
+		String invalidField() {
+			if (!OPEN.contains(String.valueOf(open))) {
+				return "open";
+			}
+			if (hobby == null ? "HOBBY".equals(open) : !AppearanceView.SLUG.matcher(hobby).matches()) {
+				return "hobby";
+			}
+			if (section != null && !SECTION.matcher(section).matches()) {
+				return "section";
+			}
+			return shortcuts == null || shortcuts.size() > MAX_SHORTCUTS
+					|| shortcuts.stream().anyMatch(s -> s == null || !s.valid()) ? "shortcuts" : null;
+		}
+
+		Map<String, Object> toMap() {
+			Map<String, Object> out = new LinkedHashMap<>();
+			out.put("open", open);
+			out.put("hobby", hobby);
+			out.put("section", section);
+			out.put("shortcuts", shortcuts.stream().map(ShortcutView::toMap).toList());
+			return out;
+		}
+
+	}
+
+	/**
+	 * Un acceso rápido. Lo que está en el menú coge de él su nombre y su icono; {@code label} e
+	 * {@code icon} son para lo que no (una lista, una comunidad…).
+	 * @param route dirección dentro de la web, sin parámetros
+	 * @param section la del hobby, si se divide
+	 */
+	record ShortcutView(@Schema(requiredMode = REQUIRED) String route, String section, String label, String icon) {
+
+		private static final java.util.regex.Pattern ROUTE = java.util.regex.Pattern
+			.compile("(/[A-Za-z0-9_.~%-]{1,120}){1,8}");
+
+		private static final java.util.regex.Pattern ICON = java.util.regex.Pattern.compile("[a-z0-9_]{1,40}");
+
+		static ShortcutView of(Object raw) {
+			return raw instanceof Map<?, ?> m && m.get("route") instanceof String route ? new ShortcutView(route,
+					StartView.text(m.get("section")), StartView.text(m.get("label")), StartView.text(m.get("icon"))) : null;
+		}
+
+		boolean valid() {
+			return route != null && ROUTE.matcher(route).matches()
+					&& (section == null || StartView.SECTION.matcher(section).matches())
+					&& (label == null || label.length() <= 80) && (icon == null || ICON.matcher(icon).matches());
+		}
+
+		Map<String, Object> toMap() {
+			Map<String, Object> out = new LinkedHashMap<>();
+			out.put("route", route);
+			out.put("section", section);
+			out.put("label", label);
+			out.put("icon", icon);
+			return out;
+		}
+
+	}
+
+	/**
 	 * Preferencias de la interfaz; las que no se envían no cambian.
 	 * @param hobbyDashboard el dashboard del inicio de un hobby (ADR-183) o de una de sus secciones ({@code tcg:POKEMON}, ADR-245); solo cambia el de ese hobby
 	 */
-	record UpdatePreferencesRequest(AppearanceView appearance, HomeView home, HobbyDashboardChoice hobbyDashboard) {
+	record UpdatePreferencesRequest(AppearanceView appearance, HomeView home, HobbyDashboardChoice hobbyDashboard,
+			StartView start) {
 	}
 
 	/** @param dashboardId null = ninguno */

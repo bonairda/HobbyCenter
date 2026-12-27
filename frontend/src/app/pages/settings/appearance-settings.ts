@@ -41,6 +41,8 @@ import {
   normalize,
   THEMES,
 } from '../../core/theme/appearance.service';
+import { Places } from '../../core/navigation/places.service';
+import { ShortcutsService } from '../../core/navigation/shortcuts.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { Dialogs } from '../../shared/dialogs';
 
@@ -109,6 +111,16 @@ type ChoiceKey = keyof typeof CHOICES;
           <mat-select formControlName="timezone" (selectionChange)="save()">
             @for (tz of timezones; track tz) {
               <mat-option [value]="tz">{{ tz }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ t('shortcuts.open') }}</mat-label>
+          <mat-select [value]="opening()" (valueChange)="setOpening($event)">
+            <mat-option value="HOME">{{ t('nav.home') }}</mat-option>
+            <mat-option value="LAST">{{ t('shortcuts.last') }}</mat-option>
+            @for (h of places.hobbies(); track h.key) {
+              <mat-option [value]="h.key">{{ h.label }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -524,6 +536,14 @@ export class AppearanceSettings {
   private readonly i18n = inject(TranslocoService);
   private readonly appearance = inject(AppearanceService);
 
+  private readonly start = inject(ShortcutsService);
+  protected readonly places = inject(Places);
+  /** Con qué se abre la app (ADR-347): Inicio, el último hobby o uno concreto. */
+  protected readonly opening = computed(() => {
+    const s = this.start.start();
+    return s.open === 'HOBBY' ? [s.hobby, s.section].filter(Boolean).join(':') : s.open;
+  });
+
   protected readonly modes: SettingsView['theme'][] = ['SYSTEM', 'LIGHT', 'DARK'];
   protected readonly timezones = timezoneList(this.auth.me()!.settings.timezone);
   private readonly settings = this.auth.me()!.settings;
@@ -566,6 +586,15 @@ export class AppearanceSettings {
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     }
+  }
+
+  protected setOpening(value: string): void {
+    const place = this.places.hobbies().find((h) => h.key === value);
+    this.start.save(
+      place
+        ? { open: 'HOBBY', hobby: place.slug, section: place.section }
+        : { open: value, hobby: undefined, section: undefined },
+    );
   }
 
   /** Claro, oscuro o el del sistema: al momento, como el resto de la apariencia (ADR-240). */

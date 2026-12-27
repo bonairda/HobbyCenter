@@ -4,6 +4,7 @@
 import { AppearanceView } from '../models/appearance-view';
 import { HomeView } from '../models/home-view';
 import { PrivacyView } from '../models/privacy-view';
+import { StartView } from '../models/start-view';
 export interface SettingsView {
   appearance: AppearanceView;
 
@@ -16,6 +17,7 @@ export interface SettingsView {
   home: HomeView;
   language: string;
   privacy: PrivacyView;
+  start: StartView;
   theme: 'SYSTEM' | 'LIGHT' | 'DARK';
   timezone: string;
 }

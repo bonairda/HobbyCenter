@@ -10,6 +10,7 @@ import { ConnectionService } from './core/network/connection.service';
 import { OfflineScreen } from './core/network/offline-screen';
 import { BackService } from './core/navigation/back.service';
 import { leaveSplash } from './core/splash';
+import { StartService } from './core/navigation/start.service';
 import { DateFields } from './core/theme/date-fields';
 import { PressFeedback } from './core/theme/press-feedback';
 import { arriveFromUpdate } from './core/updates/arrival-flag';
@@ -62,6 +63,8 @@ export class App {
     });
     // Sigue el historial desde la primera página (ADR-149)
     inject(BackService);
+    // Con qué pantalla se abre la app y cuál fue el último hobby (ADR-347)
+    inject(StartService);
     // Todo lo que se pulsa responde con un pequeño rebote (ADR-171)
     inject(PressFeedback);
     inject(DateFields);

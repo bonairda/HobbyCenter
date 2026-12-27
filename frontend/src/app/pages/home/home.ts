@@ -25,6 +25,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { DashboardView } from '../dashboard/dashboard-view';
+import { Shortcuts } from './shortcuts';
 
 const INTERVALS = [15, 30, 60, 300];
 
@@ -39,6 +40,7 @@ const INTERVALS = [15, 30, 60, 300];
   selector: 'hc-home',
   imports: [
     DashboardView,
+    Shortcuts,
     RouterLink,
     MatButtonModule,
     MatCardModule,

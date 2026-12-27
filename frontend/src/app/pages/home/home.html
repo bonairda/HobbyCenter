@@ -24,6 +24,10 @@
     }
   </section>
 
+  @if (auth.me() && !fresh()) {
+    <hc-shortcuts />
+  }
+
   @if (announcements.secondary(); as list) {
     @if (list.length) {
       <ul class="notices" [attr.aria-label]="t('home.announcements')">

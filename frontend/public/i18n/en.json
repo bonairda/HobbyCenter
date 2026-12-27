@@ -73,6 +73,22 @@
     "everyCategory": "All",
     "announcements": "Announcements"
   },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "open": "When the app opens, go to",
+    "last": "Last hobby I used",
+    "from": "Choose from",
+    "general": "General",
+    "add": "Add",
+    "up": "Move “{{name}}” up",
+    "remove": "Remove “{{name}}”",
+    "done": "Done",
+    "full": "Only {{max}} fit: remove one first",
+    "pin": "Pin to Home",
+    "unpin": "Remove from Home",
+    "pinned": "Pinned to Home",
+    "unpinned": "Removed from Home"
+  },
   "notFound": {
     "title": "Page not found",
     "text": "The page you are looking for does not exist or is not available yet.",

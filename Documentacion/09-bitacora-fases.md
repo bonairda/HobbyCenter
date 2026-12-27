@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## Pantalla de inicio a tu gusto (0.34.0) — 2026-12-27
+
+**Hecho** (V161, solo las novedades; [ADR-347](08-registro-decisiones.md#adr-347)):
+
+- «Al abrir la app, ir a…»: Inicio, un hobby o el último que se usó.
+- Accesos rápidos en Inicio, hasta 8, que se eligen y se ordenan.
+- «Fijar en Inicio» desde cualquier pantalla, en el menú de la foto.
+
+**Desviaciones respecto al plan:** «Fijar en Inicio» iba a estar en el ⋮ de cada pantalla; muchas no lo tienen, y en el menú de la foto sirve para todas.
+
+**Deuda / pendiente:** ninguna.
+
 ## Animaciones de carga (0.33.5) — 2026-12-27
 
 **Hecho** (V160, solo las novedades; [ADR-346](08-registro-decisiones.md#adr-346)):

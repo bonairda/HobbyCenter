@@ -105,7 +105,7 @@ class MeController {
 				request.timezone(), request.privacy().toDomain()));
 	}
 
-	/** Apariencia (color, esquinas, densidad) e inicio (dashboard fijo o rotando). */
+	/** Apariencia, dashboard del inicio (fijo o rotando), por dónde se empieza y accesos rápidos. */
 	@PutMapping("/me/preferences")
 	SettingsView updateMyPreferences(@RequestBody IdentityDtos.UpdatePreferencesRequest request) {
 		IdentityDtos.AppearanceView a = request.appearance();
@@ -118,6 +118,11 @@ class MeController {
 		if (h != null && !"PINNED".equals(h.mode()) && !"ROTATE".equals(h.mode())) {
 			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "home.mode: PINNED or ROTATE");
 		}
+		IdentityDtos.StartView start = request.start();
+		String badStart = start == null ? null : start.invalidField();
+		if (badStart != null) {
+			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "start." + badStart + ": invalid");
+		}
 		IdentityDtos.HobbyDashboardChoice d = request.hobbyDashboard();
 		if (d != null) {
 			if (d.hobby() == null || !d.hobby().matches("[a-z0-9-]{1,80}(:[A-Z0-9_]{1,60})?")) {
@@ -126,7 +131,7 @@ class MeController {
 			accounts.chooseHobbyDashboard(CurrentUser.id(), d.hobby(), d.dashboardId());
 		}
 		return SettingsView.of(accounts.updatePreferences(CurrentUser.id(), a == null ? null : a.toMap(),
-				h == null ? null : h.toMap()));
+				h == null ? null : h.toMap(), start == null ? null : start.toMap()));
 	}
 
 	/** Cambia la contraseña, cierra el resto de sesiones y devuelve tokens nuevos. */
