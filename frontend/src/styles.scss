@@ -616,6 +616,12 @@ html.icons-full .material-symbols-outlined {
 .mat-icon {
   flex-shrink: 0;
 }
+// En un botón redondo, el icono no se apoya en la línea de texto: en Safari quedaba 2 px por debajo
+// del centro cuando es más pequeño que el hueco (ADR-345)
+.mat-mdc-icon-button > .mat-icon {
+  display: block;
+  margin-inline: auto;
+}
 
 :where(p, a, span, small, strong, li, dd, h2, h3) > .mat-icon:not(.mat-mdc-button-base .mat-icon) {
   vertical-align: middle;
