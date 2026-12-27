@@ -15,11 +15,12 @@ Plantilla:
 
 ## Pantalla de inicio a tu gusto (0.34.0) — 2026-12-27
 
-**Hecho** (V161, solo las novedades; [ADR-347](08-registro-decisiones.md#adr-347)):
+**Hecho** (V161, solo las novedades; [ADR-347](08-registro-decisiones.md#adr-347), [ADR-348](08-registro-decisiones.md#adr-348)):
 
 - «Al abrir la app, ir a…»: Inicio, un hobby o el último que se usó.
 - Accesos rápidos en Inicio, hasta 8, que se eligen y se ordenan.
 - «Fijar en Inicio» desde cualquier pantalla, en el menú de la foto.
+- Los filtros del catálogo, con buscador y orden, dentro de las expansiones y las listas.
 
 **Desviaciones respecto al plan:** «Fijar en Inicio» iba a estar en el ⋮ de cada pantalla; muchas no lo tienen, y en el menú de la foto sirve para todas.
 

@@ -32,18 +32,18 @@ import { ItemCardView } from '../../api/models/item-card-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ExternalImport } from '../../shared/external-import';
-import { FacetOption, FacetSelect, openOptions } from '../../shared/facet-select';
+import {
+  Bounds,
+  Facets,
+  FilterValue,
+  Filters,
+  ItemFilters,
+  isFilterable,
+  usableFilters,
+} from '../../shared/item-filters';
 import { ItemCard } from '../../shared/item-card';
 import { ReleaseWhen, validWhen, whenRange } from '../../shared/release-when';
 import { Loading } from '../../shared/loading';
-
-/** Valor de un filtro: opciones elegidas, texto o rango. */
-interface FilterValue {
-  values?: string[];
-  text?: string;
-  min?: string;
-  max?: string;
-}
 
 const PAGE_SIZE = 24;
 
@@ -73,7 +73,7 @@ const PAGE_SIZE = 24;
     TranslocoDirective,
     ItemCard,
     ExternalImport,
-    FacetSelect,
+    ItemFilters,
     ReleaseWhen,
   ],
   template: `
@@ -214,138 +214,14 @@ const PAGE_SIZE = 24;
             @if (borrowedType(); as other) {
               <p class="hint">{{ t('catalog.filtersOf', { type: other }) }}</p>
             }
-            @for (attr of shownFilters(); track attr.key) {
-              @let f = filters()[attr.key] ?? {};
-              @if (attr.type === 'ENUM' || attr.type === 'MULTI_ENUM') {
-                @let options = optionsOf(attr);
-                @if (options.length > CHIPS) {
-                  <!-- Lista larga (ediciones, ilustradores…): se busca escribiendo (ADR-139) -->
-                  <hc-facet-select
-                    [label]="attr.label"
-                    [options]="options"
-                    [selected]="f.values ?? []"
-                    (selectedChange)="setFilter(attr.key, { values: $event })"
-                  />
-                } @else if (options.length) {
-                  <div class="filter">
-                    <span class="hc-filter-title" [class.on]="!!f.values?.length">{{
-                      attr.label
-                    }}</span>
-                    <mat-chip-listbox
-                      multiple
-                      [attr.aria-label]="attr.label"
-                      [value]="f.values ?? []"
-                      (change)="setFilter(attr.key, { values: $event.value })"
-                    >
-                      @for (o of options; track o.value) {
-                        <mat-chip-option [value]="o.value" [class.zero]="o.count === 0">
-                          {{ o.label }}
-                          @if (o.count !== null) {
-                            <span class="facet">{{ o.count }}</span>
-                          }
-                        </mat-chip-option>
-                      }
-                    </mat-chip-listbox>
-                  </div>
-                }
-              }
-              @switch (attr.type) {
-                @case ('ENUM') {}
-                @case ('MULTI_ENUM') {}
-                @case ('BOOLEAN') {
-                  <mat-form-field class="full">
-                    <mat-label>{{ attr.label }}</mat-label>
-                    <mat-select
-                      [value]="f.values?.[0] ?? null"
-                      (selectionChange)="
-                        setFilter(attr.key, { values: $event.value ? [$event.value] : [] })
-                      "
-                    >
-                      <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
-                      @if (facetCount(attr.key, 'true') !== 0) {
-                        <mat-option value="true"
-                          >{{ t('common.yes') }}{{ facetSuffix(attr.key, 'true') }}</mat-option
-                        >
-                      }
-                      @if (facetCount(attr.key, 'false') !== 0) {
-                        <mat-option value="false"
-                          >{{ t('common.no') }}{{ facetSuffix(attr.key, 'false') }}</mat-option
-                        >
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                }
-                @case ('STRING') {
-                  <mat-form-field class="full">
-                    <mat-label>{{ attr.label }}</mat-label>
-                    <input
-                      matInput
-                      [value]="f.text ?? ''"
-                      (input)="setFilter(attr.key, { text: $any($event.target).value }, true)"
-                    />
-                  </mat-form-field>
-                }
-                @case ('TEXT') {
-                  <mat-form-field class="full">
-                    <mat-label>{{ attr.label }}</mat-label>
-                    <input
-                      matInput
-                      [value]="f.text ?? ''"
-                      (input)="setFilter(attr.key, { text: $any($event.target).value }, true)"
-                    />
-                  </mat-form-field>
-                }
-                @case ('URL') {}
-                @case ('ITEM_REF') {}
-                @default {
-                  <div class="filter">
-                    <span class="hc-filter-title" [class.on]="!!(f.min || f.max)"
-                      >{{ attr.label }}{{ attr.type === 'MONEY' ? ' (€)' : '' }}</span
-                    >
-                    <div class="range">
-                      <mat-form-field>
-                        <mat-label>{{ t('catalog.min') }}</mat-label>
-                        <input
-                          matInput
-                          [type]="attr.type === 'DATE' ? 'date' : 'number'"
-                          [value]="f.min ?? ''"
-                          [placeholder]="boundOf(attr, 'min')"
-                          (change)="
-                            setFilter(attr.key, { min: $any($event.target).value, max: f.max })
-                          "
-                        />
-                      </mat-form-field>
-                      <mat-form-field>
-                        <mat-label>{{ t('catalog.max') }}</mat-label>
-                        <input
-                          matInput
-                          [type]="attr.type === 'DATE' ? 'date' : 'number'"
-                          [value]="f.max ?? ''"
-                          [placeholder]="boundOf(attr, 'max')"
-                          (change)="
-                            setFilter(attr.key, { min: f.min, max: $any($event.target).value })
-                          "
-                        />
-                      </mat-form-field>
-                    </div>
-                  </div>
-                }
-              }
-            }
-            @if (collapsible()) {
-              <button
-                mat-button
-                class="more-filters"
-                [attr.aria-expanded]="allFilters()"
-                (click)="allFilters.set(!allFilters())"
-              >
-                <mat-icon>{{ allFilters() ? 'expand_less' : 'expand_more' }}</mat-icon>{{
-                  allFilters()
-                    ? t('catalog.fewerFilters')
-                    : t('catalog.moreFilters', { count: hiddenFilters() })
-                }}
-              </button>
-            }
+            <hc-item-filters
+              [attributes]="filterable()"
+              [filters]="filters()"
+              [facets]="facets()"
+              [bounds]="bounds()"
+              [(all)]="allFilters"
+              (changed)="setFilter($event.key, $event.value, $event.typing)"
+            />
             @if (hasFilters()) {
               <button mat-button (click)="clearFilters()">
                 <mat-icon>filter_alt_off</mat-icon>{{ t('catalog.clear') }}
@@ -473,20 +349,6 @@ const PAGE_SIZE = 24;
         background: var(--mat-sys-surface-container-low);
         border: 1px solid var(--mat-sys-outline-variant);
       }
-      .filter mat-chip-listbox {
-        --mat-chip-container-height: 32px;
-      }
-    }
-    .filter {
-      margin-bottom: 20px;
-    }
-    .range {
-      display: flex;
-      gap: 8px;
-      mat-form-field {
-        flex: 1;
-        min-width: 0;
-      }
     }
     .bar {
       display: flex;
@@ -534,14 +396,6 @@ const PAGE_SIZE = 24;
         color: var(--mat-sys-on-surface-variant);
         font: var(--mat-sys-label-large);
       }
-    }
-    .facet {
-      margin-left: 6px;
-      font: var(--mat-sys-label-small);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .zero {
-      opacity: 0.55;
     }
     .suggestions {
       display: flex;
@@ -596,13 +450,7 @@ export class Catalog {
     return used.length === 1 ? used[0][0] : undefined;
   });
   protected readonly filterable = computed(() =>
-    this.attributes().filter(
-      (a) =>
-        a.filterable &&
-        a.type !== 'URL' &&
-        a.type !== 'ITEM_REF' &&
-        a.key !== this.section()?.attribute,
-    ),
+    this.attributes().filter((a) => isFilterable(a) && a.key !== this.section()?.attribute),
   );
 
   /** Tipo del que salen los filtros: con varios y sin elegir, el que más items tiene. */
@@ -618,40 +466,14 @@ export class Catalog {
       ? null
       : (this.hobbyDetail()?.contentTypes.find((t) => t.code === this.filterType())?.name ?? null),
   );
-  /** Los que sirven con lo que se está viendo: sin ningún valor, el filtro no se enseña. */
-  protected readonly usable = computed(() => {
-    const facets = this.facets();
-    const filters = this.filters();
-    return this.filterable().filter((a) => {
-      const f = filters[a.key];
-      if (f?.values?.length || f?.text || f?.min || f?.max) return true;
-      if (a.type === 'ENUM' || a.type === 'MULTI_ENUM') return this.optionsOf(a).length > 0;
-      if (a.type === 'INTEGER' || a.type === 'DECIMAL' || a.type === 'MONEY') {
-        const b = this.bounds()[a.key];
-        // Con un solo valor posible no hay nada que elegir; sin facetas todavía no se sabe
-        return !Object.keys(facets).length || (!!b && b.min !== b.max);
-      }
-      return true;
-    });
-  });
-  /** Filtros que se ven sin desplegar el resto (y los que estén puestos). */
-  private readonly FIRST = 7;
-  /** Por uno o dos no compensa plegar. */
-  protected readonly collapsible = computed(() => this.usable().length > this.FIRST + 2);
-  protected readonly allFilters = signal(false);
-  protected readonly shownFilters = computed(() => {
-    const all = this.usable();
-    if (this.allFilters() || !this.collapsible()) return all;
-    const used = new Set(this.attrParams().map((p) => p.slice(0, p.indexOf(':'))));
-    return all.filter((a, i) => i < this.FIRST || used.has(a.key));
-  });
-  protected readonly hiddenFilters = computed(
-    () => this.usable().length - this.shownFilters().length,
+  private readonly usable = computed(() =>
+    usableFilters(this.filterable(), this.filters(), this.facets(), this.bounds()),
   );
+  protected readonly allFilters = signal(false);
 
   protected readonly q = signal('');
   protected readonly category = signal<string | null>(null);
-  protected readonly filters = signal<{ [key: string]: FilterValue }>({});
+  protected readonly filters = signal<Filters>({});
   protected readonly sort = signal('');
   /** Cuándo salió: con «Más populares», lo más popular de ese año o mes (ADR-242). */
   protected readonly when = signal('');
@@ -683,9 +505,9 @@ export class Catalog {
   protected readonly loading = signal(false);
   protected readonly view = signal<'grid' | 'list'>('grid');
   /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
-  private readonly facets = signal<Record<string, Record<string, number>>>({});
+  protected readonly facets = signal<Facets>({});
   /** Entre qué valores están las cifras de la búsqueda actual. */
-  private readonly bounds = signal<Record<string, { min: number; max: number }>>({});
+  protected readonly bounds = signal<Bounds>({});
   private readonly typeCounts = signal<Record<string, number> | null>(null);
   /** Ya se sabe qué tipos tienen items (o no se ha podido saber). */
   private readonly countsReady = signal(false);
@@ -879,35 +701,6 @@ export class Catalog {
     return out;
   }
 
-  /** Más opciones que esto y el filtro pasa a ser un campo donde se escribe (ADR-139). */
-  protected readonly CHIPS = 12;
-
-  /**
-   * Filtros orgánicos: solo las opciones que tiene algún item de la búsqueda actual (y las ya
-   * elegidas, para poder quitarlas). Sin facetas (sin tipo elegido) se muestran todas. Una
-   * lista abierta (sin opciones en el schema) toma sus valores de las facetas: los años
-   * de mayor a menor, las demás cifras de menor a mayor y el resto por orden alfabético.
-   */
-  protected optionsOf(attr: AttributeView): FacetOption[] {
-    const selected = this.filters()[attr.key]?.values ?? [];
-    const facet = this.facets()[attr.key];
-    if (!attr.options.length) return facet ? openOptions(facet, selected, attr.key === 'year') : [];
-    return attr.options
-      .map((o) => ({ value: o.value, label: o.label, count: this.facetCount(attr.key, o.value) }))
-      .filter((o) => !facet || (o.count ?? 0) > 0 || selected.includes(o.value));
-  }
-
-  /** Items con ese valor según la búsqueda actual (null si no hay facetas). */
-  protected facetCount(key: string, value: string): number | null {
-    const f = this.facets()[key];
-    return f ? (f[value] ?? 0) : null;
-  }
-
-  protected facetSuffix(key: string, value: string): string {
-    const n = this.facetCount(key, value);
-    return n === null ? '' : ` (${n})`;
-  }
-
   /** Parámetros `attr` (ver GET /items): `clave:v1|v2` o `clave:min..max`. */
   private attrParams(): string[] {
     const params: string[] = [];
@@ -966,14 +759,6 @@ export class Catalog {
       sort: this.sort() || null,
       when: this.when() || null,
     };
-  }
-
-  /** Lo menor o mayor que hay, como pista en el campo vacío. */
-  protected boundOf(attr: AttributeView, side: 'min' | 'max'): string {
-    const b = this.bounds()[attr.key]?.[side];
-    if (b === undefined) return '';
-    const value = attr.type === 'MONEY' ? b / 100 : b;
-    return String(side === 'min' ? Math.floor(value) : Math.ceil(value));
   }
 
   private facetsTurn = 0;

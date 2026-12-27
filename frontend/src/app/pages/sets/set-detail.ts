@@ -25,7 +25,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -51,7 +50,8 @@ import { wishlistSetMissing } from '../../api/fn/sets-controller/wishlist-set-mi
 import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { SetDetailView } from '../../api/models/set-detail-view';
 import { SetMemberView } from '../../api/models/set-member-view';
-import { SetRarityView } from '../../api/models/set-rarity-view';
+import { ItemFiltering } from '../../shared/item-filtering';
+import { ListFilters } from '../../shared/list-filters';
 import { SetSummaryView } from '../../api/models/set-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
@@ -98,7 +98,7 @@ interface CopiesChange {
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
-    MatSelectModule,
+    ListFilters,
     MatSlideToggleModule,
     MatTooltipModule,
     ShareButton,
@@ -357,17 +357,6 @@ interface CopiesChange {
                 }}</mat-button-toggle>
               </mat-button-toggle-group>
             }
-            @if (rarities().length > 1) {
-              <mat-form-field subscriptSizing="dynamic" class="rarity" [class.tucked]="tucked()">
-                <mat-label>{{ t('sets.rarity') }}</mat-label>
-                <mat-select [value]="rarity()" (selectionChange)="rarity.set($event.value)">
-                  <mat-option [value]="null">{{ t('sets.allRarities') }}</mat-option>
-                  @for (r of rarities(); track r.code) {
-                    <mat-option [value]="r.code">{{ rarityText(r) }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            }
           </div>
 
           @if (collects() && !choosing()) {
@@ -391,7 +380,7 @@ interface CopiesChange {
               >
                 {{ t('sets.markMissing') }}
               </button>
-              @if (rarity() !== null && visibleMissing().length) {
+              @if (filtering.narrowed() && visibleMissing().length) {
                 <button mat-button type="button" [disabled]="busy()" (click)="markVisible()">
                   {{ t('sets.markVisible', { count: visibleMissing().length }) }}
                 </button>
@@ -399,94 +388,96 @@ interface CopiesChange {
             </form>
           }
 
-          <p class="muted shown">{{ t('sets.shown', { count: visible().length }) }}</p>
-          <ul class="checklist" role="list">
-            @for (m of visible(); track m.item.id) {
-              <li
-                class="tile"
-                [class.owned]="!choosing() && m.quantity > 0"
-                [class.plain]="!collects()"
-                [class.pick]="choosing()"
-              >
-                @if (choosing()) {
-                  <button
-                    type="button"
-                    class="toggle"
-                    [attr.aria-pressed]="m.item.id === s.cover?.id"
-                    [class.current]="m.item.id === s.cover?.id"
-                    [disabled]="busy() || !m.item.coverUrl"
-                    (click)="chooseCover(m)"
-                  >
-                    <ng-container
-                      [ngTemplateOutlet]="tileBody"
-                      [ngTemplateOutletContext]="{ $implicit: m }"
-                    />
-                  </button>
-                } @else {
-                  <a class="toggle" [routerLink]="['/h', hobby(), 'items', m.item.id]">
-                    <ng-container
-                      [ngTemplateOutlet]="tileBody"
-                      [ngTemplateOutletContext]="{ $implicit: m }"
-                    />
-                  </a>
-                  @if (auth.isAuthenticated()) {
-                    @if (m.quantity > 0) {
-                      <div class="copies" animate.enter="hc-unfold">
+          <hc-list-filters [state]="filtering">
+            <p class="muted shown">{{ t('sets.shown', { count: visible().length }) }}</p>
+            <ul class="checklist" role="list">
+              @for (m of visible(); track m.item.id) {
+                <li
+                  class="tile"
+                  [class.owned]="!choosing() && m.quantity > 0"
+                  [class.plain]="!collects()"
+                  [class.pick]="choosing()"
+                >
+                  @if (choosing()) {
+                    <button
+                      type="button"
+                      class="toggle"
+                      [attr.aria-pressed]="m.item.id === s.cover?.id"
+                      [class.current]="m.item.id === s.cover?.id"
+                      [disabled]="busy() || !m.item.coverUrl"
+                      (click)="chooseCover(m)"
+                    >
+                      <ng-container
+                        [ngTemplateOutlet]="tileBody"
+                        [ngTemplateOutletContext]="{ $implicit: m }"
+                      />
+                    </button>
+                  } @else {
+                    <a class="toggle" [routerLink]="['/h', hobby(), 'items', m.item.id]">
+                      <ng-container
+                        [ngTemplateOutlet]="tileBody"
+                        [ngTemplateOutletContext]="{ $implicit: m }"
+                      />
+                    </a>
+                    @if (auth.isAuthenticated()) {
+                      @if (m.quantity > 0) {
+                        <div class="copies" animate.enter="hc-unfold">
+                          <button
+                            type="button"
+                            mat-icon-button
+                            [attr.aria-label]="
+                              t(m.quantity > 1 ? 'sets.copyLess' : 'sets.removeOne', {
+                                title: m.item.title,
+                              })
+                            "
+                            (click)="m.quantity > 1 ? copies(m, -1) : toggle(m)"
+                          >
+                            <mat-icon>{{ m.quantity > 1 ? 'remove' : 'delete' }}</mat-icon>
+                          </button>
+                          <span>
+                            <span aria-hidden="true">{{ m.quantity }}</span>
+                            <span class="cdk-visually-hidden">{{
+                              t('sets.copies', { count: m.quantity })
+                            }}</span>
+                          </span>
+                          <button
+                            type="button"
+                            mat-icon-button
+                            [disabled]="m.quantity >= 999"
+                            [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
+                            (click)="copies(m, 1)"
+                          >
+                            <mat-icon>add</mat-icon>
+                          </button>
+                        </div>
+                      } @else if (collects()) {
                         <button
                           type="button"
-                          mat-icon-button
-                          [attr.aria-label]="
-                            t(m.quantity > 1 ? 'sets.copyLess' : 'sets.removeOne', {
-                              title: m.item.title,
-                            })
-                          "
-                          (click)="m.quantity > 1 ? copies(m, -1) : toggle(m)"
+                          class="own"
+                          [attr.aria-label]="t('sets.addOneNamed', { title: m.item.title })"
+                          (click)="toggle(m)"
                         >
-                          <mat-icon>{{ m.quantity > 1 ? 'remove' : 'delete' }}</mat-icon>
+                          <mat-icon>add</mat-icon>{{ t('sets.addOne') }}
                         </button>
-                        <span>
-                          <span aria-hidden="true">{{ m.quantity }}</span>
-                          <span class="cdk-visually-hidden">{{
-                            t('sets.copies', { count: m.quantity })
-                          }}</span>
-                        </span>
+                      }
+                      @if (summary()?.mine) {
                         <button
                           type="button"
+                          class="drop"
                           mat-icon-button
-                          [disabled]="m.quantity >= 999"
-                          [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
-                          (click)="copies(m, 1)"
+                          [matTooltip]="t('sets.removeCard')"
+                          [attr.aria-label]="t('sets.removeCardNamed', { title: m.item.title })"
+                          (click)="removeItem(m)"
                         >
-                          <mat-icon>add</mat-icon>
+                          <mat-icon>close</mat-icon>
                         </button>
-                      </div>
-                    } @else if (collects()) {
-                      <button
-                        type="button"
-                        class="own"
-                        [attr.aria-label]="t('sets.addOneNamed', { title: m.item.title })"
-                        (click)="toggle(m)"
-                      >
-                        <mat-icon>add</mat-icon>{{ t('sets.addOne') }}
-                      </button>
-                    }
-                    @if (summary()?.mine) {
-                      <button
-                        type="button"
-                        class="drop"
-                        mat-icon-button
-                        [matTooltip]="t('sets.removeCard')"
-                        [attr.aria-label]="t('sets.removeCardNamed', { title: m.item.title })"
-                        (click)="removeItem(m)"
-                      >
-                        <mat-icon>close</mat-icon>
-                      </button>
+                      }
                     }
                   }
-                }
-              </li>
-            }
-          </ul>
+                </li>
+              }
+            </ul>
+          </hc-list-filters>
           <ng-template #tileBody let-m>
             <span class="cover">
               @if (m.item.coverUrl && !broken().has(m.item.id)) {
@@ -694,9 +685,6 @@ interface CopiesChange {
       flex: 1 1 260px;
       max-width: 420px;
     }
-    .rarity {
-      width: 200px;
-    }
     .filters mat-button-toggle-group {
       max-width: 100%;
       flex-wrap: wrap;
@@ -902,13 +890,11 @@ export class SetDetail implements OnDestroy {
   /** Copias cambiadas que aún no ha confirmado el servidor, por item. */
   private readonly changing = new Map<string, CopiesChange>();
   protected readonly filter = signal<Filter>('all');
-  protected readonly rarity = signal<string | null>(null);
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
   protected readonly broken = signal<Set<string>>(new Set());
 
   protected readonly summary = computed<SetSummaryView | null>(() => this.detail()?.set ?? null);
   protected readonly members = computed<SetMemberView[]>(() => this.detail()?.members ?? []);
-  protected readonly rarities = computed<SetRarityView[]>(() => this.detail()?.rarities ?? []);
   /** Se marca lo que se tiene: con sesión y si el hobby lleva colección (ADR-312). */
   protected readonly collects = computed(() => (this.summary()?.owned ?? null) !== null);
   protected readonly percent = computed(() => setPercent(this.summary() ?? { total: 0 }));
@@ -923,17 +909,28 @@ export class SetDetail implements OnDestroy {
     () => this.phone() && this.auth.isAuthenticated() && this.members().length > 0,
   );
   protected readonly tucked = computed(() => this.tucks() && !this.options());
+  /** Lo que se colecciona, contando lo que tengo de cada cosa. */
+  private readonly entries = computed(() => {
+    const collects = this.collects();
+    return this.members().map((m) => ({ ...m, quantity: collects ? m.quantity : undefined }));
+  });
+  protected readonly filtering = new ItemFiltering(
+    'set',
+    this.entries,
+    computed(() => {
+      const f = this.filter();
+      return this.entries().filter(
+        (m) =>
+          f === 'all' ||
+          (f === 'missing' && !m.quantity) ||
+          (f === 'owned' && !!m.quantity) ||
+          (f === 'duplicates' && (m.quantity ?? 0) > 1),
+      );
+    }),
+  );
   protected readonly visible = computed(() => {
-    const f = this.filter();
-    const r = this.rarity();
-    return this.members().filter(
-      (m) =>
-        (r === null || m.rarity === r) &&
-        (f === 'all' ||
-          (f === 'missing' && m.quantity === 0) ||
-          (f === 'owned' && m.quantity > 0) ||
-          (f === 'duplicates' && m.quantity > 1)),
-    );
+    const byId = new Map(this.members().map((m) => [m.item.id, m]));
+    return this.filtering.shown().map((e) => byId.get(e.item.id)!);
   });
   protected readonly visibleMissing = computed(() =>
     this.visible().filter((m) => m.quantity === 0),
@@ -969,7 +966,7 @@ export class SetDetail implements OnDestroy {
   private suggestTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    keepSignals('set', { filter: this.filter, rarity: this.rarity, detail: this.detail });
+    keepSignals('set', { filter: this.filter, detail: this.detail });
     effect(() => {
       const hobby = this.hobby();
       const key = this.key();
@@ -1024,12 +1021,6 @@ export class SetDetail implements OnDestroy {
 
   protected numberOf(m: SetMemberView): string {
     return this.numbers().get(m.item.id) ?? '';
-  }
-
-  protected rarityText(r: SetRarityView): string {
-    return this.auth.isAuthenticated()
-      ? `${r.label} (${r.owned}/${r.total})`
-      : `${r.label} (${r.total})`;
   }
 
   protected markBroken(id: string): void {

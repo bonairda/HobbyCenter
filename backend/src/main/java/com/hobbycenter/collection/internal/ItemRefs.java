@@ -1,6 +1,8 @@
 package com.hobbycenter.collection.internal;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,6 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
+import com.hobbycenter.configuration.AttributeDef;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ItemCatalog;
@@ -41,6 +44,37 @@ class ItemRefs {
 				FileCatalog.thumbUrl(item.coverFileId()), item.releaseDate(),
 				type.filter(t -> t.setGrouping() != null).map(t -> items.distinction(item)).orElse(null),
 				items.market(item));
+	}
+
+	/**
+	 * Lo que tiene un item en cada atributo por el que filtra el catálogo, para filtrar igual dentro de una
+	 * expansión o una lista (ADR-348). El dinero, en céntimos.
+	 */
+	Map<String, List<String>> facts(ItemSummary item) {
+		Map<String, List<String>> out = new LinkedHashMap<>();
+		if (item.attributes() == null) {
+			return out;
+		}
+		catalog.publishedSchema(item.contentTypeId()).ifPresent(schema -> {
+			for (AttributeDef def : schema.attributes()) {
+				if (def.filterable()) {
+					List<String> values = values(item.attributes().get(def.key()));
+					if (!values.isEmpty()) {
+						out.put(def.key(), values);
+					}
+				}
+			}
+		});
+		return out;
+	}
+
+	private static List<String> values(Object raw) {
+		return switch (raw) {
+			case null -> List.of();
+			case Collection<?> many -> many.stream().filter(java.util.Objects::nonNull).map(String::valueOf).toList();
+			case Map<?, ?> money -> money.get("amount") == null ? List.of() : List.of(String.valueOf(money.get("amount")));
+			default -> String.valueOf(raw).isBlank() ? List.of() : List.of(String.valueOf(raw));
+		};
 	}
 
 	/** Título para ordenar y para el CSV. */

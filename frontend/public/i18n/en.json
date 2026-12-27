@@ -2580,6 +2580,8 @@
     "emptyText": "Set where you are on any item page and you will see it here, sorted."
   },
   "lists": {
+    "search": "Search the list",
+    "sortOwn": "List order",
     "title": "My lists",
     "newName": "List name",
     "private": "Private",
@@ -4495,8 +4497,6 @@
       "owned": "Owned",
       "duplicates": "Duplicates"
     },
-    "rarity": "Rarity",
-    "allRarities": "All rarities",
     "byNumbers": "Mark by numbers",
     "byNumbersHint": "1-20, 35, 14x3",
     "markOwned": "I own them",

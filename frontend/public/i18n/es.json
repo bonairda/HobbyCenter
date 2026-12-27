@@ -2580,6 +2580,8 @@
     "emptyText": "Marca en qué estado vas en cualquier ficha y lo verás aquí ordenado."
   },
   "lists": {
+    "search": "Buscar en la lista",
+    "sortOwn": "Orden de la lista",
     "title": "Mis listas",
     "newName": "Nombre de la lista",
     "private": "Privada",
@@ -4495,8 +4497,6 @@
       "owned": "Las tengo",
       "duplicates": "Repetidas"
     },
-    "rarity": "Rareza",
-    "allRarities": "Todas las rarezas",
     "byNumbers": "Marcar por números",
     "byNumbersHint": "1-20, 35, 14x3",
     "markOwned": "Las tengo",

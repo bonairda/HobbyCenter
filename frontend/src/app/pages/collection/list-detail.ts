@@ -1,5 +1,6 @@
 import { SmallImage } from '../../shared/small-image';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
@@ -43,10 +44,14 @@ import { EmptyState } from '../../shared/states';
 import { QuickAdd } from '../../shared/quick-add';
 import { ShareButton } from '../../shared/share-button';
 import { Loading } from '../../shared/loading';
+import { ItemFiltering } from '../../shared/item-filtering';
+import { ListFilters } from '../../shared/list-filters';
 @Component({
   selector: 'hc-list-detail',
   imports: [
     Loading,
+    ListFilters,
+    NgTemplateOutlet,
     SmallImage,
     QuickAdd,
     EmptyState,
@@ -184,63 +189,72 @@ import { Loading } from '../../shared/loading';
             [text]="l.canEdit ? t('lists.emptyMine') : undefined"
           />
         }
-        <ol
-          class="entries"
-          cdkDropList
-          [cdkDropListDisabled]="!l.canEdit"
-          (cdkDropListDropped)="drop($event)"
-        >
-          @for (e of l.items; track e.item.id; let i = $index) {
-            <!-- Lo que se quita sale deslizándose (ADR-171) -->
-            <li class="entry" cdkDrag animate.leave="hc-leave-row">
-              @if (l.canEdit) {
-                <mat-icon class="handle" cdkDragHandle>drag_indicator</mat-icon>
-              }
-              @if (l.ranked) {
-                <span class="rank">{{ i + 1 }}</span>
-              }
-              @if (e.item.coverUrl) {
-                <img [src]="e.item.coverUrl | smallImage" alt="" />
-              }
-              <div class="text">
-                <a [routerLink]="['/h', e.item.hobby, 'items', e.item.id]">{{ e.item.title }}</a>
-                <span class="meta">
-                  {{ e.item.contentTypeName }}
-                  @if (e.item.detail) {
-                    · {{ e.item.detail }}
-                  }
-                  @if (e.addedBy && e.addedBy !== me()) {
-                    · {{ t('lists.addedBy', { user: e.addedBy }) }}
-                  }
-                </span>
-                @if (e.note) {
-                  <span class="note">{{ e.note }}</span>
+        <ng-template #entries>
+          <ol
+            class="entries"
+            cdkDropList
+            [cdkDropListDisabled]="!canSort()"
+            (cdkDropListDropped)="drop($event)"
+          >
+            @for (e of filtering.shown(); track e.item.id) {
+              <!-- Lo que se quita sale deslizándose (ADR-171) -->
+              <li class="entry" cdkDrag animate.leave="hc-leave-row">
+                @if (canSort()) {
+                  <mat-icon class="handle" cdkDragHandle>drag_indicator</mat-icon>
                 }
-              </div>
-              <hc-quick-add
-                [itemId]="e.item.id"
-                [hobby]="e.item.hobby"
-                [contentType]="e.item.contentType"
-                [title]="e.item.title"
-                [releaseDate]="e.item.releaseDate"
-              />
-              @if (canDonate(l, e.item.id)) {
-                <button mat-stroked-button (click)="donate(l, e.item.id, e.item.title)">
-                  <mat-icon>volunteer_activism</mat-icon>{{ t('donations.give') }}
-                </button>
-              }
-              @if (l.canEdit) {
-                <button
-                  mat-icon-button
-                  (click)="removeItem(e.item.id)"
-                  [attr.aria-label]="t('common.delete')"
-                >
-                  <mat-icon>close</mat-icon>
-                </button>
-              }
-            </li>
-          }
-        </ol>
+                @if (l.ranked) {
+                  <span class="rank">{{ places().get(e.item.id) }}</span>
+                }
+                @if (e.item.coverUrl) {
+                  <img [src]="e.item.coverUrl | smallImage" alt="" />
+                }
+                <div class="text">
+                  <a [routerLink]="['/h', e.item.hobby, 'items', e.item.id]">{{ e.item.title }}</a>
+                  <span class="meta">
+                    {{ e.item.contentTypeName }}
+                    @if (e.item.detail) {
+                      · {{ e.item.detail }}
+                    }
+                    @if (e.addedBy && e.addedBy !== me()) {
+                      · {{ t('lists.addedBy', { user: e.addedBy }) }}
+                    }
+                  </span>
+                  @if (e.note) {
+                    <span class="note">{{ e.note }}</span>
+                  }
+                </div>
+                <hc-quick-add
+                  [itemId]="e.item.id"
+                  [hobby]="e.item.hobby"
+                  [contentType]="e.item.contentType"
+                  [title]="e.item.title"
+                  [releaseDate]="e.item.releaseDate"
+                />
+                @if (canDonate(l, e.item.id)) {
+                  <button mat-stroked-button (click)="donate(l, e.item.id, e.item.title)">
+                    <mat-icon>volunteer_activism</mat-icon>{{ t('donations.give') }}
+                  </button>
+                }
+                @if (l.canEdit) {
+                  <button
+                    mat-icon-button
+                    (click)="removeItem(e.item.id)"
+                    [attr.aria-label]="t('common.delete')"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                }
+              </li>
+            }
+          </ol>
+        </ng-template>
+        @if (l.items.length > 1) {
+          <hc-list-filters [state]="filtering">
+            <ng-container [ngTemplateOutlet]="entries" />
+          </hc-list-filters>
+        } @else {
+          <ng-container [ngTemplateOutlet]="entries" />
+        }
       } @else {
         <hc-loading />
       }
@@ -362,6 +376,16 @@ export class ListDetail {
   readonly id = input.required<string>();
   protected readonly list = signal<ListDetailView | null>(null);
   protected readonly itemIds = computed(() => (this.list()?.items ?? []).map((e) => e.item.id));
+  protected readonly filtering = new ItemFiltering(
+    'list',
+    computed(() => this.list()?.items ?? []),
+  );
+  /** Se ordena a mano viéndola entera y en su orden. */
+  protected readonly canSort = computed(
+    () => !!this.list()?.canEdit && !this.filtering.narrowed() && !this.filtering.sort(),
+  );
+  /** Su puesto en la lista, también al filtrar. */
+  protected readonly places = computed(() => new Map(this.itemIds().map((id, i) => [id, i + 1])));
   protected readonly notFound = signal(false);
   protected readonly editing = signal(false);
   protected readonly copying = signal(false);

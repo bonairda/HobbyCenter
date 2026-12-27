@@ -69,6 +69,9 @@ class SetsTests {
 			assertThat(json).extractingPath("$.members[*].item.id")
 				.isEqualTo(List.of(two.toString(), ten.toString(), tenA.toString()));
 			assertThat(json).extractingPath("$.members[0].rarityLabel").isIn("Común", "Common");
+			// Con lo que filtra el catálogo, para filtrar también aquí (ADR-348)
+			assertThat(json).extractingPath("$.members[0].facts.rarity").isEqualTo(List.of("COMMON"));
+			assertThat(json).extractingPath("$.members[0].facts.set").isEqualTo(List.of("Prueba " + tag));
 			assertThat(json).extractingPath("$.set.owned").isEqualTo(0);
 			assertThat(json).extractingPath("$.rarities[*].code").isEqualTo(List.of("COMMON", "RARE", "MYTHIC"));
 		});
@@ -472,6 +475,13 @@ class SetsTests {
 		send(ana, "PUT", "/api/v1/me/lists/" + listId + "/items/" + a, "{}");
 		send(ana, "PUT", "/api/v1/me/lists/" + listId + "/items/" + b, "{}");
 		String key = "list:" + listId;
+		price(a, "Rare Holo", 1250);
+		assertThat(send(ana, "GET", "/api/v1/lists/" + listId, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.items[*].facts.set[0]")
+				.isEqualTo(List.of("Set A " + tag, "Set B " + tag));
+			assertThat(json).extractingPath("$.items[0].facts.marketPrice").isEqualTo(List.of("1250"));
+			assertThat(json).doesNotHavePath("$.items[1].facts.marketPrice");
+		});
 		assertThat(send(ana, "GET", "/api/v1/me/lists", null)).bodyJson()
 			.extractingPath("$[?(@.id=='" + listId + "')].set")
 			.isEqualTo(List.of(true));

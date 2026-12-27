@@ -4,6 +4,9 @@
 import { CollectionItemRef } from '../models/collection-item-ref';
 export interface ListEntryView {
   addedBy?: string;
+  facts: {
+[key: string]: Array<string>;
+};
   item: CollectionItemRef;
   note?: string;
   position: number;

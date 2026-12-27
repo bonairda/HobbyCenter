@@ -161,7 +161,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | PATCH/DELETE | `/me/lists/{id}` | 🔐 dueño | Editar / borrar |
 | PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 dueño o con permiso para editar ⭐ `lists.max_items_per_list` | Añadir (al final; `{note?}`) / quitar. 422 `wrong-hobby` |
 | PUT | `/me/lists/{id}/order` | 🔐 dueño o con permiso para editar | `{itemIds}`: esos primero, en ese orden |
-| GET | `/lists/{id}` | 🔓 si pública · dueño · con quien se comparte | Lista con sus items (404 si no se puede ver). `canEdit`, `shared` |
+| GET | `/lists/{id}` | 🔓 si pública · dueño · con quien se comparte | Lista con sus items (404 si no se puede ver). `canEdit`, `shared`; cada item lleva `facts`, sus valores en los atributos filtrables ([ADR-348](08-registro-decisiones.md#adr-348)) |
 | GET | `/me/shared-lists?itemId=` | 🔐 | Listas que otras personas comparten conmigo, con `canEdit` y su dueño ([ADR-141](08-registro-decisiones.md#adr-141)) |
 | DELETE | `/me/shared-lists/{id}` | 🔐 | Dejar de tener acceso |
 | GET | `/me/saved-lists?itemId=` | 🔐 | Listas de otras personas que me he guardado, con su dueño ([ADR-160](08-registro-decisiones.md#adr-160)) |
@@ -568,7 +568,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/items/{itemId}/price-history` | 🔓 | `{estimate: {valueCents, currency, basis: SALES\|ASKING, samples}, currency, weeks: [{week, medianCents, samples}]}` ([ADR-100](08-registro-decisiones.md#adr-100)) |
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`); cuenta ventas, Cardmarket y lo que se pide, en ese orden ([ADR-179](08-registro-decisiones.md#adr-179)); se apunta cada día aunque no se consulte ([ADR-181](08-registro-decisiones.md#adr-181)) |
 | GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
-| GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
+| GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto); cada item lleva `facts`, sus valores en los atributos filtrables ([ADR-348](08-registro-decisiones.md#adr-348)) |
 | GET | `/me/sets?hobby=&section=` | 🔐 | La sección «Listas»: expansiones y series que sigo o he empezado y todas mis listas, también las vacías; primero los objetivos. Las normales llevan `plain: true` y cuentan solo lo de ese hobby ([ADR-177](08-registro-decisiones.md#adr-177)) |
 | PUT | `/me/sets/{key}/follow` | 🔐 | `{goal, goalDue?, alertOnSale}` → `SetSummaryView`. Como mucho 200 (422 `too-many-sets`); `goalDue` no puede ser pasada |
 | DELETE | `/me/sets/{key}/follow` | 🔐 | Deja de seguirlo → 204 |
