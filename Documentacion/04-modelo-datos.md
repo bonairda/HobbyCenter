@@ -28,7 +28,7 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 **profiles** [F2] *[A][V]* — `user_id uuid PK FK users`, `display_name varchar(60)`, `bio varchar(500)`, `avatar_file_id uuid`, `banner_file_id uuid`, `avatar_frame varchar(20) null` (marco elegido, V147, [ADR-314](08-registro-decisiones.md#adr-314)), `location varchar(100)`, `visibility varchar(20)` (`PUBLIC, FRIENDS, PRIVATE`).
 
-**user_settings** [F2] *[A]* — `user_id uuid PK FK users`, `language varchar(5)` (`es`), `theme varchar(10)` (`SYSTEM, LIGHT, DARK`), `timezone varchar(50)`, `privacy jsonb` (qué se muestra: colección, wishlist, actividad), `preferences jsonb`.
+**user_settings** [F2] *[A]* — `user_id uuid PK FK users`, `language varchar(5)` (`es`), `theme varchar(10)` (`SYSTEM, LIGHT, DARK`), `timezone varchar(50)`, `privacy jsonb` (qué se muestra: colección, wishlist, actividad), `preferences jsonb` (`appearance`, `home`, `hobbyDashboards` y `start`, [ADR-347](08-registro-decisiones.md#adr-347)).
 
 **roles** [F2] — `id`, `code varchar(50)` único (`USER, MODERATOR, ADMIN, SUPER_ADMIN`), `name_i18n jsonb`.
 

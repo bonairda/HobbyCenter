@@ -211,9 +211,13 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED) int totalElements) {
 	}
 
-	/** @param addedBy quién lo puso; solo para quien participa en la lista */
+	/**
+	 * @param addedBy quién lo puso; solo para quien participa en la lista
+	 * @param facts sus valores en los atributos por los que se filtra (ADR-348)
+	 */
 	record ListEntryView(@Schema(requiredMode = REQUIRED) int position, String note,
-			@Schema(requiredMode = REQUIRED) CollectionItemRef item, String addedBy) {
+			@Schema(requiredMode = REQUIRED) CollectionItemRef item, String addedBy,
+			@Schema(requiredMode = REQUIRED) Map<String, List<String>> facts) {
 	}
 
 	record ListDetailView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,

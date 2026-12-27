@@ -9,6 +9,8 @@ export interface FacetOption {
   value: string;
   label: string;
   count: number | null;
+  /** De ellos, los que tengo (en una expansión). */
+  owned?: number;
 }
 
 /** Opciones que se enseñan a la vez en la lista: el resto aparece al escribir. */
@@ -57,7 +59,9 @@ const SHOWN = 100;
           <mat-option [value]="o.value">
             {{ o.label }}
             @if (o.count !== null) {
-              <span class="count">{{ o.count }}</span>
+              <span class="count">{{
+                o.owned === undefined ? o.count : o.owned + '/' + o.count
+              }}</span>
             }
           </mat-option>
         }

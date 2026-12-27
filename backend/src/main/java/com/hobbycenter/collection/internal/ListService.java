@@ -330,7 +330,8 @@ class ListService {
 			if (item != null && (item.published() || mine)) {
 				entries.add(new ListEntryView(position++, row.note(), refs.ref(item),
 						row.addedBy() == null || !authors.containsKey(row.addedBy()) ? null
-								: authors.get(row.addedBy()).username()));
+								: authors.get(row.addedBy()).username(),
+						refs.facts(item)));
 			}
 		}
 		return new ListDetailView(list.getId(), list.getName(), list.getDescription(), list.getVisibility().name(),

@@ -73,6 +73,22 @@
     "everyCategory": "Todas",
     "announcements": "Anuncios"
   },
+  "shortcuts": {
+    "title": "Accesos rápidos",
+    "open": "Al abrir la app, ir a",
+    "last": "Último hobby que usé",
+    "from": "Elegir de",
+    "general": "General",
+    "add": "Añadir",
+    "up": "Subir «{{name}}»",
+    "remove": "Quitar «{{name}}»",
+    "done": "Listo",
+    "full": "Caben {{max}}: quita uno antes",
+    "pin": "Fijar en Inicio",
+    "unpin": "Quitar de Inicio",
+    "pinned": "Fijado en Inicio",
+    "unpinned": "Quitado de Inicio"
+  },
   "notFound": {
     "title": "Página no encontrada",
     "text": "La página que buscas no existe o todavía no está disponible.",
@@ -2564,6 +2580,8 @@
     "emptyText": "Marca en qué estado vas en cualquier ficha y lo verás aquí ordenado."
   },
   "lists": {
+    "search": "Buscar en la lista",
+    "sortOwn": "Orden de la lista",
     "title": "Mis listas",
     "newName": "Nombre de la lista",
     "private": "Privada",
@@ -4479,8 +4497,6 @@
       "owned": "Las tengo",
       "duplicates": "Repetidas"
     },
-    "rarity": "Rareza",
-    "allRarities": "Todas las rarezas",
     "byNumbers": "Marcar por números",
     "byNumbersHint": "1-20, 35, 14x3",
     "markOwned": "Las tengo",

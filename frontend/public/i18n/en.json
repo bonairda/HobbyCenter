@@ -73,6 +73,22 @@
     "everyCategory": "All",
     "announcements": "Announcements"
   },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "open": "When the app opens, go to",
+    "last": "Last hobby I used",
+    "from": "Choose from",
+    "general": "General",
+    "add": "Add",
+    "up": "Move “{{name}}” up",
+    "remove": "Remove “{{name}}”",
+    "done": "Done",
+    "full": "Only {{max}} fit: remove one first",
+    "pin": "Pin to Home",
+    "unpin": "Remove from Home",
+    "pinned": "Pinned to Home",
+    "unpinned": "Removed from Home"
+  },
   "notFound": {
     "title": "Page not found",
     "text": "The page you are looking for does not exist or is not available yet.",
@@ -2564,6 +2580,8 @@
     "emptyText": "Set where you are on any item page and you will see it here, sorted."
   },
   "lists": {
+    "search": "Search the list",
+    "sortOwn": "List order",
     "title": "My lists",
     "newName": "List name",
     "private": "Private",
@@ -4479,8 +4497,6 @@
       "owned": "Owned",
       "duplicates": "Duplicates"
     },
-    "rarity": "Rarity",
-    "allRarities": "All rarities",
     "byNumbers": "Mark by numbers",
     "byNumbersHint": "1-20, 35, 14x3",
     "markOwned": "I own them",

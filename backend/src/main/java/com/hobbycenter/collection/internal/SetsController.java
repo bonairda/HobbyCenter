@@ -64,10 +64,12 @@ class SetsController {
 	/**
 	 * @param quantity copias que tiene quien mira (0 si no lo tiene)
 	 * @param rarityLabel etiqueta de la rareza en el idioma pedido
+	 * @param facts sus valores en los atributos por los que se filtra (ADR-348)
 	 */
 	record SetMemberView(@Schema(requiredMode = REQUIRED) CollectionItemRef item, String number, String rarity,
 			String rarityLabel, @Schema(requiredMode = REQUIRED) int quantity,
-			@Schema(requiredMode = REQUIRED) boolean inWishlist) {
+			@Schema(requiredMode = REQUIRED) boolean inWishlist,
+			@Schema(requiredMode = REQUIRED) Map<String, List<String>> facts) {
 	}
 
 	record SetRarityView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label,
@@ -205,7 +207,7 @@ class SetsController {
 	private SetMemberView member(Member m, ItemSummary item, Detail d) {
 		return new SetMemberView(refs.ref(item), m.number(), m.rarity(),
 				m.rarity() == null ? null : d.rarityLabels().getOrDefault(m.rarity(), m.rarity()),
-				d.mine().quantities().getOrDefault(m.itemId(), 0), d.mine().wished().contains(m.itemId()));
+				d.mine().quantities().getOrDefault(m.itemId(), 0), d.mine().wished().contains(m.itemId()), refs.facts(item));
 	}
 
 	private SetSummaryView summary(Progress p) {

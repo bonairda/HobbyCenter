@@ -3868,3 +3868,18 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Al entrar:** el logo se monta pieza a pieza. Está en `index.html`, con los estilos en `styles/loading.scss`, para que salga antes que Angular. `core/splash.ts` lo quita con la primera pantalla o si no hay conexión, y nunca antes de 0,75 s, lo que tarda en montarse. No recibe toques. Al volver de una actualización deja su sitio a la suya ([ADR-311](#adr-311)).
 - **Datos:** `hc-loading`, tres cartas que saltan por turnos; `small` en un botón y `floating` encima de algo que ya se ve, sin moverlo. No sale si la espera es muy corta. También avisa si la pantalla siguiente tarda. Las siluetas (`hc-skeleton-grid`) siguen, con el brillo del color de la app pasando de una a otra.
 - **Consecuencias:** nada de `mat-spinner` ni de `mat-progress-bar` indeterminada; la barra, solo para un avance que se conoce. Una pantalla que espera sus datos lleva su `@else` con `hc-loading`. Con «Movimiento reducido» todo queda quieto.
+
+### ADR-347 · Por dónde se empieza y accesos rápidos <a id="adr-347"></a>
+
+- **Contexto:** todo el mundo entraba por Inicio, aunque solo usara un hobby, y llegar a lo de siempre eran varios toques.
+- **Al abrir la app:** Inicio, un hobby (con su sección, si se divide) o el último que se usó en ese dispositivo. Se elige en Ajustes → Apariencia. Abrir es la primera pantalla de la visita (`openingGuard` en `/`, marca `hc.opened` en `sessionStorage`): después, el botón Inicio lleva a Inicio, y un enlace o un aviso abre lo suyo. Si el hobby ya no está, Inicio.
+- **Accesos rápidos:** hasta 8 en Inicio, ordenados por la persona. Se eligen en su diálogo o con «Fijar en Inicio», en el menú de la foto, desde cualquier pantalla: un solo sitio en lugar de repetirlo en los ⋮ de cada una. A quien acaba de llegar no le salen.
+- **Datos:** `user_settings.preferences.start` (`open`, `hobby`, `section`, `shortcuts`). El nombre y el icono salen del menú, así siguen al idioma y a lo que cambie la administración; se guarda un nombre solo para lo que no está en él (una lista, una comunidad).
+- **Consecuencias:** `StartService` va en la carga inicial y solo decide con qué se abre; lo que cambia algo está en `ShortcutsService`, que se carga al usarlo. Un sitio nuevo del menú se puede elegir sin hacer nada.
+
+### ADR-348 · Los filtros del catálogo, en expansiones y listas <a id="adr-348"></a>
+
+- **Contexto:** dentro de una expansión solo se podía filtrar por rareza, y en una lista propia por nada.
+- **Decisión:** el mismo panel (`hc-item-filters`) en el catálogo, en una expansión y en una lista, con buscador y orden. Las dos últimas ya tienen todo cargado, así que filtran en el navegador (`ItemFiltering`, con `hc-list-filters` alrededor), sin pedir nada más: el servidor manda con cada item sus valores en los atributos filtrables (`facts`).
+- **Qué filtros salen:** los del tipo de lo que hay, si sirven para elegir. Si todos comparten el valor, el filtro no sale: dentro de una expansión no está «Expansión», y en una lista con varias, sí. Con cosas de varios tipos se juntan los de todos.
+- **Consecuencias:** en una expansión que se colecciona, cada opción dice cuántas se tienen («3/10»), y sustituye al selector de rareza. Una lista se ordena a mano solo entera y en su orden. Un atributo `filterable` nuevo sale en los tres sitios sin tocar nada.

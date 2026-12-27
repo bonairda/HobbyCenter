@@ -3,6 +3,9 @@
 
 import { CollectionItemRef } from '../models/collection-item-ref';
 export interface SetMemberView {
+  facts: {
+[key: string]: Array<string>;
+};
   inWishlist: boolean;
   item: CollectionItemRef;
   number?: string;

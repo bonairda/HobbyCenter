@@ -1,3 +1,4 @@
+import { openingGuard } from './core/navigation/start.service';
 import { sectionGuard } from './core/navigation/hobby-sections.service';
 import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
@@ -10,7 +11,12 @@ export const routes: Routes = [
     component: Shell,
     canActivateChild: [memberGuard],
     children: [
-      { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [openingGuard],
+        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+      },
 
       // Hobbies (configurados desde administración, Fase 3)
       {

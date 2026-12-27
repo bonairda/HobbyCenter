@@ -146,7 +146,8 @@ public class AccountService {
 
 	/** Guarda preferencias de la interfaz (ya validadas): apariencia e inicio. */
 	@Transactional
-	public UserSettings updatePreferences(UUID userId, Map<String, Object> appearance, Map<String, Object> home) {
+	public UserSettings updatePreferences(UUID userId, Map<String, Object> appearance, Map<String, Object> home,
+			Map<String, Object> start) {
 		activeUser(userId);
 		UserSettings current = settings.findById(userId).orElseThrow();
 		if (appearance != null) {
@@ -154,6 +155,9 @@ public class AccountService {
 		}
 		if (home != null) {
 			current.setPreference("home", home);
+		}
+		if (start != null) {
+			current.setPreference("start", start);
 		}
 		return current;
 	}

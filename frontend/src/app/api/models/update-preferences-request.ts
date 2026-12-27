@@ -4,8 +4,10 @@
 import { AppearanceView } from '../models/appearance-view';
 import { HobbyDashboardChoice } from '../models/hobby-dashboard-choice';
 import { HomeView } from '../models/home-view';
+import { StartView } from '../models/start-view';
 export interface UpdatePreferencesRequest {
   appearance?: AppearanceView;
   hobbyDashboard?: HobbyDashboardChoice;
   home?: HomeView;
+  start?: StartView;
 }

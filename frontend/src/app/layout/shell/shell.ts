@@ -52,6 +52,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';
 import { nextRafflePopup } from '../../api/fn/raffle-controller/next-raffle-popup';
 import { AuthService } from '../../core/auth/auth.service';
+import type { ShortcutsService } from '../../core/navigation/shortcuts.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -247,6 +248,11 @@ export class Shell {
   protected readonly openHobbies = signal(readSet(OPEN_HOBBIES_KEY));
   /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
   protected readonly currentHobby = signal<string | null>(null);
+  /** La pantalla de ahora, para fijarla en Inicio; Inicio no se fija en sí mismo. */
+  protected readonly here = signal<{ route: string; section?: string; pinned: boolean } | null>(
+    null,
+  );
+  private shortcuts?: ShortcutsService;
   /** Dentro de una comunidad (/c/…) se está en «Comunidades», aunque su ruta no cuelgue de ahí. */
   protected readonly inCommunity = signal(location.pathname.startsWith('/c/'));
   /** El hobby en el que estás, con sus secciones para las pestañas. */
@@ -319,6 +325,24 @@ export class Shell {
         active: this.currentHobby() === h.slug,
       })),
   );
+  protected async lookHere(): Promise<void> {
+    const { ShortcutsService } = await import('../../core/navigation/shortcuts.service');
+    this.shortcuts ??= this.injector.get(ShortcutsService);
+    const here = this.shortcuts.shortcutOf(location.pathname);
+    this.here.set(here.route === '/' ? null : { ...here, pinned: this.shortcuts.pinned(here) });
+  }
+
+  /** Con el título de la pantalla, por si no está en el menú (una lista, una comunidad…). */
+  protected pinHere(): void {
+    const here = this.here();
+    if (!here || !this.shortcuts) return;
+    const label = document.querySelector('.shell__main h1')?.textContent?.trim().slice(0, 80);
+    const { route, section, pinned } = here;
+    if (this.shortcuts.toggle({ route, section, label: label || undefined })) {
+      this.shortcuts.say(pinned ? 'shortcuts.unpinned' : 'shortcuts.pinned');
+    }
+  }
+
   protected readonly shopTiles = computed<MenuTile[]>(() =>
     this.shops.menu().map((i) => ({
       id: i.id,

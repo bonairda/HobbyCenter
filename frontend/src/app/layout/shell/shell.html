@@ -326,7 +326,7 @@
             mat-icon-button
             class="shell__avatar"
             [matMenuTriggerFor]="userMenu"
-            (menuOpened)="countAdminWork()"
+            (menuOpened)="countAdminWork(); lookHere()"
             [attr.aria-label]="t('shell.userMenu')"
           >
             @if (shops.active(); as s) {
@@ -404,6 +404,12 @@
                   }
                 </a>
               }
+            }
+            <!-- La pantalla en la que se está, a los accesos rápidos de Inicio (ADR-347) -->
+            @if (here(); as h) {
+              <button mat-menu-item (click)="pinHere()">
+                <mat-icon>push_pin</mat-icon>{{ t(h.pinned ? 'shortcuts.unpin' : 'shortcuts.pin') }}
+              </button>
             }
             <!-- Idioma y tema juntos: se tocan poco (ADR-169) -->
             <button mat-menu-item [matMenuTriggerFor]="prefsMenu">
