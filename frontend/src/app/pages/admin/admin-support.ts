@@ -6,7 +6,6 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -16,6 +15,7 @@ import { AdminSupportTicketRow } from '../../api/models/admin-support-ticket-row
 import { problemKey } from '../../core/errors/problem';
 import { EmptyState } from '../../shared/states';
 import { SUPPORT_KINDS, SupportCard, SupportKind } from '../support/support-bits';
+import { Loading } from '../../shared/loading';
 
 /** Cola de ideas, errores y ayuda (/admin/support, ADR-122): lo que espera al equipo, primero. */
 @Component({
@@ -27,7 +27,7 @@ import { SUPPORT_KINDS, SupportCard, SupportKind } from '../support/support-bits
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     MatSelectModule,
     TranslocoDirective,
     EmptyState,
@@ -90,7 +90,7 @@ import { SUPPORT_KINDS, SupportCard, SupportKind } from '../support/support-bits
           </button>
         }
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

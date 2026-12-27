@@ -28,6 +28,7 @@ import { MarketMenu, MarketPlace } from './market-menu';
 import { SellPick } from './sell-pick';
 import { ShopMarket } from '../shop/shop-extras';
 import { Pager } from '../../shared/pager';
+import { Loading } from '../../shared/loading';
 
 const PAGE = 24;
 
@@ -46,6 +47,7 @@ function cents(value: number | null): number | undefined {
 @Component({
   selector: 'hc-marketplace',
   imports: [
+    Loading,
     Pager,
     MarketMenu,
     SellPick,
@@ -309,6 +311,8 @@ function cents(value: number | null): number | undefined {
         @if (d.totalPages > 1) {
           <hc-pager [page]="d.page" [pages]="d.totalPages" (pageChange)="load($event)" />
         }
+      } @else {
+        <hc-loading />
       }
       <p class="muted small disclaimer">
         <mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}

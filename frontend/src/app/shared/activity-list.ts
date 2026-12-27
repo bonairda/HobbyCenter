@@ -1,7 +1,6 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../api/api';
 import { getMyFeed } from '../api/fn/activity-controller/get-my-feed';
@@ -10,6 +9,7 @@ import { ActivityPage } from '../api/models/activity-page';
 import { ActivityView } from '../api/models/activity-view';
 import { ActivityCard } from './activity-card';
 import { EmptyState } from './states';
+import { Loading } from './loading';
 
 /**
  * Lista paginada por cursor: el feed propio (sin {@code username}) o la actividad de
@@ -17,14 +17,7 @@ import { EmptyState } from './states';
  */
 @Component({
   selector: 'hc-activity-list',
-  imports: [
-    MatButtonModule,
-    MatProgressBarModule,
-    RouterLink,
-    TranslocoDirective,
-    ActivityCard,
-    EmptyState,
-  ],
+  imports: [MatButtonModule, Loading, RouterLink, TranslocoDirective, ActivityCard, EmptyState],
   template: `
     <ng-container *transloco="let t">
       <div class="list">
@@ -33,7 +26,7 @@ import { EmptyState } from './states';
         }
       </div>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading floating />
       }
       @if (!loading() && activities().length === 0) {
         @if (username()) {

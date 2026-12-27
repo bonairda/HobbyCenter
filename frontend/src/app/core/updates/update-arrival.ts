@@ -41,6 +41,8 @@ export class UpdateArrival {}
 export function showArrival(app: ApplicationRef): void {
   const view = createComponent(UpdateArrival, { environmentInjector: app.injector });
   app.attachView(view.hostView);
+  // Esta animación ocupa el sitio de la de entrar
+  document.querySelector('.hc-splash')?.remove();
   document.body.append(view.location.nativeElement);
   setTimeout(() => view.destroy(), ARRIVAL_MS);
 }

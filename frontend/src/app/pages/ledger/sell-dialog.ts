@@ -7,7 +7,6 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
@@ -27,6 +26,7 @@ import { Sold } from '../../shared/sold';
 import { DealPrice, percentOf } from './deal';
 import { cents, today } from './day';
 import { splitPurchase } from './split';
+import { Loading } from '../../shared/loading';
 
 interface Line {
   mine: UserItemView;
@@ -50,7 +50,7 @@ interface Line {
     MatButtonModule,
     MatDialogModule,
     MatIconModule,
-    MatProgressBarModule,
+    Loading,
     SmallImage,
     TranslocoDirective,
   ],
@@ -59,7 +59,7 @@ interface Line {
       <h2 mat-dialog-title>{{ t('deal.sell.title', { count: lines().length || 1 }) }}</h2>
       <mat-dialog-content>
         @if (loading()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+          <hc-loading />
         }
         <ul>
           @for (l of lines(); track l.mine.itemId) {

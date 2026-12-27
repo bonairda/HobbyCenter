@@ -7,7 +7,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -36,6 +35,7 @@ import { LedgerNav } from './ledger-nav';
 import { LedgerStore } from './ledger-store';
 import { TradeChart } from './trade-chart';
 import { openTradeDialog, tradeKind } from './trade-dialog';
+import { Loading } from '../../shared/loading';
 
 const SIZE = 20;
 
@@ -57,7 +57,7 @@ const SIZE = 20;
     MatIconModule,
     MatInputModule,
     MatMenuModule,
-    MatProgressBarModule,
+    Loading,
     RouterLink,
     TradeChart,
     TranslocoDirective,
@@ -87,7 +87,7 @@ const SIZE = 20;
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!stats()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
 
       @if (stats(); as s) {
@@ -270,7 +270,7 @@ const SIZE = 20;
                   <p class="muted">{{ t('ledger.trades.tooSoon') }}</p>
                 }
               } @else {
-                <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+                <hc-loading />
               }
             }
           </article>

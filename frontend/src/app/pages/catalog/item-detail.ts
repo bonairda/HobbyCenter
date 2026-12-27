@@ -86,9 +86,11 @@ interface AttributeRow {
 
 /** Detalle de item (/h/:hobby/items/:id): atributos, imágenes, relaciones y moderación. */
 import { ShopOffers } from '../shop/shop-extras';
+import { Loading } from '../../shared/loading';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    Loading,
     BackLink,
     CoverPlaceholder,
     DropImages,
@@ -500,6 +502,8 @@ import { ShopOffers } from '../shop/shop-extras';
             <mat-icon>delete</mat-icon>{{ t('item.withdraw') }}
           </button>
         }
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

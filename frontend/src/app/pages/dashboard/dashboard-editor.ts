@@ -8,7 +8,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -36,6 +35,7 @@ import { SECTION, Scope, isNested, scopesOf, widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 import { MONEY_PERIODS } from '../../shared/money-period';
 import { Dialogs } from '../../shared/dialogs';
+import { Loading } from '../../shared/loading';
 
 /** Widget en edición. {@code key} identifica la tarjeta aunque aún no tenga id. */
 interface EditWidget {
@@ -76,7 +76,7 @@ const HEIGHTS = [1, 2, 3, 4];
     MatIconModule,
     MatInputModule,
     MatMenuModule,
-    MatProgressBarModule,
+    Loading,
     MatSelectModule,
     MatSlideToggleModule,
     MatTooltipModule,
@@ -86,7 +86,7 @@ const HEIGHTS = [1, 2, 3, 4];
   template: `
     <ng-container *transloco="let t">
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
       @if (dashboard(); as d) {
         <header class="head">

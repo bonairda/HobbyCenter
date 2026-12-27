@@ -1,9 +1,9 @@
 import { Component, inject, input, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../core/auth/auth.service';
 import { safeReturnUrl } from '../../core/auth/return-url';
+import { Loading } from '../../shared/loading';
 
 /**
  * Vuelta del login con Google (/auth/callback): el backend ya dejó la cookie de refresh;
@@ -11,11 +11,11 @@ import { safeReturnUrl } from '../../core/auth/return-url';
  */
 @Component({
   selector: 'hc-oauth-callback',
-  imports: [MatProgressBarModule, TranslocoDirective],
+  imports: [Loading, TranslocoDirective],
   template: `
     <section class="auth-card" *transloco="let t">
       <p>{{ t('auth.oauth.signingIn') }}</p>
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+      <hc-loading />
     </section>
   `,
 })

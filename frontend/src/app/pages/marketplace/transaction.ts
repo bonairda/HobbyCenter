@@ -33,6 +33,7 @@ import { OfferItems } from './offer-items';
 import { ShipmentDialogData } from './shipment-dialog';
 import { Shipment } from '../../shared/shipment';
 import { Dialogs } from '../../shared/dialogs';
+import { Loading } from '../../shared/loading';
 
 const STEPS = ['AGREED', 'SHIPPED', 'COMPLETED'];
 /** Respaldo de los avisos en tiempo real: se recarga con la página visible. */
@@ -47,6 +48,7 @@ const REFRESH_MS = 15_000;
 @Component({
   selector: 'hc-transaction',
   imports: [
+    Loading,
     Stars,
     SmallImage,
     BackLink,
@@ -293,6 +295,8 @@ const REFRESH_MS = 15_000;
             </button>
           </form>
         </section>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

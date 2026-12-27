@@ -7,7 +7,6 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -20,6 +19,7 @@ import { SupportTicketRow } from '../../api/models/support-ticket-row';
 import { problemKey } from '../../core/errors/problem';
 import { EmptyState } from '../../shared/states';
 import { SupportCard } from './support-bits';
+import { Loading } from '../../shared/loading';
 
 type Tab = 'ideas' | 'mine';
 
@@ -37,7 +37,7 @@ type Tab = 'ideas' | 'mine';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     MatSelectModule,
     TranslocoDirective,
     EmptyState,
@@ -115,7 +115,7 @@ type Tab = 'ideas' | 'mine';
           </button>
         }
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

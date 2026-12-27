@@ -73,11 +73,14 @@
               <span class="muted">{{ a.phaseDone }} / {{ a.phaseTotal }}</span>
             }
           </span>
-          <mat-progress-bar
-            [mode]="progress() === null ? 'indeterminate' : 'determinate'"
-            [value]="progress() ?? 0"
-            [attr.aria-label]="t('steam.phase.' + (a.phase ?? 'QUEUED'))"
-          />
+          @if (progress(); as value) {
+            <mat-progress-bar
+              [value]="value"
+              [attr.aria-label]="t('steam.phase.' + (a.phase ?? 'QUEUED'))"
+            />
+          } @else {
+            <hc-loading [label]="t('steam.phase.' + (a.phase ?? 'QUEUED'))" />
+          }
           <small class="muted">{{ t('steam.syncHint') }}</small>
         </div>
       } @else if (a.error) {

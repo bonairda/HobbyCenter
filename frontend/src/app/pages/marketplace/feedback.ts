@@ -10,11 +10,20 @@ import { getUserFeedback } from '../../api/fn/marketplace-controller/get-user-fe
 import { UserFeedbackView } from '../../api/models/user-feedback-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { rating } from './market-utils';
+import { Loading } from '../../shared/loading';
 
 /** Reputación en el mercado (/u/:username/feedback): media, ventas, compras y valoraciones. */
 @Component({
   selector: 'hc-feedback',
-  imports: [BackLink, DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
+  imports: [
+    Loading,
+    BackLink,
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -67,6 +76,8 @@ import { rating } from './market-utils';
             </li>
           }
         </ul>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

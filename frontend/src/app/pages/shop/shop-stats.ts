@@ -11,11 +11,12 @@ import { ShopStatsView } from '../../api/models/shop-stats-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatPrice } from './shop-products';
 import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
+import { Loading } from '../../shared/loading';
 
 /** Estadísticas de la tienda (/shop/:slug/stats, Tienda Pro). */
 @Component({
   selector: 'hc-shop-stats',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
+  imports: [Loading, DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('shopStats.title') }}</h1>
@@ -100,6 +101,8 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
             }
           </section>
         </div>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

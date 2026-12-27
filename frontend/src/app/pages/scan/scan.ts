@@ -27,6 +27,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Loading } from '../../shared/loading';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -87,6 +88,7 @@ function clean(text: string, max: number): string {
 @Component({
   selector: 'hc-scan',
   imports: [
+    Loading,
     SmallImage,
     NgTemplateOutlet,
     RouterLink,
@@ -179,11 +181,14 @@ function clean(text: string, max: number): string {
             />
           </div>
           @if (busy()) {
-            <mat-progress-bar
-              [mode]="progress() > 0 ? 'determinate' : 'indeterminate'"
-              [value]="progress() * 100"
-              [attr.aria-label]="t('common.loading')"
-            />
+            @if (progress() > 0) {
+              <mat-progress-bar
+                [value]="progress() * 100"
+                [attr.aria-label]="t('common.loading')"
+              />
+            } @else {
+              <hc-loading />
+            }
             <p class="hint">{{ mode() === 'text' ? t('scan.reading') : t('scan.searching') }}</p>
           }
         </div>

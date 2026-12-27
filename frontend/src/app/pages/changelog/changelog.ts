@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -12,6 +11,7 @@ import { listReleases } from '../../api/fn/releases-controller/list-releases';
 import { ReleaseSummaryView } from '../../api/models/release-summary-view';
 import { ReleaseView } from '../../api/models/release-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Loading } from '../../shared/loading';
 
 /** Orden e icono de cada tipo de cambio. */
 const TYPES = [
@@ -32,7 +32,7 @@ const TYPES = [
     DatePipe,
     MatFormFieldModule,
     MatIconModule,
-    MatProgressBarModule,
+    Loading,
     MatSelectModule,
     TranslocoDirective,
   ],
@@ -58,7 +58,7 @@ const TYPES = [
       </header>
 
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       } @else if (notFound()) {
         <p class="muted">{{ t('changelog.empty') }}</p>
       } @else if (current(); as r) {

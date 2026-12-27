@@ -1,22 +1,22 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { verifyEmail } from '../../api/fn/auth-controller/verify-email';
 import { keepReturn } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
+import { Loading } from '../../shared/loading';
 
 @Component({
   selector: 'hc-verify-email',
-  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule, TranslocoDirective],
+  imports: [RouterLink, MatButtonModule, Loading, TranslocoDirective],
   template: `
     <section class="auth-card" *transloco="let t">
       <h1>{{ t('auth.verify.title') }}</h1>
       @switch (state()) {
         @case ('loading') {
-          <mat-spinner diameter="32" />
+          <hc-loading />
         }
         @case ('ok') {
           <div class="notice success" role="status">{{ t('auth.verify.ok') }}</div>

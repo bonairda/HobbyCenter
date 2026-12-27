@@ -5,7 +5,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -18,6 +17,7 @@ import { CatalogSourceView } from '../../api/models/catalog-source-view';
 import { SetupCheck } from '../../api/models/setup-check';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { Loading } from '../../shared/loading';
 
 /** ¿Queda algo imprescindible por hacer? (lo usa también el resumen del panel) */
 export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): number {
@@ -37,7 +37,7 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     TranslocoDirective,
   ],
   template: `
@@ -69,7 +69,7 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
             <a routerLink="/admin/integrations">{{ t('admin.setup.wholeSourceLink') }}</a>
           </p>
           @if (importing()) {
-            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('admin.setup.importing')" />
+            <hc-loading [label]="t('admin.setup.importing')" />
           }
           <div class="hc-table-scroll" tabindex="0">
             <table class="sources">

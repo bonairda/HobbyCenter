@@ -13,7 +13,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { GoogleButton } from '../../shared/google-button';
@@ -22,6 +21,7 @@ import { resendVerification } from '../../api/fn/auth-controller/resend-verifica
 import { LanguageService } from '../../core/i18n/language.service';
 import { keepReturn } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
+import { Loading } from '../../shared/loading';
 
 export const PASSWORD_MIN = 10;
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
@@ -43,7 +43,7 @@ function sameAsPassword(confirm: AbstractControl): ValidationErrors | null {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     TranslocoDirective,
   ],
   template: `
@@ -131,7 +131,7 @@ function sameAsPassword(confirm: AbstractControl): ValidationErrors | null {
             <div class="notice error">{{ t('validation.acceptTerms') }}</div>
           }
           @if (loading()) {
-            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+            <hc-loading floating />
           }
           <div class="actions">
             <button mat-flat-button type="submit" [disabled]="loading()">

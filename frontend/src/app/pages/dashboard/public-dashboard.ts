@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -17,6 +16,7 @@ import { problemKey } from '../../core/errors/problem';
 import { ShareButton } from '../../shared/share-button';
 import { Stars } from '../shop/shop-bits';
 import { DashboardView } from './dashboard-view';
+import { Loading } from '../../shared/loading';
 
 /** Dashboard público (/d/:id): visible si su dueño lo publica y su perfil es público (ADR-038). */
 @Component({
@@ -26,7 +26,7 @@ import { DashboardView } from './dashboard-view';
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
-    MatProgressBarModule,
+    Loading,
     ShareButton,
     TranslocoDirective,
     DashboardView,
@@ -105,7 +105,7 @@ import { DashboardView } from './dashboard-view';
           [withMyData]="!d.mine && auth.isAuthenticated() && withMyData()"
         />
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

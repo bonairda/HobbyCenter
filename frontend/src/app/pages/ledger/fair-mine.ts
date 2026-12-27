@@ -4,7 +4,6 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/d
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
@@ -16,6 +15,7 @@ import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { money } from '../../shared/money';
 import { SmallImage } from '../../shared/small-image';
 import { draft, DraftLine } from './ledger-lines';
+import { Loading } from '../../shared/loading';
 
 const SIZE = 48;
 
@@ -51,7 +51,7 @@ export function lineOfMine(u: UserItemView, usual: string | null): DraftLine {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     SmallImage,
     TranslocoDirective,
   ],
@@ -65,7 +65,7 @@ export function lineOfMine(u: UserItemView, usual: string | null): DraftLine {
           <input matInput #box [value]="q()" (input)="search(box.value)" autocomplete="off" />
         </mat-form-field>
         @if (loading()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+          <hc-loading floating />
         }
         @if (failed(); as key) {
           <p role="alert">

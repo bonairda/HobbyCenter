@@ -35,6 +35,7 @@ import {
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 import { SetGroupingForm } from './set-grouping-form';
 import { Dialogs } from '../../../shared/dialogs';
+import { Loading } from '../../../shared/loading';
 
 /** Atributo editable (copia local del borrador). */
 interface EditableAttribute {
@@ -77,6 +78,7 @@ const TYPES: AttributeType[] = [
 @Component({
   selector: 'hc-schema-editor',
   imports: [
+    Loading,
     FormsModule,
     RouterLink,
     DragDropModule,

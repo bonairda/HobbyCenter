@@ -13,7 +13,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
   template: `
     <div class="grid" [class.list]="layout() === 'list'" aria-hidden="true">
       @for (n of slots(); track $index) {
-        <div class="card">
+        <div class="card" [style.--i]="$index % 12">
           <div class="cover shimmer"></div>
           <div class="lines">
             <div class="line shimmer"></div>
@@ -70,11 +70,12 @@ import { TranslocoDirective } from '@jsverse/transloco';
       background: linear-gradient(
         90deg,
         var(--mat-sys-surface-container) 25%,
-        var(--mat-sys-surface-container-highest) 50%,
+        color-mix(in oklab, var(--mat-sys-primary) 22%, var(--mat-sys-surface-container-high)) 50%,
         var(--mat-sys-surface-container) 75%
       );
       background-size: 200% 100%;
-      animation: shimmer 1.2s ease-in-out infinite;
+      /* El brillo pasa de una tarjeta a la siguiente, no por todas a la vez */
+      animation: shimmer 1.6s ease-in-out calc(var(--i) * 90ms) infinite both;
     }
     @keyframes shimmer {
       from {

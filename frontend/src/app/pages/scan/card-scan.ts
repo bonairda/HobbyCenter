@@ -15,7 +15,6 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -38,6 +37,7 @@ import {
 import { photoShot } from '../../shared/scan/card-shot';
 import { CardConfirm, CardConfirmData } from './card-confirm';
 import { openCardSearch } from './card-result';
+import { Loading } from '../../shared/loading';
 
 export const CARD_CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 const STORED = 'hc.scan.cards';
@@ -66,7 +66,7 @@ interface Choices {
     MatFormFieldModule,
     MatIconModule,
     MatMenuModule,
-    MatProgressSpinnerModule,
+    Loading,
     MatSelectModule,
     MatSlideToggleModule,
     NativePhoto,
@@ -117,7 +117,7 @@ interface Choices {
               (click)="ask(last)"
             >
               @if (last.state === 'waiting' || last.state === 'reading') {
-                <mat-spinner diameter="20" />
+                <hc-loading small />
               } @else {
                 <mat-icon>{{ icon(last) }}</mat-icon>
               }
@@ -203,7 +203,7 @@ interface Choices {
             } @else {
               <span class="nocover">
                 @if (e.state === 'waiting' || e.state === 'reading') {
-                  <mat-spinner diameter="22" />
+                  <hc-loading small />
                 } @else {
                   <mat-icon>{{ icon(e) }}</mat-icon>
                 }
@@ -360,9 +360,8 @@ interface Choices {
       &.ok mat-icon {
         color: #45e07f;
       }
-      mat-spinner {
+      hc-loading {
         flex: none;
-        --mat-progress-spinner-active-indicator-color: #fff;
       }
     }
     .save-bar {

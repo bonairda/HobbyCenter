@@ -26,6 +26,7 @@ import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { AppearanceService } from '../../core/theme/appearance.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ImportPrompt } from './import-prompt';
+import { Loading } from '../../shared/loading';
 
 /**
  * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración del hobby, así
@@ -34,6 +35,7 @@ import { ImportPrompt } from './import-prompt';
 @Component({
   selector: 'hc-hobby-home',
   imports: [
+    Loading,
     MatMenuModule,
     ItemCard,
     HobbyDashboard,
@@ -154,6 +156,8 @@ import { ImportPrompt } from './import-prompt';
             </section>
           }
         </div>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

@@ -13,6 +13,7 @@ import { saveFile } from '../../shared/files';
 import { money } from '../../shared/money';
 import { DealTag, percentOf } from './deal';
 import { LedgerStore } from './ledger-store';
+import { Loading } from '../../shared/loading';
 
 const SPANS = ['today', 'yesterday', 'week', 'month'] as const;
 type Span = (typeof SPANS)[number];
@@ -47,6 +48,7 @@ export function csvCell(value: string | number): string {
 @Component({
   selector: 'hc-ledger-report',
   imports: [
+    Loading,
     DatePipe,
     DealTag,
     MatButtonModule,
@@ -166,6 +168,8 @@ export function csvCell(value: string | number): string {
         } @else {
           <p class="muted">{{ t('ledger.report.nothing') }}</p>
         }
+      } @else if (!failed()) {
+        <hc-loading />
       }
     </section>
   `,

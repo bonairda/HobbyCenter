@@ -34,6 +34,7 @@ import { ImportPreviewRowView } from '../../api/models/import-preview-row-view';
 import { ImportPreviewView } from '../../api/models/import-preview-view';
 import { problemCode } from '../../core/errors/problem';
 import { MyItems } from '../../core/collection/my-items.service';
+import { Loading } from '../../shared/loading';
 
 /** Cabecera de la plantilla (los mismos nombres que acepta la importación). */
 const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;notas\n';
@@ -56,6 +57,7 @@ const RETRIES = 10;
 @Component({
   selector: 'hc-collection-import',
   imports: [
+    Loading,
     BackLink,
     FormsModule,
     MatInputModule,
@@ -304,7 +306,7 @@ const RETRIES = 10;
         </section>
       }
       @if (busy() && !progress()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

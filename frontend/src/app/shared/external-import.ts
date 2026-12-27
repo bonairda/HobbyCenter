@@ -16,7 +16,6 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
@@ -27,6 +26,7 @@ import { ExternalHitView } from '../api/models/external-hit-view';
 import { ProviderView } from '../api/models/provider-view';
 import { ScanReadingView } from '../api/models/scan-reading-view';
 import { problemKey } from '../core/errors/problem';
+import { Loading } from './loading';
 
 /**
  * Buscar en un catálogo externo (IGDB…) e importar el item al catálogo del hobby. Solo
@@ -42,7 +42,7 @@ import { problemKey } from '../core/errors/problem';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     RouterLink,
     TranslocoDirective,
   ],
@@ -85,7 +85,7 @@ import { problemKey } from '../core/errors/problem';
             </button>
           </form>
           @if (busy() === p.code) {
-            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+            <hc-loading />
           }
           @if (searched().includes(p.code) && busy() !== p.code && hitsOf(p.code).length === 0) {
             <p class="lead">{{ t('externalImport.noResults') }}</p>

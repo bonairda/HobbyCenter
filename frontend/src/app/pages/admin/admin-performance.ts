@@ -3,7 +3,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { getPerformance } from '../../api/fn/performance-controller/get-performance';
@@ -11,6 +10,7 @@ import { EndpointTimeView } from '../../api/models/endpoint-time-view';
 import { PerformanceView } from '../../api/models/performance-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Loading } from '../../shared/loading';
 
 const SORTS = ['averageMs', 'p95Ms', 'maxMs', 'count', 'errors'] as const;
 type Sort = (typeof SORTS)[number];
@@ -25,14 +25,7 @@ export const SLOW_MS = 500;
 /** Cómo va el servidor (/admin/performance, ADR-202): conexiones y tiempos de cada dirección de la API. */
 @Component({
   selector: 'hc-admin-performance',
-  imports: [
-    DatePipe,
-    MatButtonModule,
-    MatChipsModule,
-    MatIconModule,
-    MatProgressBarModule,
-    TranslocoDirective,
-  ],
+  imports: [DatePipe, MatButtonModule, MatChipsModule, MatIconModule, Loading, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
@@ -46,7 +39,7 @@ export const SLOW_MS = 500;
       @if (failed(); as key) {
         <p class="notice error"><mat-icon>error</mat-icon> {{ t(key) }}</p>
       } @else if (!data()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
       @if (data(); as d) {
         <p class="muted">

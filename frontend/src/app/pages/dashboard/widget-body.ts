@@ -4,7 +4,6 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { goalPercent } from '../profile/goals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { WidgetDataView } from '../../api/models/widget-data-view';
@@ -15,6 +14,7 @@ import { MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period
 import { LanguageService } from '../../core/i18n/language.service';
 import { AgoPipe } from '../../shared/forum-bits';
 import { QuickAdd } from '../../shared/quick-add';
+import { Loading } from '../../shared/loading';
 
 /**
  * Contenido de un widget a partir de sus datos (WidgetDataView). Solo pinta: quien lo
@@ -33,14 +33,14 @@ import { QuickAdd } from '../../shared/quick-add';
     RouterLink,
     MatIconModule,
     MatProgressBarModule,
-    MatProgressSpinnerModule,
+    Loading,
     TranslocoDirective,
   ],
   template: `
     <ng-container *transloco="let t">
       @let d = data();
       @if (!d) {
-        <div class="center"><mat-spinner diameter="24" /></div>
+        <div class="center"><hc-loading /></div>
       } @else if (d.state === 'PRIVATE') {
         <div class="center muted"><mat-icon>lock</mat-icon>{{ t('dashboard.widget.private') }}</div>
       } @else if (d.state === 'UNAVAILABLE') {

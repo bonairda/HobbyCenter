@@ -4,7 +4,6 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -19,6 +18,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { MessagesService } from '../../core/messages/messages.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './support-bits';
+import { Loading } from '../../shared/loading';
 
 /** Una solicitud (/support/:id): su estado, la respuesta del equipo y la conversación (ADR-122). */
 @Component({
@@ -28,7 +28,7 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
     DatePipe,
     MatButtonModule,
     MatIconModule,
-    MatProgressBarModule,
+    Loading,
     RouterLink,
     TranslocoDirective,
     SupportBody,
@@ -105,7 +105,7 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
           </hc-support-thread>
         }
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

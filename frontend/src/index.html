@@ -11,6 +11,28 @@
   </head>
   <body>
     <app-root></app-root>
-    <noscript>Activa JavaScript para usar HobbyCenter.</noscript>
+    <!-- Lo que se ve mientras arranca (ADR-346): estilos en styles/loading.scss, se va con core/splash.ts -->
+    <div class="hc-splash" aria-hidden="true">
+      <div class="tile">
+        <svg viewBox="0 0 96 96">
+          <path class="arm" pathLength="1" d="M48 48 28 28" />
+          <path class="arm" pathLength="1" d="M48 48 68 28" />
+          <path class="arm" pathLength="1" d="M48 48 68 68" />
+          <path class="arm" pathLength="1" d="M48 48 28 68" />
+          <circle class="node" cx="28" cy="28" r="8" />
+          <circle class="node" cx="68" cy="28" r="8" />
+          <circle class="node" cx="68" cy="68" r="8" />
+          <circle class="node" cx="28" cy="68" r="8" />
+          <circle class="hub" cx="48" cy="48" r="8.5" />
+        </svg>
+      </div>
+    </div>
+    <noscript
+      ><style>
+        .hc-splash {
+          display: none;
+        }</style
+      >Activa JavaScript para usar HobbyCenter.</noscript
+    >
   </body>
 </html>

@@ -6,7 +6,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { GoogleButton } from '../../shared/google-button';
@@ -15,6 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { keepReturn, safeReturnUrl } from '../../core/auth/return-url';
 import { problemCode } from '../../core/errors/problem';
 import { isNativeApp } from '../../core/native/platform';
+import { Loading } from '../../shared/loading';
 
 @Component({
   selector: 'hc-login',
@@ -26,7 +26,7 @@ import { isNativeApp } from '../../core/native/platform';
     MatFormFieldModule,
     MatInputModule,
     MatIconModule,
-    MatProgressBarModule,
+    Loading,
     TranslocoDirective,
     GoogleButton,
   ],
@@ -58,7 +58,7 @@ import { isNativeApp } from '../../core/native/platform';
           <mat-checkbox formControlName="remember">{{ t('auth.login.mfaRemember') }}</mat-checkbox>
           <p class="hint">{{ t('auth.login.mfaRememberHint') }}</p>
           @if (loading()) {
-            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+            <hc-loading floating />
           }
           <div class="actions">
             <button mat-flat-button type="submit" [disabled]="loading()">
@@ -131,7 +131,7 @@ import { isNativeApp } from '../../core/native/platform';
             </button>
           </mat-form-field>
           @if (loading()) {
-            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+            <hc-loading floating />
           }
           <div class="actions">
             <button mat-flat-button type="submit" [disabled]="loading()">

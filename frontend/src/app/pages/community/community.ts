@@ -36,11 +36,13 @@ import { Avatar } from '../../shared/avatar';
 import { AgoPipe } from '../../shared/forum-bits';
 import { EmptyState } from '../../shared/states';
 import { ShareButton } from '../../shared/share-button';
+import { Loading } from '../../shared/loading';
 
 /** Una comunidad (/c/:slug): cabecera, unirse o salir, de qué se habla, foros y administración. */
 @Component({
   selector: 'hc-community',
   imports: [
+    Loading,
     AgoPipe,
     Avatar,
     EmptyState,
@@ -431,6 +433,8 @@ import { ShareButton } from '../../shared/share-button';
             </section>
           </div>
         }
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

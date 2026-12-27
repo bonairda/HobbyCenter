@@ -9,7 +9,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -41,6 +40,7 @@ import { openSellDialog } from './sell-dialog';
 import { openTradeDialog } from './trade-dialog';
 import { LedgerStore } from './ledger-store';
 import { openPurchaseDialog } from './purchase-dialog';
+import { Loading } from '../../shared/loading';
 
 const SIZE = 30;
 
@@ -64,7 +64,7 @@ type Show = 'all' | 'open' | 'sold';
     HobbyChips,
     MatInputModule,
     MatMenuModule,
-    MatProgressBarModule,
+    Loading,
     LedgerNav,
     LedgerReport,
     MoneyChart,
@@ -141,7 +141,7 @@ type Show = 'all' | 'open' | 'sold';
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!stats()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
 
       @if (stats(); as s) {

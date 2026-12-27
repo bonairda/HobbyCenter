@@ -1,13 +1,13 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { takeAppReturn } from '../../api/fn/app-return-controller/take-app-return';
 import { exchangeAppLoginCode } from '../../api/fn/o-auth-controller/exchange-app-login-code';
 import { AuthService } from '../../core/auth/auth.service';
 import { isNativeApp } from '../../core/native/platform';
+import { Loading } from '../../shared/loading';
 
 /** Lo que trae la vuelta. */
 type Params = Partial<
@@ -42,7 +42,7 @@ export function appIntent(
  */
 @Component({
   selector: 'hc-app-callback',
-  imports: [MatButtonModule, MatProgressBarModule, RouterLink, TranslocoDirective],
+  imports: [MatButtonModule, Loading, RouterLink, TranslocoDirective],
   template: `
     <section class="auth-card" *transloco="let t">
       @if (error()) {
@@ -55,7 +55,7 @@ export function appIntent(
         }
       } @else {
         <p>{{ t('auth.oauth.signingIn') }}</p>
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </section>
   `,

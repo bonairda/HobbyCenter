@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Loading } from '../../shared/loading';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -42,6 +43,7 @@ const PAGE_SIZE = 50;
 @Component({
   selector: 'hc-steam-page',
   imports: [
+    Loading,
     DatePipe,
     FormsModule,
     MatButtonModule,

@@ -14,12 +14,12 @@ import { InboxThreadView } from '../../api/models/inbox-thread-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { MessagesService } from '../../core/messages/messages.service';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { Choice, PickOne } from '../../shared/pick-one';
 import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/states';
 import { NewChatDialog } from './new-chat-dialog';
+import { Loading } from '../../shared/loading';
 
 interface Row {
   th: InboxThreadView;
@@ -52,7 +52,7 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
     Avatar,
     TranslocoDirective,
     EmptyState,
-    MatProgressBarModule,
+    Loading,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -143,7 +143,7 @@ const SOURCES = ['ALL', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
           }
         </ul>
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

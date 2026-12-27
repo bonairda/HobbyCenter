@@ -13,7 +13,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
@@ -44,6 +43,7 @@ import {
   FormAttribute,
 } from '../../shared/attribute-form';
 import { I18nInput, I18nText } from '../../shared/i18n-input';
+import { Loading } from '../../shared/loading';
 
 /** Las mismas que admite el servidor, sin contar la portada. */
 const MAX_IMAGES = 20;
@@ -70,7 +70,7 @@ interface Image {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    MatProgressBarModule,
+    Loading,
     TranslocoDirective,
     AttributeForm,
     I18nInput,
@@ -150,7 +150,7 @@ interface Image {
                   }
                 </div>
                 @if (aiBusy()) {
-                  <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+                  <hc-loading />
                 }
                 @if (aiFilled() !== null) {
                   <p class="notice ai-notice">
@@ -282,7 +282,7 @@ interface Image {
               </label>
             </div>
             @if (uploading()) {
-              <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+              <hc-loading />
             }
             <p class="hint">{{ t('itemForm.imagesHint') }} {{ t('itemForm.dropHint') }}</p>
 
