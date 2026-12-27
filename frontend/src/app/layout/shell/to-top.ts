@@ -46,6 +46,8 @@ export class ToTop {
       stop();
       current = next;
       next.addEventListener('scroll', check, { passive: true });
+      // Se carga tarde: puede que ya se haya bajado
+      check();
     });
     inject(DestroyRef).onDestroy(stop);
   }

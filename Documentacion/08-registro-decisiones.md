@@ -3847,3 +3847,10 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Decisión:** `schedule_cron` se lee en `Europe/Madrid`. Todas empiezan a las 23:00 y conservan sus días; Scryfall (martes) y YGOPRODeck (miércoles), que no tenían horario, pasan a ser semanales. Las desactivadas siguen desactivadas.
 - **Primera vez:** una fuente sin sincronizaciones anteriores tiene 5 minutos de margen. Antes era de uno, y si la revisión llegaba tarde esperaba otra semana.
 - **Consecuencias:** las que coinciden el mismo día van en cola. Una migración que añada una fuente pone su hora en hora de España (`0 0 23 …`).
+
+### ADR-344 · Al pasar de página, arriba <a id="adr-344"></a>
+
+- **Contexto:** lo que se desplaza es el panel del menú lateral, no la ventana. Noticias subía la ventana, que no hace nada, y las demás listas por páginas ni lo intentaban. Había siete paginadores copiados.
+- **Decisión:** un solo paginador, `hc-pager`, que sube al principio cuando llega la página pedida. Los filtros y volver atrás no mueven nada ([ADR-149](#adr-149)). Las tablas de administración hacen lo mismo. Para subir desde código, `pageTop()` (`shared/page-top.ts`).
+- **Listas dentro de una página larga:** con `[section]` (las reseñas de una ficha) se sube solo hasta donde empieza la lista.
+- **Consecuencias:** nada de `window.scrollTo` ni de `.pager` propios. «Cargar más» añade debajo y no mueve la página.

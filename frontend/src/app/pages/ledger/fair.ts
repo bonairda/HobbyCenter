@@ -49,6 +49,7 @@ import {
   tradeLines,
   unit,
 } from './trade-dialog';
+import { pageTop } from '../../shared/page-top';
 
 /**
  * Modo feria (/h/:hobby/fair, ADR-227): una mesa para cambiar, vender o comprar cara a cara (ADR-300).
@@ -904,7 +905,7 @@ export class Fair {
       });
       this.empty();
       this.snack.open(this.i18n.translate('ledger.trades.saved'), undefined, { duration: 3500 });
-      scrollTo({ top: 0 });
+      pageTop();
       void this.mine.reload();
       void this.countDay(this.hobby(), this.currency());
     } catch (e) {

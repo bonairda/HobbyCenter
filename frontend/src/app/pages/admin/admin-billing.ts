@@ -20,6 +20,7 @@ import { PlanView } from '../../api/models/plan-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Pager } from '../../shared/pager';
 
 const PAGE = 50;
 
@@ -31,6 +32,7 @@ const PAGE = 50;
 @Component({
   selector: 'hc-admin-billing',
   imports: [
+    Pager,
     KeepTab,
     CurrencyPipe,
     DatePipe,
@@ -196,19 +198,7 @@ const PAGE = 50;
               </table>
             </div>
             @if (s.totalPages > 1) {
-              <div class="pager">
-                <button mat-button [disabled]="s.page === 0" (click)="load(s.page - 1)">
-                  {{ t('community.previous') }}
-                </button>
-                <span>{{ s.page + 1 }} / {{ s.totalPages }}</span>
-                <button
-                  mat-button
-                  [disabled]="s.page + 1 >= s.totalPages"
-                  (click)="load(s.page + 1)"
-                >
-                  {{ t('community.next') }}
-                </button>
-              </div>
+              <hc-pager [page]="s.page" [pages]="s.totalPages" (pageChange)="load($event)" />
             }
           }
         </mat-tab>
@@ -275,12 +265,6 @@ const PAGE = 50;
     .filters {
       margin: 12px 0;
       display: block;
-    }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 16px 0;
     }
   `,
 })

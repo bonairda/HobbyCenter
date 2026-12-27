@@ -40,4 +40,27 @@ describe('unsent changes', () => {
     ]);
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual([mine]);
   });
+
+  it('waits for a tab that is still closing', async () => {
+    keepUnsent(itemPatch('1', { quantity: 2 }));
+    const mine = JSON.parse(localStorage.getItem(KEY)!)[0];
+    localStorage.setItem(KEY, JSON.stringify([{ ...mine, tab: 'closing' }]));
+    let release: () => unknown = () => undefined;
+    vi.stubGlobal(
+      'navigator',
+      Object.assign(Object.create(navigator), {
+        locks: {
+          query: async () => ({ held: [{ name: 'closing' }] }),
+          request: async (_: string, run: () => unknown) => (release = run),
+        },
+      }),
+    );
+    const taken: Pending[] = [];
+    await adoptUnsent((left) => !!taken.push(...left));
+    expect(taken).toHaveLength(0);
+    release();
+    expect(taken).toHaveLength(1);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

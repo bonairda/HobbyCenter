@@ -119,3 +119,4 @@
 - Tipos que comparten sección (ADR-332): el primero del hobby manda y los demás van en `otherTypes`; el precio de mercado de un tipo lo declara `content_types.price_attribute`. Un formulario largo guarda lo escrito a medias con `core/network/drafts.ts` (ADR-329).
 - Listas (ADR-342): nunca `has`, `canSee` ni `inSection` dentro de un bucle o de un `sort`; para muchos a la vez, `EntitlementService.having`, `UserDirectory.viewable` e `ItemCatalog.sectionOf`. Una lista por páginas termina su orden en el id. Lo que ya está en memoria se lee sin transacción.
 - Integraciones (ADR-343): `schedule_cron` va en hora de España; una fuente nueva empieza a las 23:00 (`0 0 23 …`).
+- Listas por páginas (ADR-344): `hc-pager`, que ya sube arriba. Para subir desde código, `pageTop()`; `window.scrollTo` no hace nada, lo que se desplaza es `.shell__content`.

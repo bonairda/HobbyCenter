@@ -22,6 +22,7 @@ import { problemKey } from '../../core/errors/problem';
 import { EmptyState } from '../../shared/states';
 import { NewsCard } from '../../shared/news-card';
 import { Dialogs } from '../../shared/dialogs';
+import { Pager } from '../../shared/pager';
 
 const PAGE = 20;
 
@@ -29,6 +30,7 @@ const PAGE = 20;
 @Component({
   selector: 'hc-news',
   imports: [
+    Pager,
     MatButtonModule,
     MatButtonToggleModule,
     RouterLink,
@@ -84,15 +86,7 @@ const PAGE = 20;
           }
         </div>
         @if (d.totalPages > 1) {
-          <div class="pager">
-            <button mat-button [disabled]="d.page === 0" (click)="go(d.page - 1)">
-              {{ t('community.previous') }}
-            </button>
-            <span>{{ d.page + 1 }} / {{ d.totalPages }}</span>
-            <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="go(d.page + 1)">
-              {{ t('community.next') }}
-            </button>
-          </div>
+          <hc-pager [page]="d.page" [pages]="d.totalPages" (pageChange)="go($event)" />
         }
       }
     </ng-container>
@@ -140,12 +134,6 @@ const PAGE = 20;
     }
     .list hc-empty-state {
       grid-column: 1 / -1;
-    }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 16px 0;
     }
   `,
 })
@@ -195,7 +183,6 @@ export class News {
       .then((d) => {
         this.data.set(d);
         this.notFound.set(false);
-        window.scrollTo({ top: 0 });
       })
       .catch(() => this.notFound.set(true));
   }
