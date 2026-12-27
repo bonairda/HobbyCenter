@@ -37,6 +37,7 @@ import { ReportDialog } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
 import { ShareButton } from '../../shared/share-button';
 import { Pager } from '../../shared/pager';
+import { Loading } from '../../shared/loading';
 
 /**
  * Un topic (/c/:slug/t/:topicId): posts paginados (abre en la última página), responder
@@ -45,6 +46,7 @@ import { Pager } from '../../shared/pager';
 @Component({
   selector: 'hc-topic',
   imports: [
+    Loading,
     Pager,
     AgoPipe,
     Avatar,
@@ -333,6 +335,8 @@ import { Pager } from '../../shared/pager';
         <ng-template #pager>
           <hc-pager [page]="tp.page" [pages]="tp.totalPages" (pageChange)="turn($event)" />
         </ng-template>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

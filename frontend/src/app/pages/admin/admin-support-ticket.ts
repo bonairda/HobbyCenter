@@ -7,7 +7,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -31,6 +30,7 @@ import {
   SupportTags,
   SupportThread,
 } from '../support/support-bits';
+import { Loading } from '../../shared/loading';
 
 /** Atender una solicitud (/admin/support/:id, ADR-122): estado, respuesta visible y conversación. */
 @Component({
@@ -44,7 +44,7 @@ import {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     MatSelectModule,
     TranslocoDirective,
     SupportBody,
@@ -124,7 +124,7 @@ import {
           (send)="answer($event)"
         />
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

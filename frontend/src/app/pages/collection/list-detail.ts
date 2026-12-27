@@ -42,9 +42,11 @@ import { openListShare } from '../../shared/list-share-dialog';
 import { EmptyState } from '../../shared/states';
 import { QuickAdd } from '../../shared/quick-add';
 import { ShareButton } from '../../shared/share-button';
+import { Loading } from '../../shared/loading';
 @Component({
   selector: 'hc-list-detail',
   imports: [
+    Loading,
     SmallImage,
     QuickAdd,
     EmptyState,
@@ -239,6 +241,8 @@ import { ShareButton } from '../../shared/share-button';
             </li>
           }
         </ol>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

@@ -35,6 +35,7 @@ import { ExternalImport } from '../../shared/external-import';
 import { FacetOption, FacetSelect, openOptions } from '../../shared/facet-select';
 import { ItemCard } from '../../shared/item-card';
 import { ReleaseWhen, validWhen, whenRange } from '../../shared/release-when';
+import { Loading } from '../../shared/loading';
 
 /** Valor de un filtro: opciones elegidas, texto o rango. */
 interface FilterValue {
@@ -55,6 +56,7 @@ const PAGE_SIZE = 24;
 @Component({
   selector: 'hc-catalog',
   imports: [
+    Loading,
     MatMenuModule,
     MatBadgeModule,
     EmptyState,
@@ -392,6 +394,8 @@ const PAGE_SIZE = 24;
             }
           </section>
         </div>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

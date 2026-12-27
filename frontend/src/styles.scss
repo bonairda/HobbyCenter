@@ -7,6 +7,7 @@
 @use './styles/controls';
 @use './styles/mobile';
 @use './styles/motion';
+@use './styles/loading';
 
 html {
   height: 100%;
@@ -616,8 +617,7 @@ html.icons-full .material-symbols-outlined {
 .mat-icon {
   flex-shrink: 0;
 }
-// En un botón redondo, el icono no se apoya en la línea de texto: en Safari quedaba 2 px por debajo
-// del centro cuando es más pequeño que el hueco (ADR-345)
+// En un botón redondo, el icono no se apoya en la línea de texto, que lo bajaba (ADR-345)
 .mat-mdc-icon-button > .mat-icon {
   display: block;
   margin-inline: auto;
@@ -655,6 +655,11 @@ html.text-zoomed .mat-icon {
   align-items: center;
   justify-content: center;
   overflow: visible;
+}
+// Ni aquí: con «inline-flex» volvía a apoyarse en ella y quedaba 2 px por debajo del centro
+html.text-zoomed .mat-mdc-icon-button > .mat-icon {
+  display: flex;
+  min-height: 0;
 }
 
 /* Imágenes a pantalla completa (ADR-137) */

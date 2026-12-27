@@ -34,6 +34,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState } from '../../shared/states';
 import { AdminUserDialog } from './admin-user-dialog';
+import { Loading } from '../../shared/loading';
 
 /**
  * Ficha de una persona en el panel (/admin/users/:id, ADR-089): sus datos, lo que ha hecho,
@@ -43,6 +44,7 @@ import { AdminUserDialog } from './admin-user-dialog';
 @Component({
   selector: 'hc-admin-person',
   imports: [
+    Loading,
     DatePipe,
     DecimalPipe,
     FormsModule,
@@ -277,6 +279,8 @@ import { AdminUserDialog } from './admin-user-dialog';
         }
       } @else if (notFound()) {
         <hc-empty-state icon="person_off" [title]="t('admin.person.notFound')" />
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

@@ -23,6 +23,7 @@ import { EmptyState } from '../../shared/states';
 import { NewsCard } from '../../shared/news-card';
 import { Dialogs } from '../../shared/dialogs';
 import { Pager } from '../../shared/pager';
+import { Loading } from '../../shared/loading';
 
 const PAGE = 20;
 
@@ -30,6 +31,7 @@ const PAGE = 20;
 @Component({
   selector: 'hc-news',
   imports: [
+    Loading,
     Pager,
     MatButtonModule,
     MatButtonToggleModule,
@@ -88,6 +90,8 @@ const PAGE = 20;
         @if (d.totalPages > 1) {
           <hc-pager [page]="d.page" [pages]="d.totalPages" (pageChange)="go($event)" />
         }
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

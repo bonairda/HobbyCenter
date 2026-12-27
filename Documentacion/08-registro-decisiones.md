@@ -3855,8 +3855,16 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Listas dentro de una página larga:** con `[section]` (las reseñas de una ficha) se sube solo hasta donde empieza la lista.
 - **Consecuencias:** nada de `window.scrollTo` ni de `.pager` propios. «Cargar más» añade debajo y no mueve la página.
 
-### ADR-345 · El icono de un botón, centrado en cualquier navegador <a id="adr-345"></a>
+### ADR-345 · El icono de un botón, centrado <a id="adr-345"></a>
 
-- **Contexto:** en un iPhone, los iconos de los botones redondos de las tarjetas quedaban 2 px por debajo del centro. El icono se apoyaba en la línea de texto del botón, y Safari le da otra altura que Chrome.
-- **Decisión:** dentro de un `mat-icon-button`, el icono es un bloque centrado (`styles.scss`). Vale para toda la app.
-- **Consecuencias:** el CI no usa Safari; `e2e/icon-buttons.spec.ts` lo imita cambiando la altura de esa línea y comprueba que el icono no se mueve.
+- **Contexto:** en la app Android con la letra del sistema agrandada, los iconos de los botones redondos quedaban 2 px por debajo del centro. La regla que les deja crecer con la letra (`html.text-zoomed .mat-icon`) los ponía en `inline-flex`, apoyados en la línea de texto del botón.
+- **Decisión:** dentro de un `mat-icon-button`, el icono es un bloque centrado y no se apoya en esa línea; con `text-zoomed`, un `flex` sin alto mínimo (`styles.scss`). Vale para toda la app.
+- **Corrección (0.33.5):** la 0.33.4 lo atribuyó a Safari y solo arregló el caso sin letra agrandada, así que en el móvil seguía igual.
+- **Consecuencias:** `e2e/icon-buttons.spec.ts` agranda la letra como Android, al 115 % y al 130 %, y mide todos los botones.
+
+### ADR-346 · Una animación al entrar y otra para los datos <a id="adr-346"></a>
+
+- **Contexto:** al abrir la app la pantalla quedaba en blanco hasta que arrancaba. Las cargas de datos usaban la barra y la rueda de Material, y 19 pantallas (catálogo, ficha, comunidad, mercado…) no enseñaban nada mientras llegaba lo suyo.
+- **Al entrar:** el logo se monta pieza a pieza. Está en `index.html`, con los estilos en `styles/loading.scss`, para que salga antes que Angular. `core/splash.ts` lo quita con la primera pantalla o si no hay conexión, y nunca antes de 0,75 s, lo que tarda en montarse. No recibe toques. Al volver de una actualización deja su sitio a la suya ([ADR-311](#adr-311)).
+- **Datos:** `hc-loading`, tres cartas que saltan por turnos; `small` en un botón y `floating` encima de algo que ya se ve, sin moverlo. No sale si la espera es muy corta. También avisa si la pantalla siguiente tarda. Las siluetas (`hc-skeleton-grid`) siguen, con el brillo del color de la app pasando de una a otra.
+- **Consecuencias:** nada de `mat-spinner` ni de `mat-progress-bar` indeterminada; la barra, solo para un avance que se conoce. Una pantalla que espera sus datos lleva su `@else` con `hc-loading`. Con «Movimiento reducido» todo queda quieto.

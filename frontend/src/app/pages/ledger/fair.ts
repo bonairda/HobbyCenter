@@ -16,7 +16,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
@@ -50,6 +49,7 @@ import {
   unit,
 } from './trade-dialog';
 import { pageTop } from '../../shared/page-top';
+import { Loading } from '../../shared/loading';
 
 /**
  * Modo feria (/h/:hobby/fair, ADR-227): una mesa para cambiar, vender o comprar cara a cara (ADR-300).
@@ -72,7 +72,7 @@ import { pageTop } from '../../shared/page-top';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
+    Loading,
     MatSlideToggleModule,
     RouterLink,
     TranslocoDirective,
@@ -127,7 +127,7 @@ import { pageTop } from '../../shared/page-top';
               (click)="which(last)"
             >
               @if (last.state === 'waiting' || last.state === 'reading') {
-                <mat-spinner diameter="20" />
+                <hc-loading small />
               } @else {
                 <mat-icon>{{ last.state === 'found' ? 'check_circle' : 'help' }}</mat-icon>
               }
@@ -219,7 +219,7 @@ import { pageTop } from '../../shared/page-top';
                   {{ e.card?.title ?? t('fair.state.' + e.state) }}</span
                 >
                 @if (e.state === 'waiting' || e.state === 'reading') {
-                  <mat-spinner diameter="20" />
+                  <hc-loading small />
                 } @else {
                   <button mat-stroked-button (click)="which(e)">
                     {{ t('fair.solve.' + e.state) }}
@@ -477,9 +477,6 @@ import { pageTop } from '../../shared/page-top';
       }
       &.ok > mat-icon {
         color: #45e07f;
-      }
-      mat-spinner {
-        --mat-progress-spinner-active-indicator-color: #fff;
       }
     }
     .hc-scan-stage .verdict {

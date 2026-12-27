@@ -11,7 +11,6 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
@@ -27,6 +26,7 @@ import { money } from '../../shared/money';
 import { SmallImage } from '../../shared/small-image';
 import { QUICK_PERCENTS } from '../ledger/deal';
 import { cents } from '../ledger/day';
+import { Loading } from '../../shared/loading';
 
 /** Los que admite el servidor en cada envío. */
 const BATCH = 50;
@@ -63,7 +63,7 @@ interface Data {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     SmallImage,
     TranslocoDirective,
   ],
@@ -74,7 +74,7 @@ interface Data {
       </h2>
       <mat-dialog-content>
         @if (loading()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+          <hc-loading />
         } @else {
           <div class="percents" role="group" [attr.aria-label]="t('deal.percentOf')">
             <span>{{ t('listMany.percent') }}</span>

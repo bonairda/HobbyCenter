@@ -18,13 +18,13 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PaginatorIntl } from '../../core/i18n/paginator-intl';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Loading } from '../../shared/loading';
 
 /** Una columna de la tabla del panel (ADR-088). */
 export interface AdminColumn<T> {
@@ -67,7 +67,7 @@ export interface AdminAction {
     MatIconModule,
     MatMenuModule,
     MatPaginatorModule,
-    MatProgressBarModule,
+    Loading,
     MatSortModule,
     MatTableModule,
     TranslocoDirective,
@@ -117,7 +117,7 @@ export interface AdminAction {
         }
       </div>
       @if (loading() || exporting()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading floating />
       }
       <div class="wrap">
         <table

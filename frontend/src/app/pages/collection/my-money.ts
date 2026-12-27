@@ -5,7 +5,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -22,6 +21,7 @@ import { MoneyDelta } from '../../shared/money-delta';
 import { MONEY_PERIODS, MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { AuthService } from '../../core/auth/auth.service';
 import { money } from '../../shared/money';
+import { Loading } from '../../shared/loading';
 
 /** Una fila con portada: una compra (con su día) o un item cuyo precio ha cambiado (antes y ahora). */
 interface Row {
@@ -47,7 +47,7 @@ interface Row {
     MatButtonToggleModule,
     MatIconModule,
     HobbyChips,
-    MatProgressBarModule,
+    Loading,
     MoneyChart,
     MoneyDelta,
     PartChips,
@@ -67,7 +67,7 @@ interface Row {
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!data()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
       @if (data(); as d) {
         <hc-hobby-chips [filter]="filter" />

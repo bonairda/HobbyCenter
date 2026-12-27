@@ -8,7 +8,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -30,6 +29,7 @@ import { cardLanguageName } from '../../shared/card-language';
 import { CardCondition } from '../../shared/scan/card-scans.service';
 import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
 import { CARD_CONDITIONS } from './card-scan';
+import { Loading } from '../../shared/loading';
 
 type Filter = 'all' | 'choose' | 'language' | 'reprint';
 const PAGE = 60;
@@ -51,7 +51,7 @@ const PAGE = 60;
     MatFormFieldModule,
     MatIconModule,
     MatMenuModule,
-    MatProgressBarModule,
+    Loading,
     MatSelectModule,
     TranslocoDirective,
   ],
@@ -63,7 +63,7 @@ const PAGE = 60;
       <h1 class="page-title">{{ t('scan.review.title') }}</h1>
       <p class="muted">{{ t('scan.review.lead') }}</p>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       } @else if (error(); as e) {
         <p class="notice error" role="alert">
           {{ t(e) }}

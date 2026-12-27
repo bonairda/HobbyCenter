@@ -5,10 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CardScans, ScanCard, ScanEntry } from '../../shared/scan/card-scans.service';
+import { Loading } from '../../shared/loading';
 
 export interface CardConfirmData {
   id: string;
@@ -29,7 +29,7 @@ export interface CardConfirmData {
     MatDialogModule,
     MatFormFieldModule,
     MatIconModule,
-    MatProgressSpinnerModule,
+    Loading,
     MatSelectModule,
     TranslocoDirective,
   ],
@@ -134,7 +134,7 @@ export interface CardConfirmData {
               [disabled]="busy() || e.state !== 'added'"
             >
               @if (busy() || e.state === 'reading') {
-                <mat-spinner diameter="18" />
+                <hc-loading small />
               } @else {
                 <mat-icon>check</mat-icon>
               }
@@ -236,8 +236,7 @@ export interface CardConfirmData {
         height: 48px;
       }
     }
-    mat-spinner {
-      display: inline-block;
+    hc-loading {
       margin-right: 8px;
     }
   `,

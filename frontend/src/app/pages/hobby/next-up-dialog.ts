@@ -8,7 +8,6 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
@@ -19,6 +18,7 @@ import { MyItems } from '../../core/collection/my-items.service';
 import { QuickTracking } from '../../core/collection/quick-tracking.service';
 import { problemKey } from '../../core/errors/problem';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { Loading } from '../../shared/loading';
 
 interface Data {
   hobby: string;
@@ -33,7 +33,7 @@ interface Data {
     MatButtonModule,
     MatDialogModule,
     MatIconModule,
-    MatProgressBarModule,
+    Loading,
     RouterLink,
     TranslocoDirective,
   ],
@@ -62,7 +62,7 @@ interface Data {
         } @else if (empty()) {
           <p>{{ t('hobbyHome.nextNone') }}</p>
         } @else if (!error()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+          <hc-loading />
         }
         @if (error(); as e) {
           <p class="bad" role="alert">{{ t(e) }}</p>

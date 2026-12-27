@@ -2,13 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { getPublicSettings } from '../../api/fn/public-config-controller/get-public-settings';
 import { PublicSettingsView } from '../../api/models/public-settings-view';
 import { AuthService } from '../../core/auth/auth.service';
+import { Loading } from '../../shared/loading';
 
 /**
  * Contacto (/contact, ADR-261): el correo y el texto que pone la administración en sus ajustes.
@@ -16,7 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
  */
 @Component({
   selector: 'hc-contact',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, TranslocoDirective],
+  imports: [RouterLink, MatButtonModule, MatIconModule, Loading, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('contact.title') }}</h1>
@@ -46,7 +46,7 @@ import { AuthService } from '../../core/auth/auth.service';
       } @else if (failed()) {
         <div class="notice error" role="alert">{{ t('contact.failed') }}</div>
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,

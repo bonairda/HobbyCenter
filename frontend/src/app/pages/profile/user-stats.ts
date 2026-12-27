@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { Pager } from '../../shared/pager';
+import { Loading } from '../../shared/loading';
 
 /**
  * Estadísticas y logros de un usuario (/u/:username/stats, ADR-049): colección (si la
@@ -31,6 +32,7 @@ import { Pager } from '../../shared/pager';
 @Component({
   selector: 'hc-user-stats',
   imports: [
+    Loading,
     Pager,
     OutOf5,
     StarRating,
@@ -261,6 +263,8 @@ import { Pager } from '../../shared/pager';
             }
           </mat-tab>
         </mat-tab-group>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

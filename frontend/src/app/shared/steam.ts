@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../api/api';
 import { getMySteamItem } from '../api/fn/steam-controller/get-my-steam-item';
@@ -10,6 +9,7 @@ import { listMySteamAchievements } from '../api/fn/steam-controller/list-my-stea
 import { SteamAchievementView } from '../api/models/steam-achievement-view';
 import { SteamGameView } from '../api/models/steam-game-view';
 import { LanguageService } from '../core/i18n/language.service';
+import { Loading } from './loading';
 
 /** Tiempo jugado, como lo enseña Steam: minutos hasta la hora y, desde ahí, horas con un decimal. */
 export function hours(minutes: number, lang: string): string {
@@ -21,7 +21,7 @@ export function hours(minutes: number, lang: string): string {
 /** Logros de un juego de Steam (ADR-133): los conseguidos, con su fecha, y los que faltan. */
 @Component({
   selector: 'hc-steam-achievements',
-  imports: [DatePipe, MatIconModule, MatProgressBarModule, TranslocoDirective],
+  imports: [DatePipe, MatIconModule, Loading, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (failed()) {
@@ -49,7 +49,7 @@ export function hours(minutes: number, lang: string): string {
             }
           </ul>
         } @else {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('steam.achievements')" />
+          <hc-loading [label]="t('steam.achievements')" />
         }
       }
     </ng-container>

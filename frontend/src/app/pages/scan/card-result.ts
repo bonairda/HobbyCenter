@@ -11,13 +11,13 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { problemKey } from '../../core/errors/problem';
 import { ExternalImport } from '../../shared/external-import';
 import { ScanCard, ScanEntry } from '../../shared/scan/card-scans.service';
+import { Loading } from '../../shared/loading';
 
 export interface CardResultData {
   /** Las que pueden ser, la más probable primero; vacío si no se ha leído nada que sirva. */
@@ -55,7 +55,7 @@ export type CardResultAnswer = 'again' | undefined;
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     TranslocoDirective,
   ],
   template: `
@@ -123,7 +123,7 @@ export type CardResultAnswer = 'again' | undefined;
           }
         }
         @if (busy()) {
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+          <hc-loading floating />
         }
       </mat-dialog-content>
       <mat-dialog-actions>

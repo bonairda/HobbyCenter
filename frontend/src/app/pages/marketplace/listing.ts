@@ -37,6 +37,7 @@ import { CounterRequest } from '../../api/models/counter-request';
 import { ShareButton } from '../../shared/share-button';
 import { CounterData, CounterDialog } from './counter-dialog';
 import { OfferItems } from './offer-items';
+import { Loading } from '../../shared/loading';
 
 /** Importe por todas las unidades, a céntimos. */
 function round(price: number | null, units: number): number | null {
@@ -51,6 +52,7 @@ function round(price: number | null, units: number): number | null {
 @Component({
   selector: 'hc-listing',
   imports: [
+    Loading,
     SmallImage,
     BackLink,
     DatePipe,
@@ -341,6 +343,8 @@ function round(price: number | null, units: number): number | null {
             }
           </section>
         </div>
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

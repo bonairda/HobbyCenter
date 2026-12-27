@@ -13,11 +13,23 @@ Plantilla:
 
 ---
 
+## Animaciones de carga (0.33.5) — 2026-12-27
+
+**Hecho** (V160, solo las novedades; [ADR-346](08-registro-decisiones.md#adr-346)):
+
+- Al entrar, el logo se monta mientras arranca la app.
+- Una sola animación para esperar datos, `hc-loading`, en toda la app. 19 pantallas que se quedaban en blanco ya la enseñan.
+- Los iconos de los botones redondos, centrados también con la letra del móvil agrandada ([ADR-345](08-registro-decisiones.md#adr-345)): la causa que se dio en la 0.33.4 era otra.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Iconos centrados (0.33.4) — 2026-12-27
 
 **Hecho** (V159, solo las novedades; [ADR-345](08-registro-decisiones.md#adr-345)):
 
-- Los iconos de los botones redondos quedan en el centro también en iPhone.
+- Los iconos de los botones redondos no se apoyan en la línea de texto. No bastaba: se completa en la 0.33.5.
 
 **Desviaciones respecto al plan:** ninguna.
 

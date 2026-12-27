@@ -47,9 +47,11 @@ type SocialAction =
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
 import { EmptyState } from '../../shared/states';
 import { ShareButton } from '../../shared/share-button';
+import { Loading } from '../../shared/loading';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    Loading,
     OutOf5,
     ProfileCover,
     HobbyChips,
@@ -301,6 +303,8 @@ import { ShareButton } from '../../shared/share-button';
             }
           </mat-tab-group>
         }
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

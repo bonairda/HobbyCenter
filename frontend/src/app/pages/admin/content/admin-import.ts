@@ -7,7 +7,6 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HobbyChips, hobbyFilter } from '../../../shared/hobby-filter';
@@ -19,6 +18,7 @@ import { ExternalHitView } from '../../../api/models/external-hit-view';
 import { ImportBatchResultView } from '../../../api/models/import-batch-result-view';
 import { ProviderView } from '../../../api/models/provider-view';
 import { problemKey } from '../../../core/errors/problem';
+import { Loading } from '../../../shared/loading';
 
 /**
  * Importación guiada (/admin/import?hobby=, ADR-082): se elige el hobby y una de sus fuentes,
@@ -35,7 +35,7 @@ import { problemKey } from '../../../core/errors/problem';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    Loading,
     TranslocoDirective,
     HobbyChips,
   ],
@@ -82,7 +82,7 @@ import { problemKey } from '../../../core/errors/problem';
               </button>
             </form>
             @if (searching()) {
-              <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+              <hc-loading />
             }
             @if (searched() && !searching() && !hits().length) {
               <p class="muted">{{ t('externalImport.noResults') }}</p>

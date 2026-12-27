@@ -2,7 +2,6 @@ import { Component, DestroyRef, inject, input, OnInit, signal } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -12,6 +11,7 @@ import { SubscriptionView } from '../../api/models/subscription-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Loading } from '../../shared/loading';
 
 /**
  * Suscripción (/settings/subscription): plan, estado, próxima renovación o fin y gestión en
@@ -20,12 +20,12 @@ import { LanguageService } from '../../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-subscription-settings',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, TranslocoDirective],
+  imports: [RouterLink, MatButtonModule, MatIconModule, Loading, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (waiting()) {
         <p class="notice info">{{ t('subscription.activating') }}</p>
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       } @else if (checkout() === 'success' && sub()?.plan === 'PREMIUM') {
         <p class="notice success">
           <mat-icon inline>celebration</mat-icon> {{ t('subscription.welcome') }}

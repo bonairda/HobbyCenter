@@ -27,11 +27,13 @@ import { money } from '../../shared/money';
 import { EmptyState } from '../../shared/states';
 import { DeckImportDialog } from './deck-import-dialog';
 import { deckText, Zone, ZONES } from './deck-text';
+import { Loading } from '../../shared/loading';
 
 /** Un mazo (ADR-250): sus cartas, cuáles tengo, cuáles faltan y cuánto cuestan. */
 @Component({
   selector: 'hc-deck-detail',
   imports: [
+    Loading,
     BackLink,
     EmptyState,
     MatButtonModule,
@@ -178,6 +180,8 @@ import { deckText, Zone, ZONES } from './deck-text';
         }
       } @else if (missing()) {
         <hc-empty-state icon="style" [title]="t('decks.notFound')" />
+      } @else {
+        <hc-loading />
       }
     </ng-container>
   `,

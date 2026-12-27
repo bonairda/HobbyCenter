@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { loadInitialCatalog } from '../../api/fn/catalog-setup-controller/load-initial-catalog';
@@ -13,6 +12,7 @@ import { QuickRunView } from '../../api/models/quick-run-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { NavigationService } from '../../core/navigation/navigation.service';
+import { Loading } from '../../shared/loading';
 
 type Code = 'sync' | 'news' | 'load' | 'resume' | 'unlock';
 
@@ -27,7 +27,7 @@ interface QuickAction {
 /** Lo que el equipo hace a menudo, de un toque desde la portada del panel (ADR-318, ADR-319). */
 @Component({
   selector: 'hc-admin-quick',
-  imports: [MatIconModule, MatProgressSpinnerModule, TranslocoDirective],
+  imports: [MatIconModule, Loading, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (actions.length) {
@@ -42,7 +42,7 @@ interface QuickAction {
                 (click)="start(a)"
               >
                 @if (running().has(a.code)) {
-                  <mat-spinner diameter="24" aria-hidden="true" />
+                  <hc-loading small aria-hidden="true" />
                 } @else {
                   <mat-icon aria-hidden="true">{{
                     a.code === 'unlock' && unlocked() ? 'lock' : a.icon
@@ -102,7 +102,7 @@ interface QuickAction {
         outline-offset: 2px;
       }
       mat-icon,
-      mat-spinner {
+      hc-loading {
         flex: none;
       }
       mat-icon {

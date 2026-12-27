@@ -48,6 +48,7 @@ import { problemCode } from '../../../core/errors/problem';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 import { Dialogs } from '../../../shared/dialogs';
 import { pageTop } from '../../../shared/page-top';
+import { Loading } from '../../../shared/loading';
 
 interface TypeForm {
   id: string | null;
@@ -70,6 +71,7 @@ interface CategoryForm {
 @Component({
   selector: 'hc-admin-hobby-detail',
   imports: [
+    Loading,
     KeepTab,
     FormsModule,
     RouterLink,

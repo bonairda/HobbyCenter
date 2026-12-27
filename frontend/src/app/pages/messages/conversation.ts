@@ -20,7 +20,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -45,6 +44,7 @@ import { RichText, textParts } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 import { EmptyState } from '../../shared/states';
 import { SendDialog, Sending } from './send-dialog';
+import { Loading } from '../../shared/loading';
 
 // Lo nuevo llega por el aviso en directo; esto es solo por si se corta (ADR-272)
 const POLL_MS = 60_000;
@@ -72,7 +72,7 @@ const side = (m: DirectMessageView) => String(m.mine);
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatProgressBarModule,
+    Loading,
     MatTooltipModule,
     TextFieldModule,
     TranslocoDirective,
@@ -315,7 +315,7 @@ const side = (m: DirectMessageView) => String(m.mine);
           </p>
         }
       } @else {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+        <hc-loading />
       }
     </ng-container>
   `,
