@@ -25,6 +25,7 @@ import { problemKey } from '../../core/errors/problem';
 import { GENERAL, HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { Avatar } from '../../shared/avatar';
 import { AgoPipe } from '../../shared/forum-bits';
+import { pageTop } from '../../shared/page-top';
 
 const PAGE = 48;
 
@@ -398,7 +399,7 @@ export class Communities {
 
   protected open(): void {
     this.creating.set(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pageTop();
   }
 
   /** Desde una idea: el alta, ya con de qué va. */

@@ -47,10 +47,18 @@ export async function adoptUnsent(take: (left: Pending[]) => boolean): Promise<v
   } catch {
     // Sin cerrojos no se sabe qué otras pestañas hay: repetir un cambio da igual
   }
-  const left = read().filter((u) => !open.has(u.tab));
+  hand(take, (tab) => !open.has(tab));
+  // Una pestaña recién cerrada aún puede tener su cerrojo (ADR-284): se recoge al soltarlo
+  for (const tab of new Set(read().map((u) => u.tab)))
+    if (tab !== TAB && open.has(tab))
+      void navigator.locks.request(tab, () => hand(take, (t) => t === tab)).catch(() => undefined);
+}
+
+function hand(take: (left: Pending[]) => boolean, gone: (tab: string) => boolean): void {
+  const left = read().filter((u) => gone(u.tab));
   if (!left.length) return;
   const pending = left.map(({ user, method, url, body }) => ({ user, method, url, body }));
-  if (take(pending)) write(read().filter((u) => open.has(u.tab)));
+  if (take(pending)) write(read().filter((u) => !gone(u.tab)));
 }
 
 let held = false;

@@ -25,6 +25,7 @@ import { ReportButton } from './report-button';
 import { Dialogs } from './dialogs';
 import { isUpcoming } from './release';
 import { ReviewSocial } from './review-social';
+import { Pager } from './pager';
 
 const PAGE = 10;
 
@@ -42,6 +43,7 @@ interface ReviewDraft {
 @Component({
   selector: 'hc-item-reviews',
   imports: [
+    Pager,
     Avatar,
     OutOf5,
     StarRating,
@@ -61,7 +63,7 @@ interface ReviewDraft {
   template: `
     <ng-container *transloco="let t">
       @if (data(); as d) {
-        <section class="reviews" id="reviews">
+        <section class="reviews" id="reviews" #top>
           <h2>{{ t('reviews.title') }}</h2>
           @if (d.summary.count) {
             <!-- La media y cuánta gente da cada estrella (ADR-304) -->
@@ -231,15 +233,12 @@ interface ReviewDraft {
             }
           }
           @if (d.totalPages > 1) {
-            <div class="pager">
-              <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">
-                {{ t('community.previous') }}
-              </button>
-              <span>{{ d.page + 1 }} / {{ d.totalPages }}</span>
-              <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="load(d.page + 1)">
-                {{ t('community.next') }}
-              </button>
-            </div>
+            <hc-pager
+              [page]="d.page"
+              [pages]="d.totalPages"
+              [section]="top"
+              (pageChange)="load($event)"
+            />
           }
         </section>
 
@@ -447,12 +446,6 @@ interface ReviewDraft {
     }
     .spoiler {
       margin-top: 8px;
-    }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 16px 0;
     }
   `,
 })

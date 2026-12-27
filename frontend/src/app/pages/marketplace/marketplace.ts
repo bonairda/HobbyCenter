@@ -27,6 +27,7 @@ import { money, rating } from './market-utils';
 import { MarketMenu, MarketPlace } from './market-menu';
 import { SellPick } from './sell-pick';
 import { ShopMarket } from '../shop/shop-extras';
+import { Pager } from '../../shared/pager';
 
 const PAGE = 24;
 
@@ -45,6 +46,7 @@ function cents(value: number | null): number | undefined {
 @Component({
   selector: 'hc-marketplace',
   imports: [
+    Pager,
     MarketMenu,
     SellPick,
     ShopMarket,
@@ -305,15 +307,7 @@ function cents(value: number | null): number | undefined {
           <hc-sell-pick [limit]="6" [hobby]="here()" />
         }
         @if (d.totalPages > 1) {
-          <div class="pager">
-            <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">
-              {{ t('community.previous') }}
-            </button>
-            <span>{{ d.page + 1 }} / {{ d.totalPages }}</span>
-            <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="load(d.page + 1)">
-              {{ t('community.next') }}
-            </button>
-          </div>
+          <hc-pager [page]="d.page" [pages]="d.totalPages" (pageChange)="load($event)" />
         }
       }
       <p class="muted small disclaimer">
@@ -432,12 +426,6 @@ function cents(value: number | null): number | undefined {
       border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
-    }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 16px 0;
     }
     .disclaimer {
       margin-top: 24px;

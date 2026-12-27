@@ -36,6 +36,7 @@ import { RichText, SpoilerButton } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
 import { ShareButton } from '../../shared/share-button';
+import { Pager } from '../../shared/pager';
 
 /**
  * Un topic (/c/:slug/t/:topicId): posts paginados (abre en la última página), responder
@@ -44,6 +45,7 @@ import { ShareButton } from '../../shared/share-button';
 @Component({
   selector: 'hc-topic',
   imports: [
+    Pager,
     AgoPipe,
     Avatar,
     VoteControl,
@@ -329,15 +331,7 @@ import { ShareButton } from '../../shared/share-button';
         }
 
         <ng-template #pager>
-          <div class="pager">
-            <button mat-button [disabled]="tp.page === 0" (click)="go(tp.page - 1)">
-              {{ t('community.previous') }}
-            </button>
-            <span>{{ tp.page + 1 }} / {{ tp.totalPages }}</span>
-            <button mat-button [disabled]="tp.page + 1 >= tp.totalPages" (click)="go(tp.page + 1)">
-              {{ t('community.next') }}
-            </button>
-          </div>
+          <hc-pager [page]="tp.page" [pages]="tp.totalPages" (pageChange)="turn($event)" />
         </ng-template>
       }
     </ng-container>
@@ -540,12 +534,6 @@ import { ShareButton } from '../../shared/share-button';
     .full {
       width: 100%;
     }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 8px 0;
-    }
   `,
 })
 export class TopicPage {
@@ -585,7 +573,7 @@ export class TopicPage {
   }
 
   /** Sin página: la última (respuestas más recientes). Tras cargar, va al post del ancla. */
-  protected go(page: number | undefined): void {
+  protected go(page: number | undefined, toAnchor = true): void {
     this.api
       .invoke(getTopic, { id: this.topicId(), page })
       .then((tp) => {
@@ -599,10 +587,15 @@ export class TopicPage {
         // El ancla manda; si no hay, el primer post sin leer
         const anchor =
           location.hash.slice(1) || (tp.firstUnreadPostId ? 'post-' + tp.firstUnreadPostId : '');
-        if (anchor)
+        if (toAnchor && anchor)
           setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
       })
       .catch((e) => this.error.set(problemKey(e).replace('errors.', '')));
+  }
+
+  /** Pasar de página: empieza arriba, no en el ancla. */
+  protected turn(page: number): void {
+    this.go(page, false);
   }
 
   /** Votar al momento (se corrige si el servidor dice otra cosa). */

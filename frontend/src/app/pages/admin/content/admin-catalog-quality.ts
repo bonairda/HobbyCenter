@@ -1,4 +1,5 @@
 import { keepSignals } from '../../../core/navigation/back.service';
+import { pageTop } from '../../../shared/page-top';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -487,14 +488,14 @@ export class AdminCatalogQuality {
   }
 
   protected onPage(e: PageEvent): void {
-    this.loadIncomplete(e.pageIndex);
+    this.loadIncomplete(e.pageIndex, true);
   }
 
   private scope(): { hobby: string; section?: string } {
     return { hobby: this.filter.hobby() ?? '', section: this.filter.section() };
   }
 
-  loadIncomplete(page: number): void {
+  loadIncomplete(page: number, turning = false): void {
     const scope = this.scope();
     this.loading.set(true);
     this.page.set(page);
@@ -513,6 +514,7 @@ export class AdminCatalogQuality {
       .then((p) => {
         this.incomplete.set(p.content);
         this.total.set(p.totalElements);
+        if (turning) pageTop();
       })
       .catch((e) => this.error(e))
       .finally(() => this.loading.set(false));

@@ -21,6 +21,7 @@ import { UserStatsView } from '../../api/models/user-stats-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
+import { Pager } from '../../shared/pager';
 
 /**
  * Estadísticas y logros de un usuario (/u/:username/stats, ADR-049): colección (si la
@@ -30,6 +31,7 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 @Component({
   selector: 'hc-user-stats',
   imports: [
+    Pager,
     OutOf5,
     StarRating,
     KeepTab,
@@ -250,19 +252,11 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
                 }
               </ul>
               @if (r.totalPages > 1) {
-                <div class="pager">
-                  <button mat-button [disabled]="r.page === 0" (click)="loadReviews(r.page - 1)">
-                    {{ t('community.previous') }}
-                  </button>
-                  <span>{{ r.page + 1 }} / {{ r.totalPages }}</span>
-                  <button
-                    mat-button
-                    [disabled]="r.page + 1 >= r.totalPages"
-                    (click)="loadReviews(r.page + 1)"
-                  >
-                    {{ t('community.next') }}
-                  </button>
-                </div>
+                <hc-pager
+                  [page]="r.page"
+                  [pages]="r.totalPages"
+                  (pageChange)="loadReviews($event)"
+                />
               }
             }
           </mat-tab>
@@ -446,12 +440,6 @@ import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
       a {
         color: inherit;
       }
-    }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 16px 0;
     }
     h2 {
       font: var(--mat-sys-title-medium);

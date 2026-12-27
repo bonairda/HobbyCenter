@@ -134,8 +134,13 @@ test('cerrar la web con cambios sin enviar no los pierde', async ({ page, reques
   await again.goto('/h/gaming/lists');
   await expect(again.getByText(/cambio/).first()).toBeVisible({ timeout: 15_000 });
   const headers = await memberHeaders(request, account);
-  const mine = await (await request.get(`/api/v1/me/items/${ITEM_ID}`, { headers })).json();
-  expect([mine.inCollection, mine.forTrade, mine.inWishlist]).toEqual([true, true, true]);
+  // Cada pestaña se recoge cuando termina de cerrarse: puede haber dos envíos
+  await expect
+    .poll(async () => {
+      const mine = await (await request.get(`/api/v1/me/items/${ITEM_ID}`, { headers })).json();
+      return [mine.inCollection, mine.forTrade, mine.inWishlist];
+    })
+    .toEqual([true, true, true]);
   await again.locator('hc-set-card').first().click();
   await expect(again.locator('li.tile', { hasText: EXPANSION_TITLE })).toContainText('2 copias');
   expect(await again.evaluate(() => localStorage.getItem('hc.unsent'))).toBeNull();

@@ -20,6 +20,7 @@ import { SpoilerButton } from '../../shared/rich-text';
 import { Avatar } from '../../shared/avatar';
 import { AgoPipe } from '../../shared/forum-bits';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { Pager } from '../../shared/pager';
 
 const PAGE = 20;
 type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
@@ -32,6 +33,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
 @Component({
   selector: 'hc-forum',
   imports: [
+    Pager,
     BackLink,
     AgoPipe,
     Avatar,
@@ -191,19 +193,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
           }
         </ul>
         @if (d.total > pageSize) {
-          <div class="pager">
-            <button mat-stroked-button [disabled]="d.page === 0" (click)="go(d.page - 1)">
-              <mat-icon>chevron_left</mat-icon>{{ t('community.previous') }}
-            </button>
-            <span class="muted">{{ d.page + 1 }} / {{ pages(d.total) }}</span>
-            <button
-              mat-stroked-button
-              [disabled]="d.page + 1 >= pages(d.total)"
-              (click)="go(d.page + 1)"
-            >
-              {{ t('community.next') }}<mat-icon iconPositionEnd>chevron_right</mat-icon>
-            </button>
-          </div>
+          <hc-pager [page]="d.page" [pages]="pages(d.total)" (pageChange)="go($event)" />
         }
       } @else {
         <hc-skeleton-grid [count]="5" layout="list" />
@@ -401,12 +391,6 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
         width: 18px;
         height: 18px;
       }
-    }
-    .pager {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 16px 0;
     }
     @media (max-width: 600px) {
       .side .small {

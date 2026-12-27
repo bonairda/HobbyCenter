@@ -1,8 +1,10 @@
 import { saveFile } from '../../shared/files';
+import { pageTop } from '../../shared/page-top';
 import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -321,6 +323,9 @@ export class AdminTable<T> {
     () => this.rows().length > 0 && this.rows().every((r) => this.selected().has(this.idOf(r))),
   );
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private turning = false;
+
   constructor() {
     effect(() => {
       const key = 'hc-admin-table-' + this.name();
@@ -337,6 +342,8 @@ export class AdminTable<T> {
     effect(() => {
       this.rows();
       untracked(() => this.selected.set(new Map()));
+      if (this.turning) pageTop(this.host.nativeElement);
+      this.turning = false;
     });
   }
 
@@ -384,6 +391,7 @@ export class AdminTable<T> {
   }
 
   protected onPage(e: PageEvent): void {
+    this.turning = true;
     this.pageChange.emit(e.pageIndex);
   }
 

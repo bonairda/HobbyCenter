@@ -47,6 +47,7 @@ import { NavigationService } from '../../../core/navigation/navigation.service';
 import { problemCode } from '../../../core/errors/problem';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 import { Dialogs } from '../../../shared/dialogs';
+import { pageTop } from '../../../shared/page-top';
 
 interface TypeForm {
   id: string | null;
@@ -389,7 +390,7 @@ export class AdminHobbyDetail implements OnInit {
       this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 });
     } catch (e) {
       this.error.set(problemCode(e));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      pageTop();
     }
   }
 }

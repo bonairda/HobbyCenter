@@ -13,6 +13,20 @@ Plantilla:
 
 ---
 
+## Pasar de página (0.33.3) — 2026-12-27
+
+**Hecho** (V158, solo las novedades; [ADR-344](08-registro-decisiones.md#adr-344)):
+
+- Al pasar de página se empieza arriba en noticias, foros, temas, mercado, reseñas, estadísticas y las tablas de administración.
+- Un paginador común (`hc-pager`) en lugar de siete copias.
+- «Subir arriba» sale también si ya se había bajado cuando se carga.
+- Al cerrar la web y reabrirla al momento, los cambios sin enviar salen ya; antes podían esperar a la siguiente vez ([ADR-284](08-registro-decisiones.md#adr-284)).
+- También suben de verdad «Crear comunidad», guardar un intercambio y los errores al configurar un hobby.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Integraciones de noche (0.33.2) — 2026-12-27
 
 **Hecho** (V157, [ADR-343](08-registro-decisiones.md#adr-343)):
