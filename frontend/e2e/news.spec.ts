@@ -152,3 +152,56 @@ test('noticias en el móvil: foto arriba, titular debajo y opciones en un menú'
   await expect(page.getByRole('menuitem', { name: /Quitar relación: Charizard/ })).toHaveCount(1);
   await expect(page.getByRole('menuitem', { name: 'Ocultar noticia' })).toBeVisible();
 });
+
+/** ADR-351: cuatro principales en mosaico y el resto en titulares; a 320 px, nada se sale. */
+test('noticias: las principales, delante y a lo grande', async ({ page, request }) => {
+  const titles = [
+    'Un RPG está a mitad de precio',
+    'Poll: Which Box Art Is The Best?',
+    'Black Clover anuncia su temporada final',
+    'Epic Games regala una aventura de puzles',
+    'Orbitals retrasa su lanzamiento',
+    'Blue Box confirma la temporada 3',
+    'Los creadores de Croc y su juego más raro',
+    'Zelda estrena tráiler',
+    'La historia de una mansión',
+  ];
+  const content = titles.map((title, i) => ({
+    ...news[1],
+    id: `0190a000-0000-7000-8000-0000000001${i}0`,
+    title,
+    source: i % 2 ? 'Vandal' : 'Nintendo Life',
+    imageUrl: 'https://img.example.com/' + i,
+  }));
+  await page.route('https://img.example.com/**', (r) =>
+    r.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#48a"/></svg>',
+    }),
+  );
+  await page.route('**/api/v1/news?*', (r) =>
+    r.fulfill({ json: { content, page: 0, size: 20, totalElements: 9, totalPages: 1 } }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page, await registerVerified(request));
+  await page.goto('/h/gaming/news');
+  const cards = page.locator('hc-news-card');
+  await expect(cards).toHaveCount(9);
+  const main = page.locator('hc-news-card.lead');
+  await expect(main).toHaveCount(4);
+  await expect(main.filter({ hasText: /precio|Poll|regala|Croc|mansión/ })).toHaveCount(0);
+  // Dos filas llenas: ancha y estrecha, estrecha y ancha
+  const box = await Promise.all([0, 1, 2, 3].map(async (i) => (await cards.nth(i).boundingBox())!));
+  expect(box[1].y).toBe(box[0].y);
+  expect(box[3].y).toBe(box[2].y);
+  expect(box[0].width).toBeGreaterThan(box[1].width * 1.5);
+  expect(box[3].width).toBeGreaterThan(box[2].width * 1.5);
+  await expect(cards.nth(4)).toContainText('mitad de precio');
+  await page.screenshot({ path: 'test-results/news-main.png' });
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+    .toBeLessThanOrEqual(0);
+  await page.screenshot({ path: 'test-results/news-main-320.png' });
+});

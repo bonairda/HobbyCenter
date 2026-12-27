@@ -2236,7 +2236,7 @@
     "collectible": "Coleccionable",
     "trackable": "Con seguimiento",
     "follow": "Seguir",
-    "following": "Siguiendo",
+    "unfollow": "Dejar de seguir",
     "recommendations": "Te puede interesar",
     "sellable": "Se puede vender",
     "options": "Opciones del hobby",
@@ -2886,7 +2886,7 @@
     "empty": "No tienes notificaciones.",
     "unread": "Sin leer",
     "someone": "Alguien",
-    "bell": "Notificaciones: {count, plural, one {# sin leer} other {# sin leer}}",
+    "bell": "Notificaciones: {{count}} sin leer",
     "type": {
       "NEW_FOLLOWER": "{{actor}} empezó a seguirte",
       "FRIEND_REQUEST": "{{actor}} quiere ser tu amigo",
@@ -3976,7 +3976,7 @@
   },
   "messages": {
     "title": "Mensajes",
-    "button": "Mensajes: {count, plural, one {# sin leer} other {# sin leer}}",
+    "button": "Mensajes: {{count}} sin leer",
     "filter": "Mostrar",
     "sources": {
       "ALL": "Todos",

@@ -24,6 +24,7 @@ import { NewsCard } from '../../shared/news-card';
 import { Dialogs } from '../../shared/dialogs';
 import { Pager } from '../../shared/pager';
 import { Loading } from '../../shared/loading';
+import { frontPage } from './top-news';
 
 const PAGE = 20;
 
@@ -57,12 +58,11 @@ const PAGE = 20;
       @if (notFound()) {
         <p class="muted">{{ t('news.unavailable') }}</p>
       } @else if (data(); as d) {
-        <div class="list">
-          @for (n of d.content; track n.id) {
+        <div class="list" [class.mosaic]="front().main > 1">
+          @for (n of front().news; track n.id) {
             <hc-news-card
-              [class.lead]="$first"
-              [lead]="$first"
-              [big]="$index > 0 && $index % 5 === 0"
+              [class.lead]="$index < front().main"
+              [lead]="$index < front().main"
               [news]="n"
               [canHide]="canHide()"
               (hide)="hide($event)"
@@ -106,7 +106,7 @@ const PAGE = 20;
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
-    /* Como una portada (ADR-275): la última a lo grande y los titulares a su lado y debajo */
+    /* Como una portada (ADR-275): las principales a lo grande (ADR-351) y los demás titulares debajo */
     :host {
       display: block;
       container-type: inline-size;
@@ -124,7 +124,7 @@ const PAGE = 20;
       .list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .list:has(.lead + hc-news-card) .lead {
+      .list:not(.mosaic):has(.lead + hc-news-card) .lead {
         grid-row: span 3;
       }
     }
@@ -132,7 +132,8 @@ const PAGE = 20;
       .list {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-      .lead {
+      .lead:nth-child(4n + 1),
+      .lead:nth-child(4n) {
         grid-column: span 2;
       }
     }
@@ -151,6 +152,7 @@ export class News {
   private readonly dialogs = inject(Dialogs);
   readonly hobby = input.required<string>();
   protected readonly data = signal<PageResponseNewsView | null>(null);
+  protected readonly front = computed(() => frontPage(this.data()?.content ?? []));
   protected readonly notFound = signal(false);
   /** Idioma de las noticias ('' = todos). */
   protected readonly lang = signal('');

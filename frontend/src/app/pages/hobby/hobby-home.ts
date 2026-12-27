@@ -63,18 +63,15 @@ import { Loading } from '../../shared/loading';
               </div>
             }
             <mat-icon class="icon">{{ d.hobby.icon || 'interests' }}</mat-icon>
-            <div>
-              <h1>{{ section()?.label ?? d.hobby.name }}</h1>
-              @if (d.hobby.description && !section()) {
-                <p class="lead">{{ d.hobby.description }}</p>
-              }
-            </div>
+            <h1>{{ section()?.label ?? d.hobby.name }}</h1>
             <div class="actions">
               @if (auth.isAuthenticated()) {
-                <button mat-stroked-button (click)="toggleFollow()">
-                  <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
-                  {{ following() ? t('hobby.following') : t('hobby.follow') }}
-                </button>
+                <!-- Solo mientras no se sigue: para dejarlo, en el menú (ADR-349) -->
+                @if (!following()) {
+                  <button mat-stroked-button type="button" (click)="toggleFollow()">
+                    <mat-icon>add</mat-icon>{{ t('hobby.follow') }}
+                  </button>
+                }
                 <!-- Lo que se usa de tarde en tarde, con su nombre y no con un dibujo suelto (ADR-306) -->
                 <button
                   mat-icon-button
@@ -93,6 +90,11 @@ import { Loading } from '../../shared/loading';
                   <button mat-menu-item type="button" (click)="customize()">
                     <mat-icon>tune</mat-icon>{{ t('customize.action') }}
                   </button>
+                  @if (following()) {
+                    <button mat-menu-item type="button" (click)="toggleFollow()">
+                      <mat-icon>remove</mat-icon>{{ t('hobby.unfollow') }}
+                    </button>
+                  }
                 </mat-menu>
               }
             </div>
@@ -179,16 +181,17 @@ import { Loading } from '../../shared/loading';
       z-index: 2;
       background: var(--mat-sys-surface-container-highest);
     }
+    /* Una sola fila: dice dónde estás y deja sitio a lo tuyo (ADR-349) */
     .head {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px 16px;
+      gap: 4px 12px;
       align-items: center;
       position: relative;
       overflow: hidden;
       isolation: isolate;
-      padding: 20px;
-      margin-bottom: 20px;
+      padding: 8px 8px 8px 16px;
+      margin-bottom: 16px;
       border-radius: var(--hc-radius);
       background: linear-gradient(
         100deg,
@@ -199,10 +202,6 @@ import { Loading } from '../../shared/loading';
         ),
         var(--mat-sys-surface-container-low)
       );
-      > div:not(.actions, .backdrop) {
-        flex: 1 1 240px;
-        min-width: 0;
-      }
     }
     /* Portadas de lo más popular, detrás y a la derecha, apagadas para que se lea el texto */
     .backdrop {
@@ -222,56 +221,31 @@ import { Loading } from '../../shared/loading';
     }
     .icon {
       flex: none;
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
+      font-size: 28px;
+      width: 28px;
+      height: 28px;
       color: var(--hc-hobby-text, var(--hobby-color, var(--mat-sys-primary)));
     }
     h1 {
-      font: var(--mat-sys-headline-medium);
+      /* Parte por palabras; si ni así cabe, los botones bajan */
+      flex: 1;
+      min-width: min-content;
+      font: var(--mat-sys-title-large);
       margin: 0;
     }
     h2 {
       font: var(--mat-sys-title-large);
       margin: 24px 0 12px;
     }
-    .lead,
-    .meta {
-      color: var(--mat-sys-on-surface-variant);
-      margin: 4px 0;
-    }
-    /* Sobre las portadas del fondo, el botón lleva el suyo */
-    .actions :is(a, button) {
-      background: var(--mat-sys-surface);
-    }
     .actions {
-      margin-left: auto;
+      flex: none;
       display: flex;
       gap: 8px;
-      flex-wrap: wrap;
-    }
-    @media (max-width: 599px) {
-      /* En una fila (ADR-222) */
-      .head {
-        padding: 16px;
-        > div:not(.actions, .backdrop) {
-          flex: 1 1 140px;
-        }
-      }
-      .actions {
-        margin-left: 0;
-        flex-wrap: nowrap;
-      }
-      .lead {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .icon {
-        font-size: 36px;
-        width: 36px;
-        height: 36px;
+      align-items: center;
+      margin-left: auto;
+      /* Sobre las portadas del fondo, el botón lleva el suyo */
+      :is(a, button) {
+        background: var(--mat-sys-surface);
       }
     }
   `,

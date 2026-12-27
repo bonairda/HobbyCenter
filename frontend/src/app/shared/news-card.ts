@@ -33,7 +33,7 @@ import { AgoPipe } from './forum-bits';
   ],
   template: `
     <ng-container *transloco="let t">
-      <article class="news" [class.compact]="compact()" [class.lead]="lead()" [class.big]="big()">
+      <article class="news" [class.compact]="compact()" [class.lead]="lead()">
         @if (lead()) {
           <span class="blank"><mat-icon aria-hidden="true">newspaper</mat-icon></span>
         }
@@ -360,7 +360,7 @@ import { AgoPipe } from './forum-bits';
       text-decoration: none;
     }
     /* En el móvil, como un lector de noticias (ADR-289): la foto entera arriba y el titular debajo,
-       no encima; las demás, titular y foto cuadrada. Una de cada cinco vuelve a salir a lo grande */
+       no encima; las demás, titular y foto cuadrada. */
     @container (max-width: 460px) {
       .news {
         padding: 14px 0 6px;
@@ -375,7 +375,7 @@ import { AgoPipe } from './forum-bits';
           padding: 2px 0 8px;
         }
       }
-      .news:not(.lead, .big, .compact) {
+      .news:not(.lead, .compact) {
         .heading {
           display: flex;
           flex-direction: column;
@@ -389,10 +389,13 @@ import { AgoPipe } from './forum-bits';
           }
         }
       }
-      .news.lead,
-      .news.big {
+    }
+    /* Solo en el móvil: en el ordenador, una principal estrecha sigue con el titular en la foto */
+    @media (max-width: 599px) {
+      .news.lead {
         grid-template: auto auto 1fr / minmax(0, 1fr);
         overflow: visible;
+        border: 0;
         border-radius: 0;
         background: none;
         .blank {
@@ -424,14 +427,6 @@ import { AgoPipe } from './forum-bits';
         .meta {
           color: var(--mat-sys-on-surface-variant);
         }
-        .title {
-          font: var(--mat-sys-title-large);
-          font-weight: 600;
-        }
-      }
-      .news.lead {
-        padding-top: 0;
-        border: 0;
         .title {
           font: var(--mat-sys-headline-small);
           font-weight: 600;
@@ -484,8 +479,6 @@ export class NewsCard {
   readonly compact = input(false);
   /** La noticia de portada: a lo grande, con el titular sobre su imagen. */
   readonly lead = input(false);
-  /** En el móvil, con la foto a lo grande: rompe la lista de cuando en cuando. */
-  readonly big = input(false);
   readonly canHide = input(false);
   readonly hide = output<NewsView>();
   /** Gestión (news.manage): relacionar a mano con un item o quitar una relación. */

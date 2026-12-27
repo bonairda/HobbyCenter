@@ -296,10 +296,10 @@
             mat-icon-button
             routerLink="/messages"
             [matTooltip]="t('messages.title')"
-            [attr.aria-label]="t('messages.button', { count: messages.unread() })"
+            [attr.aria-label]="t('messages.button', { count: upTo99(messages.unread()) })"
           >
             <mat-icon
-              [matBadge]="messages.unread() > 99 ? '99+' : messages.unread()"
+              [matBadge]="upTo99(messages.unread())"
               [matBadgeHidden]="messages.unread() === 0"
               matBadgeSize="small"
               matBadgeColor="warn"
@@ -311,10 +311,10 @@
             mat-icon-button
             routerLink="/notifications"
             [matTooltip]="t('notifications.title')"
-            [attr.aria-label]="t('notifications.bell', { count: notifications.unread() })"
+            [attr.aria-label]="t('notifications.bell', { count: upTo99(notifications.unread()) })"
           >
             <mat-icon
-              [matBadge]="notifications.unread() > 99 ? '99+' : notifications.unread()"
+              [matBadge]="upTo99(notifications.unread())"
               [matBadgeHidden]="notifications.unread() === 0"
               matBadgeSize="small"
               matBadgeColor="warn"

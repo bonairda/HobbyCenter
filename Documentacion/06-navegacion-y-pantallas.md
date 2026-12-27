@@ -478,3 +478,8 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/collection`**: «Inventario en PDF» ([ADR-339](08-registro-decisiones.md#adr-339)) y, al seleccionar, «Anunciar en el mercado» ([ADR-338](08-registro-decisiones.md#adr-338)).
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
+
+### 0.34.1
+
+- **`/h/:hobby`**: cabecera en una fila; «Seguir» solo a quien no lo sigue, y «Dejar de seguir» en el «⋮» ([ADR-349](08-registro-decisiones.md#adr-349)).
+- **`/h/:hobby/news`**: cuatro noticias principales arriba y el resto debajo ([ADR-351](08-registro-decisiones.md#adr-351)).

@@ -36,8 +36,14 @@ test('los accesos rápidos se eligen, se ordenan y se quitan', async ({ page, re
   await login(page, await registerVerified(request));
   // Algo suyo: a quien acaba de llegar, Inicio solo le dice por dónde empezar
   await page.goto('/h/gaming');
-  await page.getByRole('button', { name: 'Seguir', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Siguiendo' })).toBeVisible();
+  const follow = page.getByRole('button', { name: 'Seguir', exact: true });
+  const saved = page.waitForResponse((r) => r.request().method() !== 'GET' && r.ok());
+  await follow.click();
+  await saved;
+  // Al seguirlo, el botón se va y dejarlo queda en el menú (ADR-349)
+  await expect(follow).toBeHidden();
+  await page.getByRole('button', { name: 'Opciones del hobby' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Dejar de seguir' })).toBeVisible();
   await page.goto('/');
   await page.getByRole('button', { name: 'Accesos rápidos' }).click();
 
