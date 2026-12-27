@@ -13,6 +13,16 @@ Plantilla:
 
 ---
 
+## Iconos centrados (0.33.4) — 2026-12-27
+
+**Hecho** (V159, solo las novedades; [ADR-345](08-registro-decisiones.md#adr-345)):
+
+- Los iconos de los botones redondos quedan en el centro también en iPhone.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Pasar de página (0.33.3) — 2026-12-27
 
 **Hecho** (V158, solo las novedades; [ADR-344](08-registro-decisiones.md#adr-344)):

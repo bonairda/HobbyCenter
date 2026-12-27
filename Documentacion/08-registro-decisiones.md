@@ -3854,3 +3854,9 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Decisión:** un solo paginador, `hc-pager`, que sube al principio cuando llega la página pedida. Los filtros y volver atrás no mueven nada ([ADR-149](#adr-149)). Las tablas de administración hacen lo mismo. Para subir desde código, `pageTop()` (`shared/page-top.ts`).
 - **Listas dentro de una página larga:** con `[section]` (las reseñas de una ficha) se sube solo hasta donde empieza la lista.
 - **Consecuencias:** nada de `window.scrollTo` ni de `.pager` propios. «Cargar más» añade debajo y no mueve la página.
+
+### ADR-345 · El icono de un botón, centrado en cualquier navegador <a id="adr-345"></a>
+
+- **Contexto:** en un iPhone, los iconos de los botones redondos de las tarjetas quedaban 2 px por debajo del centro. El icono se apoyaba en la línea de texto del botón, y Safari le da otra altura que Chrome.
+- **Decisión:** dentro de un `mat-icon-button`, el icono es un bloque centrado (`styles.scss`). Vale para toda la app.
+- **Consecuencias:** el CI no usa Safari; `e2e/icon-buttons.spec.ts` lo imita cambiando la altura de esa línea y comprueba que el icono no se mueve.
