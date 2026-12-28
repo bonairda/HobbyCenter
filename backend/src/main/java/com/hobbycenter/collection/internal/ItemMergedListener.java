@@ -71,6 +71,10 @@ class ItemMergedListener {
 			.param("target", e.targetItemId())
 			.param("source", e.itemId())
 			.update();
+		jdbc.sql("UPDATE scan_session_cards SET item_id = :target WHERE item_id = :source")
+			.param("target", e.targetItemId())
+			.param("source", e.itemId())
+			.update();
 		jdbc.sql("UPDATE activity_logs SET item_id = :target WHERE item_id = :source")
 			.param("target", e.targetItemId())
 			.param("source", e.itemId())

@@ -211,6 +211,17 @@ export const routes: Routes = [
 
       // Autenticación (visitante)
       {
+        path: 'h/:hobby/scan/history',
+        canActivate: [sectionGuard],
+        loadComponent: () => import('./pages/scan/scan-history').then((m) => m.ScanHistory),
+      },
+      {
+        // «live»: la que se esté haciendo ahora con otro dispositivo
+        path: 'h/:hobby/scan/history/:id',
+        canActivate: [sectionGuard],
+        loadComponent: () => import('./pages/scan/scan-session').then((m) => m.ScanSession),
+      },
+      {
         path: 'h/:hobby/scan/review',
         canActivate: [sectionGuard],
         loadComponent: () => import('./pages/scan/card-review').then((m) => m.CardReview),

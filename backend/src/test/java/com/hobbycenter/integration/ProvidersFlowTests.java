@@ -86,7 +86,7 @@ class ProvidersFlowTests {
 		for (String[] p : List.of(new String[] { "anilist", "/anilist" }, new String[] { "scryfall", "/scryfall" },
 				new String[] { "rebrickable", "/rebrickable" }, new String[] { "openlibrary", "/ol" },
 				new String[] { "tmdb", "/tmdb" }, new String[] { "tcgdex", "/pokemon" },
-				new String[] { "ygoprodeck", "/ygo" }, new String[] { "optcg", "/optcg" },
+				new String[] { "ygoprodeck", "/ygo" }, new String[] { "optcg", "/optcg" }, new String[] { "tcgcsv", "/tcgcsv" },
 				new String[] { "musicbrainz", "/mb" }, new String[] { "listenbrainz", "/lb" })) {
 			registry.add("hobbycenter.integration." + p[0] + ".api-url", () -> base() + p[1]);
 			registry.add("hobbycenter.integration." + p[0] + ".image-url",

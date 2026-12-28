@@ -3516,6 +3516,39 @@
     }
   },
   "scan": {
+    "packs": {
+      "open": "Open packs",
+      "pack": "Pack {{n}}",
+      "next": "Next pack",
+      "finish": "Finish",
+      "cards": "{count, plural, one {1 card} other {# cards}}",
+      "packs": "{count, plural, one {1 pack} other {# packs}}"
+    },
+    "history": {
+      "title": "Scan history",
+      "empty": "The cards you scan and the packs you open will show up here.",
+      "packs": "Opened packs",
+      "loose": "Loose cards",
+      "packCount": "Packs",
+      "cardCount": "Cards",
+      "then": "Worth when opened",
+      "today": "Worth today",
+      "cost": "Paid",
+      "setCost": "What you paid",
+      "rename": "Rename",
+      "name": "Name",
+      "unknown": "Pick which one it is",
+      "deleteConfirm": "Delete this scan from the history? The cards stay in your collection."
+    },
+    "live": {
+      "withPhone": "Scan with your phone",
+      "now": "Live",
+      "elsewhere": "You are scanning with another device",
+      "see": "Watch here",
+      "qr": "QR code to open the scanner on your phone",
+      "waitQr": "Read it with your phone and sign in with this same account. The cards will show up here.",
+      "wait": "Open the scanner on your phone with this same account. The cards will show up here."
+    },
     "preparing": "Getting the reader ready…",
     "popup": {
       "found": "Card found",

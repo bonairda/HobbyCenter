@@ -3931,3 +3931,25 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Lo que sigue sin vender se puede sumar a la colección. Si ya se tiene, viene sin marcar, para no contarlo dos veces.
   - Un producto propio de una tienda ([ADR-140](#adr-140)) también se relaciona: pasa a ser ese item, con sus reservas y pedidos, y sale en su ficha. Conserva precio, estado y existencias; su descripción queda de nota si no tenía otra.
 - **Consecuencias:** no hay tablas nuevas. Los anuncios del mercado y la colección siempre son de un item, así que no lo necesitan.
+
+### ADR-356 · Las fotos de One Piece que la fuente trae cambiadas <a id="adr-356"></a>
+
+- **Contexto:** la Robin manga de OP18 (OP18-031) enseñaba el dibujo de la normal. La web de la que salen las cartas sirve la misma foto para las dos. Pasa en 49 grupos de versiones, y a 138 promos les falta la foto.
+- **Decisión:** cuando dos versiones con distinto nombre comparten foto, o una no tiene, se usa la de TCGplayer, buscada por expansión, número y nombre. Si TCGplayer tampoco la tiene, la normal se queda con la suya y la otra conserva la portada que ya hubiera. La versión normal va siempre primera: es la que lleva el número sin sufijo.
+- **Consecuencias:** comprobado con las 5.613 cartas: ninguna foto se repite y 18 no tienen la suya en ninguna de las dos webs. Si TCGplayer no responde, vale lo último leído. La V164 vuelve a pedir One Piece al arrancar.
+
+### ADR-357 · Abrir sobres con el escáner y su historial <a id="adr-357"></a>
+
+- **Contexto:** el propietario quería abrir sobres con la cámara leyendo sin parar y que quedara guardado. `card_scans` no sirve de historial: su fila se borra al revisar la carta.
+- **Decisión:**
+  - Cada vez que se escanea se guarda una tanda (`scan_sessions`) con sus cartas y lo que valían al salir. Las sueltas forman una por visita; al cabo de una hora sin escanear empieza otra.
+  - «Abrir sobres» lee sola y sin preguntar. «Otro sobre» separa las cartas y «Terminar» lleva a lo que ha salido. Si se cierra la app, sigue donde estaba durante 12 horas.
+  - Se puede apuntar lo que costaron los sobres: se compara con lo que valen hoy.
+  - Borrar una tanda no toca la colección. Quitar o corregir una carta escaneada sí cambia la tanda.
+- **Consecuencias:** el id de la tanda lo pone el dispositivo, como el de cada carta, así que no hace falta otra petición. Hasta 1.000 cartas por tanda. El modo feria no guarda historial.
+
+### ADR-358 · Escanear con el móvil y verlo en el ordenador <a id="adr-358"></a>
+
+- **Contexto:** el propietario quería enlazar la web con el móvil para ver al momento lo que escanea.
+- **Decisión:** no hay nada que emparejar: basta la misma cuenta. El canal de avisos que ya está abierto (`/me/notifications/stream`) gana el evento `scan`, que solo dice qué tanda ha cambiado; la pantalla la vuelve a pedir. En las demás pantallas sale un aviso, una vez por tanda, para verlo. «Escanear con el móvil» espera la primera carta y enseña un QR con la dirección del escáner.
+- **Consecuencias:** el QR no da acceso a la cuenta: hay que entrar en el móvil. Entrando por `localhost` no sale, porque esa dirección no le sirve al móvil. Al volver la conexión se pide otra vez.

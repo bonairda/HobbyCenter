@@ -81,6 +81,8 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/h/tcg/scan?section=MAGIC',
     '/h/tcg/fair?section=MAGIC',
     '/h/tcg/scan/review?section=MAGIC',
+    '/h/tcg/scan/history?section=MAGIC',
+    '/h/tcg/scan/history/live?section=MAGIC',
     '/h/gaming/lists?tab=explore',
     `/h/gaming/lists/series:${ITEM_ID}`,
     '/marketplace',

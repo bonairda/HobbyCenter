@@ -230,7 +230,7 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | GET/POST | `/activities/{id}/comments` · DELETE `/activity-comments/{id}` | Comentarios `{body, parentId}`; borrar (autor, dueño de la actividad o moderación) |
 | PUT/DELETE | `/activities/{id}/reactions` | Reacción propia `{reaction}` (`LIKE, LOVE, FIRE, LAUGH, WOW`) |
 | GET | `/me/notifications?cursor=&size=&unread=` · `/me/notifications/unread-count` | Bandeja (`{content, nextCursor, unreadCount}`) y contador |
-| GET | `/me/notifications/stream` | Server-Sent Events: evento `unread` `{"count": n}` al conectar y en cada cambio; comentario `ping` cada 25 s |
+| GET | `/me/notifications/stream` | Server-Sent Events: evento `unread` `{"count": n}` al conectar y en cada cambio; evento `scan` `{session, hobby, section, added}` al escanear con cualquier dispositivo ([ADR-358](08-registro-decisiones.md#adr-358)); comentario `ping` cada 25 s |
 | POST | `/me/notifications/read` `{ids?}` | Marcar como leídas (sin ids: todas) |
 | GET/PUT | `/me/notification-preferences` | `[{type, inApp, email, push}]` por tipo (Fase 9 añade email y push) |
 | POST | `/reports` | Admite también `targetType` `ACTIVITY` y `COMMENT` (si el reportante los ve; 422 `cannot-report-self` si son suyos). En `/admin/reports`, `targetParentId` es la actividad de un comentario |
@@ -828,3 +828,14 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/calendar/{token}.ics` | 🔓 con el enlace | El calendario; 404 si el enlace ya no vale, 429 con más de 120 lecturas por hora |
 
 - El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).
+
+### 0.35.0
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/scan-sessions?hobby=&section=&page=` | 🔐 | Tandas escaneadas, la última primero, de 20 en 20: `{content, hasMore}` ([ADR-357](08-registro-decisiones.md#adr-357)) |
+| GET | `/me/scan-sessions/{id}` | 🔐 | `{session, cards[]}`, con lo que valía y vale cada carta, en euros |
+| PUT | `/me/scan-sessions/{id}` `{name, costCents}` | 🔐 | Nombre y lo que costaron los sobres |
+| DELETE | `/me/scan-sessions/{id}` | 🔐 | La quita del historial; la colección no cambia |
+
+- `POST /me/scans` admite `session` `{id, section, pack}`: en qué tanda entra. Sin `pack`, son cartas sueltas.

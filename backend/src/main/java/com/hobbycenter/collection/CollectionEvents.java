@@ -103,4 +103,11 @@ public final class CollectionEvents {
 			boolean askDonor) {
 	}
 
+	/**
+	 * Una tanda del escáner ha cambiado (ADR-358): para verla a la vez en otra pantalla de la misma persona.
+	 * @param section el juego, en un hobby dividido @param added carta nueva; false = se ha corregido o quitado
+	 */
+	public record CardsScanned(UUID userId, UUID sessionId, String hobby, String section, boolean added) {
+	}
+
 }

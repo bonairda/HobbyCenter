@@ -3516,6 +3516,39 @@
     }
   },
   "scan": {
+    "packs": {
+      "open": "Abrir sobres",
+      "pack": "Sobre {{n}}",
+      "next": "Otro sobre",
+      "finish": "Terminar",
+      "cards": "{count, plural, one {1 carta} other {# cartas}}",
+      "packs": "{count, plural, one {1 sobre} other {# sobres}}"
+    },
+    "history": {
+      "title": "Historial de escaneos",
+      "empty": "Aquí saldrán las cartas que escanees y los sobres que abras.",
+      "packs": "Sobres abiertos",
+      "loose": "Cartas sueltas",
+      "packCount": "Sobres",
+      "cardCount": "Cartas",
+      "then": "Valían al salir",
+      "today": "Valen hoy",
+      "cost": "Costaron",
+      "setCost": "Lo que costaron",
+      "rename": "Cambiar nombre",
+      "name": "Nombre",
+      "unknown": "Falta elegir cuál es",
+      "deleteConfirm": "¿Borrar esta tanda del historial? Las cartas siguen en tu colección."
+    },
+    "live": {
+      "withPhone": "Escanear con el móvil",
+      "now": "En directo",
+      "elsewhere": "Estás escaneando con otro dispositivo",
+      "see": "Verlo aquí",
+      "qr": "Código QR para abrir el escáner en el móvil",
+      "waitQr": "Léelo con el móvil y entra con esta misma cuenta. Las cartas saldrán aquí.",
+      "wait": "Abre el escáner en el móvil con esta misma cuenta. Las cartas saldrán aquí."
+    },
     "preparing": "Preparando el lector…",
     "popup": {
       "found": "Carta encontrada",

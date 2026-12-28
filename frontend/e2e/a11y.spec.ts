@@ -77,6 +77,8 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['escanear cartas', '/h/tcg/scan?section=MAGIC'],
     ['modo feria', '/h/tcg/fair?section=MAGIC'],
     ['revisar lo escaneado', '/h/tcg/scan/review?section=MAGIC'],
+    ['historial de escaneos', '/h/tcg/scan/history?section=MAGIC'],
+    ['escanear con el móvil', '/h/tcg/scan/history/live?section=MAGIC'],
     ['listas', '/h/gaming/lists'],
     ['explorar listas', '/h/gaming/lists?tab=explore'],
     ['una expansión', `/h/gaming/lists/series:${ITEM_ID}`],

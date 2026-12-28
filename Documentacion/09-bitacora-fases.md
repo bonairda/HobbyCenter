@@ -13,6 +13,20 @@ Plantilla:
 
 ---
 
+## Abrir sobres con el escáner (0.35.0) — 2026-12-28
+
+**Hecho** (V164, tablas `scan_sessions` y `scan_session_cards`; [ADR-356](08-registro-decisiones.md#adr-356) a [ADR-358](08-registro-decisiones.md#adr-358)):
+
+- Las versiones de One Piece que llevaban el dibujo de la normal usan la foto de TCGplayer, y más de cien promos ya tienen.
+- «Abrir sobres»: el escáner lee sin parar, separa por sobre y suma lo que vale.
+- Historial de lo escaneado, con lo que valía, lo que vale y lo que costó.
+- Lo que se escanea con el móvil se ve al momento en el ordenador, con la misma cuenta.
+- Corregido: con mala conexión se entraba con los ajustes de la última vez que se cargó la cuenta, y cambiar la apariencia podía deshacer lo último guardado ([ADR-282](08-registro-decisiones.md#adr-282)).
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna. De One Piece, 18 versiones siguen sin foto propia porque ninguna de las dos webs la tiene.
+
 ## Relacionar compras y fotos de las promos (0.34.2) — 2026-12-28
 
 **Hecho** (V163, sin tablas; [ADR-354](08-registro-decisiones.md#adr-354) y [ADR-355](08-registro-decisiones.md#adr-355)):

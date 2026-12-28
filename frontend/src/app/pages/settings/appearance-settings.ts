@@ -1,5 +1,5 @@
 import { NetworkQuality, SAVER_MODES } from '../../core/network/network-quality';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -575,7 +575,18 @@ export class AppearanceSettings {
     () => JSON.stringify(this.look()) === JSON.stringify(DEFAULT_APPEARANCE),
   );
 
+  private touched = false;
+
+  constructor() {
+    // Con mala red la cuenta llega después de pintar la pantalla; lo que ya se ha tocado, manda
+    effect(() => {
+      const saved = this.auth.me()?.settings.appearance;
+      if (saved && !this.touched) this.look.set(normalize(saved));
+    });
+  }
+
   protected async setLook(change: Partial<AppearanceView>): Promise<void> {
+    this.touched = true;
     const next = normalize({ ...this.look(), ...change });
     this.look.set(next);
     this.appearance.apply(next);

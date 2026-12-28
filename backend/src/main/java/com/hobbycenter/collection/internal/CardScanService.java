@@ -20,11 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.collection.internal.CollectionDtos.UserItemRequest;
+import com.hobbycenter.collection.internal.ScanSessionService.ScanSessionRef;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.shared.web.ApiException;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import tools.jackson.databind.ObjectMapper;
@@ -55,18 +57,21 @@ class CardScanService {
 
 	private final HobbyRules rules;
 
+	private final ScanSessionService sessions;
+
 	private final ObjectMapper json;
 
 	private final Clock clock;
 
 	CardScanService(JdbcClient jdbc, CollectionService collection, UserItemRepository userItems, ItemCatalog catalog,
-			ItemRefs refs, HobbyRules rules, ObjectMapper json, Clock clock) {
+			ItemRefs refs, HobbyRules rules, ScanSessionService sessions, ObjectMapper json, Clock clock) {
 		this.jdbc = jdbc;
 		this.collection = collection;
 		this.userItems = userItems;
 		this.catalog = catalog;
 		this.refs = refs;
 		this.rules = rules;
+		this.sessions = sessions;
 		this.json = json;
 		this.clock = clock;
 	}
@@ -75,9 +80,10 @@ class CardScanService {
 	 * @param id lo pone el móvil: repetir el envío no añade otra copia
 	 * @param itemId la carta; null si no se sabe cuál de las alternativas es
 	 * @param language null = el que la persona tenga elegido para sus cartas
+	 * @param session en qué tanda del historial entra (ADR-357); null = en ninguna
 	 */
 	record CardScanRequest(@NotNull UUID id, UUID itemId, @Size(max = MAX_ALTERNATIVES) List<UUID> alternatives,
-			String language, UserItem.Condition condition, boolean sure) {
+			String language, UserItem.Condition condition, boolean sure, @Valid ScanSessionRef session) {
 	}
 
 	/** Lo que se corrige al revisar; null = no se cambia. */
@@ -144,6 +150,9 @@ class CardScanService {
 		if (inserted == 0) {
 			// El id es de otra persona
 			throw ApiException.conflict("version-conflict", "id: already used");
+		}
+		if (r.session() != null) {
+			sessions.add(userId, r.session(), r.id(), items.get(any).hobbyId(), r.itemId(), language);
 		}
 		return views(rows(userId, List.of(r.id())), userId).getFirst();
 	}
@@ -221,6 +230,7 @@ class CardScanService {
 				.param("chosen", r.itemId() != null)
 				.param("id", row.id())
 				.update();
+			sessions.change(userId, row.id(), item, now);
 		}
 		return views(rows(userId, r.ids()), userId);
 	}
@@ -250,6 +260,7 @@ class CardScanService {
 				removeCopy(userId, row.itemId(), row.language());
 			}
 			jdbc.sql("DELETE FROM card_scans WHERE id = :id").param("id", id).update();
+			sessions.remove(userId, id);
 		}
 	}
 
