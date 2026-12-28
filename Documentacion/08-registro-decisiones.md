@@ -3914,3 +3914,9 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** «Poner estado» lo decidía según lo jugado ([ADR-133](#adr-133)) sin decir cuál iba a ser.
 - **Decisión:** cada juego sin estado enseña el que tendrá, y arriba, cuántos habrá de cada uno. Se puede elegir otro para un juego (lo marca) o el mismo para todos; por defecto, «Automático». El interruptor de los juegos nuevos explica la regla, que no cambia.
 - **Consecuencias:** un estado ya puesto a mano no se toca. El backend da el código del hobby (`status`), no el genérico.
+
+### ADR-354 · Fotos de TCGplayer y cartas nuevas de Pokémon <a id="adr-354"></a>
+
+- **Contexto:** el propietario no encontraba la promo Zeraora MEP 103. Estaba en el catálogo, pero sin foto, como las 119 de «MEP Black Star Promos» y otras 319. Además, la sincronización solo miraba las cartas ya importadas de los últimos 180 días: las nuevas no llegaban.
+- **Decisión:** si TCGdex no tiene la foto ni está en pokemontcg.io ([ADR-188](#adr-188)), se usa la de TCGplayer con el número de producto que da TCGdex. Se comprobó por nombre y número: 400 de 402 coinciden, y las otras dos no tienen foto allí. Con al menos el 80 % del catálogo, la sincronización trae también las cartas nuevas, y siempre vuelve a mirar las que siguen sin imagen.
+- **Consecuencias:** cuando TCGdex tenga la foto, sustituye a la de TCGplayer. Cada sincronización pide hasta 1.800 cartas más.
