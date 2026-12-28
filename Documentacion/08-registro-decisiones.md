@@ -1394,6 +1394,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 2. Aceptar una oferta reserva el anuncio con una actualización condicional (`WHERE status = 'ACTIVE'`) antes de crear la transacción; si no cambia ninguna fila, el anuncio ya no está activo.
 3. **Caché de configuración** (encontrado por el CI): `ConfigCache.evict()` vaciaba la caché dentro de la transacción. Otro hilo (la cola de recálculo, cada segundo) podía volver a llenarla con lo de antes del commit, y un hobby recién activado seguía contando como inactivo (sus items daban 404). Ahora se vacía también después del commit.
    - Aún quedaba un hueco: una lectura que empezaba antes del commit y terminaba después del último vaciado guardaba lo de antes. Ahora las lecturas pasan por `ConfigCache.get(caché, clave, carga)` en vez de `@Cacheable`. Cada vaciado sube un contador, y lo que se empezó a leer antes de un vaciado no se guarda (`ConfigCacheTests.aReadThatSpansAnEvictionIsNotKept`).
+   - En la 0.34.2 se cierra otro: una transacción que ya había leído los hobbies y los volvía a pedir tras un cambio recibía los de antes de su sesión de Hibernate, y los guardaba para todos. Ahora, dentro de una transacción cuenta el vaciado desde su primera lectura (`aTransactionThatReadBeforeAnEvictionDoesNotKeepWhatItSaw`).
 4. Regla para lo nuevo: un cambio de estado que mueve existencias, dinero o plazas se hace con bloqueo de la fila o con una actualización condicional, nunca con «leer, comprobar y escribir» sin más.
 
 **Revisado sin cambios:**
@@ -3914,3 +3915,19 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** «Poner estado» lo decidía según lo jugado ([ADR-133](#adr-133)) sin decir cuál iba a ser.
 - **Decisión:** cada juego sin estado enseña el que tendrá, y arriba, cuántos habrá de cada uno. Se puede elegir otro para un juego (lo marca) o el mismo para todos; por defecto, «Automático». El interruptor de los juegos nuevos explica la regla, que no cambia.
 - **Consecuencias:** un estado ya puesto a mano no se toca. El backend da el código del hobby (`status`), no el genérico.
+
+### ADR-354 · Fotos de TCGplayer y cartas nuevas de Pokémon <a id="adr-354"></a>
+
+- **Contexto:** el propietario no encontraba la promo Zeraora MEP 103. Estaba en el catálogo, pero sin foto, como las 119 de «MEP Black Star Promos» y otras 319. Además, la sincronización solo miraba las cartas ya importadas de los últimos 180 días: las nuevas no llegaban.
+- **Decisión:** si TCGdex no tiene la foto ni está en pokemontcg.io ([ADR-188](#adr-188)), se usa la de TCGplayer con el número de producto que da TCGdex. Se comprobó por nombre y número: 400 de 402 coinciden, y las otras dos no tienen foto allí. Con al menos el 80 % del catálogo, la sincronización trae también las cartas nuevas, y siempre vuelve a mirar las que siguen sin imagen.
+- **Consecuencias:** cuando TCGdex tenga la foto, sustituye a la de TCGplayer. Cada sincronización pide hasta 1.800 cartas más.
+
+### ADR-355 · Relacionar con el catálogo lo que se registró sin estar en él <a id="adr-355"></a>
+
+- **Contexto:** en compras y ventas se puede registrar algo escribiendo solo su nombre. Si después llegaba al catálogo, había que corregir cada registro y elegirlo de la lista, y nada lo recordaba.
+- **Decisión:**
+  - «Relacionar con el catálogo» enlaza de una vez todas las compras, ventas y líneas de intercambios de esa persona o tienda con ese nombre y ese hobby. Toman el nombre, la foto y el precio de la ficha; los importes no cambian.
+  - El listado propone lo que ya hay con un nombre casi igual, sin enlazarlo solo: el nombre no basta para saber que es lo mismo ([ADR-148](#adr-148)). «Sin relacionar» filtra lo que falta.
+  - Lo que sigue sin vender se puede sumar a la colección. Si ya se tiene, viene sin marcar, para no contarlo dos veces.
+  - Un producto propio de una tienda ([ADR-140](#adr-140)) también se relaciona: pasa a ser ese item, con sus reservas y pedidos, y sale en su ficha. Conserva precio, estado y existencias; su descripción queda de nota si no tenía otra.
+- **Consecuencias:** no hay tablas nuevas. Los anuncios del mercado y la colección siempre son de un item, así que no lo necesitan.

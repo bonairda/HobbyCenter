@@ -189,6 +189,9 @@ test('tienda: un pack propio, fuera del catálogo, con su ficha', async ({ page,
   await form.locator('button[type="submit"]').click();
   await expect(page.getByText('1 de 20 productos')).toBeVisible();
   await expect(page.locator('.products')).toContainText('Producto propio');
+  await expect(
+    page.getByRole('button', { name: 'Relacionar con el catálogo: Lote de bienvenida' }),
+  ).toBeVisible();
 
   // En la página pública se abre su ficha con la descripción
   const slug = new URL(page.url()).pathname.split('/')[2];

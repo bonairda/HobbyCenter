@@ -101,6 +101,8 @@ export type { SellShopLedgerLot$Params as SellShopLedgerLot$Params } from './fn/
 export { sellShopLedgerLot as sellShopLedgerLot } from './fn/shop-ledger-controller/sell-shop-ledger-lot';
 export type { ReopenShopLedgerLot$Params as ReopenShopLedgerLot$Params } from './fn/shop-ledger-controller/reopen-shop-ledger-lot';
 export { reopenShopLedgerLot as reopenShopLedgerLot } from './fn/shop-ledger-controller/reopen-shop-ledger-lot';
+export type { LinkShopLedger$Params as LinkShopLedger$Params } from './fn/shop-ledger-controller/link-shop-ledger';
+export { linkShopLedger as linkShopLedger } from './fn/shop-ledger-controller/link-shop-ledger';
 export type { GetShopLedgerTradeHistory$Params as GetShopLedgerTradeHistory$Params } from './fn/shop-ledger-controller/get-shop-ledger-trade-history';
 export { getShopLedgerTradeHistory as getShopLedgerTradeHistory } from './fn/shop-ledger-controller/get-shop-ledger-trade-history';
 export type { GetShopLedgerTradeStats$Params as GetShopLedgerTradeStats$Params } from './fn/shop-ledger-controller/get-shop-ledger-trade-stats';
@@ -529,6 +531,8 @@ export type { SellMyLedgerLot$Params as SellMyLedgerLot$Params } from './fn/ledg
 export { sellMyLedgerLot as sellMyLedgerLot } from './fn/ledger-controller/sell-my-ledger-lot';
 export type { ReopenMyLedgerLot$Params as ReopenMyLedgerLot$Params } from './fn/ledger-controller/reopen-my-ledger-lot';
 export { reopenMyLedgerLot as reopenMyLedgerLot } from './fn/ledger-controller/reopen-my-ledger-lot';
+export type { LinkMyLedger$Params as LinkMyLedger$Params } from './fn/ledger-controller/link-my-ledger';
+export { linkMyLedger as linkMyLedger } from './fn/ledger-controller/link-my-ledger';
 export type { PreviewMyLedgerImport$Params as PreviewMyLedgerImport$Params } from './fn/ledger-controller/preview-my-ledger-import';
 export { previewMyLedgerImport as previewMyLedgerImport } from './fn/ledger-controller/preview-my-ledger-import';
 export type { FillMyLedgerFromCollection$Params as FillMyLedgerFromCollection$Params } from './fn/ledger-controller/fill-my-ledger-from-collection';

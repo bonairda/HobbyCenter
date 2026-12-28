@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -186,9 +187,10 @@ class TcgdexConnector implements CatalogConnector {
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
 		JsonNode cards = http.get("/en/cards", Map.of());
-		if (cards == null) {
-			return List.of();
-		}
+		return cards == null ? List.of() : ids(cards).stream().limit(limit).toList();
+	}
+
+	private List<String> ids(JsonNode cards) {
 		Map<String, List<JsonNode>> bySet = bySet(cards);
 		List<String> ids = new ArrayList<>();
 		List<String> withoutImage = new ArrayList<>();
@@ -198,20 +200,37 @@ class TcgdexConnector implements CatalogConnector {
 			}
 		}
 		ids.addAll(withoutImage);
-		return ids.stream().filter(TcgdexConnector::valid).distinct().limit(limit).toList();
+		return ids.stream().filter(TcgdexConnector::valid).distinct().toList();
 	}
 
 	/**
 	 * Las cartas de las colecciones recientes: TCGdex no deja preguntar qué ha cambiado y mirar las
-	 * más de 20 000 una a una no compensa. Las que no han cambiado se saltan por su huella.
+	 * más de 20 000 una a una no compensa. Las que no han cambiado se saltan por su huella. También las
+	 * que aún no tienen imagen y, si se tiene el catálogo entero, las nuevas: a las colecciones de
+	 * promos les salen cartas durante años (ADR-354).
 	 */
 	@Override
 	public List<String> changedSince(Map<String, String> credentials, Collection<String> externalIds, Instant since) {
 		LocalDate from = since.atZone(ZoneOffset.UTC).toLocalDate().minusDays(RECENT_DAYS);
-		return externalIds.stream().filter(TcgdexConnector::valid).filter(id -> {
+		Set<String> known = new HashSet<>(externalIds);
+		Set<String> ids = new LinkedHashSet<>();
+		externalIds.stream().filter(TcgdexConnector::valid).filter(id -> {
 			SetDetail set = set(setOf(id));
 			return set != null && set.released() != null && set.released().isAfter(from);
-		}).toList();
+		}).forEach(ids::add);
+		JsonNode cards = known.isEmpty() ? null : http.get("/en/cards", Map.of());
+		if (cards != null) {
+			cards.forEach(c -> {
+				if (text(c.path("image")).isBlank() && known.contains(text(c.path("id")))) {
+					ids.add(text(c.path("id")));
+				}
+			});
+			List<String> all = ids(cards);
+			if (all.stream().filter(known::contains).count() >= all.size() * 0.8) {
+				all.stream().filter(id -> !known.contains(id)).forEach(ids::add);
+			}
+		}
+		return List.copyOf(ids);
 	}
 
 	@Override
@@ -324,11 +343,18 @@ class TcgdexConnector implements CatalogConnector {
 		if (image == null && es != null) {
 			image = es.image();
 		}
+		if (image != null) {
+			image = image(image, "high");
+		}
+		else {
+			image = PokemonImages.url(id);
+			image = image == null ? PokemonImages.product(c) : image;
+		}
 		Map<String, String> titles = es == null || es.name() == null || es.name().equals(name) ? null
 				: Map.of("es", es.name(), "en", name);
 		return new ExternalRecord(id, http.api() + "/en/cards/" + id, instant(text(c.path("updated"))), null, null, name,
 				effect == null ? blankToNull(text(c.path("description"))) : effect, set == null ? null : set.released(),
-				attributes, image == null ? PokemonImages.url(id) : image(image, "high"), List.of(), titles);
+				attributes, image, List.of(), titles);
 	}
 
 	/** «Pokémon — Stage 2 · Fire», «Trainer — Item», «Energy — Special». */

@@ -1,5 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import { login, registerVerified } from './support';
+import { login, memberHeaders, registerVerified } from './support';
 
 /** Antes de buscar, de qué hobby (ADR-277): chips o, en el móvil, un botón que abre la lista. */
 async function chooseHobby(page: Page, dialog: Locator, name: string) {
@@ -38,6 +38,57 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   await expect(dialog.getByRole('status')).toContainText('Ganas 15,00');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.locator('.tile.main')).toContainText('+15,00');
+});
+
+/** Lo que se registró sin estar en el catálogo, con su ficha cuando llega (ADR-355). */
+test('relacionar con el catálogo una compra y un producto de una tienda', async ({
+  page,
+  request,
+}) => {
+  const title = process.env['E2E_ITEM_TITLE']!;
+  const me = await registerVerified(request);
+  await login(page, me);
+  const headers = await memberHeaders(request, me);
+  const buy = await request.post('/api/v1/me/ledger/lots', {
+    headers,
+    data: { title, hobby: 'gaming', quantity: 2, buyCents: 1000 },
+  });
+  expect(buy.ok()).toBeTruthy();
+
+  await page.goto('/ledger');
+  await expect(page.getByRole('option', { name: 'Sin relacionar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ya está en el catálogo' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('radio', { name: title }).first()).toBeChecked();
+  await expect(dialog.getByRole('checkbox')).toBeChecked();
+  // Sin barras a los lados, tampoco en la pantalla más estrecha
+  await page.setViewportSize({ width: 320, height: 640 });
+  const over = await dialog
+    .locator('mat-dialog-content')
+    .evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: 'test-results/link-320.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.screenshot({ path: 'test-results/link-1280.png', animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Relacionar', exact: true }).click();
+  await expect(page.locator('.lots').getByRole('link', { name: title })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Sin relacionar' })).toBeHidden();
+  const owned = await request.get(`/api/v1/me/items/${process.env['E2E_ITEM_ID']}`, { headers });
+  expect((await owned.json()).quantity).toBe(2);
+
+  // Un producto propio de una tienda, igual
+  const shop = await (
+    await request.post('/api/v1/shops', { headers, data: { name: 'Enlaces ' + me.username } })
+  ).json();
+  await request.post(`/api/v1/shops/${shop.id}/products`, {
+    headers,
+    data: { title, hobby: 'gaming', priceCents: 500, stock: 1 },
+  });
+  await page.goto(`/shop/${shop.slug}/products`);
+  await page.getByRole('button', { name: /^Relacionar con el catálogo/ }).click();
+  await dialog.getByRole('radio', { name: title }).first().click();
+  await dialog.getByRole('button', { name: 'Relacionar', exact: true }).click();
+  await expect(page.locator('.products').getByRole('link', { name: title })).toBeVisible();
 });
 
 test('añadir y cambiar el estado desde el catálogo', async ({ page, request }) => {

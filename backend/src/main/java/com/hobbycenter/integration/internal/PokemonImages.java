@@ -5,9 +5,12 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import tools.jackson.databind.JsonNode;
+
 /**
  * Imagen de las cartas de Pokémon que TCGdex no tiene (ADR-188), en la web de pokemontcg.io, que
- * nombra de otra forma algunas expansiones y números. De lo que tampoco está allí (comprobado), null.
+ * nombra de otra forma algunas expansiones y números. De lo que tampoco está allí (comprobado), null:
+ * entonces, la de TCGplayer (ADR-354).
  */
 final class PokemonImages {
 
@@ -30,14 +33,29 @@ final class PokemonImages {
 			"20_A", "66_A", "9_A", "86_A", "88_A", "93_A", "17_A", "15_D", "109_A", "145_A", "107_A", "113_A", "114_A",
 			"54_A", "97_A", "76_A", "60_A");
 
+	/** Promos que allí no están, aunque su expansión sí. */
+	private static final Pattern MISSING = Pattern
+		.compile("svp-(102|175|176|19[0-2]|20[4589]|21\\d|22\\d|500)|swshp-SWSH(299|30\\d)|hgssp-HGSS18");
+
 	private static final Pattern ID = Pattern.compile("(.+)-([A-Za-z0-9]+)");
 
 	private PokemonImages() {
 	}
 
+	/** Foto de TCGplayer, por el número de producto que da TCGdex; null si no lo da. */
+	static String product(JsonNode card) {
+		for (JsonNode variant : card.path("variants_detailed")) {
+			String id = CardTraits.product(variant.path("thirdParty").path("tcgplayer").asString(""));
+			if (id != null) {
+				return "https://tcgplayer-cdn.tcgplayer.com/product/" + id + "_in_1000x1000.jpg";
+			}
+		}
+		return null;
+	}
+
 	static String url(String cardId) {
 		Matcher m = ID.matcher(cardId);
-		if (!m.matches()) {
+		if (!m.matches() || MISSING.matcher(cardId).matches()) {
 			return null;
 		}
 		if (m.group(1).equals("cel25cc") && m.group(2).matches("CC0\\d\\d")) {

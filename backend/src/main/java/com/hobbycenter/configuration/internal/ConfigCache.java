@@ -61,11 +61,11 @@ class ConfigCache {
 		if (cache == null) {
 			return loader.get();
 		}
+		long seen = seen();
 		Cache.ValueWrapper hit = cache.get(key);
 		if (hit != null) {
 			return (T) hit.get();
 		}
-		long seen = generation.get();
 		T value = loader.get();
 		synchronized (lock) {
 			if (generation.get() == seen) {
@@ -73,6 +73,28 @@ class ConfigCache {
 			}
 		}
 		return value;
+	}
+
+	/**
+	 * Desde cuándo vale lo que se lee: dentro de una transacción, desde su primera lectura. Si después se vació la
+	 * caché, su sesión de Hibernate sigue dando las entidades de antes, y no se pueden guardar para los demás.
+	 */
+	private long seen() {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			return generation.get();
+		}
+		if (TransactionSynchronizationManager.getResource(this) instanceof Long first) {
+			return first;
+		}
+		long now = generation.get();
+		TransactionSynchronizationManager.bindResource(this, now);
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				TransactionSynchronizationManager.unbindResourceIfPossible(ConfigCache.this);
+			}
+		});
+		return now;
 	}
 
 	/** Vacía las cachés de configuración de todas las instancias (ADR-054). */

@@ -34,6 +34,7 @@ import { draft, DraftLine } from './ledger-lines';
 import { LedgerNav } from './ledger-nav';
 import { LedgerStore } from './ledger-store';
 import { TradeChart } from './trade-chart';
+import { openLinkDialog } from './link-dialog';
 import { openTradeDialog, tradeKind } from './trade-dialog';
 import { Loading } from '../../shared/loading';
 
@@ -184,6 +185,11 @@ const SIZE = 20;
                             <span>{{ l.title }}</span>
                           }
                           <small>{{ about(l) }}</small>
+                          @if (!l.itemId) {
+                            <button mat-button class="link" (click)="link(l)">
+                              <mat-icon>add_link</mat-icon>{{ t('ledger.link.action') }}
+                            </button>
+                          }
                         </div>
                         <div class="price">
                           @if (known(l.unitCents)) {
@@ -386,6 +392,10 @@ const SIZE = 20;
       align-items: center;
       gap: 12px;
       padding: 6px 0;
+    }
+    .link {
+      align-self: flex-start;
+      margin-left: -12px;
     }
     .cover {
       position: relative;
@@ -697,6 +707,23 @@ export class TradesBook {
     } catch (e) {
       this.say(problemKey(e));
     }
+  }
+
+  /** Lo que se apuntó sin estar en el catálogo, con su ficha (ADR-355). */
+  protected async link(l: LedgerTradeLineView): Promise<void> {
+    const store = this.store ?? (await this.book());
+    await this.preferences.load();
+    const done = await openLinkDialog(this.dialog, {
+      title: l.title,
+      hobby: l.hobby,
+      collection: false,
+      save: (body) => store.link(body),
+    });
+    if (!done) return;
+    this.snack.open(this.i18n.translate('ledger.link.done', { count: done.linked }), undefined, {
+      duration: 4000,
+    });
+    await Promise.all([this.count(), this.load()]);
   }
 
   protected async open(trade?: LedgerTradeView, give?: DraftLine): Promise<void> {

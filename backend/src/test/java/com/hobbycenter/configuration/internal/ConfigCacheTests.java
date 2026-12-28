@@ -5,13 +5,17 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.hobbycenter.IntegrationTest;
+import com.hobbycenter.configuration.HobbyCatalog;
 
 /**
  * La caché de configuración se vacía también después del commit (ADR-111): si otro hilo la vuelve a
@@ -28,6 +32,40 @@ class ConfigCacheTests {
 
 	@Autowired
 	TransactionTemplate tx;
+
+	@Autowired
+	HobbyCatalog hobbies;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	/**
+	 * Una tarea larga que ya había leído los hobbies los vuelve a pedir tras un cambio: su sesión de Hibernate
+	 * le da los de antes, que no se pueden guardar para los demás.
+	 */
+	@Test
+	void aTransactionThatReadBeforeAnEvictionDoesNotKeepWhatItSaw() {
+		String sql = "UPDATE hobbies SET icon = :icon WHERE slug = 'gaming'";
+		String before = hobbies.activeHobby("gaming").orElseThrow().icon();
+		cache.evict();
+		try {
+			tx.executeWithoutResult(status -> {
+				hobbies.activeHobbies();
+				CompletableFuture.runAsync(() -> tx.executeWithoutResult(other -> {
+					jdbc.sql(sql).param("icon", "changed").update();
+					cache.evict();
+				})).join();
+				// El vaciado vuelve también como aviso de las demás instancias: se lee cuando ya ha llegado
+				CompletableFuture.runAsync(() -> { }, CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS)).join();
+				hobbies.activeHobbies();
+			});
+			assertThat(hobbies.activeHobby("gaming").orElseThrow().icon()).isEqualTo("changed");
+		}
+		finally {
+			jdbc.sql(sql).param("icon", before).update();
+			cache.evict();
+		}
+	}
 
 	@Test
 	void aValueCachedBeforeTheCommitIsDiscardedAfterIt() {

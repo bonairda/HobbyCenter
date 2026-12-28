@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -130,6 +131,24 @@ public interface TradeBooks {
 	LedgerTradeView addTrade(Owner owner, LedgerTradeRequest request);
 
 	LedgerTradeView updateTrade(Owner owner, UUID id, LedgerTradeRequest request);
+
+	/**
+	 * @param title el nombre con el que se apuntó; {@code hobby}, el suyo, o null si no es de ninguno
+	 * @param updateCollection solo personas: suma a la colección lo que sigue sin vender
+	 */
+	record LedgerLinkRequest(@NotBlank @Size(max = 300) String title, @Size(max = 80) String hobby, @NotNull UUID itemId,
+			Boolean updateCollection) {
+	}
+
+	/** @param linked compras, ventas y líneas de intercambios enlazadas; {@code hobby}, el del item */
+	record LedgerLinkView(@Schema(requiredMode = REQUIRED) int linked, String hobby) {
+	}
+
+	/**
+	 * Enlaza con un item del catálogo todo lo que se apuntó con ese nombre cuando no estaba (ADR-355):
+	 * compras, ventas e intercambios. 404 si no hay nada así.
+	 */
+	LedgerLinkView link(Owner owner, LedgerLinkRequest request);
 
 	/** Lo que se apuntó con él en las cuentas también se deshace; la colección no se toca. */
 	void deleteTrade(Owner owner, UUID id);

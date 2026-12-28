@@ -372,6 +372,51 @@ class LedgerTradesTests {
 		assertThat(send(bob, "GET", MINE + "/trades", null)).bodyJson().extractingPath("$.content[0].differenceCents").isEqualTo(-800);
 	}
 
+	/** Lo que se apuntó sin estar en el catálogo se enlaza cuando llega, de una vez (ADR-355). */
+	@Test
+	void whatWasNotInTheCatalogIsLinkedLater() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		String name = "Rarísima " + UUID.randomUUID();
+		String lot = "{\"title\":\"%s\",\"hobby\":\"tcg\",\"quantity\":%d,\"buyCents\":600%s}";
+		body(send(ana, "POST", MINE + "/lots", lot.formatted(name, 2, "")));
+		body(send(ana, "POST", MINE + "/lots", lot.formatted(name.toUpperCase(), 1, ",\"sellCents\":900")));
+		body(send(bob, "POST", MINE + "/lots", lot.formatted(name, 1, "")));
+		body(send(ana, "POST", MINE + "/trades", """
+				{"receivedCashCents":100,"lines":[{"side":"GIVEN","title":"%s","hobby":"tcg","unitCents":500}]}""".formatted(name)));
+
+		String list = MINE + "/lots?hobby=tcg&unlinked=true";
+		String before = body(send(ana, "GET", list, null));
+		assertThat((Integer) JsonPath.read(before, "$.totalElements")).isEqualTo(2);
+		assertThat((List<?>) JsonPath.read(before, "$.content[*].match.itemId")).isEmpty();
+
+		// Llega al catálogo con el mismo nombre: se propone
+		UUID item = card("X", 1000);
+		jdbc.sql("UPDATE items SET title = :t WHERE id = :id").param("t", name).param("id", item).update();
+		assertThat((List<?>) JsonPath.read(body(send(ana, "GET", list, null)), "$.content[*].match.itemId"))
+			.isEqualTo(List.of(item.toString(), item.toString()));
+
+		String link = "{\"title\":\"%s\",\"hobby\":\"tcg\",\"itemId\":\"%s\",\"updateCollection\":true}".formatted(name, item);
+		String done = body(send(ana, "POST", MINE + "/link", link));
+		assertThat((Integer) JsonPath.read(done, "$.linked")).isEqualTo(3);
+		assertThat((String) JsonPath.read(done, "$.hobby")).isEqualTo("tcg");
+		// A la colección, solo lo que no se ha vendido; y no dos veces
+		String owned = body(send(ana, "GET", "/api/v1/me/items/" + item, null));
+		assertThat((Integer) JsonPath.read(owned, "$.quantity")).isEqualTo(2);
+		assertThat(send(ana, "POST", MINE + "/link", link)).hasStatus(404);
+
+		assertThat((Integer) JsonPath.read(body(send(ana, "GET", list, null)), "$.totalElements")).isZero();
+		String lots = body(send(ana, "GET", MINE + "/lots?hobby=tcg", null));
+		assertThat((List<?>) JsonPath.read(lots, "$.content[*].itemId")).hasSize(2);
+		assertThat((List<?>) JsonPath.read(lots, "$.content[?(@.soldOn == null)].valueCents")).isEqualTo(List.of(2000));
+		String trade = body(send(ana, "GET", MINE + "/trades", null));
+		assertThat((String) JsonPath.read(trade, "$.content[0].given[0].itemId")).isEqualTo(item.toString());
+		assertThat((Integer) JsonPath.read(trade, "$.content[0].given[0].unitCents")).isEqualTo(500);
+		// Lo de otra persona no se toca
+		assertThat((Integer) JsonPath.read(body(send(bob, "GET", MINE + "/stats?hobby=tcg", null)), "$.unlinked")).isEqualTo(1);
+	}
+
 	private void ok(MvcTestResult r) {
 		assertThat(r.getResponse().getStatus()).as(r.toString()).isLessThan(300);
 	}

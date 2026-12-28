@@ -343,6 +343,53 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 	}
 
 	@Override
+	public LedgerLinkView link(Owner owner, LedgerLinkRequest r) {
+		ItemSummary item = items.find(r.itemId())
+			.filter(ItemSummary::published)
+			.orElseThrow(() -> ApiException.badRequest("validation", "itemId: unknown item"));
+		String title = r.title().strip();
+		UUID hobbyId = ledger.hobbyId(r.hobby());
+		int linked = ledger.link(owner, title, hobbyId, item, Boolean.TRUE.equals(r.updateCollection()));
+
+		record Open(UUID id, LocalDate day, String currency) {
+		}
+		Map<String, Object> params = new HashMap<>();
+		String mine = owned(owner, params);
+		params.put("title", title);
+		params.put("hobby", hobbyId);
+		List<Open> lines = jdbc
+			.sql("SELECT l.id, t.traded_on AS day, t.currency FROM ledger_trade_lines l JOIN ledger_trades t ON t.id = l.trade_id WHERE "
+					+ mine + " AND l.item_id IS NULL AND lower(l.title) = lower(:title) AND l.hobby_id "
+					+ (hobbyId == null ? "IS NULL" : "= :hobby") + " FOR UPDATE")
+			.params(params)
+			.query(Open.class)
+			.list();
+		for (Open l : lines) {
+			// Con el precio de mercado de ese día se sigue cuánto sube o baja; uno de después no vale
+			Quote q = quotes.quote(List.of(item.id()), l.day(), l.currency()).get(item.id());
+			boolean then = q != null && q.market() != null && !q.day().isAfter(l.day());
+			jdbc.sql("""
+					UPDATE ledger_trade_lines SET item_id = :item, hobby_id = :hobby, title = :title,
+					       market_cents = :market, market_currency = :currency WHERE id = :id
+					""")
+				.param("id", l.id())
+				.param("item", item.id())
+				.param("hobby", item.hobbyId())
+				.param("title", LedgerService.title(item))
+				.param("market", then ? q.market() : null, Types.BIGINT)
+				.param("currency", then ? q.marketCurrency() : null, Types.VARCHAR)
+				.update();
+		}
+		if (!lines.isEmpty()) {
+			prices.record(Set.of(item.id()));
+		}
+		if (linked + lines.size() == 0) {
+			throw ApiException.notFound("Entry");
+		}
+		return new LedgerLinkView(linked + lines.size(), ledger.slugs().get(item.hobbyId()));
+	}
+
+	@Override
 	public void deleteTrade(Owner owner, UUID id) {
 		Trade t = find(owner, id, true);
 		if (t.inAccounts()) {

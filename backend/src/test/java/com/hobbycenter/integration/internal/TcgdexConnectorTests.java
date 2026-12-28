@@ -45,7 +45,14 @@ class TcgdexConnectorTests {
 			"/en/sets/new1", "{'id':'new1','name':'Nueva','releaseDate':'2026-12-01','cards':[]}",
 			"/en/sets?abbreviation.official=eq:G2", "[{'id':'gym2'}]", "/en/cards/gym2-002",
 			"{'id':'gym2-002','localId':'002','name':'Dark Charizard','image':'http://img/a','category':'Pokemon',"
-					+ "'types':['Fire'],'set':{'id':'gym2','name':'Gym Challenge'}}");
+					+ "'types':['Fire'],'set':{'id':'gym2','name':'Gym Challenge'}}",
+			"/en/cards/mep-103", """
+					{'id':'mep-103','localId':'103','name':'Zeraora','set':{'id':'mep'},'variants_detailed':
+					 [{'type':'normal'},{'type':'holo','thirdParty':{'cardmarket':895614,'tcgplayer':713285}}]}""",
+			"/en/cards/mep-117", "{'id':'mep-117','localId':'117','name':'Kyogre','set':{'id':'mep'},'variants_detailed':[{}]}");
+
+	/** Si no es null, la lista de cartas de esta prueba. */
+	private String cards;
 
 	private final AtomicInteger failures = new AtomicInteger();
 
@@ -57,7 +64,8 @@ class TcgdexConnectorTests {
 	void start() throws IOException {
 		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 		server.createContext("/", ex -> {
-			String body = REPLIES.get(URLDecoder.decode(ex.getRequestURI().toString(), StandardCharsets.UTF_8));
+			String path = URLDecoder.decode(ex.getRequestURI().toString(), StandardCharsets.UTF_8);
+			String body = cards != null && path.equals("/en/cards") ? cards : REPLIES.get(path);
 			int status = failures.getAndDecrement() > 0 ? 500 : body == null ? 404 : 200;
 			byte[] bytes = (status == 200 ? body.replace('\'', '"') : "{}").getBytes(StandardCharsets.UTF_8);
 			ex.sendResponseHeaders(status, bytes.length);
@@ -100,6 +108,25 @@ class TcgdexConnectorTests {
 			.containsExactly("new1-1");
 	}
 
+	/** Con el catálogo entero llegan las que salen; con una parte, no (ADR-354). */
+	@Test
+	void newCardsArriveOnlyWithTheWholeCatalog() {
+		Instant since = Instant.parse("2026-12-16T00:00:00Z");
+		List<String> whole = java.util.stream.IntStream.range(1, 5).mapToObj(n -> "gym2-" + n).toList();
+		cards = "[{'id':'gym2-1','image':'http://img/1'},{'id':'gym2-2','image':'http://img/2'},"
+				+ "{'id':'gym2-3','image':'http://img/3'},{'id':'gym2-4'},{'id':'gym2-5'}]";
+		assertThat(tcgdex.changedSince(Map.of(), whole, since)).containsExactly("gym2-4", "gym2-5");
+		assertThat(tcgdex.changedSince(Map.of(), List.of("gym2-1", "gym2-4"), since)).containsExactly("gym2-4");
+	}
+
+	/** Sin imagen en TCGdex ni en la otra web, la de TCGplayer (ADR-354). */
+	@Test
+	void promosWithoutPictureUseTheOneFromTcgplayer() {
+		assertThat(tcgdex.fetch(Map.of(), Map.of(), List.of("mep-103", "mep-117")))
+			.extracting(CatalogConnector.ExternalRecord::coverUrl)
+			.containsExactly("https://tcgplayer-cdn.tcgplayer.com/product/713285_in_1000x1000.jpg", null);
+	}
+
 	/** Los datos de los filtros del catálogo (ADR-139). */
 	@Test
 	void bringsTheDataOfTheCatalogFilters() {
@@ -127,6 +154,8 @@ class TcgdexConnectorTests {
 		assertThat(PokemonImages.url("tk-ex-latia-1")).isEqualTo(host + "tk1a/1_hires.png");
 		assertThat(PokemonImages.url("svp-085")).isEqualTo(host + "svp/85_hires.png");
 		assertThat(PokemonImages.url("ecard2-103a")).isNull();
+		assertThat(PokemonImages.url("svp-207")).isEqualTo(host + "svp/207_hires.png");
+		assertThat(PokemonImages.url("svp-204")).isNull();
 		assertThat(PokemonImages.url("sv01-1")).isNull();
 	}
 

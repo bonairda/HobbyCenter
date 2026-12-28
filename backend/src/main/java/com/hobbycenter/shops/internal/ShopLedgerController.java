@@ -24,6 +24,8 @@ import com.hobbycenter.ledger.LedgerBooks.LedgerSaleRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerStatsView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerPurchaseRequest;
 import com.hobbycenter.ledger.TradeBooks;
+import com.hobbycenter.ledger.TradeBooks.LedgerLinkRequest;
+import com.hobbycenter.ledger.TradeBooks.LedgerLinkView;
 import com.hobbycenter.ledger.TradeBooks.LedgerTradePointView;
 import com.hobbycenter.ledger.TradeBooks.LedgerTradeRequest;
 import com.hobbycenter.ledger.TradeBooks.LedgerTradeStatsView;
@@ -60,9 +62,10 @@ class ShopLedgerController {
 	PageResponse<LedgerLotView> listShopLedger(@PathVariable UUID shopId, @RequestParam(required = false) Boolean sold,
 			@RequestParam(required = false) String hobby, @RequestParam(required = false) String q,
 			@RequestParam(required = false) Integer year, @RequestParam(required = false) UUID purchase,
+			@RequestParam(defaultValue = "false") boolean unlinked,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "30") int size) {
-		return ledger.lots(shop(shopId, false), new Query(sold, hobby, q, year, purchase, page, size));
+		return ledger.lots(shop(shopId, false), new Query(sold, hobby, q, year, purchase, unlinked, page, size));
 	}
 
 	/** De qué hobbies hay algo apuntado; {@code trades}, de los intercambios. */
@@ -113,6 +116,12 @@ class ShopLedgerController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteShopLedgerLot(@PathVariable UUID shopId, @PathVariable UUID id) {
 		ledger.delete(shop(shopId, true), id);
+	}
+
+	/** Enlaza con el catálogo lo que se apuntó cuando no estaba (ADR-355). */
+	@PostMapping("/link")
+	LedgerLinkView linkShopLedger(@PathVariable UUID shopId, @Valid @RequestBody LedgerLinkRequest request) {
+		return trades.link(shop(shopId, true), request);
 	}
 
 	/** Los intercambios, lo más reciente primero (ADR-203). */

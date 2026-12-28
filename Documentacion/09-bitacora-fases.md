@@ -13,6 +13,19 @@ Plantilla:
 
 ---
 
+## Relacionar compras y fotos de las promos (0.34.2) — 2026-12-28
+
+**Hecho** (V163, sin tablas; [ADR-354](08-registro-decisiones.md#adr-354) y [ADR-355](08-registro-decisiones.md#adr-355)):
+
+- Las cartas de Pokémon sin foto en TCGdex ni en pokemontcg.io usan la de TCGplayer. La migración vuelve a pedir solo las que no tienen.
+- Las cartas nuevas de Pokémon llegan con la sincronización si se tiene el catálogo entero.
+- Lo registrado en compras, ventas e intercambios sin estar en el catálogo se relaciona después con su ficha. También los productos propios de las tiendas.
+- Corregido: al encender o apagar un módulo, si algo lo estaba leyendo en ese momento, podía quedarse el estado anterior ([ADR-111](08-registro-decisiones.md#adr-111)).
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna. Unas 40 cartas siguen sin foto porque ninguna de las tres webs la tiene.
+
 ## Noticias principales, cabecera compacta y sellados (0.34.1) — 2026-12-27
 
 **Hecho** (V162, tabla `import_answers`; [ADR-349](08-registro-decisiones.md#adr-349) a [ADR-353](08-registro-decisiones.md#adr-353)):
