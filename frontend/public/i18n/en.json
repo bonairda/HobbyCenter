@@ -435,6 +435,7 @@
       "terms": "By continuing with Google you accept the terms and the privacy policy.",
       "appFailed": "Signing in to the app could not be completed. Please try again.",
       "backToApp": "All done. Go back to the HobbyCenter app to continue.",
+      "stayOnWeb": "Continue in the browser",
       "openApp": "Open the app"
     }
   },
@@ -3541,6 +3542,7 @@
       "deleteConfirm": "Delete this scan from the history? The cards stay in your collection."
     },
     "live": {
+      "stopCamera": "Shown on another screen: stop showing it",
       "withPhone": "Scan with your phone",
       "now": "Live",
       "elsewhere": "You are scanning with another device",
@@ -3625,7 +3627,7 @@
     "pending": "{count, plural, one {1 scanned card to review} other {# scanned cards to review}}",
     "reviewThem": "Review",
     "cards": {
-      "hint": "Frame the card and take the photo. To scan many in a row, turn off “Confirm each card”. Photos never leave your phone and are deleted once read.",
+      "hint": "Frame the card and take the photo. To scan many in a row, turn off “Confirm each card”. Photos are not saved.",
       "anyLanguage": "Read it on the card",
       "looking": "Put the card in the frame",
       "far": "Move a little closer",

@@ -829,6 +829,17 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 - El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).
 
+### 0.35.1
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/scan-camera` | 🔐 | `{watching}`: si alguien mira la cámara del móvil ([ADR-359](08-registro-decisiones.md#adr-359)) |
+| GET | `/me/scan-camera/stream?seen=` | 🔐 | La siguiente imagen (JPEG, su número en `X-Frame`); espera hasta 15 s y, si no llega, 204 |
+| PUT | `/me/scan-camera/stream` | 🔐 | Una imagen JPEG de hasta 200 kB; devuelve `{watching}` |
+
+- No están en el cliente generado. `/me/notifications/stream` gana el evento `camera`: alguien ha empezado a mirar.
+- `/system/settings` lleva además `webUrl`.
+
 ### 0.35.0
 
 | Método | Ruta | Acceso | Descripción |

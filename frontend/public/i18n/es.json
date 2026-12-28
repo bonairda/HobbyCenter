@@ -435,6 +435,7 @@
       "terms": "Al continuar con Google aceptas los términos y la política de privacidad.",
       "appFailed": "No se pudo terminar el inicio de sesión en la app. Vuelve a intentarlo.",
       "backToApp": "Ya está. Vuelve a la app de HobbyCenter para continuar.",
+      "stayOnWeb": "Seguir en el navegador",
       "openApp": "Abrir la app"
     }
   },
@@ -3541,6 +3542,7 @@
       "deleteConfirm": "¿Borrar esta tanda del historial? Las cartas siguen en tu colección."
     },
     "live": {
+      "stopCamera": "Se ve en otra pantalla: dejar de enseñarla",
       "withPhone": "Escanear con el móvil",
       "now": "En directo",
       "elsewhere": "Estás escaneando con otro dispositivo",
@@ -3625,7 +3627,7 @@
     "pending": "{count, plural, one {Hay 1 carta escaneada por revisar} other {Hay # cartas escaneadas por revisar}}",
     "reviewThem": "Revisar",
     "cards": {
-      "hint": "Encuadra la carta y haz la foto. Para escanear muchas seguidas, quita «Confirmar cada carta». Las fotos no salen del móvil y se borran al leerlas.",
+      "hint": "Encuadra la carta y haz la foto. Para escanear muchas seguidas, quita «Confirmar cada carta». Las fotos no se guardan.",
       "anyLanguage": "Leerlo en la carta",
       "looking": "Pon la carta en el marco",
       "far": "Acércala un poco",

@@ -5,4 +5,9 @@ export interface PublicSettingsView {
   contactEmail?: string;
   contactText?: string;
   registrationOpen: boolean;
+
+  /**
+   * Dirección de la web desde otro dispositivo
+   */
+  webUrl: string;
 }

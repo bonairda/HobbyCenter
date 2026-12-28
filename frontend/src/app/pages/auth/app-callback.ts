@@ -23,14 +23,17 @@ const WAIT_MS = 1000;
 
 /**
  * Esta misma dirección, para que la abra la app. Va con su paquete: ninguna otra app la recibe,
- * aunque el enlace lleve el código de un solo uso.
+ * aunque el enlace lleve el código de un solo uso. Sin la app instalada se va a {@code fallback}.
  */
 export function appIntent(
   location: Pick<Location, 'host' | 'pathname' | 'search'>,
   userAgent: string,
+  fallback?: string,
 ): string | null {
   if (!/Android/i.test(userAgent)) return null;
-  return `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=app.hobbycenter;end`;
+  return `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=app.hobbycenter;${
+    fallback ? `S.browser_fallback_url=${encodeURIComponent(fallback)};` : ''
+  }end`;
 }
 
 /**

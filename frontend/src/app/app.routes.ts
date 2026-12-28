@@ -246,6 +246,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/auth/app-callback').then((m) => m.AppCallback),
       },
       {
+        path: 'open',
+        data: OPEN,
+        loadComponent: () => import('./pages/auth/open-app').then((m) => m.OpenApp),
+      },
+      {
         path: 'auth/callback',
         data: OPEN,
         loadComponent: () => import('./pages/auth/oauth-callback').then((m) => m.OAuthCallback),

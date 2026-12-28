@@ -41,6 +41,8 @@ export class NotificationService {
   readonly chats = signal(0);
   /** Lo último escaneado con cualquier dispositivo de la cuenta (ADR-358). */
   readonly scans = signal<ScanNews | null>(null);
+  /** Alguien ha abierto en otra pantalla la vista de la cámara (ADR-359). */
+  readonly cameraWatched = signal(0);
   /** Veces que ha vuelto la conexión: lo que se ve en directo se pide otra vez. */
   readonly reconnected = signal(0);
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -170,6 +172,7 @@ export class NotificationService {
       else if (line.startsWith('data:')) data += line.slice(5).trim();
     }
     if (event === 'chat') this.chats.update((n) => n + 1);
+    if (event === 'camera') this.cameraWatched.update((n) => n + 1);
     if ((event !== 'unread' && event !== 'scan') || !data) return;
     try {
       if (event === 'scan') {

@@ -25,6 +25,7 @@ export type TakeCard = (shot: Shot, auto: boolean, known: ScanTextView | null) =
       *transloco="let t"
       [portrait]="true"
       [autoOpen]="autoOpen()"
+      [mark]="mark()"
       (opened)="watch()"
     >
       @if (outline(); as points) {
@@ -140,6 +141,10 @@ export class CardCamera {
       ?.corners.map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`)
       .join(' '),
   );
+  protected readonly mark = computed(() => {
+    const found = this.found();
+    return found && { corners: found.corners, good: this.good() };
+  });
   protected readonly good = computed(() => framing(this.found()) === 'good');
   protected readonly far = computed(() => framing(this.found()) === 'far');
   protected readonly flash = signal(false);

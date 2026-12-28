@@ -479,6 +479,11 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.35.1
+
+- **`/h/:hobby/scan/history/live`** y la tanda en marcha: lo que ve la cámara del móvil ([ADR-359](08-registro-decisiones.md#adr-359)). En el móvil, un ojo sobre la cámara mientras se ve en otra pantalla.
+- **`/open?to=`** (sin sesión): lo que abre un QR; en Android ofrece abrir la app ([ADR-360](08-registro-decisiones.md#adr-360)).
+
 ### 0.35.0
 
 - **`/h/:hobby/scan`**: «Abrir sobres», con el sobre en el que se va, cuántas cartas y lo que valen; «Otro sobre» y «Terminar» ([ADR-357](08-registro-decisiones.md#adr-357)).
