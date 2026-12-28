@@ -3936,7 +3936,7 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 
 - **Contexto:** la Robin manga de OP18 (OP18-031) enseñaba el dibujo de la normal. La web de la que salen las cartas sirve la misma foto para las dos. Pasa en 49 grupos de versiones, y a 138 promos les falta la foto.
 - **Decisión:** cuando dos versiones con distinto nombre comparten foto, o una no tiene, se usa la de TCGplayer, buscada por expansión, número y nombre. Si TCGplayer tampoco la tiene, la normal se queda con la suya y la otra conserva la portada que ya hubiera. La versión normal va siempre primera: es la que lleva el número sin sufijo.
-- **Consecuencias:** comprobado con las 5.613 cartas: ninguna foto se repite y 18 no tienen la suya en ninguna de las dos webs. Si TCGplayer no responde, vale lo último leído. La V164 vuelve a pedir One Piece al arrancar.
+- **Consecuencias:** comprobado con las 5.613 cartas: ninguna foto se repite y 18 no tienen la suya en ninguna de las dos webs. Si TCGplayer no responde, vale lo último leído. La V164 borra la fecha de la última sincronización: las fotos llegan con la siguiente (los lunes a las 23:00) o al pulsar «Sincronizar» en administración, no al arrancar. Para eso, una migración tiene que vaciar también `checksum` ([ADR-138](#adr-138)).
 
 ### ADR-357 · Abrir sobres con el escáner y su historial <a id="adr-357"></a>
 
