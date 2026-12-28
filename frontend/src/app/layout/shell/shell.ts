@@ -149,6 +149,8 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
+  /** Lo que se ve en el globo y lo que se lee en voz alta: lo mismo. */
+  protected readonly upTo99 = (n: number) => (n > 99 ? '99+' : String(n));
   /** Minutos que le quedan a «ver como» (se actualiza cada 30 s). */
   private readonly clock = signal(Date.now());
   protected readonly minutesLeft = computed(() => {

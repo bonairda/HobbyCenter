@@ -136,14 +136,17 @@ public class CollectionImportService {
 
 	private final MemberLists lists;
 
+	private final ImportAnswers answers;
+
 	/** Igual para todos y se pide al abrir cada hobby (ADR-305). */
 	private final com.hobbycenter.shared.cache.ShortMemory<String, List<HobbyListSource>> sourceMemory;
 
 	CollectionImportService(ItemCatalog items, HobbyCatalog catalog, HobbyRules rules, CollectionService collection,
-			MemberLists lists,
+			MemberLists lists, ImportAnswers answers,
 			@org.springframework.beans.factory.annotation.Value("${hobbycenter.catalog.memory:1m}") java.time.Duration memory) {
 		this.sourceMemory = new com.hobbycenter.shared.cache.ShortMemory<>(memory);
 		this.lists = lists;
+		this.answers = answers;
 		this.items = items;
 		this.catalog = catalog;
 		this.rules = rules;
@@ -411,10 +414,9 @@ public class CollectionImportService {
 					.toList(),
 				userId);
 		// «Ponerlo también en mi colección»: lo visto o leído que se puede tener, no lo pendiente
-		Map<UUID, ItemSummary> known = !toCollection ? Map.of()
-				: items.find(java.util.stream.Stream
-					.concat(rows.stream().map(ApplyRow::itemId).filter(Objects::nonNull), added.values().stream())
-					.collect(Collectors.toSet()));
+		Map<UUID, ItemSummary> known = items.find(java.util.stream.Stream
+			.concat(rows.stream().map(ApplyRow::itemId).filter(Objects::nonNull), added.values().stream())
+			.collect(Collectors.toSet()));
 		int saved = 0;
 		List<RowError> errors = new ArrayList<>();
 		for (int i = 0; i < rows.size(); i++) {
@@ -426,7 +428,7 @@ public class CollectionImportService {
 			}
 			try {
 				ItemSummary item = known.get(itemId);
-				UserItemRequest data = item == null || "PLANNED".equals(r.data().trackingStatus())
+				UserItemRequest data = !toCollection || item == null || "PLANNED".equals(r.data().trackingStatus())
 						|| Boolean.TRUE.equals(r.data().inWishlist()) ? r.data() : fit(owned(r.data(), true), item);
 				collection.save(userId, itemId, collection.untilRelease(itemId, data), false, null);
 				saved++;
@@ -435,7 +437,29 @@ public class CollectionImportService {
 				errors.add(new RowError(i, itemId, ex.type()));
 			}
 		}
+		if (saved > 0) {
+			brought(userId, source, known.values());
+		}
 		return new Result(saved, errors);
+	}
+
+	/** Ya no hay que ofrecerle traerlos (ADR-352). Una lista en línea se lee entera; Letterboxd solo lleva películas. */
+	private void brought(UUID userId, String source, java.util.Collection<ItemSummary> saved) {
+		answers.answer(userId, saved.stream().map(ItemSummary::contentTypeId).toList());
+		if (source != null && !"LETTERBOXD".equals(source)) {
+			allListSources().stream()
+				.filter(s -> s.code().equals(source))
+				.findFirst()
+				.ifPresent(s -> answers.answer(userId, s.hobby(), null));
+		}
+	}
+
+	List<String> pendingImports(UUID userId, String hobby, String section) {
+		return answers.pending(userId, hobby, section);
+	}
+
+	void dismissOffer(UUID userId, String hobby, String section) {
+		answers.answer(userId, hobby, section);
 	}
 
 	// --- Internos -----------------------------------------------------------------------

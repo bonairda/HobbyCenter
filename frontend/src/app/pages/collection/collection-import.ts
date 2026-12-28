@@ -230,8 +230,10 @@ const RETRIES = 10;
         </div>
       } @else {
         @if (sources().length) {
-          <section class="start">
-            <h2>{{ t('collectionImport.listTitle') }}</h2>
+          <section class="way" aria-labelledby="way-list">
+            <h2 id="way-list">
+              <mat-icon aria-hidden="true">language</mat-icon>{{ t('collectionImport.listTitle') }}
+            </h2>
             <form class="actions" (ngSubmit)="readList()">
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('collectionImport.listSource') }}</mat-label>
@@ -270,10 +272,13 @@ const RETRIES = 10;
             @if (busy()) {
               <p class="hint" role="status">{{ t('collectionImport.reading') }}</p>
             }
-            <h2>{{ t('collectionImport.fileTitle') }}</h2>
           </section>
+          <div class="or" aria-hidden="true">{{ t('collectionImport.or') }}</div>
         }
-        <section class="start">
+        <section class="way" aria-labelledby="way-file">
+          <h2 id="way-file">
+            <mat-icon aria-hidden="true">description</mat-icon>{{ t('collectionImport.fileTitle') }}
+          </h2>
           <p>{{ t('collectionImport.lead') }}</p>
           <ul class="tips">
             <li>{{ t('collectionImport.tipExport') }}</li>
@@ -290,15 +295,17 @@ const RETRIES = 10;
             <mat-hint>{{ t('collectionImport.formatHint') }}</mat-hint>
           </mat-form-field>
           <div class="actions">
-            <label class="file mat-mdc-unelevated-button mdc-button mat-primary" tabindex="-1">
-              <input
-                type="file"
-                accept=".csv,.xml,text/csv,text/plain,text/xml,application/xml"
-                (change)="pick($event)"
-                [attr.aria-label]="t('collectionImport.choose')"
-              />
+            <button mat-flat-button type="button" (click)="file.click()">
               <mat-icon>upload_file</mat-icon>{{ t('collectionImport.choose') }}
-            </label>
+            </button>
+            <input
+              #file
+              type="file"
+              hidden
+              accept=".csv,.xml,text/csv,text/plain,text/xml,application/xml"
+              (change)="pick($event)"
+              [attr.aria-label]="t('collectionImport.choose')"
+            />
             <button mat-stroked-button type="button" (click)="downloadTemplate()">
               <mat-icon>download</mat-icon>{{ t('collectionImport.template') }}
             </button>
@@ -311,9 +318,49 @@ const RETRIES = 10;
     </ng-container>
   `,
   styles: `
-    .start,
     .done {
       max-width: 640px;
+    }
+    /* Dos caminos distintos: cada uno en su recuadro, con la «o» en medio */
+    .way {
+      box-sizing: border-box;
+      max-width: 640px;
+      padding: 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 12px;
+        mat-icon {
+          color: var(--mat-sys-primary);
+        }
+      }
+      .actions:last-child,
+      > .hint:last-child {
+        margin-bottom: 0;
+      }
+    }
+    .or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 640px;
+      margin: 12px 0;
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-on-surface-variant);
+      &::before,
+      &::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--mat-sys-outline-variant);
+      }
+    }
+    .page-title {
+      margin-top: 12px;
     }
     .progress {
       flex: 1 1 100%;
@@ -346,28 +393,6 @@ const RETRIES = 10;
       bottom: var(--hc-bottom-dock, 0px);
       padding: 8px 0;
       background: var(--mat-sys-surface);
-    }
-    .file {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0 20px;
-      height: 40px;
-      border-radius: var(--hc-control-radius);
-      background: var(--mat-sys-primary);
-      color: var(--mat-sys-on-primary);
-      cursor: pointer;
-    }
-    .file:focus-within {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 2px;
-    }
-    .file input {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
     }
     .summary {
       display: flex;

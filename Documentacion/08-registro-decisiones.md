@@ -3883,3 +3883,34 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Decisión:** el mismo panel (`hc-item-filters`) en el catálogo, en una expansión y en una lista, con buscador y orden. Las dos últimas ya tienen todo cargado, así que filtran en el navegador (`ItemFiltering`, con `hc-list-filters` alrededor), sin pedir nada más: el servidor manda con cada item sus valores en los atributos filtrables (`facts`).
 - **Qué filtros salen:** los del tipo de lo que hay, si sirven para elegir. Si todos comparten el valor, el filtro no sale: dentro de una expansión no está «Expansión», y en una lista con varias, sí. Con cosas de varios tipos se juntan los de todos.
 - **Consecuencias:** en una expansión que se colecciona, cada opción dice cuántas se tienen («3/10»), y sustituye al selector de rareza. Una lista se ordena a mano solo entera y en su orden. Un atributo `filterable` nuevo sale en los tres sitios sin tocar nada.
+
+### ADR-349 · La cabecera del hobby, en una fila <a id="adr-349"></a>
+
+- **Contexto:** en el móvil, la cabecera del inicio de un hobby ocupaba casi un quinto de la pantalla con un título grande, una descripción que no decía nada nuevo y «Siguiendo», que casi nunca se toca.
+- **Decisión:** una fila con el icono, el nombre y el menú ⋮, con el color del hobby y las portadas detrás. «Seguir» solo sale a quien no lo sigue; «Dejar de seguir» está en el menú. La descripción queda en Explorar, que es donde se elige.
+- **Consecuencias:** la misma en móvil y ordenador. Lo que se añada a la cabecera va al menú.
+
+### ADR-350 · Los precintados, en Cardmarket por lo que comparten sus nombres <a id="adr-350"></a>
+
+- **Contexto:** los precintados vienen de TCGplayer ([ADR-332](#adr-332)) y su enlace buscaba en Cardmarket el nombre entero. Allí se llaman de otra forma («Triumphant Booster», no «… Booster Pack»; «Legends of Galar Tins: Zamazenta V Tin», no «… Tin [Zamazenta V]») y la búsqueda no encontraba nada.
+- **Decisión:** `SealedSearch` deja solo las palabras que están en los dos nombres: fuera la tirada, el acabado, cuántos trae y la marca; «Pack» y «Display» como los dice Cardmarket; lo que va entre corchetes, solo si dice cuál es. Las latas de Yu-Gi-Oh!, por año. Mejor varios resultados que ninguno.
+- **Juegos:** Gundam (por su número, como One Piece en [ADR-254](#adr-254)) y Riftbound también enlazan. Union Arena no está en Cardmarket.
+- **Consecuencias:** abre una búsqueda, no la ficha: ninguna fuente da el número de producto de Cardmarket de un precintado. Un nombre que falle se añade a `SealedSearchTests` con el que tiene allí, y luego su regla.
+
+### ADR-351 · Cuatro noticias principales por página <a id="adr-351"></a>
+
+- **Contexto:** la portada ([ADR-275](#adr-275)) era siempre la última noticia, fuera un anuncio o una oferta, y las demás se veían todas iguales.
+- **Decisión:** cada página enseña cuatro principales a lo grande, en mosaico, y el resto en su orden. Se eligen al pintarla (`top-news.ts`), con lo que ya trae cada noticia: suma si anuncia algo, si la cuentan varias webs o si habla de algo del catálogo; resta si es oferta, encuesta, guía u opinión, o si no tiene foto. No se repite tema y se reparte entre fuentes. A igualdad, la más reciente. Con menos de ocho, una.
+- **Consecuencias:** nada que marcar a mano ni que guardar. En el móvil ya no sale una grande de cada cinco ([ADR-289](#adr-289)): las grandes son las principales. El widget del dashboard sigue igual.
+
+### ADR-352 · Ofrecer traer los datos solo a quien no los ha traído <a id="adr-352"></a>
+
+- **Contexto:** el aviso «¿Lo tienes ya apuntado en otra web?» ([ADR-167](#adr-167)) salía siempre en el inicio del hobby hasta decir «Ahora no», y eso se guardaba en el navegador: en otro dispositivo volvía.
+- **Decisión:** el servidor recuerda por persona y tipo de contenido (`import_answers`) si ya los ha traído, de una lista, un fichero o Steam, o si ha dicho que no. Tampoco se ofrece con 10 o más apuntados. El anime, el manga, las películas y las series van por separado; en los demás hobbies, una vez vale para todo.
+- **Consecuencias:** traer el anime no quita la oferta del manga. Importar sigue en el menú «⋮» del hobby. A quien dijo «Ahora no» antes, en un hobby con menos de 10 cosas, se le pregunta una vez más.
+
+### ADR-353 · El estado de los juegos de Steam, a la vista y a elegir <a id="adr-353"></a>
+
+- **Contexto:** «Poner estado» lo decidía según lo jugado ([ADR-133](#adr-133)) sin decir cuál iba a ser.
+- **Decisión:** cada juego sin estado enseña el que tendrá, y arriba, cuántos habrá de cada uno. Se puede elegir otro para un juego (lo marca) o el mismo para todos; por defecto, «Automático». El interruptor de los juegos nuevos explica la regla, que no cambia.
+- **Consecuencias:** un estado ya puesto a mano no se toca. El backend da el código del hobby (`status`), no el genérico.

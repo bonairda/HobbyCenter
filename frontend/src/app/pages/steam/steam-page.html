@@ -158,6 +158,7 @@
             (change)="autoAdd($event.checked)"
             >{{ t('steam.autoAdd') }}</mat-slide-toggle
           >
+          <p class="muted small">{{ t('steam.statusHint') }}</p>
           @if (s.inCollection > 0) {
             <div class="pending">
               <p>{{ t('steam.inCollection', { count: s.inCollection }) }}</p>
@@ -171,8 +172,32 @@
           @if (s.toAdd > 0) {
             <div class="pending">
               <p>{{ t('steam.toAdd', { count: s.toAdd }) }}</p>
-              <p class="muted small">{{ t('steam.statusHint') }}</p>
+              <p class="will">
+                @if (status(); as code) {
+                  <span class="state">{{ label(code) }} · {{ s.toAdd }}</span>
+                } @else {
+                  @for (c of s.statuses; track c.status) {
+                    <span class="state">{{ label(c.status) }} · {{ c.games }}</span>
+                  }
+                }
+              </p>
               <div class="actions">
+                <button mat-stroked-button type="button" [matMenuTriggerFor]="forAll">
+                  <mat-icon>flag</mat-icon
+                  >{{
+                    t('steam.statusFor', { state: status() ? label(status()) : t('steam.auto') })
+                  }}
+                </button>
+                <mat-menu #forAll="matMenu">
+                  <button mat-menu-item type="button" (click)="chooseAll(null)">
+                    {{ t('steam.auto') }}
+                  </button>
+                  @for (o of states(); track o.code) {
+                    <button mat-menu-item type="button" (click)="chooseAll(o.code)">
+                      {{ o.label }}
+                    </button>
+                  }
+                </mat-menu>
                 @if (selected().size) {
                   <button mat-flat-button type="button" (click)="add(false)" [disabled]="busy()">
                     {{ t('steam.addSelected', { count: selected().size }) }}
@@ -248,12 +273,24 @@
                     @if (g.tracked) {
                       <small class="mine"
                         ><mat-icon aria-hidden="true">check_circle</mat-icon
-                        >{{ t('steam.tracked') }}</small
+                        >{{ statusOf(g) || t('steam.tracked') }}</small
                       >
                     } @else if (!g.itemId) {
                       <small class="muted">{{ t('steam.notInCatalog') }}</small>
                     }
                   </div>
+                  @if (canAdd(g) && statusOf(g)) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="pick"
+                      [matMenuTriggerFor]="forOne"
+                      [matMenuTriggerData]="{ game: g }"
+                      [attr.aria-label]="t('steam.statusOf', { name: g.name, state: statusOf(g) })"
+                    >
+                      {{ statusOf(g) }}<mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+                    </button>
+                  }
                   @if (g.achievements) {
                     <button
                       mat-button
@@ -280,6 +317,15 @@
               <li class="muted">{{ t('steam.empty') }}</li>
             }
           </ul>
+          <mat-menu #forOne="matMenu">
+            <ng-template matMenuContent let-game="game">
+              @for (o of states(); track o.code) {
+                <button mat-menu-item type="button" (click)="choose(game, o.code)">
+                  {{ o.label }}
+                </button>
+              }
+            </ng-template>
+          </mat-menu>
           @if (games().length < total()) {
             <button mat-stroked-button type="button" (click)="more()">{{ t('steam.more') }}</button>
           }

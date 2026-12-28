@@ -115,10 +115,10 @@ class SteamController {
 		return service.games(CurrentUser.id(), q, filter, sort, page, size);
 	}
 
-	/** Pone el estado de mis juegos según lo jugado. */
+	/** Pone el estado de mis juegos: el elegido o, si no, según lo jugado. */
 	@PostMapping("/me/steam/games/add")
 	SteamAddResultView addSteamGames(@RequestBody SteamAddRequest r) {
-		return service.add(CurrentUser.id(), r.appIds());
+		return service.add(CurrentUser.id(), r.appIds(), r.status(), r.statuses());
 	}
 
 	/** Saca de mi colección lo que entró desde Steam y le deja su estado. */

@@ -377,6 +377,8 @@ export type { PreviewCollectionImport$Params as PreviewCollectionImport$Params }
 export { previewCollectionImport as previewCollectionImport } from './fn/collection-controller/preview-collection-import';
 export type { PreviewListImport$Params as PreviewListImport$Params } from './fn/collection-controller/preview-list-import';
 export { previewListImport as previewListImport } from './fn/collection-controller/preview-list-import';
+export type { DismissImportOffer$Params as DismissImportOffer$Params } from './fn/collection-controller/dismiss-import-offer';
+export { dismissImportOffer as dismissImportOffer } from './fn/collection-controller/dismiss-import-offer';
 export type { BulkEditMyItems$Params as BulkEditMyItems$Params } from './fn/collection-controller/bulk-edit-my-items';
 export { bulkEditMyItems as bulkEditMyItems } from './fn/collection-controller/bulk-edit-my-items';
 export type { GetUserWishlist$Params as GetUserWishlist$Params } from './fn/collection-controller/get-user-wishlist';
@@ -397,6 +399,8 @@ export type { GetMyInventory$Params as GetMyInventory$Params } from './fn/collec
 export { getMyInventory as getMyInventory } from './fn/collection-controller/get-my-inventory';
 export type { ListImportSources$Params as ListImportSources$Params } from './fn/collection-controller/list-import-sources';
 export { listImportSources as listImportSources } from './fn/collection-controller/list-import-sources';
+export type { ListPendingImports$Params as ListPendingImports$Params } from './fn/collection-controller/list-pending-imports';
+export { listPendingImports as listPendingImports } from './fn/collection-controller/list-pending-imports';
 export type { ListMyItemIds$Params as ListMyItemIds$Params } from './fn/collection-controller/list-my-item-ids';
 export { listMyItemIds as listMyItemIds } from './fn/collection-controller/list-my-item-ids';
 export type { ExportMyItems$Params as ExportMyItems$Params } from './fn/collection-controller/export-my-items';

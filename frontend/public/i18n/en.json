@@ -2236,7 +2236,7 @@
     "collectible": "Collectible",
     "trackable": "Trackable",
     "follow": "Follow",
-    "following": "Following",
+    "unfollow": "Unfollow",
     "recommendations": "You might like",
     "sellable": "Can be sold",
     "options": "Hobby options",
@@ -2886,7 +2886,7 @@
     "empty": "You have no notifications.",
     "unread": "Unread",
     "someone": "Someone",
-    "bell": "Notifications: {count, plural, one {# unread} other {# unread}}",
+    "bell": "Notifications: {{count}} unread",
     "type": {
       "NEW_FOLLOWER": "{{actor}} started following you",
       "FRIEND_REQUEST": "{{actor}} wants to be your friend",
@@ -3976,7 +3976,7 @@
   },
   "messages": {
     "title": "Messages",
-    "button": "Messages: {count, plural, one {# unread} other {# unread}}",
+    "button": "Messages: {{count}} unread",
     "filter": "Show",
     "sources": {
       "ALL": "All",
@@ -4036,11 +4036,12 @@
     "state": "It will be: {{state}}",
     "back": "Back to my collection",
     "title": "Bring my collection",
-    "lead": "Upload a CSV. You can check every row before anything is saved.",
+    "lead": "You can review every row before anything is saved.",
     "tipExport": "It can come from HobbyCenter, your own spreadsheet, our template, Goodreads, Letterboxd, BoardGameGeek or MyAnimeList.",
     "tipColumns": "Columns we understand: title, year, set and number (for cards), code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
-    "choose": "Choose CSV file",
+    "or": "or",
+    "choose": "Choose file",
     "template": "Download template",
     "matched": "{count, plural, one {# found} other {# found}}",
     "doubtful": "{{count}} to confirm",
@@ -4747,6 +4748,9 @@
     "tracked": "In your tracking",
     "takeOut": "Take them out and keep their status",
     "takeOutConfirm": "Take them out of your collection? They keep their status, rating and hours. Those with a price, purchase date or other details of your copy stay.",
+    "auto": "Automatic",
+    "statusFor": "Status: {{state}}",
+    "statusOf": "Status of {{name}}: {{state}}",
     "takenOut": "{count, plural, one {# game out of the collection.} other {# games out of the collection.}}"
   },
   "memberLists": {

@@ -696,6 +696,7 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 
 ### 0.32.0 (V154)
 
+- **import_answers** (Collection, [ADR-352](08-registro-decisiones.md#adr-352)) — PK (`user_id`, `content_type_id`), `answered_at`: de qué ha traído ya sus datos alguien, o ha dicho que no.
 - **recommendation_dismissals** (Collection, [ADR-328](08-registro-decisiones.md#adr-328)) — PK (`user_id`, `item_id`), `created_at`.
 - **record_preferences.keep_wished** — bool, por defecto `false`.
 - **marketplace_shipments** (Marketplace, [ADR-331](08-registro-decisiones.md#adr-331)) — PK (`transaction_id` FK, `user_id`), `carrier` (60), `tracking` (60), `photo_file_ids` jsonb, `updated_at`. `files.purpose` admite `PACKAGE_PHOTO`.

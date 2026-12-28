@@ -3,4 +3,8 @@
 
 export interface SteamAddRequest {
   appIds?: Array<string>;
+  status?: string;
+  statuses?: {
+[key: string]: string;
+};
 }

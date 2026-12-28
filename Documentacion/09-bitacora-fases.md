@@ -13,6 +13,22 @@ Plantilla:
 
 ---
 
+## Noticias principales, cabecera compacta y sellados (0.34.1) — 2026-12-27
+
+**Hecho** (V162, tabla `import_answers`; [ADR-349](08-registro-decisiones.md#adr-349) a [ADR-353](08-registro-decisiones.md#adr-353)):
+
+- La cabecera del inicio de un hobby, en una fila.
+- El enlace a Cardmarket de los precintados busca por las palabras que tienen los dos nombres. Gundam y Riftbound también enlazan.
+- Cada página de noticias destaca cuatro principales, elegidas por lo que cuentan.
+- Con más de 99 avisos o mensajes sin leer, la campana y el sobre se leen en voz alta como se ven («99+»).
+- La oferta de traer los datos de otra web se quita al traerlos, por tipo de datos y en la cuenta, no en el navegador.
+- En Steam se ve y se elige el estado de cada juego antes de ponerlo.
+- Importar separa «otra web» de «fichero».
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Pantalla de inicio a tu gusto (0.34.0) — 2026-12-27
 
 **Hecho** (V161, solo las novedades; [ADR-347](08-registro-decisiones.md#adr-347), [ADR-348](08-registro-decisiones.md#adr-348)):

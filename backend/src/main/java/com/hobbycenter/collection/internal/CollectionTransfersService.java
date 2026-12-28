@@ -32,8 +32,11 @@ class CollectionTransfersService implements CollectionTransfers {
 
 	private final JdbcClient jdbc;
 
+	private final ImportAnswers answers;
+
 	CollectionTransfersService(CollectionService collection, UserItemRepository userItems, ItemCatalog items,
-			HobbyRules rules, JdbcClient jdbc) {
+			HobbyRules rules, JdbcClient jdbc, ImportAnswers answers) {
+		this.answers = answers;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.rules = rules;
@@ -108,6 +111,21 @@ class CollectionTransfersService implements CollectionTransfers {
 				null, null, null, null);
 		collection.save(userId, itemId, collection.untilRelease(itemId, r), false, null);
 		return true;
+	}
+
+	@Override
+	public String statusIn(UUID hobbyId, String status) {
+		return rules.activeHobby(hobbyId)
+			.map(h -> CollectionImportService.adaptStatus(status,
+					rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList()))
+			.orElse(null);
+	}
+
+	@Override
+	public void brought(UUID userId, String hobbySlug) {
+		if (rules.activeHobby(hobbySlug).isPresent()) {
+			answers.answer(userId, hobbySlug, null);
+		}
 	}
 
 	@Override

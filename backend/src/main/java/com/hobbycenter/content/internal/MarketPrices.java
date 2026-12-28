@@ -34,15 +34,18 @@ class MarketPrices {
 	/** Ficha del producto en Cardmarket, si la fuente de la carta la da. */
 	private static final String PRODUCT = "cardmarketId";
 
-	private static final Map<String, String> GAMES = Map.of("MAGIC", "Magic", "POKEMON", "Pokemon", "YUGIOH", "YuGiOh",
-			"ONE_PIECE", "OnePiece", "LORCANA", "Lorcana", "DIGIMON", "Digimon", "STAR_WARS_UNLIMITED", "StarWarsUnlimited",
-			"DRAGON_BALL", "DragonBallSuper", "FLESH_AND_BLOOD", "FleshAndBlood");
+	/** Union Arena no está en Cardmarket. */
+	private static final Map<String, String> GAMES = Map.ofEntries(Map.entry("MAGIC", "Magic"),
+			Map.entry("POKEMON", "Pokemon"), Map.entry("YUGIOH", "YuGiOh"), Map.entry("ONE_PIECE", "OnePiece"),
+			Map.entry("LORCANA", "Lorcana"), Map.entry("DIGIMON", "Digimon"),
+			Map.entry("STAR_WARS_UNLIMITED", "StarWarsUnlimited"), Map.entry("DRAGON_BALL", "DragonBallSuper"),
+			Map.entry("FLESH_AND_BLOOD", "FleshAndBlood"), Map.entry("GUNDAM", "Gundam"), Map.entry("RIFTBOUND", "Riftbound"));
 
 	/**
 	 * Juegos cuyo número va impreso entero en la carta (OP13-118) y en su ficha de Cardmarket: se busca por él.
 	 * El título de nuestras fuentes lleva la variante («Red Super Alternate Art»), que Cardmarket no conoce.
 	 */
-	private static final Set<String> BY_NUMBER = Set.of("ONE_PIECE", "DIGIMON");
+	private static final Set<String> BY_NUMBER = Set.of("ONE_PIECE", "DIGIMON", "GUNDAM");
 
 	/** Lo que sigue a «_» distingue las variantes en la fuente; no está en la carta. */
 	private static final Pattern PRINTED = Pattern.compile("([A-Z]{1,4}\\d{0,3}-\\d{2,4})(_.*)?");
@@ -114,7 +117,7 @@ class MarketPrices {
 				: base + "/Search?searchString=" + URLEncoder.encode(searched(title, attributes, section, number), StandardCharsets.UTF_8);
 	}
 
-	/** El número impreso, que encuentra la carta con todas sus variantes; sin él, el título. */
+	/** El número impreso, que encuentra la carta con todas sus variantes; un precintado, por lo que comparte su nombre (ADR-350). */
 	private static String searched(String title, Map<String, Object> attributes, String game, String number) {
 		if (number != null && BY_NUMBER.contains(game) && attributes.get(number) instanceof String value) {
 			Matcher printed = PRINTED.matcher(value.strip().toUpperCase(Locale.ROOT));
@@ -122,7 +125,7 @@ class MarketPrices {
 				return printed.group(1);
 			}
 		}
-		return title;
+		return number == null && attributes.get("kind") instanceof String kind ? SealedSearch.words(title, game, kind) : title;
 	}
 
 }
