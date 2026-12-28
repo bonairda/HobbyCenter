@@ -169,6 +169,9 @@ class ProductService {
 		shops.requireRole(shopId, userId, true);
 		Product before = product(productId).filter((p) -> p.shopId().equals(shopId))
 			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Product not found"));
+		if (before.custom() && data.itemId() != null) {
+			return link(before, data);
+		}
 		if (before.custom()) {
 			Custom custom = validateCustom(userId, data.custom(), before.photos());
 			// El texto pasa por ContentGuard (ADR-084) solo si cambia: no al tocar el precio o las existencias
@@ -201,6 +204,31 @@ class ProductService {
 		Product after = find(productId);
 		announce(before, after);
 		return after;
+	}
+
+	/**
+	 * Un producto propio que ya está en el catálogo pasa a ser ese item, con sus reservas y pedidos (ADR-355).
+	 * Su descripción queda de nota si no tenía otra.
+	 */
+	private Product link(Product before, ProductData data) {
+		validateItem(data.itemId());
+		validateEdition(data.itemId(), data.editionId());
+		ItemCatalog.ItemSummary item = items.find(data.itemId()).orElseThrow();
+		int linked = jdbc.sql("""
+				UPDATE shop_products SET item_id = :item, hobby_id = :hobby, item_title = :title, section = NULL,
+				  edition_id = :edition, price_cents = :price, currency = :currency, condition = :condition, stock = :stock,
+				  note = coalesce(:note, left(description, 300)), visible = :visible, updated_at = now()
+				WHERE id = :id AND item_id IS NULL
+				""").params(params(data, null)).param("hobby", item.hobbyId()).param("title", item.title())
+			.param("id", before.id()).update();
+		if (linked > 0) {
+			jdbc.sql("UPDATE shop_reservations SET item_id = :item WHERE product_id = :id AND item_id IS NULL")
+				.param("item", item.id())
+				.param("id", before.id())
+				.update();
+			announce(null, find(before.id()));
+		}
+		return find(before.id());
 	}
 
 	/**

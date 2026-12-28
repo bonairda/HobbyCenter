@@ -49,7 +49,8 @@ class ProductsController {
 	/**
 	 * Un item del catálogo ({@code itemId}) o, sin él, un producto propio (ADR-140): {@code title},
 	 * {@code hobby} (slug), {@code section} si el hobby se divide, {@code description} y fotos subidas
-	 * como {@code LISTING_PHOTO}. Al editar, el item no cambia.
+	 * como {@code LISTING_PHOTO}. Al editar, el item no cambia; un producto propio con {@code itemId} pasa a ser
+	 * ese item (ADR-355).
 	 */
 	record ProductRequest(UUID itemId, @Min(0) @Max(10_000_000) int priceCents,
 			@Pattern(regexp = "^[A-Za-z]{3}$") String currency,

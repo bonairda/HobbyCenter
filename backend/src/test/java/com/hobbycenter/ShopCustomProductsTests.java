@@ -124,6 +124,23 @@ class ShopCustomProductsTests {
 				SELECT count(*) FROM shop_products p, jsonb_array_elements_text(p.photo_file_ids) f(id)
 				WHERE f.id = :photo
 				""").param("photo", photo).query(Long.class).single()).isEqualTo(1L);
+
+		// Si llega al catálogo, pasa a ser ese item, con su pedido (ADR-355)
+		UUID item = card("Sobres oficiales " + tag, "POKEMON");
+		String link = "{\"itemId\":\"" + item + "\",\"priceCents\":1800,\"stock\":1}";
+		assertThat(send(buyer, HttpMethod.PUT, products + "/" + productId, link)).hasStatus(HttpStatus.NOT_FOUND);
+		for (int i = 0; i < 2; i++) {
+			assertThat(send(owner, HttpMethod.PUT, products + "/" + productId, link)).hasStatusOk().bodyJson()
+				.satisfies(json -> {
+					assertThat(json).extractingPath("$.custom").isEqualTo(false);
+					assertThat(json).extractingPath("$.item.id").isEqualTo(item.toString());
+					assertThat(json).extractingPath("$.item.title").isEqualTo("Sobres oficiales " + tag);
+				});
+		}
+		assertThat(mvc.get().uri("/api/v1/items/" + item + "/shop-offers").exchange()).bodyJson()
+			.extractingPath("$[0].productId").isEqualTo(productId);
+		assertThat(jdbc.sql("SELECT item_id FROM shop_reservations WHERE id = CAST(:id AS uuid)").param("id", orderId)
+			.query(UUID.class).single()).isEqualTo(item);
 	}
 
 	private static String pack(String tag, String photo, String description) {
@@ -131,7 +148,7 @@ class ShopCustomProductsTests {
 				+ description + "\",\"photoFileIds\":[\"" + photo + "\"],\"priceCents\":1500,\"stock\":3}";
 	}
 
-	private void card(String title, String game) {
+	private UUID card(String title, String game) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""
 				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status, attributes)
@@ -139,6 +156,7 @@ class ShopCustomProductsTests {
 				FROM content_types t WHERE t.id = CAST(:type AS uuid)
 				""").param("id", id).param("title", title).param("slug", "pack-" + id).param("game", game)
 			.param("type", CARD_TYPE).update();
+		return id;
 	}
 
 	private String upload(LoggedIn who, String purpose) throws IOException {

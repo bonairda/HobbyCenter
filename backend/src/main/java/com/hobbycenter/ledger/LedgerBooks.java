@@ -36,8 +36,8 @@ public interface LedgerBooks {
 
 	}
 
-	/** @param sold null = todo; {@code hobby}, slug; {@code year}, comprado o vendido ese año; {@code purchase}, una compra conjunta */
-	record Query(Boolean sold, String hobby, String q, Integer year, UUID purchase, int page, int size) {
+	/** @param sold null = todo; {@code hobby}, slug; {@code year}, comprado o vendido ese año; {@code purchase}, una compra conjunta; {@code unlinked}, solo lo que no está en el catálogo */
+	record Query(Boolean sold, String hobby, String q, Integer year, UUID purchase, boolean unlinked, int page, int size) {
 	}
 
 	/**
@@ -89,13 +89,19 @@ public interface LedgerBooks {
 	 * @param automatic lo apuntó la web al cerrarse una venta en el mercado o en una tienda
 	 * @param purchaseId se compró a la vez que otras cosas; null si iba solo
 	 * @param buyValueCents lo que valía el día de comprarlo; {@code sellValueCents}, el de venderlo; null si no se sabe
+	 * @param match lo que hay ya en el catálogo con ese nombre, si no está enlazado (ADR-355); solo en el listado
 	 */
 	record LedgerLotView(@Schema(requiredMode = REQUIRED) UUID id, UUID itemId, @Schema(requiredMode = REQUIRED) String title,
 			String detail, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) int quantity,
 			@Schema(requiredMode = REQUIRED) String currency, Long buyCents, LocalDate boughtOn, Long sellCents,
 			@Schema(requiredMode = REQUIRED) long costsCents, LocalDate soldOn, String note, Long profitCents,
 			Long valueCents, @Schema(requiredMode = REQUIRED) boolean automatic, UUID purchaseId, String language,
-			Long buyValueCents, Long sellValueCents) {
+			Long buyValueCents, Long sellValueCents, LedgerMatchView match) {
+	}
+
+	/** Un item del catálogo que puede ser eso. {@code detail}, su edición si es una carta. */
+	record LedgerMatchView(@Schema(requiredMode = REQUIRED) UUID itemId, @Schema(requiredMode = REQUIRED) String title,
+			String detail, String coverUrl) {
 	}
 
 	/** Un mes. {@code incomeCents}, lo vendido menos sus gastos. */
@@ -112,6 +118,7 @@ public interface LedgerBooks {
 	 * @param openValueCents lo que vale ahora lo que tiene precio, que costó {@code openValuedCostCents}
 	 * @param soldPricedCents lo cobrado por lo que se sabe que valía {@code soldValueCents}; igual lo comprado (ADR-295)
 	 * @param months los del año pedido o los últimos doce
+	 * @param unlinked apuntes que no están enlazados con el catálogo (ADR-355)
 	 */
 	record LedgerStatsView(@Schema(requiredMode = REQUIRED) String currency,
 			@Schema(requiredMode = REQUIRED) List<String> currencies, @Schema(requiredMode = REQUIRED) List<Integer> years,
@@ -125,7 +132,8 @@ public interface LedgerBooks {
 			@Schema(requiredMode = REQUIRED) List<LedgerLotView> best,
 			@Schema(requiredMode = REQUIRED) List<LedgerLotView> worst,
 			@Schema(requiredMode = REQUIRED) long soldPricedCents, @Schema(requiredMode = REQUIRED) long soldValueCents,
-			@Schema(requiredMode = REQUIRED) long boughtPricedCents, @Schema(requiredMode = REQUIRED) long boughtValueCents) {
+			@Schema(requiredMode = REQUIRED) long boughtPricedCents, @Schema(requiredMode = REQUIRED) long boughtValueCents,
+			@Schema(requiredMode = REQUIRED) int unlinked) {
 	}
 
 	/** Una compra ({@code BUY}) o una venta ({@code SELL}) de esos días. {@code cents}, sin gastos; null si no se sabe. */

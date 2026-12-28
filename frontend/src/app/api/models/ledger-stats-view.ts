@@ -23,6 +23,7 @@ export interface LedgerStatsView {
   soldValueCents: number;
   spentCents: number;
   unknownCost: number;
+  unlinked: number;
   won: number;
   worst: Array<LedgerLotView>;
   years: Array<number>;

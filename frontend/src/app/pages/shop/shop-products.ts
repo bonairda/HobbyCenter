@@ -9,12 +9,14 @@ import {
 } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
@@ -35,6 +37,7 @@ import { InventoryImportView } from '../../api/models/inventory-import-view';
 import { ShopView } from '../../api/models/shop-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { openLinkDialog } from '../ledger/link-dialog';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
@@ -77,6 +80,7 @@ interface CustomDraft {
     MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
+    MatTooltipModule,
     TranslocoDirective,
     EmptyState,
     SkeletonGrid,
@@ -405,6 +409,14 @@ interface CustomDraft {
                 @if (p.custom) {
                   <button
                     mat-icon-button
+                    (click)="link(p)"
+                    [attr.aria-label]="t('ledger.link.action') + ': ' + p.item.title"
+                    [matTooltip]="t('ledger.link.action')"
+                  >
+                    <mat-icon>add_link</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
                     (click)="edit(p)"
                     [attr.aria-label]="t('shop.products.edit', { name: p.item.title })"
                   >
@@ -603,6 +615,7 @@ export class ShopProducts {
   readonly slug = input.required<string>();
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslocoService);
   private readonly dialogs = inject(Dialogs);
   private readonly lang = inject(LanguageService);
@@ -778,6 +791,39 @@ export class ShopProducts {
         this.error(e);
         this.reload();
       });
+  }
+
+  /** Un producto propio que ya está en el catálogo, con su ficha (ADR-355). */
+  protected async link(p: ProductView): Promise<void> {
+    const s = this.shop();
+    if (!s) return;
+    const done = await openLinkDialog(this.dialog, {
+      title: p.item.title,
+      hobby: p.item.hobby,
+      collection: false,
+      save: async ({ itemId }) => {
+        await this.api.invoke(updateShopProduct, {
+          id: s.id,
+          productId: p.id,
+          body: {
+            itemId,
+            priceCents: p.priceCents,
+            currency: p.currency,
+            condition: (p.condition ?? undefined) as Condition | undefined,
+            stock: p.stock,
+            note: p.note,
+            visible: p.visible,
+          },
+        });
+        return { linked: 1 };
+      },
+    });
+    if (!done) return;
+    this.snack.open(this.i18n.translate('ledger.link.done', { count: 1 }), undefined, {
+      duration: 4000,
+    });
+    if (this.editing()?.id === p.id) this.setMode('custom');
+    this.reload();
   }
 
   protected async remove(p: ProductView): Promise<void> {

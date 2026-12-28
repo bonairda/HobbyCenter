@@ -421,7 +421,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | DELETE | `/shops/{id}/members/{username}` | 🔒 propietario (o uno mismo, para salir) | 409 `last-owner` |
 | GET | `/shops/{id}/plan` | 🔒 miembro | `{pro, products, productLimit, features}` según la suscripción de los propietarios (ADR-077) |
 | GET | `/shops/{id}/products` · `/shops/{slug}/catalog` | 🔒 miembro · — | Productos (todos) · catálogo público (visibles con existencias) |
-| POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId?, priceCents, currency?, condition?, stock, note?, visible?}`; sin `itemId`, producto propio: `{title, hobby, section?, description?, photoFileIds?}` ([ADR-140](08-registro-decisiones.md#adr-140)) | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable`/`invalid-photo`, 400 sin nombre, hobby o sección. Las vistas llevan `custom`, `description`, `section`, `photoFileIds` y `photoUrls`; en un producto propio `item.id` es null |
+| POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId?, priceCents, currency?, condition?, stock, note?, visible?}`; sin `itemId`, producto propio: `{title, hobby, section?, description?, photoFileIds?}`; un `PUT` con `itemId` relaciona un producto propio con ese item ([ADR-355](08-registro-decisiones.md#adr-355)) ([ADR-140](08-registro-decisiones.md#adr-140)) | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable`/`invalid-photo`, 400 sin nombre, hobby o sección. Las vistas llevan `custom`, `description`, `section`, `photoFileIds` y `photoUrls`; en un producto propio `item.id` es null |
 | GET | `/items/{id}/shop-offers` | — | Tiendas que venden el item (destacadas y verificadas primero) |
 | POST | `/shops/{id}/products/{productId}/reservations` `{quantity, message?}` | 🔒 | Reservar (ADR-078); 409 `out-of-stock`/`reservation-limit`, 422 `own-shop`, 429 |
 | GET | `/me/reservations` · `/shops/{id}/reservations?open=` · `/reservations/{id}` | 🔒 comprador o equipo | Reservas con la tienda, el item, el cliente (solo para el equipo) y qué puede hacer quien mira (`canConfirm`, `canComplete`, `canCancel`) |
@@ -692,7 +692,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/me/ledger/lots?sold=&hobby=&q=&year=&page=&size=` | 🔐 | Mis apuntes. Los importes son del lote entero |
+| GET | `/me/ledger/lots?sold=&hobby=&q=&year=&unlinked=&page=&size=` | 🔐 | Mis apuntes. Los importes son del lote entero. `unlinked`, solo lo que no está en el catálogo; `match`, lo que hay ya con ese nombre |
 | GET | `/me/ledger/stats?hobby=&year=&currency=` | 🔐 | Ganado o perdido, comprado, vendido, sin vender, por meses, y lo mejor y lo peor |
 | POST · PUT · DELETE | `/me/ledger/lots`, `/me/ledger/lots/{id}` | 🔐 | Apuntar, corregir o borrar. Sin fecha de compra, hoy. 400 `ledger-date` y `ledger-date-order` |
 | POST | `/me/ledger/lots/{id}/sell` · `/reopen` | 🔐 | Vender (todo o parte) y deshacer la venta. 409 `ledger-sold` |
@@ -743,6 +743,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | POST | `/me/ledger/purchases` | 🔐 | Varias cosas compradas de una vez, ya repartidas |
 | POST | `/me/ledger/sales` | 🔐 | Vende a la vez varias cosas de mi colección, que salen de ella (ADR-232): `{lines: [{itemId, quantity, sellCents, language}], soldOn, currency}`. Todo o nada; 422 `not-in-collection` si no tengo tantas |
 | GET | `/me/ledger/quotes` | 🔐 | Lo que vale hoy cada carta, en mi moneda y en su idioma |
+| POST | `/me/ledger/link` · `/shops/{shopId}/ledger/link` | 🔐 | `{title, hobby?, itemId, updateCollection?}` → `{linked, hobby}`. Relaciona con el item todo lo registrado con ese nombre sin estar en el catálogo; 404 si no hay nada ([ADR-355](08-registro-decisiones.md#adr-355)) |
 | — | `/shops/{shopId}/ledger/trades…`, `/purchases` | 🔐 equipo | Lo mismo para una tienda |
 | GET · PUT | `/me/items/{itemId}/language-prices[/{language}]` | 🔐 | Precio de una carta por idioma, con `origin` (`MINE`, `SHARED`, `ESTIMATED`) y `basedOn` ([ADR-223](08-registro-decisiones.md#adr-223)); sin importe, se quita el propio |
 | GET · PUT | `/me/record-preferences` | 🔐 | Lo que sale ya puesto al apuntar |

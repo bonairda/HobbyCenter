@@ -31,6 +31,9 @@ import { deleteShopLedgerTrade } from '../../api/fn/shop-ledger-controller/delet
 import { getShopLedgerTradeStats } from '../../api/fn/shop-ledger-controller/get-shop-ledger-trade-stats';
 import { getShopLedgerTradeHistory } from '../../api/fn/shop-ledger-controller/get-shop-ledger-trade-history';
 import { listShopLedgerTrades } from '../../api/fn/shop-ledger-controller/list-shop-ledger-trades';
+import { linkMyLedger } from '../../api/fn/ledger-controller/link-my-ledger';
+import { linkShopLedger } from '../../api/fn/shop-ledger-controller/link-shop-ledger';
+import { LedgerLinkRequest } from '../../api/models/ledger-link-request';
 import { LedgerLotRequest } from '../../api/models/ledger-lot-request';
 import { LedgerPurchaseRequest } from '../../api/models/ledger-purchase-request';
 import { LedgerSaleRequest } from '../../api/models/ledger-sale-request';
@@ -43,6 +46,8 @@ export interface LotsQuery {
   year?: number;
   /** Solo lo de una compra conjunta. */
   purchase?: string;
+  /** Solo lo que no está en el catálogo. */
+  unlinked?: boolean;
   page: number;
   size: number;
 }
@@ -136,6 +141,14 @@ export class LedgerStore {
     return shopId
       ? this.api.invoke(addShopLedgerPurchase, { shopId, body })
       : this.api.invoke(addMyLedgerPurchase, { body });
+  }
+
+  /** Relaciona con el catálogo lo que se apuntó con ese nombre (ADR-355). */
+  link(body: LedgerLinkRequest) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(linkShopLedger, { shopId, body })
+      : this.api.invoke(linkMyLedger, { body });
   }
 
   /** Los intercambios (ADR-203). */

@@ -36,6 +36,8 @@ import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.content.ItemCatalog.SimilarItem;
+import com.hobbycenter.content.ItemCatalog.Wanted;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.ledger.LedgerBooks;
 import com.hobbycenter.ledger.internal.ItemQuotes.DayQuotes;
@@ -122,13 +124,16 @@ class LedgerService implements LedgerBooks {
 		if (q.purchase() != null) {
 			f.and("purchase_id = :purchase", "purchase", q.purchase());
 		}
+		if (q.unlinked()) {
+			f.and("item_id IS NULL");
+		}
 		long total = f.query("SELECT count(*)", "").query(Long.class).single();
 		List<Lot> lots = f.query("SELECT " + COLUMNS,
 				"ORDER BY coalesce(sold_on, bought_on) DESC NULLS LAST, created_at DESC, id LIMIT " + size + " OFFSET "
 						+ (long) page * size)
 			.query(LedgerService::lot)
 			.list();
-		return new PageResponse<>(views(lots), page, size, total, (int) Math.ceilDiv(total, size));
+		return new PageResponse<>(views(lots, matches(lots)), page, size, total, (int) Math.ceilDiv(total, size));
 	}
 
 	@Override
@@ -152,7 +157,7 @@ class LedgerService implements LedgerBooks {
 		LocalDate to = year == null ? LocalDate.of(9999, 12, 31) : LocalDate.of(year, 12, 31);
 
 		record Totals(long spent, long income, long profit, long cost, int units, int won, int lost, int unknown, long soldPriced,
-				long soldValue, long boughtPriced, long boughtValue) {
+				long soldValue, long boughtPriced, long boughtValue, int unlinked) {
 		}
 		Totals t = all.query("""
 				SELECT coalesce(sum(buy_cents) FILTER (WHERE bought_on BETWEEN :from AND :to), 0)::bigint AS spent,
@@ -166,7 +171,8 @@ class LedgerService implements LedgerBooks {
 				       coalesce(sum(sell_cents) FILTER (WHERE sold_on BETWEEN :from AND :to AND sell_value_cents > 0), 0)::bigint AS sold_priced,
 				       coalesce(sum(sell_value_cents) FILTER (WHERE sold_on BETWEEN :from AND :to), 0)::bigint AS sold_value,
 				       coalesce(sum(buy_cents) FILTER (WHERE bought_on BETWEEN :from AND :to AND buy_value_cents > 0), 0)::bigint AS bought_priced,
-				       coalesce(sum(buy_value_cents) FILTER (WHERE bought_on BETWEEN :from AND :to), 0)::bigint AS bought_value
+				       coalesce(sum(buy_value_cents) FILTER (WHERE bought_on BETWEEN :from AND :to), 0)::bigint AS bought_value,
+				       (count(*) FILTER (WHERE item_id IS NULL))::int AS unlinked
 				""", "")
 			.param("from", from)
 			.param("to", to)
@@ -210,7 +216,7 @@ class LedgerService implements LedgerBooks {
 				t.lost(), t.unknown(), open.stream().mapToInt(Lot::quantity).sum(),
 				open.stream().map(Lot::buyCents).filter(Objects::nonNull).mapToLong(Long::longValue).sum(), openValue,
 				openValuedCost, months, ranking(all, from, to, true), ranking(all, from, to, false),
-				t.soldPriced(), t.soldValue(), t.boughtPriced(), t.boughtValue());
+				t.soldPriced(), t.soldValue(), t.boughtPriced(), t.boughtValue(), t.unlinked());
 	}
 
 	@Override
@@ -361,6 +367,31 @@ class LedgerService implements LedgerBooks {
 		Lot lot = fromRequest(owner, id, r, lock(owner, id));
 		save(lot);
 		return view(lot);
+	}
+
+	/**
+	 * Enlaza con {@code item} lo que se apuntó con ese nombre sin estar en el catálogo (ADR-355).
+	 * @return cuántos apuntes
+	 */
+	int link(Owner owner, String title, UUID hobbyId, ItemSummary item, boolean addToCollection) {
+		List<Lot> lots = new Filter(owner).with("lower(title) = lower(:title)", "title", title)
+			.with(hobbyId == null ? "hobby_id IS NULL" : "hobby_id = :hobby", "hobby", hobbyId)
+			.query("SELECT " + COLUMNS, "AND item_id IS NULL ORDER BY created_at, id FOR UPDATE")
+			.query(LedgerService::lot)
+			.list();
+		for (Lot l : lots) {
+			Lot linked = new Lot(l.id(), item.id(), item.hobbyId(), title(item), l.quantity(), l.currency(), l.buyCents(),
+					l.boughtOn(), l.sellCents(), l.costsCents(), l.soldOn(), l.note(), l.source(), l.purchaseId(), l.language(),
+					l.buyValue() != null || l.buyCents() == null ? l.buyValue()
+							: worth(owner, item.id(), l.language(), l.quantity(), l.boughtOn(), l.currency()),
+					l.sellValue() != null || l.soldOn() == null ? l.sellValue()
+							: worth(owner, item.id(), l.language(), l.quantity(), l.soldOn(), l.currency()));
+			save(linked);
+			if (addToCollection && linked.soldOn() == null) {
+				updateCollection(owner, linked);
+			}
+		}
+		return lots.size();
 	}
 
 	@Override
@@ -767,6 +798,36 @@ class LedgerService implements LedgerBooks {
 	}
 
 	private List<LedgerLotView> views(List<Lot> lots) {
+		return views(lots, Map.of());
+	}
+
+	/** Lote sin enlazar → lo que hay en el catálogo de su hobby con un nombre casi igual. */
+	private Map<UUID, ItemSummary> matches(List<Lot> lots) {
+		Map<UUID, List<Lot>> byHobby = lots.stream()
+			.filter(l -> l.itemId() == null && l.hobbyId() != null)
+			.collect(Collectors.groupingBy(Lot::hobbyId));
+		Map<UUID, ItemSummary> out = new HashMap<>();
+		if (byHobby.isEmpty()) {
+			return out;
+		}
+		for (ContentTypeSummary type : hobbies.contentTypes()) {
+			List<Lot> own = byHobby.getOrDefault(type.hobbyId(), List.of());
+			if (own.isEmpty()) {
+				continue;
+			}
+			Map<Wanted, SimilarItem> found = items.similarItems(type.id(), null,
+					own.stream().map(l -> Wanted.title(l.title())).collect(Collectors.toSet()));
+			for (Lot l : own) {
+				SimilarItem s = found.get(Wanted.title(l.title()));
+				if (s != null && !s.conflict()) {
+					out.putIfAbsent(l.id(), s.item());
+				}
+			}
+		}
+		return out;
+	}
+
+	private List<LedgerLotView> views(List<Lot> lots, Map<UUID, ItemSummary> matches) {
 		Map<UUID, ItemSummary> summaries = items
 			.find(lots.stream().map(Lot::itemId).filter(Objects::nonNull).collect(Collectors.toSet()));
 		Map<UUID, ItemValue> values = values(lots.stream().filter(l -> l.soldOn() == null).toList());
@@ -780,7 +841,9 @@ class LedgerService implements LedgerBooks {
 					item.map(i -> FileCatalog.thumbUrl(i.coverFileId())).orElse(null), l.quantity(), l.currency(), l.buyCents(),
 					l.boughtOn(), l.sellCents(), l.costsCents(), l.soldOn(), l.note(), l.profit(),
 					l.soldOn() == null ? valueOf(l, values) : null, l.source() != null, l.purchaseId(), l.language(),
-					l.buyValue(), l.sellValue());
+					l.buyValue(), l.sellValue(), Optional.ofNullable(matches.get(l.id()))
+						.map(i -> new LedgerMatchView(i.id(), title(i), details.apply(i), FileCatalog.thumbUrl(i.coverFileId())))
+						.orElse(null));
 		}).toList();
 	}
 

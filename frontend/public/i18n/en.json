@@ -5118,7 +5118,8 @@
     "shows": {
       "all": "All",
       "open": "Not sold",
-      "sold": "Sold"
+      "sold": "Sold",
+      "unlinked": "Not linked"
     },
     "search": "Search by name",
     "noCost": "no purchase price",
@@ -5134,6 +5135,15 @@
     "saleSaved": "Sale saved",
     "buySaved": "Purchase saved",
     "deleteConfirm": "Delete “{{title}}” from your books? This can't be undone.",
+    "link": {
+      "title": "Link “{{title}}”",
+      "action": "Link to the catalogue",
+      "found": "Now in the catalogue",
+      "search": "Search the catalogue",
+      "none": "Not in the catalogue yet.",
+      "do": "Link",
+      "done": "{count, plural, one {# entry linked} other {# entries linked}}"
+    },
     "dialog": {
       "edit": "Edit",
       "sell": "Sell {{title}}"

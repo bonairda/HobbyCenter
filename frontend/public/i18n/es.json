@@ -5118,7 +5118,8 @@
     "shows": {
       "all": "Todo",
       "open": "Sin vender",
-      "sold": "Vendido"
+      "sold": "Vendido",
+      "unlinked": "Sin relacionar"
     },
     "search": "Buscar por nombre",
     "noCost": "sin precio de compra",
@@ -5134,6 +5135,15 @@
     "saleSaved": "Venta registrada",
     "buySaved": "Compra registrada",
     "deleteConfirm": "¿Borrar «{{title}}» de tus cuentas? No se puede deshacer.",
+    "link": {
+      "title": "Relacionar «{{title}}»",
+      "action": "Relacionar con el catálogo",
+      "found": "Ya está en el catálogo",
+      "search": "Buscar en el catálogo",
+      "none": "Aún no está en el catálogo.",
+      "do": "Relacionar",
+      "done": "{count, plural, one {Se ha relacionado # registro} other {Se han relacionado # registros}}"
+    },
     "dialog": {
       "edit": "Corregir",
       "sell": "Vender {{title}}"

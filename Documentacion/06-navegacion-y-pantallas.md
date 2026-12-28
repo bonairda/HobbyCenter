@@ -479,6 +479,10 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.34.2
+
+- **`/ledger`** y **`/shop/:slug/ledger`**: «Relacionar con el catálogo» en lo que no está enlazado, «Ya está en el catálogo» si hay algo con ese nombre, y la vista «Sin relacionar». También en las líneas de `/ledger/trades` y en los productos propios de `/shop/:slug/products` ([ADR-355](08-registro-decisiones.md#adr-355)).
+
 ### 0.34.1
 
 - **`/h/:hobby`**: cabecera en una fila; «Seguir» solo a quien no lo sigue, y «Dejar de seguir» en el «⋮» ([ADR-349](08-registro-decisiones.md#adr-349)).

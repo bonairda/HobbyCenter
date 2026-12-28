@@ -16,6 +16,7 @@ export interface ListShopLedger$Params {
   q?: string;
   year?: number;
   purchase?: string;
+  unlinked?: boolean;
   page?: number;
   size?: number;
 }
@@ -29,6 +30,7 @@ export function listShopLedger(http: HttpClient, rootUrl: string, params: ListSh
     rb.query('q', params.q, {});
     rb.query('year', params.year, {});
     rb.query('purchase', params.purchase, {});
+    rb.query('unlinked', params.unlinked, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

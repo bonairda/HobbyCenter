@@ -36,6 +36,7 @@ import { LedgerNav } from './ledger-nav';
 import { LedgerReport } from './ledger-report';
 import { DealTag, percentOf } from './deal';
 import { openLedgerDialog } from './ledger-dialog';
+import { openLinkDialog } from './link-dialog';
 import { openSellDialog } from './sell-dialog';
 import { openTradeDialog } from './trade-dialog';
 import { LedgerStore } from './ledger-store';
@@ -44,7 +45,7 @@ import { Loading } from '../../shared/loading';
 
 const SIZE = 30;
 
-type Show = 'all' | 'open' | 'sold';
+type Show = 'all' | 'open' | 'sold' | 'unlinked';
 
 /**
  * Compras y ventas (/ledger y /shop/:slug/ledger, ADR-197): lo que se compra y se vende, y cuánto se
@@ -322,10 +323,11 @@ type Show = 'all' | 'open' | 'sold';
           <div class="filters">
             <mat-chip-listbox
               [attr.aria-label]="t('ledger.show')"
+              class="hc-scroll-chips"
               [value]="show()"
               hideSingleSelectionIndicator
             >
-              @for (v of shows; track v) {
+              @for (v of shows(); track v) {
                 <mat-chip-option
                   [value]="v"
                   [selectable]="show() !== v"
@@ -392,6 +394,11 @@ type Show = 'all' | 'open' | 'sold';
                   @if (l.note) {
                     <small class="note">{{ l.note }}</small>
                   }
+                  @if (l.match) {
+                    <button mat-button class="match" (click)="link(l)">
+                      <mat-icon>add_link</mat-icon>{{ t('ledger.link.found') }}
+                    </button>
+                  }
                 </div>
                 <div class="result">
                   @if (l.soldOn) {
@@ -439,6 +446,11 @@ type Show = 'all' | 'open' | 'sold';
                   @if (l.purchaseId && purchase() !== l.purchaseId) {
                     <button mat-menu-item (click)="purchase.set(l.purchaseId); reloadLots()">
                       <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.see') }}
+                    </button>
+                  }
+                  @if (!l.itemId) {
+                    <button mat-menu-item (click)="link(l)">
+                      <mat-icon>add_link</mat-icon>{{ t('ledger.link.action') }}
                     </button>
                   }
                   <button mat-menu-item (click)="edit(l)">
@@ -571,6 +583,10 @@ type Show = 'all' | 'open' | 'sold';
         max-width: 52ch;
         margin: 0 auto;
       }
+    }
+    .match {
+      align-self: flex-start;
+      margin-left: -12px;
     }
     .two {
       display: grid;
@@ -717,7 +733,12 @@ export class Ledger {
   private readonly mine = inject(MyItems);
   private readonly preferences = inject(RecordPreferences);
   protected readonly language = inject(LanguageService);
-  protected readonly shows: Show[] = ['all', 'open', 'sold'];
+  /** «Sin relacionar», solo si hay algo. */
+  protected readonly shows = computed<Show[]>(() =>
+    this.stats()?.unlinked || this.show() === 'unlinked'
+      ? ['all', 'open', 'sold', 'unlinked']
+      : ['all', 'open', 'sold'],
+  );
 
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -900,7 +921,8 @@ export class Ledger {
   private query(page: number) {
     const show = this.show();
     return {
-      sold: show === 'all' ? undefined : show === 'sold',
+      sold: show === 'sold' ? true : show === 'open' ? false : undefined,
+      unlinked: show === 'unlinked' || undefined,
       hobby: this.chosen(),
       year: this.year() ?? undefined,
       q: this.q().trim() || undefined,
@@ -946,6 +968,26 @@ export class Ledger {
 
   protected sell(l: LedgerLotView): Promise<void> {
     return this.dialogFor('sell', l);
+  }
+
+  /** Lo que se apuntó sin estar en el catálogo, con su ficha (ADR-355). */
+  protected async link(l: LedgerLotView): Promise<void> {
+    const store = this.store ?? (await this.open());
+    await this.preferences.load();
+    const done = await openLinkDialog(this.dialog, {
+      title: l.title,
+      hobby: l.hobby,
+      match: l.match,
+      collection: !store.shopId && !l.soldOn,
+      save: (body) => store.link(body),
+    });
+    if (!done) return;
+    this.snack.open(this.i18n.translate('ledger.link.done', { count: done.linked }), undefined, {
+      duration: 4000,
+    });
+    if (!store.shopId) void this.mine.reload();
+    if (this.show() === 'unlinked') this.show.set('all');
+    await this.showing(done.hobby);
   }
 
   private async dialogFor(
