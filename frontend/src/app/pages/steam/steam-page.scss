@@ -94,6 +94,18 @@ h2 {
 .pending .actions {
   margin-top: 12px;
 }
+.will {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.state {
+  padding: 2px 10px;
+  border-radius: var(--hc-control-radius);
+  background: var(--mat-sys-surface-container-highest);
+  font: var(--mat-sys-label-medium);
+}
 .actions,
 .filters {
   display: flex;
@@ -139,6 +151,18 @@ h2 {
   }
   button {
     flex: none;
+  }
+  // Nombre arriba; el estado y los logros, debajo
+  @media (max-width: 599px) {
+    &:has(.pick) {
+      flex-wrap: wrap;
+    }
+    &:has(.pick) .grow {
+      flex-basis: calc(100% - 120px);
+    }
+    .pick {
+      margin-left: 96px;
+    }
   }
 }
 .grow {

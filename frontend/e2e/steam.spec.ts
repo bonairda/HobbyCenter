@@ -35,6 +35,7 @@ const LINKED = {
     toAdd: 1,
     notFound: 1,
     inCollection: 0,
+    statuses: [{ status: 'PLAYING', games: 1 }],
     history,
   },
 };
@@ -46,6 +47,7 @@ const GAMES = [
     itemId: '01900000-0000-7000-8000-0000000000aa',
     hobby: 'gaming',
     tracked: false,
+    status: 'PLAYING',
     minutes: 600,
     minutes2Weeks: 90,
     lastPlayedAt: '2026-11-20T10:00:00Z',
@@ -114,10 +116,18 @@ test('Steam: estadísticas, logros y poner estado a lo que se marca', async ({ p
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
-  await page.getByRole('checkbox', { name: 'Marcar Portal 2' }).check();
+  // Se ve en qué estado quedará y se puede elegir otro (ADR-353)
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: 'test-results/steam-320.png', fullPage: true });
+  await page.getByRole('button', { name: 'Estado de Portal 2: Jugando' }).click();
+  await page.getByRole('menuitem', { name: 'En pausa' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Marcar Portal 2' })).toBeChecked();
   await page.getByRole('button', { name: 'Poner estado a 1 marcado' }).click();
   await expect(page.getByText('1 juego con su estado.')).toBeVisible();
-  expect(calls.added).toEqual([{ appIds: ['620'] }]);
+  expect(calls.added).toEqual([{ appIds: ['620'], statuses: { '620': 'ON_HOLD' } }]);
 });
 
 test('Steam: la vuelta con error lo explica y no deja el código en la dirección', async ({

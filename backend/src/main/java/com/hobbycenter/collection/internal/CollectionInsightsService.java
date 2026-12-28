@@ -554,11 +554,17 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public java.util.Set<UUID> tracked(UUID userId, java.util.Collection<UUID> itemIds) {
-		return itemIds.isEmpty() ? java.util.Set.of() : new java.util.HashSet<>(jdbc.sql("""
-				SELECT item_id FROM user_items
+	public Map<UUID, String> trackingStatuses(UUID userId, java.util.Collection<UUID> itemIds) {
+		Map<UUID, String> out = new java.util.HashMap<>();
+		if (!itemIds.isEmpty()) {
+			jdbc.sql("""
+				SELECT item_id, tracking_status FROM user_items
 				WHERE user_id = :u AND item_id IN (:items) AND tracking_status IS NOT NULL AND deleted_at IS NULL
-				""").param("u", userId).param("items", itemIds).query(UUID.class).list());
+				""").param("u", userId).param("items", itemIds).query(rs -> {
+				out.put(rs.getObject("item_id", UUID.class), rs.getString("tracking_status"));
+			});
+		}
+		return out;
 	}
 
 	@Override

@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { addSteamGames } from '../../api/fn/steam-controller/add-steam-games';
 import { confirmSteamLink } from '../../api/fn/steam-controller/confirm-steam-link';
 import { getMySteam } from '../../api/fn/steam-controller/get-my-steam';
+import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { listMySteamGames } from '../../api/fn/steam-controller/list-my-steam-games';
 import { SteamAccountView } from '../../api/models/steam-account-view';
 import { SteamGameView } from '../../api/models/steam-game-view';
@@ -39,6 +40,9 @@ interface Internals {
   canAdd: (g: SteamGameView) => boolean;
   toggle: (appId: string, on: boolean) => void;
   add: (all: boolean) => Promise<void>;
+  choose: (g: SteamGameView, code: string) => void;
+  chooseAll: (code: string | null) => void;
+  statusOf: (g: SteamGameView) => string;
 }
 
 describe('SteamPage', () => {
@@ -62,6 +66,11 @@ describe('SteamPage', () => {
   const api = () =>
     new FakeApi()
       .on(getMySteam, () => account)
+      .on(listTrackingStates, () => [
+        { code: 'BACKLOG', label: 'Pendiente' },
+        { code: 'PLAYING', label: 'Jugando' },
+        { code: 'DROPPED', label: 'Abandonado' },
+      ])
       .on(confirmSteamLink, () => account)
       .on(listMySteamGames, () => ({ content: [game('1'), game('2')], totalElements: 2 }));
 
@@ -103,6 +112,24 @@ describe('SteamPage', () => {
     await page.add(false);
     expect(fake.callsTo(addSteamGames)).toEqual([{ body: { appIds: ['1'] } }]);
     expect(messages).toEqual(['steam.addedSome']);
+  });
+
+  it('says which status each game will get and lets me pick another', async () => {
+    const fake = api().on(addSteamGames, () => ({ added: 2, failed: 0 }));
+    const page = create(fake);
+    await page.ngOnInit();
+    const [one, two] = [game('1', { status: 'BACKLOG' }), game('2', { status: 'PLAYING' })];
+    await vi.waitFor(() => expect(page.statusOf(one)).toBe('Pendiente'));
+    page.chooseAll('DROPPED');
+    expect(page.statusOf(two)).toBe('Abandonado');
+    page.choose(one, 'PLAYING');
+    expect(page.statusOf(one)).toBe('Jugando');
+    // El que ya tiene no se cambia
+    expect(page.statusOf({ ...two, tracked: true })).toBe('Jugando');
+    await page.add(true);
+    expect(fake.callsTo(addSteamGames)).toEqual([
+      { body: { status: 'DROPPED', statuses: { '1': 'PLAYING' } } },
+    ]);
   });
 
   it('writes the time like Steam does', () => {

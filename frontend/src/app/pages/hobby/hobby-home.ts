@@ -116,7 +116,7 @@ import { Loading } from '../../shared/loading';
             />
             <!-- Quien empieza ya tiene ahí «Importar»: una cosa cada vez -->
             @if (canImport(d.hobby.modules) && started()) {
-              <hc-import-prompt [hobby]="d.hobby.slug" />
+              <hc-import-prompt [hobby]="d.hobby.slug" [section]="sectionCode()" />
             }
             @if (look.shows('DASHBOARD') && !hasDashboard() && started()) {
               <hc-hobby-dashboard

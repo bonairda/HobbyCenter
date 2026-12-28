@@ -63,6 +63,29 @@ class ImportBulkTests {
 		});
 	}
 
+	/** Se deja de ofrecer a quien ya los ha traído o ha dicho que no, y cada tipo por su lado (ADR-352). */
+	@Test
+	void theImportOfferGoesAwayPerKindOfData() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String games = "/api/v1/me/items/import/pending?hobby=gaming";
+		String anime = "/api/v1/me/items/import/pending?hobby=anime-manga";
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", games, null)), "$")).isNotEmpty();
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", anime, null)), "$")).contains("ANIME", "MANGA");
+
+		UUID game = item("Juego traído " + UUID.randomUUID());
+		assertThat(send(ana, "POST", "/api/v1/me/items/import",
+				"{\"rows\":[{\"itemId\":\"%s\",\"data\":{\"inCollection\":true}}]}".formatted(game)))
+			.hasStatusOk();
+		assertThat(body(send(ana, "GET", games, null))).isEqualTo("[]");
+
+		// Los demás datos se siguen ofreciendo, y «Ahora no» vale solo para lo que se estaba viendo
+		assertThat(send(ana, "POST", "/api/v1/me/items/import/dismiss",
+				"{\"hobby\":\"anime-manga\",\"section\":\"ANIME\"}")).hasStatus(204);
+		assertThat(body(send(ana, "GET", anime + "&section=ANIME", null))).isEqualTo("[]");
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", anime + "&section=MANGA", null)), "$"))
+			.containsExactly("MANGA");
+	}
+
 	@Test
 	void bulkEditAppliesToEachItem() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();

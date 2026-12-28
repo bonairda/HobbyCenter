@@ -11,6 +11,7 @@ export interface SteamGameView {
   minutes: number;
   minutes2Weeks: number;
   name: string;
+  status?: string;
   tracked: boolean;
   unlocked: number;
 }

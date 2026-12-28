@@ -621,6 +621,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/me/items/import/sources?hobby=` | 🔒 | Webs de las que se puede traer la lista en ese hobby, o en todos sin `hobby`: `[{code, name, hobby}]` |
+| GET | `/me/items/import/pending?hobby=&section=` | 🔒 | Tipos de contenido de los que aún tiene sentido ofrecer traer los datos; vacío: no preguntar ([ADR-352](08-registro-decisiones.md#adr-352)) |
+| POST | `/me/items/import/dismiss` | 🔒 | `{hobby, section?}`: «Ahora no», en todos los dispositivos |
 | POST | `/me/items/import/list-preview` `{hobby, source, username}` | 🔒 | Lee la lista pública y la empareja; no guarda nada. Como `/me/items/import/preview`, con `toAdd` y filas `NEW` con `externalId`. 404 `list-user-not-found` (no existe o es privada), 422 `list-source-disabled`, 429 `list-rate-limited` (20 por hora), 502 `list-source-unavailable` |
 | POST | `/me/items/import` | 🔒 | Además: `source`, `toCollection` y, en las filas `NEW`, `externalId` en lugar de `itemId` (hasta 20 por petición; error de fila `list-item-unavailable`) |
 | GET | `/admin/member-lists` | `integration.manage` | `[{source, name, hasKey}]` de las webs que piden clave |
@@ -637,7 +639,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT · DELETE | `/me/steam` | 🔒 | `{autoAdd}` · desvincular (borra horas y logros; la colección se queda) |
 | POST | `/me/steam/sync` | 🔒 | Actualizar ahora (202). 429 a partir de 6 por hora |
 | GET | `/me/steam/games?q=&filter=ALL\|TO_ADD\|UNPLAYED\|PERFECT\|NOT_FOUND&sort=PLAYTIME\|RECENT\|NAME\|ACHIEVEMENTS&page=&size=` | 🔒 | Juegos, con su ficha del catálogo y si están en la colección |
-| POST | `/me/steam/games/add` | 🔒 | `{appIds?, withStatus}` → `{added, failed, error?}`; sin `appIds`, todos los que faltan |
+| POST | `/me/steam/games/add` | 🔒 | `{appIds?, status?, statuses?}` → `{added, failed, error?}`; sin `appIds`, todos los que faltan. `status`, el mismo para todos; `statuses`, por número de Steam; sin ellos, según lo jugado ([ADR-353](08-registro-decisiones.md#adr-353)) |
 | GET | `/me/steam/games/{appId}/achievements` | 🔒 | Logros, los conseguidos primero |
 | GET | `/me/steam/items/{itemId}` | 🔒 | Lo jugado a un item; 204 si no lo tengo en Steam |
 | GET · PUT | `/admin/steam` | `integration.manage` | `{hasApiKey, accounts}` · `{apiKey}` (vacía = quitarla). 422 `steam-key-invalid` si Steam no la acepta |

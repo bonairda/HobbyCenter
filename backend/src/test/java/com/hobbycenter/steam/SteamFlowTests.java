@@ -260,6 +260,15 @@ class SteamFlowTests {
 		assertThat(JsonPath.<List<String>>read(achievements, "$[*].name")).containsExactly("Primero", "Segundo");
 		assertThat(JsonPath.<String>read(achievements, "$[0].unlockedAt")).startsWith("2020-09-13");
 
+		// Antes de ponerlo se sabe cuál será (ADR-353)
+		assertThat(JsonPath.<String>read(games, "$.content[0].status")).isEqualTo("PLAYING");
+		assertThat(JsonPath.<String>read(games, "$.content[1].status")).isNull();
+		assertThat(JsonPath.<String>read(games, "$.content[2].status")).isEqualTo("BACKLOG");
+		assertThat(JsonPath.<List<String>>read(view, "$.stats.statuses[*].status")).containsExactlyInAnyOrder("PLAYING",
+				"BACKLOG");
+		// Y con Steam vinculado no se ofrece traer los juegos (ADR-352)
+		assertThat(body(send(ana, "GET", "/api/v1/me/items/import/pending?hobby=gaming", null))).isEqualTo("[]");
+
 		// Solo el estado, nunca a la colección (ADR-243); repetirlo no cambia nada
 		String added = body(send(ana, "POST", "/api/v1/me/steam/games/add", "{}"));
 		assertThat(JsonPath.<Integer>read(added, "$.added")).isEqualTo(2);
@@ -327,6 +336,18 @@ class SteamFlowTests {
 		assertThat(jdbc.sql("SELECT count(*) FROM steam_accounts WHERE steam_id = '76561190000000001'").query(Integer.class).single()).isZero();
 		assertThat(JsonPath.<String>read(body(send(ana, "GET", "/api/v1/me/items/" + item, null)), "$.trackingStatus"))
 			.isEqualTo("PLAYING");
+	}
+
+	/** El estado se puede elegir: el mismo para todos o el de alguno en concreto (ADR-353). */
+	@Test
+	void theStatusCanBeChosen() throws InterruptedException {
+		link(ana, "76561190000000008");
+		synced(ana);
+		assertThat(JsonPath.<Integer>read(body(send(ana, "POST", "/api/v1/me/steam/games/add",
+				"{\"status\":\"DROPPED\",\"statuses\":{\"620\":\"ON_HOLD\"}}")), "$.added")).isEqualTo(2);
+		String games = body(send(ana, "GET", "/api/v1/me/steam/games", null));
+		assertThat(JsonPath.<String>read(games, "$.content[0].status")).isEqualTo("ON_HOLD");
+		assertThat(JsonPath.<String>read(games, "$.content[2].status")).isEqualTo("DROPPED");
 	}
 
 	/** Un juego con el que Steam falla no corta la actualización: se salta y se vuelve a pedir. */

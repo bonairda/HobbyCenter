@@ -483,3 +483,6 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 
 - **`/h/:hobby`**: cabecera en una fila; «Seguir» solo a quien no lo sigue, y «Dejar de seguir» en el «⋮» ([ADR-349](08-registro-decisiones.md#adr-349)).
 - **`/h/:hobby/news`**: cuatro noticias principales arriba y el resto debajo ([ADR-351](08-registro-decisiones.md#adr-351)).
+- **`/h/:hobby`**: la oferta de traer los datos de otra web, solo a quien no los ha traído ([ADR-352](08-registro-decisiones.md#adr-352)).
+- **`/h/:hobby/collection/import`**: «Desde otra web» y «Desde un fichero», cada uno en su recuadro con una «o» en medio.
+- **`/h/gaming/steam`**: el estado que tendrá cada juego, y elegir otro para uno o para todos ([ADR-353](08-registro-decisiones.md#adr-353)).

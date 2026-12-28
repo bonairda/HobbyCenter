@@ -13,6 +13,7 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -44,6 +46,7 @@ import com.hobbycenter.steam.internal.SteamDtos.SteamAddResultView;
 import com.hobbycenter.steam.internal.SteamDtos.SteamDayView;
 import com.hobbycenter.steam.internal.SteamDtos.SteamGameView;
 import com.hobbycenter.steam.internal.SteamDtos.SteamStatsView;
+import com.hobbycenter.steam.internal.SteamDtos.SteamStatusCountView;
 import com.hobbycenter.steam.internal.SteamStore.Account;
 import com.hobbycenter.steam.internal.SteamStore.Game;
 
@@ -77,6 +80,8 @@ class SteamService {
 	private static final int MAX_ADD = 5000;
 
 	private static final int HISTORY_DAYS = 30;
+
+	private static final String HOBBY = "gaming";
 
 	private final SteamStore store;
 
@@ -185,6 +190,7 @@ class SteamService {
 		catch (DuplicateKeyException ex) {
 			throw ApiException.conflict("steam-linked-elsewhere", "That Steam account is already linked");
 		}
+		collection.brought(userId, HOBBY);
 		sync.wake();
 		return view(userId);
 	}
@@ -229,24 +235,46 @@ class SteamService {
 
 	private SteamStatsView stats(UUID userId) {
 		List<Game> games = store.games(userId);
-		Set<UUID> tracked = tracked(userId, games);
+		Map<UUID, String> tracked = tracked(userId, games);
 		LocalDate today = LocalDate.now(clock);
 		LocalDate since = today.minusDays(HISTORY_DAYS - 1L);
 		Map<LocalDate, Integer> played = store.playtime(userId, since);
 		List<SteamDayView> history = since.datesUntil(today.plusDays(1))
 			.map(d -> new SteamDayView(d, played.getOrDefault(d, 0)))
 			.toList();
-		long toAdd = games.stream()
-			.map(Game::itemId)
-			.filter(id -> id != null && !tracked.contains(id))
-			.distinct()
-			.count();
+		Map<UUID, Game> toAdd = new LinkedHashMap<>();
+		games.stream()
+			.filter(g -> g.itemId() != null && !tracked.containsKey(g.itemId()))
+			.forEach(g -> toAdd.putIfAbsent(g.itemId(), g));
 		return new SteamStatsView(games.size(), games.stream().mapToLong(Game::minutes).sum(),
 				games.stream().mapToLong(Game::minutes2Weeks).sum(), games.stream().filter(g -> g.minutes() == 0).count(),
 				games.stream().mapToLong(Game::unlocked).sum(), games.stream().mapToLong(Game::achievements).sum(),
-				games.stream().filter(SteamService::perfect).count(), toAdd,
+				games.stream().filter(SteamService::perfect).count(), toAdd.size(),
 				games.stream().filter(g -> g.itemId() == null).count(),
-				collection.bare(userId, itemIds(games)).size(), history);
+				collection.bare(userId, itemIds(games)).size(), statuses(toAdd), history);
+	}
+
+	/** En qué estado quedarían, del más al menos repetido. */
+	private List<SteamStatusCountView> statuses(Map<UUID, Game> toAdd) {
+		if (toAdd.isEmpty()) {
+			return List.of();
+		}
+		// Todos son del mismo hobby: basta con preguntar por uno
+		UUID first = toAdd.keySet().iterator().next();
+		UUID hobby = items.find(first).map(ItemSummary::hobbyId).orElse(null);
+		return toAdd.values()
+			.stream()
+			.collect(Collectors.groupingBy(SteamService::suggestedStatus, Collectors.counting()))
+			.entrySet()
+			.stream()
+			.map(e -> new SteamStatusCountView(statusIn(hobby, e.getKey()), e.getValue()))
+			.filter(v -> v.status() != null)
+			.sorted(Comparator.comparingLong(SteamStatusCountView::games).reversed())
+			.toList();
+	}
+
+	private String statusIn(UUID hobby, String status) {
+		return hobby == null ? null : collection.statusIn(hobby, status);
 	}
 
 	enum Filter {
@@ -264,13 +292,13 @@ class SteamService {
 	PageResponse<SteamGameView> games(UUID userId, String q, Filter filter, Sort sort, int page, int size) {
 		account(userId);
 		List<Game> all = store.games(userId);
-		Set<UUID> tracked = tracked(userId, all);
+		Map<UUID, String> tracked = tracked(userId, all);
 		String text = plain(q);
 		List<Game> rows = all.stream()
 			.filter(g -> text.isEmpty() || plain(g.name()).contains(text))
 			.filter(g -> switch (filter) {
 				case ALL -> true;
-				case TO_ADD -> g.itemId() != null && !tracked.contains(g.itemId());
+				case TO_ADD -> g.itemId() != null && !tracked.containsKey(g.itemId());
 				case UNPLAYED -> g.minutes() == 0;
 				case PERFECT -> perfect(g);
 				case NOT_FOUND -> g.itemId() == null;
@@ -325,17 +353,23 @@ class SteamService {
 	/**
 	 * Pone el estado de los juegos. Nunca entran en la colección, que es para lo físico (ADR-243).
 	 * @param appIds null = todos los que no tienen
+	 * @param status el mismo para todos, o null: según lo jugado
+	 * @param statuses el de alguno en concreto (puede ser null)
 	 */
-	SteamAddResultView add(UUID userId, List<String> appIds) {
+	SteamAddResultView add(UUID userId, List<String> appIds, String status, Map<String, String> statuses) {
 		account(userId);
-		if (appIds != null && appIds.size() > MAX_ADD) {
+		if (appIds != null && appIds.size() > MAX_ADD || statuses != null && statuses.size() > MAX_ADD) {
 			throw ApiException.badRequest("validation", "appIds: at most " + MAX_ADD);
 		}
 		Set<String> wanted = appIds == null ? null : new HashSet<>(appIds);
 		return dated(userId, each(store.games(userId)
 			.stream()
 			.filter(g -> g.itemId() != null && (wanted == null || wanted.contains(g.appId())))
-			.toList(), g -> collection.track(userId, g.itemId(), suggestedStatus(g), false)));
+			.toList(), g -> {
+				String chosen = statuses == null ? null : statuses.get(g.appId());
+				return collection.track(userId, g.itemId(),
+						chosen != null ? chosen : status != null ? status : suggestedStatus(g), false);
+			}));
 	}
 
 	/** Lo que entró de Steam en la colección cuando iba allí: sale y se queda con su estado. */
@@ -428,15 +462,15 @@ class SteamService {
 		return g.achievements() > 0 && g.unlocked() >= g.achievements();
 	}
 
-	private Set<UUID> tracked(UUID userId, List<Game> games) {
-		return insights.tracked(userId, itemIds(games));
+	private Map<UUID, String> tracked(UUID userId, List<Game> games) {
+		return insights.trackingStatuses(userId, itemIds(games));
 	}
 
 	private static List<UUID> itemIds(List<Game> games) {
 		return games.stream().map(Game::itemId).filter(Objects::nonNull).distinct().toList();
 	}
 
-	private List<SteamGameView> views(List<Game> games, Set<UUID> tracked) {
+	private List<SteamGameView> views(List<Game> games, Map<UUID, String> tracked) {
 		Map<UUID, ItemSummary> found = items.find(games.stream().map(Game::itemId).filter(Objects::nonNull).toList());
 		return games.stream().map(g -> {
 			ItemSummary item = g.itemId() == null ? null : found.get(g.itemId());
@@ -446,7 +480,11 @@ class SteamService {
 						.orElse(null);
 			return new SteamGameView(g.appId(), g.name(), item == null ? null : item.id(), hobby,
 					item == null ? null : FileCatalog.thumbUrl(item.coverFileId()),
-					item != null && tracked.contains(item.id()), g.minutes(), g.minutes2Weeks(), g.lastPlayedAt(),
+					item != null && tracked.containsKey(item.id()),
+					item == null ? null
+							: tracked.containsKey(item.id()) ? tracked.get(item.id())
+									: statusIn(item.hobbyId(), suggestedStatus(g)),
+					g.minutes(), g.minutes2Weeks(), g.lastPlayedAt(),
 					g.unlocked(), g.achievements());
 		}).toList();
 	}

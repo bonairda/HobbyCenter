@@ -5,6 +5,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,6 +34,7 @@ final class SteamDtos {
 	 * @param toAdd juegos del catálogo sin estado
 	 * @param notFound juegos que no están en el catálogo
 	 * @param inCollection los que están en la colección sin datos de copia física: entraron desde Steam
+	 * @param statuses en qué estado quedarían los que no tienen, con cuántos en cada uno (ADR-353)
 	 * @param history minutos por día de los últimos 30, desde que se vinculó
 	 */
 	record SteamStatsView(@Schema(requiredMode = REQUIRED) long games, @Schema(requiredMode = REQUIRED) long minutes,
@@ -41,15 +43,21 @@ final class SteamDtos {
 			@Schema(requiredMode = REQUIRED) long achievementsTotal, @Schema(requiredMode = REQUIRED) long perfectGames,
 			@Schema(requiredMode = REQUIRED) long toAdd, @Schema(requiredMode = REQUIRED) long notFound,
 			@Schema(requiredMode = REQUIRED) long inCollection,
+			@Schema(requiredMode = REQUIRED) List<SteamStatusCountView> statuses,
 			@Schema(requiredMode = REQUIRED) List<SteamDayView> history) {
+	}
+
+	record SteamStatusCountView(@Schema(requiredMode = REQUIRED) String status,
+			@Schema(requiredMode = REQUIRED) long games) {
 	}
 
 	record SteamDayView(@Schema(requiredMode = REQUIRED) LocalDate day, @Schema(requiredMode = REQUIRED) int minutes) {
 	}
 
-	/** @param itemId item del catálogo, o null si no está @param tracked ya tiene estado */
+	/** @param itemId item del catálogo, o null si no está @param tracked ya tiene estado @param status el que
+	 * tiene o, si no, el que se le pondría */
 	record SteamGameView(@Schema(requiredMode = REQUIRED) String appId, @Schema(requiredMode = REQUIRED) String name,
-			UUID itemId, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) boolean tracked,
+			UUID itemId, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) boolean tracked, String status,
 			@Schema(requiredMode = REQUIRED) int minutes, @Schema(requiredMode = REQUIRED) int minutes2Weeks,
 			Instant lastPlayedAt, @Schema(requiredMode = REQUIRED) int unlocked,
 			@Schema(requiredMode = REQUIRED) int achievements) {
@@ -77,8 +85,12 @@ final class SteamDtos {
 	record SteamConfigRequest(boolean autoAdd) {
 	}
 
-	/** @param appIds null = todos los que no tienen estado */
-	record SteamAddRequest(List<String> appIds) {
+	/**
+	 * @param appIds null = todos los que no tienen estado
+	 * @param status el mismo para todos; null = según lo jugado
+	 * @param statuses el elegido para alguno, por su número de Steam: manda sobre los demás
+	 */
+	record SteamAddRequest(List<String> appIds, String status, Map<String, String> statuses) {
 	}
 
 	/** @param accounts cuentas vinculadas en el servidor */

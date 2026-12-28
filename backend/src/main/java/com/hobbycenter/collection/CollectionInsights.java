@@ -127,8 +127,8 @@ public interface CollectionInsights {
 	 */
 	Map<UUID, Owned> owned(UUID userId, java.util.Collection<UUID> itemIds);
 
-	/** De {@code itemIds}, los que esa persona sigue: tienen estado. */
-	java.util.Set<UUID> tracked(UUID userId, java.util.Collection<UUID> itemIds);
+	/** De {@code itemIds}, el estado de los que esa persona sigue. */
+	java.util.Map<UUID, String> trackingStatuses(UUID userId, java.util.Collection<UUID> itemIds);
 
 	/** @param condition estado físico ({@code MINT}, {@code GOOD}…); null si no lo indicó */
 	record Owned(UUID userItemId, UUID itemId, UUID hobbyId, int quantity, String condition) {

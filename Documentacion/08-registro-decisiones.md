@@ -3902,3 +3902,15 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** la portada ([ADR-275](#adr-275)) era siempre la última noticia, fuera un anuncio o una oferta, y las demás se veían todas iguales.
 - **Decisión:** cada página enseña cuatro principales a lo grande, en mosaico, y el resto en su orden. Se eligen al pintarla (`top-news.ts`), con lo que ya trae cada noticia: suma si anuncia algo, si la cuentan varias webs o si habla de algo del catálogo; resta si es oferta, encuesta, guía u opinión, o si no tiene foto. No se repite tema y se reparte entre fuentes. A igualdad, la más reciente. Con menos de ocho, una.
 - **Consecuencias:** nada que marcar a mano ni que guardar. En el móvil ya no sale una grande de cada cinco ([ADR-289](#adr-289)): las grandes son las principales. El widget del dashboard sigue igual.
+
+### ADR-352 · Ofrecer traer los datos solo a quien no los ha traído <a id="adr-352"></a>
+
+- **Contexto:** el aviso «¿Lo tienes ya apuntado en otra web?» ([ADR-167](#adr-167)) salía siempre en el inicio del hobby hasta decir «Ahora no», y eso se guardaba en el navegador: en otro dispositivo volvía.
+- **Decisión:** el servidor recuerda por persona y tipo de contenido (`import_answers`) si ya los ha traído, de una lista, un fichero o Steam, o si ha dicho que no. Tampoco se ofrece con 10 o más apuntados. El anime, el manga, las películas y las series van por separado; en los demás hobbies, una vez vale para todo.
+- **Consecuencias:** traer el anime no quita la oferta del manga. Importar sigue en el menú «⋮» del hobby. A quien dijo «Ahora no» antes, en un hobby con menos de 10 cosas, se le pregunta una vez más.
+
+### ADR-353 · El estado de los juegos de Steam, a la vista y a elegir <a id="adr-353"></a>
+
+- **Contexto:** «Poner estado» lo decidía según lo jugado ([ADR-133](#adr-133)) sin decir cuál iba a ser.
+- **Decisión:** cada juego sin estado enseña el que tendrá, y arriba, cuántos habrá de cada uno. Se puede elegir otro para un juego (lo marca) o el mismo para todos; por defecto, «Automático». El interruptor de los juegos nuevos explica la regla, que no cambia.
+- **Consecuencias:** un estado ya puesto a mano no se toca. El backend da el código del hobby (`status`), no el genérico.

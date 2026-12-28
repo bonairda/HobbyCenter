@@ -1,9 +1,11 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { dismissImportOffer } from '../../api/fn/collection-controller/dismiss-import-offer';
+import { listPendingImports } from '../../api/fn/collection-controller/list-pending-imports';
 import { listImportSources } from '../../api/fn/collection-controller/list-import-sources';
 import { ImportListSourceView } from '../../api/models/import-list-source-view';
 import { FILES } from '../collection/import-hub';
@@ -15,21 +17,13 @@ interface PromptSource {
   params: Record<string, string>;
 }
 
-/** Hobbies en los que ya se ha dicho «Ahora no» (en este navegador). */
-const DISMISSED = 'hc.importPrompt.dismissed';
-
-function dismissed(): string[] {
-  try {
-    const raw = localStorage.getItem(DISMISSED);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
+/** Las que solo llevan un tipo de contenido; el resto, todos los del hobby. */
+const ONLY: Record<string, string> = { Letterboxd: 'MOVIE' };
 
 /**
  * «¿Ya lo llevas en otra web?» al entrar en un hobby (ADR-167): las webs y apps conocidas de las que
- * se pueden traer los datos de ese hobby, a un toque. Con «Ahora no» deja de salir en ese hobby; la
+ * se pueden traer los datos de ese hobby, a un toque. Solo a quien aún no los ha traído ni ha dicho
+ * «Ahora no», y cada tipo de datos por su lado: el anime no quita el aviso del manga (ADR-352). La
  * importación sigue en la cabecera del hobby y en «Traer de otras webs».
  */
 @Component({
@@ -107,9 +101,12 @@ function dismissed(): string[] {
 })
 export class ImportPrompt {
   readonly hobby = input.required<string>();
+  /** Sección elegida: en los hobbies que van por tipo (anime o manga), sus datos. */
+  readonly section = input<string>();
   private readonly api = inject(Api);
   private readonly lists = signal<ImportListSourceView[]>([]);
-  private readonly hidden = signal<string[]>(dismissed());
+  /** Tipos de contenido que aún no ha traído. */
+  private readonly pending = signal<string[]>([]);
 
   protected readonly sources = computed<PromptSource[]>(() => {
     const slug = this.hobby();
@@ -134,26 +131,36 @@ export class ImportPrompt {
         params: { format: f.format },
       });
     }
-    return out;
+    const pending = this.pending();
+    return out.filter((s) => (ONLY[s.name] ? pending.includes(ONLY[s.name]) : pending.length > 0));
   });
-  protected readonly visible = computed(
-    () => this.sources().length > 0 && !this.hidden().includes(this.hobby()),
-  );
+  protected readonly visible = computed(() => this.sources().length > 0);
 
   constructor() {
-    this.api
-      .invoke(listImportSources, {})
-      .then((s) => this.lists.set(s))
-      .catch(() => undefined);
+    effect(() => {
+      const hobby = this.hobby();
+      const section = this.section();
+      untracked(() => void this.load(hobby, section));
+    });
+  }
+
+  private async load(hobby: string, section?: string): Promise<void> {
+    this.pending.set([]);
+    try {
+      const pending = await this.api.invoke(listPendingImports, { hobby, section });
+      if (!pending.length) return;
+      const lists = await this.api.invoke(listImportSources, { hobby });
+      if (hobby !== this.hobby() || section !== this.section()) return;
+      this.lists.set(lists);
+      this.pending.set(pending);
+    } catch {
+      // Es una ayuda: si falla, no sale
+    }
   }
 
   protected dismiss(): void {
-    const next = [...new Set([...this.hidden(), this.hobby()])];
-    this.hidden.set(next);
-    try {
-      localStorage.setItem(DISMISSED, JSON.stringify(next));
-    } catch {
-      // Sin almacenamiento: se oculta hasta recargar
-    }
+    this.pending.set([]);
+    const body = { hobby: this.hobby(), section: this.section() };
+    this.api.invoke(dismissImportOffer, { body }).catch(() => undefined);
   }
 }

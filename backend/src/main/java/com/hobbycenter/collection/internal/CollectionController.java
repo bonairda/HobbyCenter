@@ -430,6 +430,22 @@ class CollectionController {
 			.toList();
 	}
 
+	/** Tipos de contenido de los que aún tiene sentido ofrecerme traer mis datos (ADR-352); vacío: no preguntar. */
+	@GetMapping("/me/items/import/pending")
+	List<String> listPendingImports(@RequestParam String hobby, @RequestParam(required = false) String section) {
+		return importer.pendingImports(CurrentUser.id(), hobby, section);
+	}
+
+	record ImportOfferRequest(@jakarta.validation.constraints.NotBlank String hobby, String section) {
+	}
+
+	/** «Ahora no»: no volver a ofrecerlo ahí, en ningún dispositivo. */
+	@PostMapping("/me/items/import/dismiss")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void dismissImportOffer(@jakarta.validation.Valid @RequestBody ImportOfferRequest r) {
+		importer.dismissOffer(CurrentUser.id(), r.hobby(), r.section());
+	}
+
 	/** Lee mi lista pública de otra web y la empareja con el catálogo (no guarda nada). */
 	@PostMapping("/me/items/import/list-preview")
 	ImportPreviewView previewListImport(@jakarta.validation.Valid @RequestBody ImportListRequest r) {

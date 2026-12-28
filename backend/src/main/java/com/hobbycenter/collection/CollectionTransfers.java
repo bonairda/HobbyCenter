@@ -40,6 +40,12 @@ public interface CollectionTransfers {
 	 */
 	boolean track(UUID userId, UUID itemId, String status, boolean onlyPlanned);
 
+	/** Un estado genérico ({@code PLANNED}…) con el código de ese hobby; null si no lo tiene. */
+	String statusIn(UUID hobbyId, String status);
+
+	/** La persona ha conectado la plataforma de donde salen sus datos de ese hobby: no hay que ofrecérselo más. */
+	void brought(UUID userId, String hobbySlug);
+
 	/** Cuándo se empezó y se terminó algo, según la otra plataforma; null lo que no se sabe. */
 	record PlayedDates(UUID itemId, LocalDate started, LocalDate finished) {
 	}

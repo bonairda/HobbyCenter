@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Loading } from '../../shared/loading';
@@ -19,6 +20,7 @@ import { addSteamGames } from '../../api/fn/steam-controller/add-steam-games';
 import { confirmSteamLink } from '../../api/fn/steam-controller/confirm-steam-link';
 import { getMySteam } from '../../api/fn/steam-controller/get-my-steam';
 import { listMySteamGames } from '../../api/fn/steam-controller/list-my-steam-games';
+import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { startSteamLink } from '../../api/fn/steam-controller/start-steam-link';
 import { syncMySteam } from '../../api/fn/steam-controller/sync-my-steam';
 import { unlinkMySteam } from '../../api/fn/steam-controller/unlink-my-steam';
@@ -51,6 +53,7 @@ const PAGE_SIZE = 50;
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
     MatSelectModule,
     MatSlideToggleModule,
@@ -87,6 +90,11 @@ export class SteamPage implements OnInit {
   protected readonly q = signal('');
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly open = signal<string | null>(null);
+  protected readonly states = signal<{ code: string; label: string }[]>([]);
+  /** El estado para todos; null: según lo jugado (ADR-353). */
+  protected readonly status = signal<string | null>(null);
+  /** El elegido para algún juego, por su número de Steam. */
+  protected readonly statuses = signal<Readonly<Record<string, string>>>({});
 
   protected readonly peak = computed(() =>
     Math.max(1, ...(this.account()?.stats?.history ?? []).map((d) => d.minutes)),
@@ -114,6 +122,10 @@ export class SteamPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    this.api
+      .invoke(listTrackingStates, { slug: 'gaming' })
+      .then((l) => this.states.set(l))
+      .catch(() => undefined);
     const code = this.steamCode();
     const failure = this.steamError();
     if (code || failure) {
@@ -258,6 +270,27 @@ export class SteamPage implements OnInit {
     return !!g.itemId && !g.tracked;
   }
 
+  /** El que tiene o el que se le va a poner. */
+  protected statusOf(g: SteamGameView): string {
+    const code = g.tracked ? g.status : (this.statuses()[g.appId] ?? this.status() ?? g.status);
+    return this.label(code);
+  }
+
+  protected label(code: string | null | undefined): string {
+    return this.states().find((s) => s.code === code)?.label ?? '';
+  }
+
+  /** Elegir el de un juego lo marca: es para ponérselo. */
+  protected choose(g: SteamGameView, code: string): void {
+    this.statuses.update((s) => ({ ...s, [g.appId]: code }));
+    this.toggle(g.appId, true);
+  }
+
+  protected chooseAll(code: string | null): void {
+    this.status.set(code);
+    this.statuses.set({});
+  }
+
   protected toggle(appId: string, on: boolean): void {
     this.selected.update((s) => {
       const next = new Set(s);
@@ -281,11 +314,14 @@ export class SteamPage implements OnInit {
   /** @param all todos los que faltan, o solo los marcados */
   protected add(all: boolean): Promise<void> {
     const appIds = all ? undefined : [...this.selected()];
+    const own = Object.entries(this.statuses()).filter(([id]) => all || this.selected().has(id));
+    const statuses = own.length ? Object.fromEntries(own) : undefined;
     return this.run(async () => {
       const r = await this.api.invoke(addSteamGames, {
-        body: { appIds },
+        body: { appIds, status: this.status() ?? undefined, statuses },
       });
       this.selected.set(new Set());
+      this.statuses.set({});
       this.notify(
         r.failed ? 'steam.addedSome' : 'steam.added',
         {
