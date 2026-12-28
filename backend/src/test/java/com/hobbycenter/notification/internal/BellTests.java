@@ -87,6 +87,26 @@ class BellTests {
 		awaitCount(sse, n + 1);
 	}
 
+	/** ADR-358: lo que se escanea con el móvil llega a la web abierta con la misma cuenta. */
+	@Test
+	void scanningReachesTheOtherScreensOfTheSamePerson() throws Exception {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		UUID id = jdbc.sql("SELECT id FROM users WHERE username = :u").param("u", ana.username()).query(UUID.class).single();
+		MockHttpServletResponse sse = mockMvc
+			.perform(get("/api/v1/me/notifications/stream").header(HttpHeaders.AUTHORIZATION, ana.bearer()))
+			.andReturn()
+			.getResponse();
+		awaitCount(sse, 0);
+		UUID session = UUID.randomUUID();
+		tx.executeWithoutResult(s -> events
+			.publishEvent(new com.hobbycenter.collection.CollectionEvents.CardsScanned(id, session, "tcg", "MAGIC", true)));
+		String expected = "{\"session\":\"" + session + "\",\"hobby\":\"tcg\",\"section\":\"MAGIC\",\"added\":true}";
+		for (int i = 0; i < 100 && !sse.getContentAsString().contains(expected); i++) {
+			Thread.sleep(50);
+		}
+		assertThat(sse.getContentAsString()).contains("event:scan").contains(expected);
+	}
+
 	private void together(CyclicBarrier both, UUID id, NotificationType type, Map<String, Object> payload) {
 		tx.executeWithoutResult(s -> {
 			listeners.notify(id, type, null, payload);

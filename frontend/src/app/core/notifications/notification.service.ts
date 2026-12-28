@@ -13,6 +13,14 @@ const CHECK_MS = 20_000;
 // Sin pasar por el service worker: se queda esperando a que la respuesta acabe, y esta no acaba (ADR-225)
 const STREAM_URL = '/api/v1/me/notifications/stream?ngsw-bypass=true';
 
+/** Una tanda del escáner que ha cambiado; {@code added}, con una carta más. */
+export interface ScanNews {
+  session: string;
+  hobby: string;
+  section: string | null;
+  added: boolean;
+}
+
 /**
  * Contador de notificaciones sin leer (campana). Llega en tiempo real por Server-Sent
  * Events: se usa fetch (no EventSource) para poder enviar el token en la cabecera. Si
@@ -31,6 +39,10 @@ export class NotificationService {
   readonly pushes = signal(0);
   /** Hay algo nuevo en los chats, tenga o no los avisos activados (ADR-225). */
   readonly chats = signal(0);
+  /** Lo último escaneado con cualquier dispositivo de la cuenta (ADR-358). */
+  readonly scans = signal<ScanNews | null>(null);
+  /** Veces que ha vuelto la conexión: lo que se ve en directo se pide otra vez. */
+  readonly reconnected = signal(0);
   private timer: ReturnType<typeof setInterval> | undefined;
   private controller: AbortController | null = null;
   private backoff = 1000;
@@ -113,7 +125,10 @@ export class NotificationService {
       this.lastSignal = Date.now();
       this.backoff = 1000;
       // Lo que haya llegado mientras no había conexión
-      if (this.reconnecting) this.chats.update((n) => n + 1);
+      if (this.reconnecting) {
+        this.chats.update((n) => n + 1);
+        this.reconnected.update((n) => n + 1);
+      }
       this.reconnecting = true;
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';
@@ -155,8 +170,12 @@ export class NotificationService {
       else if (line.startsWith('data:')) data += line.slice(5).trim();
     }
     if (event === 'chat') this.chats.update((n) => n + 1);
-    if (event !== 'unread' || !data) return;
+    if ((event !== 'unread' && event !== 'scan') || !data) return;
     try {
+      if (event === 'scan') {
+        this.scans.set(JSON.parse(data) as ScanNews);
+        return;
+      }
       const count = Number(JSON.parse(data).count);
       if (count > this.unread()) this.pushes.update((n) => n + 1);
       this.unread.set(count);

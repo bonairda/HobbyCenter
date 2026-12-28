@@ -337,6 +337,14 @@ export type { ExploreSets$Params as ExploreSets$Params } from './fn/sets-control
 export { exploreSets as exploreSets } from './fn/sets-controller/explore-sets';
 export type { GetSet$Params as GetSet$Params } from './fn/sets-controller/get-set';
 export { getSet as getSet } from './fn/sets-controller/get-set';
+export type { GetScanSession$Params as GetScanSession$Params } from './fn/scan-sessions-controller/get-scan-session';
+export { getScanSession as getScanSession } from './fn/scan-sessions-controller/get-scan-session';
+export type { EditScanSession$Params as EditScanSession$Params } from './fn/scan-sessions-controller/edit-scan-session';
+export { editScanSession as editScanSession } from './fn/scan-sessions-controller/edit-scan-session';
+export type { DeleteScanSession$Params as DeleteScanSession$Params } from './fn/scan-sessions-controller/delete-scan-session';
+export { deleteScanSession as deleteScanSession } from './fn/scan-sessions-controller/delete-scan-session';
+export type { ListScanSessions$Params as ListScanSessions$Params } from './fn/scan-sessions-controller/list-scan-sessions';
+export { listScanSessions as listScanSessions } from './fn/scan-sessions-controller/list-scan-sessions';
 export type { GetRecordPreferences$Params as GetRecordPreferences$Params } from './fn/item-prices-controller/get-record-preferences';
 export { getRecordPreferences as getRecordPreferences } from './fn/item-prices-controller/get-record-preferences';
 export type { SaveRecordPreferences$Params as SaveRecordPreferences$Params } from './fn/item-prices-controller/save-record-preferences';

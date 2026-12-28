@@ -714,3 +714,8 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 ### 0.33.2 (V157)
 
 - **integrations.schedule_cron** — en hora de España (antes, UTC); todas a las 23:00, cada una en sus días ([ADR-343](08-registro-decisiones.md#adr-343)).
+
+### 0.35.0 (V164)
+
+- **scan_sessions** (Collection, [ADR-357](08-registro-decisiones.md#adr-357)) — `id` (lo pone el dispositivo), `user_id`, `hobby_id`, `section`, `opening` (sobres o cartas sueltas), `name`, `cost_cents` (euros), `started_at`, `last_at`.
+- **scan_session_cards** — `id` (el mismo que en `card_scans`), `session_id` (se borra con ella), `item_id` (null si falta elegir cuál es), `pack`, `language`, `value_cents` (lo que valía al salir), `created_at`. Las dos son datos personales: se exportan y se borran con la cuenta. Al fusionar dos items, pasan al que queda.

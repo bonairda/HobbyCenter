@@ -1,6 +1,6 @@
 import { endImpersonation as endImpersonationFn } from '../../api/fn/admin-people-controller/end-impersonation';
 import { AppearanceService } from '../theme/appearance.service';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../../api/api';
 import { login as loginFn } from '../../api/fn/auth-controller/login';
@@ -18,7 +18,7 @@ import { Lang } from '../i18n/transloco-loader';
 import { ThemeMode, ThemeService } from '../theme/theme.service';
 import { NetworkQuality } from '../network/network-quality';
 import { forgetDrafts } from '../network/drafts';
-import { readSaved, savedFor, writeSaved } from '../network/saved-copies';
+import { readSaved, savedFor, savedOwner, writeSaved } from '../network/saved-copies';
 
 /** La cuenta de la última vez, para abrir sin esperar a la sesión. */
 const SAVED_ME = 'me';
@@ -65,6 +65,14 @@ export class AuthService {
   );
 
   private refreshing: Promise<boolean> | null = null;
+
+  constructor() {
+    // También al cambiar los ajustes: con mala red se entra con esta copia, y vieja los desharía
+    effect(() => {
+      const me = this.me();
+      if (me && savedOwner() === me.id) void writeSaved(SAVED_ME, JSON.stringify(me));
+    });
+  }
 
   /**
    * Recupera la sesión si hay cookie de refresh válida. Nunca lanza. {@code force}: intentarlo
@@ -212,7 +220,6 @@ export class AuthService {
   async loadMe(): Promise<MeView> {
     const me = await this.api.invoke(meFn);
     this.useMe(me);
-    if (!this.impersonating()) void writeSaved(SAVED_ME, JSON.stringify(me));
     return me;
   }
 

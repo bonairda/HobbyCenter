@@ -37,7 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Conector de One Piece con OPTCG API (sin clave; ADR-230). La fuente no deja buscar ni pedir varias
  * cartas a la vez, pero da su catálogo entero en tres respuestas (colecciones, mazos y promos): se
  * guarda unas horas en memoria y de ahí sale todo. Cada item es una impresión: la normal, la de arte
- * alternativo, la reimpresión… No da fechas de salida, así que las cartas no llevan año.
+ * alternativo, la reimpresión… No da fechas de salida, así que las cartas no llevan año. Las fotos que da
+ * mal o no da salen de {@link OnePieceImages}.
  */
 @Component
 class OptcgConnector implements CatalogConnector {
@@ -71,14 +72,17 @@ class OptcgConnector implements CatalogConnector {
 
 	private final ConnectorHttp http;
 
+	private final OnePieceImages images;
+
 	private final ExchangeRates rates;
 
 	private final Clock clock;
 
 	private volatile Catalog catalog;
 
-	/** Una carta ya limpia. {@code number} es el que lleva impreso («OP01-077»). */
-	record Card(String id, String name, String number, String variant, String setCode, String set, JsonNode data) {
+	/** Una carta ya limpia. {@code number} es el que lleva impreso («OP01-077»); {@code image}, su foto o null. */
+	record Card(String id, String name, String number, String variant, String setCode, String set, String image,
+			JsonNode data) {
 
 		/** Distinto en cada impresión de la misma carta: «OP01-077_p1». */
 		String collectorNumber() {
@@ -92,6 +96,7 @@ class OptcgConnector implements CatalogConnector {
 
 	OptcgConnector(IntegrationProperties props, JsonMapper json, Clock clock, ExchangeRates rates) {
 		this.http = new ConnectorHttp("OPTCG API", props.optcg(), props.userAgent(), json, clock);
+		this.images = new OnePieceImages(new ConnectorHttp("TCGCSV", props.tcgcsv(), props.userAgent(), json, clock));
 		this.rates = rates;
 		this.clock = clock;
 	}
@@ -150,7 +155,7 @@ class OptcgConnector implements CatalogConnector {
 	private static List<ExternalHit> hits(List<Card> cards, int limit) {
 		return cards.stream()
 			.limit(Math.clamp(limit, 1, 50))
-			.map(c -> new ExternalHit(c.id(), c.name(), null, image(c), List.of(c.set() + " #" + c.collectorNumber()),
+			.map(c -> new ExternalHit(c.id(), c.name(), null, c.image(), List.of(c.set() + " #" + c.collectorNumber()),
 					c.set(), c.collectorNumber()))
 			.toList();
 	}
@@ -232,7 +237,8 @@ class OptcgConnector implements CatalogConnector {
 			crc.update(text(c.path("card_name")).getBytes(StandardCharsets.UTF_8));
 			String id = cut(imageId, 60) + "." + setCode + "." + Long.toHexString(crc.getValue());
 			if (ids.add(id)) {
-				clean.add(new Card(id, name, number.group(1), variant(c), setCode, setNames.getOrDefault(setCode, setCode), c));
+				clean.add(new Card(id, name, number.group(1), variant(c), setCode, setNames.getOrDefault(setCode, setCode),
+						blankToNull(text(c.path("card_image"))), c));
 				String types = value(c, "sub_types");
 				if (types != null && types.contains(" / ")) {
 					crews.addAll(List.of(types.split("\\s*/\\s*")));
@@ -244,16 +250,44 @@ class OptcgConnector implements CatalogConnector {
 			.thenComparing((Card c) -> !c.variant().isEmpty())
 			.thenComparing(Card::number)
 			.thenComparing(Card::variant)
+			// Con el mismo número, el limpio es para la normal: «Nico Robin» antes que «Nico Robin (Manga)»
+			.thenComparing((Card c) -> c.name().endsWith(")"))
 			.thenComparing(Card::id));
+		clean = withPhotos(clean);
 		// Dos versiones con el mismo sufijo («_p2» dos veces) o ninguno (promos): se distinguen con una letra
 		Map<String, Card> out = new LinkedHashMap<>();
 		Map<String, Integer> seen = new HashMap<>();
 		for (Card c : clean) {
 			int n = seen.merge(c.setCode() + "|" + c.collectorNumber(), 1, Integer::sum);
 			out.put(c.id(), n == 1 ? c
-					: new Card(c.id(), c.name(), c.number(), c.variant() + "_" + n, c.setCode(), c.set(), c.data()));
+					: new Card(c.id(), c.name(), c.number(), c.variant() + "_" + n, c.setCode(), c.set(), c.image(), c.data()));
 		}
 		return new Catalog(java.util.Collections.unmodifiableMap(out), Set.copyOf(crews), clock.instant());
+	}
+
+	/**
+	 * Las versiones que comparten id de imagen llevan todas la foto de una de ellas, y muchas promos no
+	 * tienen (ADR-356): esas, con la de TCGplayer. Si no la encuentra, la normal se queda con la suya y las
+	 * demás, sin foto: mejor que la de otra carta.
+	 */
+	private List<Card> withPhotos(List<Card> cards) {
+		Map<String, Set<String>> sharing = new HashMap<>();
+		cards.forEach(c -> sharing.computeIfAbsent(imageKey(c), k -> new HashSet<>()).add(c.name()));
+		java.util.function.Predicate<Card> doubtful = c -> c.image() == null || sharing.get(imageKey(c)).size() > 1;
+		Map<String, Map<String, String>> photos = images
+			.load(cards.stream().filter(doubtful).map(Card::setCode).collect(java.util.stream.Collectors.toSet()));
+		return cards.stream().map(c -> {
+			if (!doubtful.test(c)) {
+				return c;
+			}
+			String own = photos.getOrDefault(c.setCode(), Map.of()).get(OnePieceImages.key(c.number(), c.name()));
+			String image = own != null ? own : c.name().endsWith(")") ? null : c.image();
+			return new Card(c.id(), c.name(), c.number(), c.variant(), c.setCode(), c.set(), image, c.data());
+		}).toList();
+	}
+
+	private static String imageKey(Card c) {
+		return c.setCode() + "|" + c.number() + "|" + text(c.data().path("card_image_id"));
 	}
 
 	private Iterable<JsonNode> array(String path) {
@@ -364,7 +398,7 @@ class OptcgConnector implements CatalogConnector {
 		attributes.put("marketPrice", euros == null || !price.isNumber() ? null
 				: CardTraits.euros(BigDecimal.valueOf(price.asDouble() * euros).setScale(2, RoundingMode.HALF_UP).toPlainString()));
 		return new ExternalRecord(card.id(), null, null, null, null, cut(card.name(), 300), value(c, "card_text"), null,
-				attributes, image(card), List.of());
+				attributes, card.image(), List.of());
 	}
 
 	/** «Character — Strike · Cost 5 · Power 6000 · Counter 1000». */
@@ -464,10 +498,6 @@ class OptcgConnector implements CatalogConnector {
 	private static Integer number(JsonNode c, String field) {
 		String v = text(c.path(field)).strip();
 		return v.matches("\\d{1,6}") ? Integer.valueOf(v) : null;
-	}
-
-	private static String image(Card card) {
-		return blankToNull(text(card.data().path("card_image")));
 	}
 
 	private static String normalize(String s) {

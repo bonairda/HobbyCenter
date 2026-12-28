@@ -317,6 +317,13 @@ class NotificationListeners {
 				Map.of("raffle", e.title(), "host", e.host(), "raffleId", e.raffleId().toString()));
 	}
 
+	/** Escaneando con un dispositivo se ve en los demás; no es un aviso y no se guarda nada (ADR-358). */
+	@org.springframework.transaction.event.TransactionalEventListener(phase = org.springframework.transaction.event.TransactionPhase.BEFORE_COMMIT)
+	void on(com.hobbycenter.collection.CollectionEvents.CardsScanned e) {
+		stream.scan(e.userId(), "{\"session\":\"%s\",\"hobby\":\"%s\",\"section\":%s,\"added\":%s}".formatted(e.sessionId(), e.hobby(),
+				e.section() == null ? "null" : "\"" + e.section() + "\"", e.added()));
+	}
+
 	// --- Ayuda y sugerencias (ADR-122): sin actor, responde «el equipo» ---------------------
 
 	@ApplicationModuleListener

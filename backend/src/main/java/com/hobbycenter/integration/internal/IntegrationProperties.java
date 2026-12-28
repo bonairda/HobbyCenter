@@ -37,7 +37,8 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		myanimelist = myanimelist.orDefaults("https://api.myanimelist.net/v2", "", Duration.ofMillis(400));
 		letterboxd = letterboxd.orDefaults("https://letterboxd.com", "", Duration.ofMillis(1000));
 		trakt = trakt.orDefaults("https://api.trakt.tv", "", Duration.ofMillis(300));
-		optcg = optcg.orDefaults("https://optcgapi.com/api", "https://optcgapi.com/media/", Duration.ofMillis(200));
+		optcg = optcg.orDefaults("https://optcgapi.com/api", "https://optcgapi.com/media/,https://tcgplayer-cdn.tcgplayer.com/",
+				Duration.ofMillis(200));
 		// MusicBrainz admite una petición por segundo; las portadas son de Cover Art Archive (ADR-234)
 		musicbrainz = musicbrainz.orDefaults("https://musicbrainz.org/ws/2", "https://coverartarchive.org/",
 				Duration.ofMillis(1100));

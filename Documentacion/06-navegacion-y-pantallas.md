@@ -479,6 +479,12 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.35.0
+
+- **`/h/:hobby/scan`**: «Abrir sobres», con el sobre en el que se va, cuántas cartas y lo que valen; «Otro sobre» y «Terminar» ([ADR-357](08-registro-decisiones.md#adr-357)).
+- **`/h/:hobby/scan/history`**: las tandas escaneadas, con la mejor carta de cada una.
+- **`/h/:hobby/scan/history/:id`**: las cartas por sobre, lo que valían y valen, lo que costaron, cambiar el nombre y borrarla. Se pone al día sola. Con `live`, espera a la que se haga con otro dispositivo y enseña el QR ([ADR-358](08-registro-decisiones.md#adr-358)).
+
 ### 0.34.2
 
 - **`/ledger`** y **`/shop/:slug/ledger`**: «Relacionar con el catálogo» en lo que no está enlazado, «Ya está en el catálogo» si hay algo con ese nombre, y la vista «Sin relacionar». También en las líneas de `/ledger/trades` y en los productos propios de `/shop/:slug/products` ([ADR-355](08-registro-decisiones.md#adr-355)).

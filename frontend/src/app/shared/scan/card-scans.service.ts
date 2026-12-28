@@ -8,6 +8,7 @@ import { undoCardScan } from '../../api/fn/card-scans-controller/undo-card-scan'
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { CardScanRequest } from '../../api/models/card-scan-request';
 import { CardScanView } from '../../api/models/card-scan-view';
+import { ScanSessionRef } from '../../api/models/scan-session-ref';
 import { ScanTextView } from '../../api/models/scan-text-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
@@ -15,6 +16,8 @@ import { problemKey } from '../../core/errors/problem';
 import { NewVersion } from '../../core/updates/new-version.service';
 import { CardReader } from './card-reader';
 import { discard, Shot } from './card-shot';
+import { ScanSessions } from './scan-sessions';
+import { uuid } from './uuid';
 
 export type CardCondition = NonNullable<CardScanRequest['condition']>;
 
@@ -55,6 +58,8 @@ export interface ScanEntry {
   error: string | null;
   /** En un intercambio, de qué lado está: no se toca la colección. */
   side?: TradeSide;
+  /** En qué tanda del historial entra, y de qué sobre ha salido (ADR-357). */
+  session?: ScanSessionRef;
 }
 
 export interface ScanOptions {
@@ -83,6 +88,7 @@ export class CardScans {
   private readonly api = inject(Api);
   private readonly mine = inject(MyItems);
   private readonly reader = inject(CardReader);
+  private readonly sessions = inject(ScanSessions);
 
   /** Las de esta visita, la última la primera. */
   readonly entries = signal<ScanEntry[]>([]);
@@ -376,6 +382,7 @@ export class CardScans {
       language: entry.language ?? undefined,
       condition: entry.condition,
       sure,
+      session: entry.session,
     };
     this.bodies.set(id, body);
     this.patch(id, { state: 'reading', card, alternatives, sure });
@@ -504,6 +511,7 @@ export class CardScans {
       language: o.language,
       condition: o.condition,
       side: o.side,
+      session: o.side ? undefined : this.sessions.take(o),
       sure: false,
       copies: 0,
       confirmed: false,
@@ -543,13 +551,4 @@ export class CardScans {
     this.fixed.clear();
     this.entries.set([]);
   }
-}
-
-/** `crypto.randomUUID` solo existe con HTTPS; en casa se puede entrar sin él. */
-function uuid(): string {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }

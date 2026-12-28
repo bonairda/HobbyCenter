@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -21,6 +21,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { countCardScans } from '../../api/fn/card-scans-controller/count-card-scans';
+import { listScanSessions } from '../../api/fn/scan-sessions-controller/list-scan-sessions';
+import { ScanSessionView } from '../../api/models/scan-session-view';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
@@ -35,6 +37,8 @@ import {
   ScanEntry,
 } from '../../shared/scan/card-scans.service';
 import { photoShot } from '../../shared/scan/card-shot';
+import { ScanSessions } from '../../shared/scan/scan-sessions';
+import { money } from '../../shared/money';
 import { CardConfirm, CardConfirmData } from './card-confirm';
 import { openCardSearch } from './card-result';
 import { Loading } from '../../shared/loading';
@@ -54,7 +58,8 @@ interface Choices {
  * Escanear cartas, una detrás de otra (ADR-213 a 218). El vídeo guía (dibuja el contorno de la carta,
  * verde cuando se ve bien) y va reconociendo el dibujo mientras la carta está delante. La foto se hace con el botón o, si se quiere, sola. No hay que
  * esperar: la carta se reconoce en segundo plano, entra en la colección por revisar y sale debajo. Con «Confirmar
- * cada carta», además se enseña en medio de la pantalla para darla por buena (ADR-216).
+ * cada carta», además se enseña en medio de la pantalla para darla por buena (ADR-216). Abriendo sobres lee sin
+ * parar y sin preguntar (ADR-357).
  */
 @Component({
   selector: 'hc-card-scan',
@@ -74,6 +79,14 @@ interface Choices {
   ],
   template: `
     <ng-container *transloco="let t">
+      <nav class="links">
+        <a mat-button [routerLink]="['/h', hobby(), 'scan', 'history']">
+          <mat-icon>history</mat-icon>{{ t('scan.history.title') }}
+        </a>
+        <a mat-button class="phone" [routerLink]="['/h', hobby(), 'scan', 'history', 'live']">
+          <mat-icon>smartphone</mat-icon>{{ t('scan.live.withPhone') }}
+        </a>
+      </nav>
       <div class="choices">
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('cardLanguage.label') }}</mat-label>
@@ -104,7 +117,7 @@ interface Choices {
           #camera
           [hobby]="hobby()"
           [section]="section()"
-          [auto]="auto()"
+          [auto]="auto() || !!opening()"
           [paused]="!!asking()"
           [take]="push"
         >
@@ -128,6 +141,21 @@ interface Choices {
             </button>
           }
         </hc-card-camera>
+
+        @if (opening(); as o) {
+          <div class="opening">
+            <p aria-live="polite">
+              <strong>{{ t('scan.packs.pack', { n: o.pack }) }}</strong>
+              @if (openingTotal(); as total) {
+                <span>{{ t('scan.packs.cards', { count: total.cards }) }} · {{ total.value }}</span>
+              }
+            </p>
+            <button mat-flat-button (click)="sessions.nextPack()" [disabled]="!o.inPack">
+              {{ t('scan.packs.next') }}
+            </button>
+            <button mat-stroked-button (click)="finish()">{{ t('scan.packs.finish') }}</button>
+          </div>
+        }
 
         <div [class]="camera.on() ? 'save-bar' : 'buttons'">
           @if (camera.on()) {
@@ -170,7 +198,10 @@ interface Choices {
             (change)="fromPhotos($event)"
           />
         </div>
-        <div class="modes">
+        <div class="modes" [hidden]="!!opening()">
+          <button mat-stroked-button (click)="openPacks(); camera.on() || camera.start()">
+            <mat-icon>inventory_2</mat-icon>{{ t('scan.packs.open') }}
+          </button>
           @if (camera.on()) {
             <mat-slide-toggle [checked]="auto()" (change)="auto.set($event.checked); keep()">{{
               t('scan.cards.auto')
@@ -364,6 +395,43 @@ interface Choices {
         flex: none;
       }
     }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0 0 8px -8px;
+    }
+    /* El propio móvil no se escanea a sí mismo */
+    @media (pointer: coarse) {
+      .phone {
+        display: none;
+      }
+    }
+    .opening {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 440px;
+      margin: 8px auto;
+      padding: 0 16px;
+      p {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+      }
+      strong {
+        font: var(--mat-sys-title-medium);
+      }
+      span {
+        font: var(--mat-sys-body-small);
+      }
+      button {
+        flex: none;
+      }
+    }
     .save-bar {
       max-width: 440px;
       margin-inline: auto;
@@ -376,8 +444,12 @@ interface Choices {
       max-width: 220px;
       height: 48px;
     }
+    .modes[hidden] {
+      display: none;
+    }
     .modes {
       display: flex;
+      align-items: center;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px 24px;
@@ -514,6 +586,8 @@ export class CardScan {
   private readonly ui = inject(LanguageService);
   private readonly preferences = inject(RecordPreferences);
   protected readonly scans = inject(CardScans);
+  protected readonly sessions = inject(ScanSessions);
+  private readonly router = inject(Router);
 
   readonly hobby = input.required<string>();
   /** El juego, en un hobby dividido en ellos (ADR-124). */
@@ -543,6 +617,17 @@ export class CardScan {
   protected readonly toReview = signal(0);
 
   protected readonly pendingPhotos = signal(0);
+
+  /** Sobres que se están abriendo aquí. */
+  protected readonly opening = computed(() =>
+    this.sessions.openingAt({ hobby: this.hobby(), section: this.section() }),
+  );
+  private readonly summary = signal<ScanSessionView | null>(null);
+  protected readonly openingTotal = computed(() => {
+    const s = this.summary();
+    if (!s || s.id !== this.opening()?.id) return null;
+    return { cards: s.cards, value: money(s.valueCents, 'EUR', this.ui.current()) };
+  });
 
   /** Las que faltan por enseñar en la ventana, la más antigua la primera. */
   private readonly toAsk = signal<string[]>([]);
@@ -580,6 +665,7 @@ export class CardScan {
     effect(() => {
       const place = { hobby: this.hobby(), section: this.section() };
       settled();
+      this.opening()?.id;
       clearTimeout(counting);
       counting = setTimeout(() => void this.count(place), first ? 0 : 700);
       first = false;
@@ -588,7 +674,13 @@ export class CardScan {
 
   private async count(place: { hobby: string; section?: string }): Promise<void> {
     try {
-      this.toReview.set((await this.api.invoke(countCardScans, place)).count);
+      const opening = untracked(this.opening);
+      const [pending, sessions] = await Promise.all([
+        this.api.invoke(countCardScans, place),
+        opening ? this.api.invoke(listScanSessions, place) : null,
+      ]);
+      this.toReview.set(pending.count);
+      this.summary.set(sessions?.content.find((s) => s.id === opening?.id) ?? null);
     } catch {
       // Sin contador: se sigue escaneando igual
     }
@@ -612,6 +704,19 @@ export class CardScan {
     }
   }
 
+  protected openPacks(): void {
+    this.toAsk.set([]);
+    this.sessions.start({ hobby: this.hobby(), section: this.section() });
+  }
+
+  /** Se acabaron los sobres: a ver qué ha salido. */
+  protected finish(): void {
+    const id = this.opening()?.id;
+    const some = !!this.summary()?.cards || this.entries().some((e) => e.session?.id === id);
+    this.sessions.finish();
+    if (id && some) void this.router.navigate(['/h', this.hobby(), 'scan', 'history', id]);
+  }
+
   /** Una foto, de la cámara o de la galería. @returns false si hay demasiadas esperando */
   protected readonly push: TakeCard = (shot, auto, known) => {
     const id = this.scans.push(
@@ -625,7 +730,7 @@ export class CardScan {
       },
       known,
     );
-    if (id && this.confirm()) this.toAsk.update((all) => [...all, id]);
+    if (id && this.confirm() && !this.opening()) this.toAsk.update((all) => [...all, id]);
     return !!id;
   };
 

@@ -41,6 +41,19 @@ test('apariencia: temas, botones solo con icono, letra y «Lo de siempre»', asy
   await page.getByLabel('Precio').uncheck();
   await expect(html).toHaveClass(/cards-no-price/);
 
+  // La copia con la que se entra con mala red lleva lo último, no lo de al entrar
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        for (const name of await caches.keys()) {
+          const found = await (await caches.open(name)).match('/__saved/me');
+          if (found) return ((await found.json()) as { settings: unknown }).settings;
+        }
+        return null;
+      }),
+    )
+    .toMatchObject({ appearance: { theme: 'DEEP', buttons: 'ICON', fontSize: 'XLARGE' } });
+
   // Guardado en la cuenta: al recargar sigue igual
   await page.reload();
   await expect(html).toHaveClass(/theme-deep/);

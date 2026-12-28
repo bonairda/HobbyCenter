@@ -40,6 +40,55 @@ class CardCollectionTests {
 
 	private final String tag = UUID.randomUUID().toString().substring(0, 8);
 
+	/** ADR-357: lo que sale de cada sobre queda apuntado, aunque luego se revise, y se corrige con la carta. */
+	@Test
+	void openedPacksStayInTheHistory() throws Exception {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LoggedIn eva = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		UUID a = card("Sobre", "21", 100);
+		UUID b = card("Otra", "22", 100);
+		UUID session = UUID.randomUUID();
+		UUID[] scans = { UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID() };
+		String body = "{\"id\":\"%s\",\"itemId\":\"%s\",\"sure\":true,\"session\":{\"id\":\"%s\",\"section\":\"POKEMON\",\"pack\":%d}}";
+		for (int i = 0; i < 3; i++) {
+			assertThat(send(ana, "POST", "/me/scans", body.formatted(scans[i], a, session, i == 2 ? 2 : 1))).hasStatusOk();
+		}
+		// Repetir el envío no la apunta dos veces
+		send(ana, "POST", "/me/scans", body.formatted(scans[0], a, session, 1));
+		send(ana, "POST", "/me/scans/reviewed", "{\"ids\":[\"%s\"]}".formatted(scans[0]));
+		send(ana, "PATCH", "/me/scans", "{\"ids\":[\"%s\"],\"itemId\":\"%s\"}".formatted(scans[1], b));
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + session, null)).hasStatusOk().bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.session.opening").isEqualTo(true);
+			assertThat(json).extractingPath("$.session.packs").isEqualTo(2);
+			assertThat(json).extractingPath("$.cards[*].item.id").asArray().containsExactly(a.toString(), b.toString(), a.toString());
+			assertThat(json).extractingPath("$.cards[*].pack").asArray().containsExactly(1, 1, 2);
+			assertThat(json).extractingPath("$.cards[0].valueCents").isEqualTo(100);
+			assertThat(json).extractingPath("$.session.valueCents").isEqualTo(300);
+		});
+		send(ana, "DELETE", "/me/scans/" + scans[2], null);
+		assertThat(send(ana, "PUT", "/me/scan-sessions/" + session, "{\"name\":\" Navidad \",\"costCents\":500}")).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.name").isEqualTo("Navidad");
+				assertThat(json).extractingPath("$.cards").isEqualTo(2);
+			});
+		assertThat(send(ana, "GET", "/me/scan-sessions?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$.content[*].id").asArray().containsExactly(session.toString());
+		assertThat(send(ana, "GET", "/me/scan-sessions?hobby=tcg&section=MAGIC", null)).bodyJson()
+			.extractingPath("$.content").asArray().isEmpty();
+
+		// De otra persona: ni se ve, ni se toca, ni se le puede meter una carta
+		assertThat(send(eva, "GET", "/me/scan-sessions/" + session, null)).hasStatus(404);
+		assertThat(send(eva, "PUT", "/me/scan-sessions/" + session, "{\"name\":\"x\"}")).hasStatus(404);
+		send(eva, "DELETE", "/me/scan-sessions/" + session, null);
+		assertThat(send(eva, "POST", "/me/scans", body.formatted(UUID.randomUUID(), a, session, 1))).hasStatusOk();
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + session, null)).bodyJson().extractingPath("$.cards").asArray().hasSize(2);
+
+		// Borrar el recuerdo no quita las cartas
+		send(ana, "DELETE", "/me/scan-sessions/" + session, null);
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + session, null)).hasStatus(404);
+		assertThat(send(ana, "GET", "/me/items/" + a, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(true);
+	}
+
 	@Test
 	void scannedCardsEnterTheCollectionAndWaitForReview() throws Exception {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();

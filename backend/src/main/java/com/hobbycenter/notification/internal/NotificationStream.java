@@ -37,6 +37,8 @@ class NotificationStream {
 
 	private static final String UNREAD = "unread";
 
+	private static final String SCAN = "scan:";
+
 	private final ClusterEvents cluster;
 
 	private final NotificationStore store;
@@ -52,6 +54,9 @@ class NotificationStream {
 				String what = payload.substring(sep + 1);
 				if (CHAT.equals(what)) {
 					deliverChat(userId);
+				}
+				else if (what.startsWith(SCAN)) {
+					deliverScan(userId, what.substring(SCAN.length()));
 				}
 				else {
 					deliver(userId);
@@ -93,6 +98,18 @@ class NotificationStream {
 	 */
 	void chat(UUID userId) {
 		cluster.publish(CHANNEL, userId + ":" + CHAT);
+	}
+
+	/** Lo que se está escaneando con otro dispositivo (ADR-358). @param json tanda, hobby y juego */
+	void scan(UUID userId, String json) {
+		cluster.publish(CHANNEL, userId + ":" + SCAN + json);
+	}
+
+	private void deliverScan(UUID userId, String json) {
+		Set<SseEmitter> mine = emitters.get(userId);
+		if (mine != null) {
+			mine.forEach(e -> send(userId, e, SseEmitter.event().name("scan").data(json)));
+		}
 	}
 
 	private void deliverChat(UUID userId) {

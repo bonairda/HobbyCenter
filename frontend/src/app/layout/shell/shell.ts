@@ -356,6 +356,14 @@ export class Shell {
   );
 
   constructor() {
+    // Escaneando con otro dispositivo: el aviso se carga con el primero (ADR-358)
+    effect(() => {
+      const scan = this.notifications.scans();
+      if (!scan?.added) return;
+      void import('../../shared/scan/scan-watch').then((m) =>
+        this.injector.get(m.ScanWatch).tell(scan),
+      );
+    });
     const chrome = inject(PageChrome);
     // La plantilla aparece tras cargar las traducciones: se arranca cuando existen los dos.
     let started = false;
