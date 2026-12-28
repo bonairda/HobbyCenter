@@ -3936,7 +3936,7 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 
 - **Contexto:** la Robin manga de OP18 (OP18-031) enseñaba el dibujo de la normal. La web de la que salen las cartas sirve la misma foto para las dos. Pasa en 49 grupos de versiones, y a 138 promos les falta la foto.
 - **Decisión:** cuando dos versiones con distinto nombre comparten foto, o una no tiene, se usa la de TCGplayer, buscada por expansión, número y nombre. Si TCGplayer tampoco la tiene, la normal se queda con la suya y la otra conserva la portada que ya hubiera. La versión normal va siempre primera: es la que lleva el número sin sufijo.
-- **Consecuencias:** comprobado con las 5.613 cartas: ninguna foto se repite y 18 no tienen la suya en ninguna de las dos webs. Si TCGplayer no responde, vale lo último leído. La V164 vuelve a pedir One Piece al arrancar.
+- **Consecuencias:** comprobado con las 5.613 cartas: ninguna foto se repite y 18 no tienen la suya en ninguna de las dos webs. Si TCGplayer no responde, vale lo último leído. La V164 borra la fecha de la última sincronización: las fotos llegan con la siguiente (los lunes a las 23:00) o al pulsar «Sincronizar» en administración, no al arrancar. Para eso, una migración tiene que vaciar también `checksum` ([ADR-138](#adr-138)).
 
 ### ADR-357 · Abrir sobres con el escáner y su historial <a id="adr-357"></a>
 
@@ -3952,4 +3952,21 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 
 - **Contexto:** el propietario quería enlazar la web con el móvil para ver al momento lo que escanea.
 - **Decisión:** no hay nada que emparejar: basta la misma cuenta. El canal de avisos que ya está abierto (`/me/notifications/stream`) gana el evento `scan`, que solo dice qué tanda ha cambiado; la pantalla la vuelve a pedir. En las demás pantallas sale un aviso, una vez por tanda, para verlo. «Escanear con el móvil» espera la primera carta y enseña un QR con la dirección del escáner.
-- **Consecuencias:** el QR no da acceso a la cuenta: hay que entrar en el móvil. Entrando por `localhost` no sale, porque esa dirección no le sirve al móvil. Al volver la conexión se pide otra vez.
+- **Consecuencias:** el QR no da acceso a la cuenta: hay que entrar en el móvil. Entrando por `localhost` no salía; desde el [ADR-360](#adr-360), sí. Al volver la conexión se pide otra vez.
+
+### ADR-359 · La cámara del móvil, vista en el ordenador <a id="adr-359"></a>
+
+- **Contexto:** al escanear con el móvil, en el ordenador solo salía la carta ya leída ([ADR-358](#adr-358)). El propietario quería ver también lo que enfoca la cámara. Hasta ahora ninguna imagen salía del móvil ([ADR-059](#adr-059)).
+- **Decisión:**
+  - Es una excepción a esa regla, solo entre pantallas de la misma cuenta y solo mientras alguien la mira. Las fotos con las que se lee la carta siguen sin salir del móvil.
+  - El móvil envía imágenes pequeñas (480 px, unas ocho por segundo, con el contorno de la carta) y espera a que llegue una para mandar la siguiente: con mala red van menos. El servidor guarda la última en memoria (`CameraRelay`) y la suelta cuando nadie mira.
+  - El móvil enseña un ojo mientras se ve en otra pantalla; al tocarlo se deja de enviar hasta volver a abrir la app.
+  - Quien del equipo está «viendo como» otra persona no puede mirar su cámara.
+- **Alternativa descartada:** WebRTC, de móvil a ordenador sin pasar por el servidor. Va más fluido, pero no conecta en algunas redes y con datos móviles haría falta un servidor intermedio de otra empresa.
+- **Consecuencias:** estas peticiones no cuentan en el tope por minuto ([ADR-207](#adr-207)) ni en los tiempos de rendimiento. Con varias instancias del servidor, los dos dispositivos tendrían que caer en la misma.
+
+### ADR-360 · El QR abre la app <a id="adr-360"></a>
+
+- **Contexto:** el QR de «Escanear con el móvil» abría el navegador aunque estuviera la app. Android solo abre la app con un enlace si pudo verificar el dominio al instalarla ([ADR-129](#adr-129)).
+- **Decisión:** el QR lleva a `/open?to=`. Si Android abre la app, sigue a su sitio; si abre el navegador, un botón pasa a la app (o a la web, si no está instalada) y otro sigue en el navegador. En los demás dispositivos no se ve: sigue a la web.
+- **Consecuencias:** no hace falta otra APK. No se abre sola desde el navegador porque Chrome no lo deja sin un toque. Entrando por `localhost` el QR ya sale, con la dirección pública del servidor (`webUrl` de `/system/settings`).

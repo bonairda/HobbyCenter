@@ -39,6 +39,8 @@ class NotificationStream {
 
 	private static final String SCAN = "scan:";
 
+	private static final String CAMERA = "camera";
+
 	private final ClusterEvents cluster;
 
 	private final NotificationStore store;
@@ -53,7 +55,10 @@ class NotificationStream {
 				UUID userId = UUID.fromString(payload.substring(0, sep));
 				String what = payload.substring(sep + 1);
 				if (CHAT.equals(what)) {
-					deliverChat(userId);
+					deliver(userId, CHAT);
+				}
+				else if (CAMERA.equals(what)) {
+					deliver(userId, CAMERA);
 				}
 				else if (what.startsWith(SCAN)) {
 					deliverScan(userId, what.substring(SCAN.length()));
@@ -105,6 +110,11 @@ class NotificationStream {
 		cluster.publish(CHANNEL, userId + ":" + SCAN + json);
 	}
 
+	/** Alguien ha abierto la vista de su cámara: el móvil empieza a enviarla (ADR-359). */
+	void camera(UUID userId) {
+		cluster.publish(CHANNEL, userId + ":" + CAMERA);
+	}
+
 	private void deliverScan(UUID userId, String json) {
 		Set<SseEmitter> mine = emitters.get(userId);
 		if (mine != null) {
@@ -112,10 +122,10 @@ class NotificationStream {
 		}
 	}
 
-	private void deliverChat(UUID userId) {
+	private void deliver(UUID userId, String event) {
 		Set<SseEmitter> mine = emitters.get(userId);
 		if (mine != null) {
-			mine.forEach(e -> send(userId, e, SseEmitter.event().name("chat").data("{}")));
+			mine.forEach(e -> send(userId, e, SseEmitter.event().name(event).data("{}")));
 		}
 	}
 

@@ -107,6 +107,46 @@ class BellTests {
 		assertThat(sse.getContentAsString()).contains("event:scan").contains(expected);
 	}
 
+	/** ADR-359: el móvil solo envía su cámara mientras alguien de la misma cuenta la mira. */
+	@Test
+	void theCameraIsOnlySentWhileTheSamePersonWatches() throws Exception {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LoggedIn bob = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String url = "/api/v1/me/scan-camera/stream";
+		byte[] photo = { (byte) 0xff, (byte) 0xd8, 1, 2, 3 };
+		MockHttpServletResponse sse = mockMvc
+			.perform(get("/api/v1/me/notifications/stream").header(HttpHeaders.AUTHORIZATION, ana.bearer()))
+			.andReturn()
+			.getResponse();
+		assertThat(send(ana, url, photo)).contains("false");
+		var watching = mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, ana.bearer())).andReturn();
+		for (int i = 0; i < 100 && !sse.getContentAsString().contains("event:camera"); i++) {
+			Thread.sleep(50);
+		}
+		assertThat(sse.getContentAsString()).contains("event:camera");
+		// La de otra persona no se mezcla
+		assertThat(send(bob, url, photo)).contains("false");
+		assertThat(send(ana, url, photo)).contains("true");
+		var seen = mockMvc
+			.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch(watching))
+			.andReturn()
+			.getResponse();
+		assertThat(seen.getContentAsByteArray()).isEqualTo(photo);
+		assertThat(seen.getContentType()).isEqualTo("image/jpeg");
+		assertThat(send(ana, url, new byte[] { 1, 2, 3, 4 })).contains("validation");
+	}
+
+	private String send(LoggedIn who, String url, byte[] photo) throws Exception {
+		return mockMvc
+			.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+				.header(HttpHeaders.AUTHORIZATION, who.bearer())
+				.contentType("image/jpeg")
+				.content(photo))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+	}
+
 	private void together(CyclicBarrier both, UUID id, NotificationType type, Map<String, Object> payload) {
 		tx.executeWithoutResult(s -> {
 			listeners.notify(id, type, null, payload);

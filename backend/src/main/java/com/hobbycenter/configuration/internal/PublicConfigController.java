@@ -44,9 +44,11 @@ class PublicConfigController {
 
 	private final ConfigCache cache;
 
+	private final String webUrl;
+
 	PublicConfigController(HobbyCatalog catalog, ContentTypeRepository types, ContentSchemaRepository schemas,
 			CategoryRepository categories, TagRepository tags, SystemSettings settings,
-			ConfigCache cache) {
+			ConfigCache cache, @org.springframework.beans.factory.annotation.Value("${hobbycenter.identity.frontend-url}") String webUrl) {
 		this.catalog = catalog;
 		this.types = types;
 		this.schemas = schemas;
@@ -54,6 +56,7 @@ class PublicConfigController {
 		this.tags = tags;
 		this.settings = settings;
 		this.cache = cache;
+		this.webUrl = webUrl;
 	}
 
 	record HobbyView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
@@ -108,7 +111,8 @@ class PublicConfigController {
 	/** Los anuncios de la cabecera van en /announcements/active (ADR-091). */
 	/** @param contactEmail correo de contacto (null = no hay); {@code contactText} en el idioma de quien mira */
 	record PublicSettingsView(@Schema(requiredMode = REQUIRED) boolean registrationOpen, String contactEmail,
-			String contactText) {
+			String contactText,
+			@Schema(requiredMode = REQUIRED, description = "Dirección de la web desde otro dispositivo") String webUrl) {
 	}
 
 	/** Lo que se enseña de un tipo, en todos los idiomas: se pide en cada pantalla del hobby (ADR-310). */
@@ -187,7 +191,7 @@ class PublicConfigController {
 			m.forEach((lang, value) -> text.put(String.valueOf(lang), String.valueOf(value)));
 		}
 		return new PublicSettingsView(settings.getBoolean(SystemSettings.REGISTRATION_OPEN, true), email,
-				I18n.resolve(text));
+				I18n.resolve(text), webUrl);
 	}
 
 	private HobbySummary activeHobby(String slug) {

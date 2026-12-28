@@ -18,6 +18,7 @@ import { Api } from '../../api/api';
 import { deleteScanSession } from '../../api/fn/scan-sessions-controller/delete-scan-session';
 import { editScanSession } from '../../api/fn/scan-sessions-controller/edit-scan-session';
 import { getScanSession } from '../../api/fn/scan-sessions-controller/get-scan-session';
+import { getPublicSettings } from '../../api/fn/public-config-controller/get-public-settings';
 import { listScanSessions } from '../../api/fn/scan-sessions-controller/list-scan-sessions';
 import { ScanSessionCardView } from '../../api/models/scan-session-card-view';
 import { ScanSessionDetail } from '../../api/models/scan-session-detail';
@@ -30,6 +31,7 @@ import { Dialogs } from '../../shared/dialogs';
 import { Loading } from '../../shared/loading';
 import { money } from '../../shared/money';
 import { MoneyDelta } from '../../shared/money-delta';
+import { CameraMirror } from '../../shared/scan/camera-mirror';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
 import { SmallImage } from '../../shared/small-image';
 
@@ -72,6 +74,31 @@ const LIVE_MS = 3 * 60_000;
         <p class="muted">
           {{ d.session.startedAt | date: 'd MMM y, HH:mm' : undefined : lang() }}
         </p>
+        <div class="now-seen" [class.with-camera]="image()">
+          @if (image(); as src) {
+            <img class="camera" [src]="src" [alt]="t('scan.camera')" />
+          }
+          @if (live() && last(); as c) {
+            <section class="last" aria-live="polite">
+              @if (c.item; as i) {
+                @if (i.coverUrl) {
+                  @for (one of [c]; track one.id) {
+                    <img [src]="i.coverUrl" alt="" animate.enter="hc-swap-in" />
+                  }
+                }
+                <div>
+                  <strong>{{ i.title }}</strong>
+                  <span>{{ i.detail }}</span>
+                  @if (c.nowCents; as cents) {
+                    <b>{{ euros(cents) }}</b>
+                  }
+                </div>
+              } @else {
+                <strong>{{ t('scan.history.unknown') }}</strong>
+              }
+            </section>
+          }
+        </div>
         <dl>
           @if (d.session.opening) {
             <div>
@@ -120,27 +147,6 @@ const LIVE_MS = 3 * 60_000;
           <p class="notice error" role="alert">{{ t(e) }}</p>
         }
 
-        @if (live() && last(); as c) {
-          <section class="last" aria-live="polite">
-            @if (c.item; as i) {
-              @if (i.coverUrl) {
-                @for (one of [c]; track one.id) {
-                  <img [src]="i.coverUrl" alt="" animate.enter="hc-swap-in" />
-                }
-              }
-              <div>
-                <strong>{{ i.title }}</strong>
-                <span>{{ i.detail }}</span>
-                @if (c.nowCents; as cents) {
-                  <b>{{ euros(cents) }}</b>
-                }
-              </div>
-            } @else {
-              <strong>{{ t('scan.history.unknown') }}</strong>
-            }
-          </section>
-        }
-
         @for (p of packs(); track p.n) {
           @if (d.session.opening) {
             <h2>
@@ -185,7 +191,9 @@ const LIVE_MS = 3 * 60_000;
       } @else if (waiting()) {
         <div class="wait">
           <h1 class="page-title">{{ t('scan.live.withPhone') }}</h1>
-          @if (qr(); as svg) {
+          @if (image(); as src) {
+            <img class="camera" [src]="src" [alt]="t('scan.camera')" />
+          } @else if (qr(); as svg) {
             <div
               class="qr"
               role="img"
@@ -193,7 +201,9 @@ const LIVE_MS = 3 * 60_000;
               [innerHTML]="svg"
             ></div>
           }
-          <p>{{ t(qr() ? 'scan.live.waitQr' : 'scan.live.wait') }}</p>
+          @if (!image()) {
+            <p>{{ t(qr() ? 'scan.live.waitQr' : 'scan.live.wait') }}</p>
+          }
           <hc-loading small />
         </div>
       } @else {
@@ -276,6 +286,25 @@ const LIVE_MS = 3 * 60_000;
         font: var(--mat-sys-title-large);
       }
     }
+    .camera {
+      width: min(100%, 360px);
+      max-height: 70dvh;
+      object-fit: contain;
+      border-radius: var(--hc-radius);
+      background: #000;
+    }
+    .now-seen:not(:empty) {
+      margin-bottom: 16px;
+    }
+    .now-seen {
+      display: grid;
+      gap: 16px;
+      @media (min-width: 768px) {
+        &.with-camera {
+          grid-template-columns: auto minmax(0, 1fr);
+        }
+      }
+    }
     h2 {
       margin: 20px 0 8px;
       font: var(--mat-sys-title-medium);
@@ -343,6 +372,7 @@ export class ScanSession {
   private readonly notifications = inject(NotificationService);
   private readonly dialogs = inject(Dialogs);
   private readonly here = inject(ScanSessions);
+  private readonly mirror = inject(CameraMirror);
   private readonly i18n = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly sanitizer = inject(DomSanitizer);
@@ -356,6 +386,8 @@ export class ScanSession {
   protected readonly waiting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly qr = signal<SafeHtml | null>(null);
+  /** Lo que ve ahora la cámara del móvil (ADR-359). */
+  protected readonly image = signal<string | null>(null);
   private readonly now = signal(Date.now());
   /** La que se está viendo, también cuando se sigue la de ahora. */
   private shown: string | null = null;
@@ -415,6 +447,16 @@ export class ScanSession {
         void this.reload();
       });
     });
+    // Mientras se escanea con el móvil, o esperando a que empiece
+    const watching = computed(() => this.id() === 'live' || this.live() || !!this.image());
+    effect((stop) => {
+      if (!watching()) return;
+      const end = this.mirror.watch((blob) => this.show(blob));
+      stop(() => {
+        end();
+        this.show(null);
+      });
+    });
     const first = this.notifications.scans();
     effect(() => {
       const scan = this.notifications.scans();
@@ -434,6 +476,13 @@ export class ScanSession {
     effect(() => {
       if (this.notifications.reconnected()) untracked(() => void this.reload());
     });
+  }
+
+  private show(blob: Blob | null): void {
+    const before = untracked(this.image);
+    this.image.set(blob && URL.createObjectURL(blob));
+    // La anterior, cuando ya no está en pantalla
+    if (before) setTimeout(() => URL.revokeObjectURL(before), 1000);
   }
 
   protected euros(cents: number): string {
@@ -475,10 +524,17 @@ export class ScanSession {
 
   /** Para abrir el escáner en el móvil. En la propia máquina la dirección no le sirve al móvil. */
   private async drawQr(): Promise<void> {
-    if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
+    const local = (url: string) =>
+      ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+    // Entrando por localhost, la dirección que sí le sirve al móvil la sabe el servidor
+    const web = local(location.origin)
+      ? (await this.api.invoke(getPublicSettings).catch(() => null))?.webUrl
+      : location.origin;
+    if (!web || local(web)) return;
     const hobby = this.hobby();
     const section = this.sections.current(hobby)?.code;
-    const url = `${location.origin}/h/${hobby}/scan${section ? '?section=' + encodeURIComponent(section) : ''}`;
+    const to = `/h/${hobby}/scan${section ? '?section=' + encodeURIComponent(section) : ''}`;
+    const url = new URL('/open?to=' + encodeURIComponent(to), web).href;
     const qrcode = (await import('qrcode-generator')).default;
     const qr = qrcode(0, 'M');
     qr.addData(url);

@@ -33,7 +33,9 @@ public class ImpersonationReadOnlyFilter extends OncePerRequestFilter {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		boolean impersonating = auth instanceof JwtAuthenticationToken jwt
 				&& jwt.getToken().getClaims().containsKey(AccessTokenService.IMPERSONATED_BY);
-		if (impersonating && !SAFE.contains(request.getMethod()) && !END_PATH.equals(RequestPath.of(request))) {
+		// La cámara de su móvil no se mira ni siquiera viendo como esa persona (ADR-359)
+		if (impersonating && (RequestPath.of(request).startsWith("/api/v1/me/scan-camera")
+				|| !SAFE.contains(request.getMethod()) && !END_PATH.equals(RequestPath.of(request)))) {
 			response.setStatus(HttpStatus.FORBIDDEN.value());
 			response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 			response.getWriter()

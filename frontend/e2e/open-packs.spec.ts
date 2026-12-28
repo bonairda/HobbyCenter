@@ -20,6 +20,9 @@ test('abrir sobres: lee sola, se ve en la otra pantalla y queda en el historial 
   await login(page, account);
   await page.goto('/h/tcg/scan?section=MAGIC');
   await page.getByRole('button', { name: 'Abrir sobres' }).click();
+  // Lo que enfoca se ve en la otra pantalla antes de leer ninguna carta (ADR-359)
+  await expect(web.locator('img.camera')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /Se ve en otra pantalla/ })).toBeVisible();
   // Sin tocar nada más
   await expect(page.locator('.opening')).toContainText('1 carta', { timeout: 45_000 });
   await expect(page.locator('.opening')).toContainText('Sobre 1');
@@ -28,6 +31,11 @@ test('abrir sobres: lee sola, se ve en la otra pantalla y queda en el historial 
   await expect(web.locator('.last')).toContainText('Carta MAGIC E2E', { timeout: 10_000 });
   await expect(web.getByText('En directo')).toBeVisible();
   await web.screenshot({ path: `test-results/packs-live-${test.info().project.name}.png` });
+
+  // Se quita desde el móvil, y las cartas siguen llegando
+  await page.getByRole('button', { name: /Se ve en otra pantalla/ }).click();
+  await expect(web.locator('img.camera')).toHaveCount(0, { timeout: 10_000 });
+  await expect(web.locator('.last')).toBeVisible();
 
   await page.getByRole('button', { name: 'Otro sobre' }).click();
   await expect(page.locator('.opening')).toContainText('Sobre 2');
@@ -63,4 +71,29 @@ test('escaneando con otro dispositivo se ofrece verlo aquí', async ({ page, req
   await expect(page.locator('.last')).toContainText('Carta MAGIC E2E');
   await expect(phone.getByRole('button', { name: 'Verlo aquí' })).toHaveCount(0);
   await other.close();
+});
+
+test('el QR ofrece abrir la app en Android y en lo demás sigue en la web (ADR-360)', async ({
+  browser,
+  page,
+}) => {
+  const to = '/open?to=' + encodeURIComponent('/h/tcg/scan?section=MAGIC');
+  const context = await browser.newContext({
+    locale: 'es-ES',
+    userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 8 Pro) Chrome/140.0 Mobile Safari/537.36',
+  });
+  const phone = await context.newPage();
+  await phone.goto(to);
+  await expect(phone.getByRole('link', { name: 'Abrir la app' })).toHaveAttribute(
+    'href',
+    /^intent:\/\/[^/]+\/h\/tcg\/scan\?section=MAGIC#Intent;scheme=https;package=app\.hobbycenter;S\.browser_fallback_url=/,
+  );
+  await phone.getByRole('button', { name: 'Seguir en el navegador' }).click();
+  await expect(phone).toHaveURL(/\/login/);
+  await context.close();
+  await page.goto(to);
+  await expect(page).toHaveURL(/\/login/);
+  // Nunca a otra web
+  await page.goto('/open?to=' + encodeURIComponent('//example.com'));
+  await expect(page).toHaveURL(/localhost/);
 });

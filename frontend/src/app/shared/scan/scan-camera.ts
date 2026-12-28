@@ -17,6 +17,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NetworkQuality } from '../../core/network/network-quality';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { Dialogs } from '../dialogs';
 import { Box, visibleCrop } from './barcode';
 import {
@@ -27,7 +29,16 @@ import {
   openCameraSettings,
   requestCamera,
 } from './camera-permission';
+import { CameraMirror } from './camera-mirror';
 
+/** Una marca sobre la imagen: sus esquinas, de 0 a 1 en lo que se ve. */
+export interface CameraMark {
+  corners: readonly { x: number; y: number }[];
+  good: boolean;
+}
+
+/** De ancho, lo que se envía a la otra pantalla. */
+const MIRROR_WIDTH = 480;
 const TOUCH = matchMedia('(pointer: coarse)');
 const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
 
@@ -56,6 +67,17 @@ const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
         <video #video playsinline muted autoplay [attr.aria-label]="t('scan.camera')"></video>
         @if (on()) {
           <ng-content />
+          @if (mirror.sending()) {
+            <button
+              type="button"
+              class="torch seen"
+              [attr.aria-label]="t('scan.live.stopCamera')"
+              [title]="t('scan.live.stopCamera')"
+              (click)="mirror.refuse()"
+            >
+              <mat-icon>visibility</mat-icon>
+            </button>
+          }
           @if (torch() !== null) {
             <button
               type="button"
@@ -158,6 +180,11 @@ const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
       color: #fff;
       cursor: pointer;
     }
+    .seen {
+      left: 8px;
+      right: auto;
+      color: var(--hc-spark);
+    }
     .notice.error {
       color: var(--mat-sys-error);
     }
@@ -169,12 +196,17 @@ export class ScanCamera {
   private readonly i18n = inject(TranslocoService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly mirror = inject(CameraMirror);
+  private readonly notifications = inject(NotificationService);
+  private readonly quality = inject(NetworkQuality);
   private readonly videoRef = viewChild<ElementRef<HTMLVideoElement>>('video');
 
   /** De pie, para una carta; si no, tumbada, para un código de barras. */
   readonly portrait = input(false);
   /** En un móvil se entra a escanear: la cámara se abre sola (ADR-151). */
   readonly autoOpen = input(true);
+  /** Lo que se dibuja encima también se ve en la otra pantalla. */
+  readonly mark = input<CameraMark | null>(null);
   readonly opened = output<void>();
 
   readonly on = signal(false);
@@ -194,6 +226,7 @@ export class ScanCamera {
   protected readonly blocked = signal<CameraPermission | null>(null);
 
   private stream: MediaStream | null = null;
+  private small: HTMLCanvasElement | null = null;
   private wake: WakeLockSentinel | null = null;
   private starting = false;
   private destroyed = false;
@@ -205,6 +238,20 @@ export class ScanCamera {
       if (!this.videoRef() || opened || !this.autoOpen() || !TOUCH.matches) return;
       opened = true;
       untracked(() => void this.start());
+    });
+    // Se mira desde otra pantalla (ADR-359): al encenderla, al avisar el servidor o al volver la conexión
+    effect(() => {
+      this.notifications.cameraWatched();
+      this.notifications.reconnected();
+      if (this.on()) {
+        untracked(
+          () =>
+            void this.mirror.send(
+              () => this.on() && !this.destroyed,
+              () => this.frame(),
+            ),
+        );
+      }
     });
     // Con una clase y no con `:has()`, que los móviles de hace unos años no conocen
     const root = document.documentElement.classList;
@@ -238,6 +285,30 @@ export class ScanCamera {
       box(video),
       box(zone ?? video),
     );
+  }
+
+  /** Lo que se ve ahora, pequeño y con la marca, para la otra pantalla. */
+  private frame(): Promise<Blob | null> {
+    const video = this.video;
+    if (!video || document.hidden) return Promise.resolve(null);
+    const { x, y, w, h } = this.crop();
+    const [vw, vh] = [video.videoWidth, video.videoHeight];
+    const canvas = (this.small ??= document.createElement('canvas'));
+    canvas.width = this.quality.saver() ? MIRROR_WIDTH / 2 : MIRROR_WIDTH;
+    canvas.height = Math.round((canvas.width * h * vh) / (w * vw)) || 1;
+    const c = canvas.getContext('2d');
+    if (!c) return Promise.resolve(null);
+    c.drawImage(video, x * vw, y * vh, w * vw, h * vh, 0, 0, canvas.width, canvas.height);
+    const mark = this.mark();
+    if (mark) {
+      c.beginPath();
+      for (const p of mark.corners) c.lineTo(p.x * canvas.width, p.y * canvas.height);
+      c.closePath();
+      c.lineWidth = mark.good ? 5 : 3;
+      c.strokeStyle = mark.good ? '#45e07f' : '#fff';
+      c.stroke();
+    }
+    return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.6));
   }
 
   async start(): Promise<void> {

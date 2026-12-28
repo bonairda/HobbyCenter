@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## La cámara del móvil en el ordenador (0.35.1) — 2026-12-28
+
+**Hecho** (V165, sin tablas; [ADR-359](08-registro-decisiones.md#adr-359), [ADR-360](08-registro-decisiones.md#adr-360)):
+
+- Al escanear con el móvil, el ordenador enseña también lo que enfoca, sin guardar nada.
+- El QR abre la app si está instalada, y sale también entrando por `localhost`.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** ninguna.
+
 ## Abrir sobres con el escáner (0.35.0) — 2026-12-28
 
 **Hecho** (V164, tablas `scan_sessions` y `scan_session_cards`; [ADR-356](08-registro-decisiones.md#adr-356) a [ADR-358](08-registro-decisiones.md#adr-358)):
