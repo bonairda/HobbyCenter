@@ -31,7 +31,8 @@ import { Dialogs } from '../../shared/dialogs';
 import { Loading } from '../../shared/loading';
 import { money } from '../../shared/money';
 import { MoneyDelta } from '../../shared/money-delta';
-import { CameraMirror } from '../../shared/scan/camera-mirror';
+import { CameraMirror, CameraPicture } from '../../shared/scan/camera-mirror';
+import { CameraView } from '../../shared/scan/camera-view';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
 import { SmallImage } from '../../shared/small-image';
 
@@ -46,6 +47,7 @@ const LIVE_MS = 3 * 60_000;
   selector: 'hc-scan-session',
   imports: [
     BackLink,
+    CameraView,
     DatePipe,
     Loading,
     MatButtonModule,
@@ -75,8 +77,8 @@ const LIVE_MS = 3 * 60_000;
           {{ d.session.startedAt | date: 'd MMM y, HH:mm' : undefined : lang() }}
         </p>
         <div class="now-seen" [class.with-camera]="image()">
-          @if (image(); as src) {
-            <img class="camera" [src]="src" [alt]="t('scan.camera')" />
+          @if (image(); as view) {
+            <hc-camera-view [view]="view" />
           }
           @if (live() && last(); as c) {
             <section class="last" aria-live="polite">
@@ -191,8 +193,8 @@ const LIVE_MS = 3 * 60_000;
       } @else if (waiting()) {
         <div class="wait">
           <h1 class="page-title">{{ t('scan.live.withPhone') }}</h1>
-          @if (image(); as src) {
-            <img class="camera" [src]="src" [alt]="t('scan.camera')" />
+          @if (image(); as view) {
+            <hc-camera-view [view]="view" />
           } @else if (qr(); as svg) {
             <div
               class="qr"
@@ -286,12 +288,8 @@ const LIVE_MS = 3 * 60_000;
         font: var(--mat-sys-title-large);
       }
     }
-    .camera {
-      width: min(100%, 360px);
-      max-height: 70dvh;
-      object-fit: contain;
-      border-radius: var(--hc-radius);
-      background: #000;
+    hc-camera-view {
+      max-width: 360px;
     }
     .now-seen:not(:empty) {
       margin-bottom: 16px;
@@ -387,7 +385,7 @@ export class ScanSession {
   protected readonly error = signal<string | null>(null);
   protected readonly qr = signal<SafeHtml | null>(null);
   /** Lo que ve ahora la cámara del móvil (ADR-359). */
-  protected readonly image = signal<string | null>(null);
+  protected readonly image = signal<CameraPicture | null>(null);
   private readonly now = signal(Date.now());
   /** La que se está viendo, también cuando se sigue la de ahora. */
   private shown: string | null = null;
@@ -451,11 +449,7 @@ export class ScanSession {
     const watching = computed(() => this.id() === 'live' || this.live() || !!this.image());
     effect((stop) => {
       if (!watching()) return;
-      const end = this.mirror.watch((blob) => this.show(blob));
-      stop(() => {
-        end();
-        this.show(null);
-      });
+      stop(this.mirror.watch((view) => this.image.set(view)));
     });
     const first = this.notifications.scans();
     effect(() => {
@@ -476,13 +470,6 @@ export class ScanSession {
     effect(() => {
       if (this.notifications.reconnected()) untracked(() => void this.reload());
     });
-  }
-
-  private show(blob: Blob | null): void {
-    const before = untracked(this.image);
-    this.image.set(blob && URL.createObjectURL(blob));
-    // La anterior, cuando ya no está en pantalla
-    if (before) setTimeout(() => URL.revokeObjectURL(before), 1000);
   }
 
   protected euros(cents: number): string {

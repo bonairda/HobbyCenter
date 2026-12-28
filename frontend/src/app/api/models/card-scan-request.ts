@@ -8,6 +8,7 @@ export interface CardScanRequest {
   id: string;
   itemId?: string;
   language?: string;
+  read?: string;
   session?: ScanSessionRef;
   sure?: boolean;
 }

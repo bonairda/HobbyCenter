@@ -1,5 +1,15 @@
+import { DatePipe } from '@angular/common';
 import { SmallImage } from '../../shared/small-image';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -29,6 +39,9 @@ import { cardLanguageName } from '../../shared/card-language';
 import { CardCondition } from '../../shared/scan/card-scans.service';
 import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
 import { CARD_CONDITIONS } from './card-scan';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { CardOptions } from '../../shared/scan/card-options';
+import { PhoneCamera } from '../../shared/scan/phone-camera';
 import { Loading } from '../../shared/loading';
 
 type Filter = 'all' | 'choose' | 'language' | 'reprint';
@@ -42,6 +55,9 @@ const PAGE = 60;
 @Component({
   selector: 'hc-card-review',
   imports: [
+    CardOptions,
+    DatePipe,
+    PhoneCamera,
     SmallImage,
     BackLink,
     RouterLink,
@@ -61,7 +77,9 @@ const PAGE = 60;
         <mat-icon>arrow_back</mat-icon>{{ t('scan.title') }}
       </a>
       <h1 class="page-title">{{ t('scan.review.title') }}</h1>
-      <p class="muted">{{ t('scan.review.lead') }}</p>
+      @if (someChosen()) {
+        <p class="muted">{{ t('scan.review.lead') }}</p>
+      }
       @if (loading()) {
         <hc-loading />
       } @else if (error(); as e) {
@@ -70,6 +88,7 @@ const PAGE = 60;
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!scans().length) {
+        <hc-phone-camera [hobby]="hobby()" />
         <div class="none">
           <mat-icon>task_alt</mat-icon>
           <p>{{ t('scan.review.empty') }}</p>
@@ -112,10 +131,12 @@ const PAGE = 60;
               <mat-icon>grade</mat-icon>{{ t('itemActions.condition') }}
             </button>
           }
-          <button mat-flat-button (click)="approve(targets())" [disabled]="busy()">
-            <mat-icon>done_all</mat-icon
-            >{{ t(picked().size ? 'scan.review.approve' : 'scan.review.approveAll') }}
-          </button>
+          @if (someChosen()) {
+            <button mat-flat-button (click)="approve(targets())" [disabled]="busy()">
+              <mat-icon>done_all</mat-icon
+              >{{ t(picked().size ? 'scan.review.approve' : 'scan.review.approveAll') }}
+            </button>
+          }
           <mat-menu #tongues="matMenu">
             @for (l of languages(); track l.code) {
               <button mat-menu-item (click)="change(targets(), { language: l.code })">
@@ -132,102 +153,107 @@ const PAGE = 60;
           </mat-menu>
         </div>
 
-        <ul>
-          @for (s of page(); track s.id) {
-            <li animate.leave="hc-leave-row">
-              <mat-checkbox
-                [checked]="picked().has(s.id)"
-                (change)="pick(s.id, $event.checked)"
-                [aria-label]="
-                  t('bulk.pick', { title: s.item?.title ?? t('scan.cards.state.choose') })
-                "
-              />
-              @if (s.item; as i) {
-                @if (i.coverUrl) {
-                  <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
-                } @else {
-                  <span class="nocover"><mat-icon>style</mat-icon></span>
-                }
-                <div class="info">
-                  <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
-                  <small>{{ i.detail }}</small>
-                  @if (!s.sure) {
-                    <small class="doubt">{{ t('scan.cards.reprint') }}</small>
+        <div class="side">
+          <hc-phone-camera [hobby]="hobby()" />
+          <ul>
+            @for (s of page(); track s.id) {
+              <li animate.leave="hc-leave-row" [class.choosing]="!s.item">
+                <mat-checkbox
+                  [checked]="picked().has(s.id)"
+                  (change)="pick(s.id, $event.checked)"
+                  [aria-label]="
+                    t('bulk.pick', { title: s.item?.title ?? t('scan.cards.state.choose') })
+                  "
+                />
+                @if (s.item; as i) {
+                  @if (i.coverUrl) {
+                    <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
+                  } @else {
+                    <span class="nocover"><mat-icon>style</mat-icon></span>
                   }
-                </div>
-                <div class="edit">
-                  <mat-form-field subscriptSizing="dynamic">
-                    <mat-label>{{ t('cardLanguage.label') }}</mat-label>
-                    <mat-select
-                      [value]="s.language ?? null"
-                      (selectionChange)="change([s.id], { language: $event.value })"
-                    >
-                      @for (l of languages(); track l.code) {
-                        <mat-option [value]="l.code">{{ l.name }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field subscriptSizing="dynamic">
-                    <mat-label>{{ t('itemActions.condition') }}</mat-label>
-                    <mat-select
-                      [value]="s.condition ?? null"
-                      (selectionChange)="change([s.id], { condition: $event.value })"
-                    >
-                      @for (c of conditions; track c) {
-                        <mat-option [value]="c">{{ t('itemActions.conditions.' + c) }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-              } @else {
-                <div class="info">
-                  <strong>{{ t('scan.cards.state.choose') }}</strong>
-                  <div class="options">
-                    @for (c of s.alternatives; track c.id) {
-                      <button
-                        type="button"
-                        (click)="change([s.id], { itemId: c.id })"
-                        [attr.aria-label]="c.title + ' ' + (c.detail ?? '')"
-                      >
-                        @if (c.coverUrl) {
-                          <img [src]="c.coverUrl | smallImage" alt="" loading="lazy" />
-                        } @else {
-                          <span class="nocover">{{ c.title }}</span>
-                        }
-                        <small>{{ c.detail }}</small>
-                      </button>
+                  <div class="info">
+                    <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
+                    <small>{{ i.detail }}</small>
+                    @if (!s.sure) {
+                      <small class="doubt">{{ t('scan.cards.reprint') }}</small>
                     }
                   </div>
-                </div>
-              }
-              <div class="acts">
-                <button
-                  mat-icon-button
-                  (click)="other(s)"
-                  [attr.aria-label]="t('scan.cards.other')"
-                >
-                  <mat-icon>search</mat-icon>
-                </button>
-                <button
-                  mat-icon-button
-                  (click)="remove(s)"
-                  [attr.aria-label]="t('scan.review.remove')"
-                >
-                  <mat-icon>delete</mat-icon>
-                </button>
-                @if (s.item) {
+                  <div class="edit">
+                    <mat-form-field subscriptSizing="dynamic">
+                      <mat-label>{{ t('cardLanguage.label') }}</mat-label>
+                      <mat-select
+                        [value]="s.language ?? null"
+                        (selectionChange)="change([s.id], { language: $event.value })"
+                      >
+                        @for (l of languages(); track l.code) {
+                          <mat-option [value]="l.code">{{ l.name }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field subscriptSizing="dynamic">
+                      <mat-label>{{ t('itemActions.condition') }}</mat-label>
+                      <mat-select
+                        [value]="s.condition ?? null"
+                        (selectionChange)="change([s.id], { condition: $event.value })"
+                      >
+                        @for (c of conditions; track c) {
+                          <mat-option [value]="c">{{
+                            t('itemActions.conditions.' + c)
+                          }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                } @else {
+                  <div class="info">
+                    <strong>{{ t('scan.cards.state.choose') }}</strong>
+                    <small>
+                      @if (s.read) {
+                        {{ t('scan.review.read', { text: s.read }) }} ·
+                      }
+                      {{ s.createdAt | date: 'd MMM, HH:mm' : undefined : ui.current() }}
+                    </small>
+                    <hc-card-options
+                      [cards]="s.alternatives"
+                      [disabled]="busy()"
+                      (choose)="change([s.id], { itemId: $event.id })"
+                    />
+                    <button mat-stroked-button class="none-of" (click)="other(s)">
+                      <mat-icon>search</mat-icon>{{ t('scan.review.noneOf') }}
+                    </button>
+                  </div>
+                }
+                <div class="acts">
+                  @if (s.item) {
+                    <button
+                      mat-icon-button
+                      (click)="other(s)"
+                      [attr.aria-label]="t('scan.cards.other')"
+                    >
+                      <mat-icon>search</mat-icon>
+                    </button>
+                  }
                   <button
                     mat-icon-button
-                    (click)="approve([s.id])"
-                    [attr.aria-label]="t('scan.review.ok')"
+                    (click)="remove(s)"
+                    [attr.aria-label]="t('scan.review.remove')"
                   >
-                    <mat-icon>check</mat-icon>
+                    <mat-icon>delete</mat-icon>
                   </button>
-                }
-              </div>
-            </li>
-          }
-        </ul>
+                  @if (s.item) {
+                    <button
+                      mat-icon-button
+                      (click)="approve([s.id])"
+                      [attr.aria-label]="t('scan.review.ok')"
+                    >
+                      <mat-icon>check</mat-icon>
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
         @if (page().length < shown().length) {
           <div class="more">
             <button mat-stroked-button (click)="limit.set(limit() + size)">
@@ -319,28 +345,36 @@ const PAGE = 60;
         min-width: 0;
       }
     }
-    .options {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      max-height: 260px;
-      overflow: hidden auto;
-      padding: 6px 0;
-      button {
-        flex: 0 0 76px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        cursor: pointer;
+    .choosing {
+      align-items: flex-start;
+    }
+    hc-card-options {
+      margin: 4px 0 8px;
+    }
+    .none-of {
+      align-self: flex-start;
+    }
+    hc-phone-camera {
+      display: block;
+      &:not(:empty) {
+        margin: 12px 0;
       }
-      small {
-        font: var(--mat-sys-label-small);
-        overflow-wrap: anywhere;
+    }
+    /* Al lado y siempre a la vista: se va leyendo y revisando a la vez */
+    @media (min-width: 1100px) {
+      .side {
+        display: flex;
+        align-items: flex-start;
+        gap: 24px;
+        > ul {
+          flex: 1;
+          min-width: 0;
+        }
+        hc-phone-camera {
+          order: 1;
+          position: sticky;
+          top: 80px;
+        }
       }
     }
     .acts {
@@ -366,7 +400,7 @@ export class CardReview {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
-  private readonly ui = inject(LanguageService);
+  protected readonly ui = inject(LanguageService);
   private readonly mine = inject(MyItems);
   private readonly preferences = inject(RecordPreferences);
   private readonly sections = inject(HobbySections);
@@ -406,6 +440,9 @@ export class CardReview {
       .map((s) => s.id),
   );
 
+  /** Alguna está ya en la colección; las que faltan por elegir, no. */
+  protected readonly someChosen = computed(() => this.shown().some((x) => x.item));
+
   constructor() {
     keepSignals('scan-review', { filter: this.filter, limit: this.limit });
     void this.preferences.load();
@@ -414,6 +451,30 @@ export class CardReview {
       this.section();
       untracked(() => void this.load());
     });
+    // Lo que se lee con el móvil sale aquí según llega (ADR-361)
+    const news = inject(NotificationService);
+    const first = news.scans();
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    inject(DestroyRef).onDestroy(() => clearTimeout(soon));
+    effect(() => {
+      const scan = news.scans();
+      if (!scan?.added || scan === first || scan.hobby !== untracked(this.hobby)) return;
+      clearTimeout(soon);
+      soon = setTimeout(() => void this.refresh(), 300);
+    });
+  }
+
+  /** Las nuevas, sin tocar lo que se está haciendo. */
+  private async refresh(): Promise<void> {
+    try {
+      const all = await this.api.invoke(listCardScans, {
+        hobby: this.hobby(),
+        section: this.section(),
+      });
+      if (!this.busy()) this.scans.set(all);
+    } catch {
+      // Ya saldrán al volver a entrar
+    }
   }
 
   protected async load(): Promise<void> {

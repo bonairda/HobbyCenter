@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fakeCamera, login, registerVerified } from './support';
+import { fakeCamera, login, memberHeaders, registerVerified } from './support';
 
 /** Abrir sobres leyendo sin parar, su historial (ADR-357) y verlo en otra pantalla a la vez (ADR-358). */
 const CARD = ['R 0284', 'EEE • EN   © 2026 Wizards of the Coast'];
@@ -21,8 +21,16 @@ test('abrir sobres: lee sola, se ve en la otra pantalla y queda en el historial 
   await page.goto('/h/tcg/scan?section=MAGIC');
   await page.getByRole('button', { name: 'Abrir sobres' }).click();
   // Lo que enfoca se ve en la otra pantalla antes de leer ninguna carta (ADR-359)
-  await expect(web.locator('img.camera')).toBeVisible({ timeout: 15_000 });
+  await expect(web.locator('.camera')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: /Se ve en otra pantalla/ })).toBeVisible();
+  // Y enseguida, en vídeo: los dos dispositivos se conectan directamente (ADR-362)
+  const film = web.locator('video.camera');
+  await expect(film).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(() => film.evaluate((v: HTMLVideoElement) => v.videoWidth > 0 && v.currentTime > 1), {
+      timeout: 15_000,
+    })
+    .toBe(true);
   // Sin tocar nada más
   await expect(page.locator('.opening')).toContainText('1 carta', { timeout: 45_000 });
   await expect(page.locator('.opening')).toContainText('Sobre 1');
@@ -34,7 +42,7 @@ test('abrir sobres: lee sola, se ve en la otra pantalla y queda en el historial 
 
   // Se quita desde el móvil, y las cartas siguen llegando
   await page.getByRole('button', { name: /Se ve en otra pantalla/ }).click();
-  await expect(web.locator('img.camera')).toHaveCount(0, { timeout: 10_000 });
+  await expect(web.locator('.camera')).toHaveCount(0, { timeout: 10_000 });
   await expect(web.locator('.last')).toBeVisible();
 
   await page.getByRole('button', { name: 'Otro sobre' }).click();
@@ -96,4 +104,86 @@ test('el QR ofrece abrir la app en Android y en lo demás sigue en la web (ADR-3
   // Nunca a otra web
   await page.goto('/open?to=' + encodeURIComponent('//example.com'));
   await expect(page).toHaveURL(/localhost/);
+});
+
+test('con dudas, las posibles salen con sus datos, y al lado la cámara del móvil @mobile', async ({
+  page,
+  request,
+  browser,
+}) => {
+  const account = await registerVerified(request);
+  const headers = await memberHeaders(request, account);
+  const found = await (
+    await request.get('/api/v1/items?hobby=tcg&q=Carta%20MAGIC%20E2E&size=6', { headers })
+  ).json();
+  const ids = found.content.map((i: { id: string }) => i.id);
+  expect(ids.length).toBeGreaterThan(0);
+  const saved = await request.post('/api/v1/me/scans', {
+    headers,
+    data: { id: crypto.randomUUID(), alternatives: ids, sure: false, read: 'Carta MAGIC · 284' },
+  });
+  expect(saved.ok()).toBeTruthy();
+
+  await login(page, account);
+  await page.goto('/h/tcg/scan/review?section=MAGIC');
+  const options = page.locator('hc-card-options li');
+  await expect(options).toHaveCount(ids.length);
+  await expect(options.first()).toContainText(found.content[0].title);
+  await expect(page.getByText('Leído en la tuya: Carta MAGIC · 284')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  if (test.info().project.name === 'desktop') {
+    const other = await browser.newContext({ locale: 'es-ES' });
+    const phone = await other.newPage();
+    await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+    await login(phone, account);
+    await phone.goto('/h/tcg/scan?section=MAGIC');
+    await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+    await expect(page.locator('hc-phone-camera .camera')).toBeVisible({ timeout: 15_000 });
+    // La que lee el móvil sale sin recargar
+    await expect(
+      page.locator('main li:not(.choosing) > .info > a', { hasText: 'Carta MAGIC E2E' }),
+    ).toBeVisible({ timeout: 45_000 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/review-desktop.png' });
+    await page.goto('/h/tcg/scan?section=MAGIC');
+    await expect(page.locator('hc-phone-camera .camera')).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/scan-desktop.png' });
+    await other.close();
+    await page.goto('/h/tcg/scan/review?section=MAGIC');
+  } else {
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/review-mobile.png' });
+  }
+  await options.first().locator('.card').click();
+  await expect(options).toHaveCount(0);
+});
+
+test('si no se pueden conectar, la cámara se ve imagen a imagen (ADR-359)', async ({
+  page,
+  request,
+  browser,
+}) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  const other = await browser.newContext({ locale: 'es-ES' });
+  const phone = await other.newPage();
+  await phone.addInitScript(() => Reflect.deleteProperty(window, 'RTCPeerConnection'));
+  await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+  await login(phone, account);
+  await phone.goto('/h/tcg/scan?section=MAGIC');
+  await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+  const image = page.locator('img.camera');
+  await expect(image).toBeVisible({ timeout: 15_000 });
+  const first = await image.getAttribute('src');
+  await expect(image).not.toHaveAttribute('src', first!);
+  // Al cerrar la cámara desaparece
+  await phone.getByRole('button', { name: 'Terminar' }).click();
+  await phone.goto('/h/tcg?section=MAGIC');
+  await expect(image).toHaveCount(0, { timeout: 10_000 });
+  await other.close();
 });

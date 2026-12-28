@@ -130,7 +130,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 				SELECT item_id, language, currency, cents, noted_on FROM card_language_prices WHERE user_id = :u ORDER BY noted_on
 				""").param("u", userId).query().listOfRows());
 		data.put("cardScans", jdbc.sql("""
-				SELECT item_id, language, condition, sure, created_at FROM card_scans WHERE user_id = :u ORDER BY created_at
+				SELECT item_id, language, condition, sure, read_text, created_at FROM card_scans WHERE user_id = :u ORDER BY created_at
 				""").param("u", userId).query().listOfRows());
 		data.put("scanSessions", jdbc.sql("""
 				SELECT s.name, s.opening, s.cost_cents, s.started_at, c.pack, c.item_id, c.language, c.value_cents, c.created_at

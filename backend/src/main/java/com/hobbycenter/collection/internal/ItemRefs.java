@@ -68,6 +68,23 @@ class ItemRefs {
 		return out;
 	}
 
+	/** El nombre de la opción que tiene en ese atributo; null si no tiene. */
+	String label(ItemSummary item, String attribute) {
+		Object value = item.attributes() == null ? null : item.attributes().get(attribute);
+		if (value == null) {
+			return null;
+		}
+		return catalog.publishedSchema(item.contentTypeId())
+			.stream()
+			.flatMap(schema -> schema.attributes().stream())
+			.filter(def -> def.key().equals(attribute) && def.options() != null)
+			.flatMap(def -> def.options().stream())
+			.filter(o -> o.value().equals(value))
+			.map(o -> I18n.resolve(o.label()))
+			.findFirst()
+			.orElse(null);
+	}
+
 	private static List<String> values(Object raw) {
 		return switch (raw) {
 			case null -> List.of();

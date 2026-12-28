@@ -3517,6 +3517,7 @@
     }
   },
   "scan": {
+    "zoom": "Ampliar {{title}}",
     "packs": {
       "open": "Abrir sobres",
       "pack": "Sobre {{n}}",
@@ -3661,6 +3662,8 @@
       }
     },
     "review": {
+      "read": "Leído en la tuya: {{text}}",
+      "noneOf": "No es ninguna",
       "title": "Revisar lo escaneado",
       "lead": "Ya están en tu colección. Corrige el idioma o la edición si hace falta y dalas por buenas.",
       "empty": "No queda ninguna carta por revisar.",

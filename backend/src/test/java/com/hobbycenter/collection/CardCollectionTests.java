@@ -119,9 +119,17 @@ class CardCollectionTests {
 
 		// Con dudas no entra en la colección hasta elegirla
 		assertThat(send(ana, "POST", "/me/scans",
-				"{\"id\":\"%s\",\"alternatives\":[\"%s\",\"%s\"],\"sure\":false}".formatted(doubt, b, a))).bodyJson().satisfies(json -> {
+				"{\"id\":\"%s\",\"alternatives\":[\"%s\",\"%s\"],\"sure\":false,\"read\":\"Parecida · 12\",\"session\":{\"id\":\"%s\"}}"
+					.formatted(doubt, b, a, doubt))).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.item").isNull();
 			assertThat(json).extractingPath("$.alternatives[0].id").isEqualTo(b.toString());
+			assertThat(json).extractingPath("$.alternatives[0].title").isEqualTo("Parecida");
+			assertThat(json).extractingPath("$.read").isEqualTo("Parecida · 12");
+		});
+		// También queda en el historial, aunque falte decir cuál es
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + doubt, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.cards").asArray().hasSize(1);
+			assertThat(json).extractingPath("$.cards[0].item").isNull();
 		});
 		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(false);
 		send(ana, "POST", "/me/scans/reviewed", "{\"ids\":[\"%s\"]}".formatted(doubt));

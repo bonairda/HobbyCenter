@@ -24,9 +24,9 @@ class CameraRelayTests {
 
 	@Test
 	void stopsWhenNobodyAsksForTheNextOne() {
-		assertThat(relay.put(ana, new byte[1])).isFalse();
+		assertThat(relay.put(ana, new byte[1]).watching()).isFalse();
 		var first = relay.next(ana, 0);
-		assertThat(relay.put(ana, new byte[] { 1 })).isTrue();
+		assertThat(relay.put(ana, new byte[] { 1 }).watching()).isTrue();
 		assertThat(((ResponseEntity<?>) first.getResult()).getBody()).isEqualTo(new byte[] { 1 });
 		// Seguir mirando no vuelve a avisar al móvil
 		now.addAndGet(1_000);
@@ -38,11 +38,29 @@ class CameraRelayTests {
 		// La que ya hay se da al momento, si es reciente
 		assertThat(relay.next(ana, 1).hasResult()).isTrue();
 		now.addAndGet(5_000);
-		assertThat(relay.put(ana, new byte[] { 3 })).isFalse();
+		assertThat(relay.put(ana, new byte[] { 3 }).watching()).isFalse();
 		assertThat(relay.watched(ana)).isFalse();
 		relay.forget();
 		assertThat(relay.next(ana, 2).hasResult()).isFalse();
 		verify(stream, times(2)).camera(ana);
+	}
+
+	@Test
+	void theVideoCallReachesThePhoneOnceAndTheAnswerComesBack() {
+		var offer = new CameraRelay.CameraCall(UUID.randomUUID(), "v=0 offer");
+		assertThat(((ResponseEntity<?>) relay.call(ana, offer).getResult()).getStatusCode().value()).isEqualTo(204);
+		relay.next(ana, 0);
+		var answer = relay.call(ana, offer);
+		assertThat(answer.hasResult()).isFalse();
+		assertThat(relay.put(UUID.randomUUID(), new byte[1]).calls()).isEmpty();
+		assertThat(relay.put(ana, new byte[1]).calls()).containsExactly(offer);
+		assertThat(relay.put(ana, new byte[1]).calls()).isEmpty();
+		// La de otra persona no se puede contestar
+		relay.answer(UUID.randomUUID(), new CameraRelay.CameraCall(offer.id(), "v=0 no"));
+		assertThat(answer.hasResult()).isFalse();
+		var reply = new CameraRelay.CameraCall(offer.id(), "v=0 answer");
+		relay.answer(ana, reply);
+		assertThat(((ResponseEntity<?>) answer.getResult()).getBody()).isEqualTo(reply);
 	}
 
 	@Test
