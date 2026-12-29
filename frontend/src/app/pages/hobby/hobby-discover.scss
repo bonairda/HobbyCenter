@@ -126,6 +126,9 @@ strong {
 }
 small {
   color: var(--mat-sys-on-surface-variant);
+  b {
+    font-weight: 500;
+  }
 }
 .row:hover strong,
 .news a:hover strong {

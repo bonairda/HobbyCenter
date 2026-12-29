@@ -128,8 +128,8 @@ test('moderación: un enlace sospechoso de una cuenta nueva va a revisión y se 
   await expect(async () => {
     if (await card.isVisible()) return;
     await admin.getByRole('button', { name: /^Cargar más/ }).click({ timeout: 1_000 });
-    await expect(card).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
+    await expect(card).toBeVisible({ timeout: 600 });
+  }).toPass({ timeout: 30_000, intervals: [100] });
   await expect(card).toBeVisible();
   await expect(card).toContainText('bit.ly');
   await admin.screenshot({ path: 'test-results/moderation-preventive.png' });

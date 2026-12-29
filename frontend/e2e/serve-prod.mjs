@@ -71,6 +71,8 @@ createServer(async (req, res) => {
       },
     );
     upstream.on('error', () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
+    // Quien deja de escuchar corta también con el backend, como Caddy
+    res.on('close', () => upstream.destroy());
     req.pipe(upstream);
     return;
   }

@@ -4015,3 +4015,20 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Si no da para más, baja la nitidez antes que la fluidez.
   - Tres segundos sin una imagen nueva, o el móvil en segundo plano, y el ordenador dice «Cámara no conectada». Al volver, se conecta sola.
 - **Consecuencias:** al pasar el ratón por el vídeo sale cómo va («30 fps · H264», y lo que lo frena, si algo lo frena).
+
+### ADR-366 · Si no hay conexión directa, el vídeo pasa por el servidor <a id="adr-366"></a>
+
+- **Contexto:** la conexión directa ([ADR-362](#adr-362)) no siempre se consigue: el móvil entra por la dirección pública, un cortafuegos la corta o están en redes distintas. Quedaban las imágenes sueltas: cada una espera la ida y vuelta de la anterior, y por internet salían 4 o 5 por segundo. Además, si se perdía el aviso del servidor, el móvil dejaba de enviar con la cámara encendida, y el ordenador decía «Cámara no conectada».
+- **Decisión:**
+  - El móvil comprime lo que se ve (WebCodecs: H.264, o VP8 si no puede) y lo envía a trozos de unos 60 ms, hasta cuatro a la vez. El servidor los ordena y los pasa a quien mira por una respuesta que no termina. Solo están en memoria, nunca se guardan.
+  - El ordenador enseña cada imagen a su hora, con el retraso justo para que vayan seguidas. La calidad se ajusta sola a lo que da la red.
+  - Se empieza por el servidor y se prueba también la directa: si se consigue, se pasa a ella. Las imágenes sueltas quedan para los navegadores sin WebCodecs.
+  - Con la cámara encendida, el móvil pregunta cada 4 s si alguien mira: ya no depende del aviso.
+- **Descartado:** un servidor TURN (otro servicio y otro puerto abierto en casa) y WebSocket (otra dependencia para lo mismo).
+- **Consecuencias:** el vídeo sí pasa ahora por el servidor propio. Al pasar el ratón por él pone «server» si va por ahí, y el registro del servidor dice cuánto duró y cuánto ocupaba, sin decir de quién. Con varias instancias, los dos dispositivos tienen que caer en la misma, como hasta ahora.
+
+### ADR-367 · Cada noticia cita su fuente <a id="adr-367"></a>
+
+- **Contexto:** el nombre de la fuente salía en pequeño junto a la fecha, sin decir qué era.
+- **Decisión:** en todos los sitios pone «Fuente: …». En la página de noticias y en la ficha de un item enlaza a la noticia original; en el dashboard y en el inicio del hobby, donde toda la tarjeta ya es ese enlace, va en el texto.
+- **Consecuencias:** una pantalla nueva con noticias la cita igual (`news.source`).

@@ -140,7 +140,7 @@ const RAIL = 14;
                 <span>
                   <strong>{{ n.title }}</strong>
                   <small
-                    >{{ n.source }} ·
+                    >{{ t('news.source') }}: <b>{{ n.source }}</b> ·
                     {{ n.publishedAt | date: 'mediumDate' : undefined : language.current() }}</small
                   >
                 </span>

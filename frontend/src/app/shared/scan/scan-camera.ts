@@ -305,6 +305,7 @@ export class ScanCamera {
     const short = Math.min(video.videoWidth, video.videoHeight);
     return {
       track,
+      picture: () => this.video,
       scale: Math.max(1, short / (this.quality.saver() ? VIDEO_WIDTH / 2 : VIDEO_WIDTH)),
       overlay: () => {
         const crop = this.crop();

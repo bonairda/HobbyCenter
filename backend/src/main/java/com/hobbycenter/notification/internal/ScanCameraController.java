@@ -3,7 +3,9 @@ package com.hobbycenter.notification.internal;
 import java.io.IOException;
 import java.util.UUID;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.async.DeferredResult;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
 
+import com.hobbycenter.notification.internal.CameraFilm.FilmState;
 import com.hobbycenter.notification.internal.CameraRelay.CameraCall;
 import com.hobbycenter.notification.internal.CameraRelay.CameraStatus;
 import com.hobbycenter.notification.internal.CameraRelay.CameraVisit;
@@ -43,8 +47,11 @@ class ScanCameraController {
 
 	private final CameraRelay relay;
 
-	ScanCameraController(CameraRelay relay) {
+	private final CameraFilm film;
+
+	ScanCameraController(CameraRelay relay, CameraFilm film) {
 		this.relay = relay;
+		this.film = film;
 	}
 
 	@GetMapping
@@ -70,7 +77,29 @@ class ScanCameraController {
 		if (jpeg.length > CameraRelay.MAX_BYTES || jpeg.length < 3 || (jpeg[0] & 0xff) != 0xff || (jpeg[1] & 0xff) != 0xd8) {
 			throw ApiException.badRequest("validation", "JPEG up to " + CameraRelay.MAX_BYTES + " bytes");
 		}
-		return relay.put(CurrentUser.id(), jpeg);
+		UUID userId = CurrentUser.id();
+		return relay.put(userId, jpeg).withFilm(new FilmState(film.wanted(userId), true));
+	}
+
+	/** El vídeo según llega del móvil, cuando los dos no se pueden conectar directamente (ADR-366). */
+	@GetMapping("/stream/film")
+	ResponseEntity<ResponseBodyEmitter> watchScanCameraFilm() {
+		return ResponseEntity.ok()
+			.contentType(MediaType.APPLICATION_OCTET_STREAM)
+			.cacheControl(CacheControl.noStore())
+			.body(film.open(CurrentUser.id()));
+	}
+
+	@PostMapping(value = "/stream/film", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+	CameraWatch sendScanCameraFilm(@RequestParam("film") UUID id, @RequestParam long n,
+			@RequestParam(defaultValue = "false") boolean key, HttpServletRequest request) throws IOException {
+		byte[] bytes = request.getInputStream().readNBytes(CameraFilm.MAX_BYTES + 1);
+		if (bytes.length > CameraFilm.MAX_BYTES || bytes.length == 0 || n < 0) {
+			throw ApiException.badRequest("validation", "Up to " + CameraFilm.MAX_BYTES + " bytes");
+		}
+		UUID userId = CurrentUser.id();
+		FilmState state = film.put(userId, id, n, key, bytes);
+		return state.wanted() ? relay.filming(userId).withFilm(state) : CameraWatch.NOBODY;
 	}
 
 	/** Cómo llegar a un dispositivo (SDP de WebRTC): solo pasa de uno a otro, no se guarda. */

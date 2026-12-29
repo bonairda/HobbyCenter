@@ -479,6 +479,11 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.35.5
+
+- La cámara del móvil se ve en vídeo aunque los dos no estén en la misma red ([ADR-366](08-registro-decisiones.md#adr-366)).
+- Las noticias dicen «Fuente: …» en todos los sitios ([ADR-367](08-registro-decisiones.md#adr-367)).
+
 ### 0.35.4
 
 - Donde se veía la cámara del móvil, «Cámara no conectada» si se para ([ADR-365](08-registro-decisiones.md#adr-365)).
