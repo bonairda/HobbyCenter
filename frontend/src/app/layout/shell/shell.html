@@ -232,6 +232,10 @@
           <mat-icon aria-hidden="true">hub</mat-icon>
           <span class="shell__brand-name">HobbyCenter</span>
         </a>
+        <!-- El juego de cartas elegido (ADR-369) -->
+        @if (tabsHobby(); as h) {
+          <hc-section-switch [hobby]="h" />
+        }
         <span class="shell__spacer"></span>
         @if (!isMobile() && auth.isAuthenticated()) {
           <!-- El buscador (con su autocompletado) se carga aparte cuando el navegador está libre (ADR-109) -->
@@ -479,8 +483,13 @@
         @if (hobbyColor) {
           <div class="shell__hobby-band" aria-hidden="true"></div>
         }
-        @if (tabsHobby(); as h) {
-          <hc-hobby-tabs [hobby]="h" />
+        @if (!isMobile() && tabsHobby(); as h) {
+          <!-- Aparte: el móvil no las lleva. El hueco, ya puesto, para que la página no salte -->
+          @defer (on immediate) {
+            <hc-hobby-tabs [hobby]="h" />
+          } @placeholder {
+            <div class="shell__tabs-gap"></div>
+          }
         }
         <router-outlet />
       </main>

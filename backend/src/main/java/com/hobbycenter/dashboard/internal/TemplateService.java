@@ -82,7 +82,7 @@ class TemplateService {
 	static List<Slot> slots(Dashboard dashboard) {
 		return dashboard.getWidgets()
 			.stream()
-			.map(w -> new Slot(w.getWidgetCode(), w.getW(), w.getH(),
+			.map(w -> new Slot(w.getWidgetCode(),
 					w.getWidgetCode().equals("NOTE") ? Map.of() : w.getConfig()))
 			.toList();
 	}

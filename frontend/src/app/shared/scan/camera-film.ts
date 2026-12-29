@@ -9,11 +9,12 @@ import { uuid } from './uuid';
  */
 
 const FPS = 30;
-/** Lado corto de lo que se envía, como mucho. */
+/** Lado corto de lo que se envía si nadie pide otro (ADR-371). */
 const SHORT = 480;
-const START_BITRATE = 900_000;
 const MIN_BITRATE = 200_000;
-const MAX_BITRATE = 1_500_000;
+/** Bits por segundo, como mucho, según el lado corto; se empieza a algo más de la mitad. */
+const most = (short: number) =>
+  short > 720 ? 4_000_000 : short > 480 ? 2_500_000 : short > 360 ? 1_500_000 : 700_000;
 /** Envíos a la vez, y cada cuánto sale lo que haya. */
 const IN_FLIGHT = 4;
 const SEND_MS = 60;
@@ -110,16 +111,24 @@ const round16 = (n: number) => Math.max(160, Math.round(n / 16) * 16);
 const broken = new Set<string>();
 const named = (c: VideoEncoderConfig) => `${c.codec} ${c.hardwareAcceleration ?? 'any'}`;
 
-async function encoding(width: number, height: number): Promise<VideoEncoderConfig | null> {
+/** H.264 con el nivel que pide ese tamaño: el 3.1 llega a 1280×720. */
+const h264For = (width: number, height: number) =>
+  (width * height) / 256 > 3600 ? 'avc1.42e028' : 'avc1.42e01f';
+
+async function encoding(
+  width: number,
+  height: number,
+  bitrate: number,
+): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === 'undefined') return null;
   const base = {
     width,
     height,
-    bitrate: START_BITRATE,
+    bitrate,
     framerate: FPS,
     latencyMode: 'realtime' as const,
   };
-  const h264 = { ...base, codec: 'avc1.42e01f', avc: { format: 'annexb' as const } };
+  const h264 = { ...base, codec: h264For(width, height), avc: { format: 'annexb' as const } };
   // Con chip, si lo hay: el procesador ya lee la carta
   const options: VideoEncoderConfig[] = [
     { ...h264, hardwareAcceleration: 'prefer-hardware' },
@@ -145,7 +154,8 @@ export async function sendFilm(
   post: (
     query: string,
     bytes: Uint8Array<ArrayBuffer>,
-  ) => Promise<{ wanted: boolean; key: boolean } | null>,
+  ) => Promise<{ wanted: boolean; key: boolean; lines?: number } | null>,
+  lines = 0,
 ): Promise<string> {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { alpha: false });
@@ -154,12 +164,15 @@ export async function sendFilm(
     if (!video) return null;
     const { crop } = film.overlay();
     const [w, h] = [crop.w * video.videoWidth, crop.h * video.videoHeight];
-    const scale = Math.min(1, SHORT / Math.min(w, h), 1 / film.scale);
+    // Sin pedir nada, lo mismo que se enviaría directamente si es menos
+    const short = lines || Math.min(SHORT, (film.lines * Math.min(w, h)) / film.short);
+    const scale = Math.min(1, short / Math.min(w, h));
     return { w: round16(w * scale), h: round16(h * scale) };
   };
+  const top = () => most(lines || SHORT);
   const first = size();
   if (!first) return 'no picture';
-  let config = await encoding(first.w, first.h);
+  let config = await encoding(first.w, first.h, top() * 0.6);
   if (!config || !context) return 'none';
   const name = named(config);
   const started = performance.now();
@@ -208,6 +221,21 @@ export async function sendFilm(
   canvas.width = config.width;
   canvas.height = config.height;
 
+  /** Otra resolución, si este móvil puede con ella. */
+  let asked = lines;
+  const ask = async (next: number) => {
+    asked = next;
+    const before = lines;
+    lines = next;
+    const to = size();
+    lines = before;
+    if (!to) return;
+    const codec = config!.codec === 'vp8' ? 'vp8' : h264For(to.w, to.h);
+    const trial = { ...config!, codec, width: to.w, height: to.h, bitrate: most(next || SHORT) };
+    const ok = await VideoEncoder.isConfigSupported(trial).catch(() => null);
+    if (ok?.supported && asked === next) lines = next;
+  };
+
   const restart = () => {
     id = uuid();
     n = 0;
@@ -233,6 +261,7 @@ export async function sendFilm(
           failed = 0;
           if (!said.wanted) over = true;
           if (said.key && mine === id) wantKey = true;
+          if (said.lines !== undefined && said.lines !== asked) void ask(said.lines);
         } else if (mine === id) {
           // Falta un trozo: se empieza otra vez desde una imagen completa
           if (++failed >= TRIES) {
@@ -252,8 +281,8 @@ export async function sendFilm(
       skipped > 2
         ? Math.max(MIN_BITRATE, now * 0.6)
         : calm >= 4
-          ? Math.min(MAX_BITRATE, now * 1.3)
-          : now;
+          ? Math.min(top(), now * 1.3)
+          : Math.min(top(), now);
     skipped = 0;
     if (next === now || encoder.state !== 'configured') return;
     calm = 0;
@@ -274,10 +303,13 @@ export async function sendFilm(
     lastAt = now;
     const to = size()!;
     if (to.w !== canvas.width || to.h !== canvas.height) {
-      // Se ha girado el móvil
+      // Se ha girado el móvil, o se ha pedido otra resolución
+      const bigger = to.w * to.h > canvas.width * canvas.height * 1.2;
       canvas.width = to.w;
       canvas.height = to.h;
-      encoder.configure((config = { ...config!, width: to.w, height: to.h }));
+      const codec = config!.codec === 'vp8' ? 'vp8' : h264For(to.w, to.h);
+      const bitrate = Math.round(bigger ? top() * 0.6 : Math.min(top(), config!.bitrate!));
+      encoder.configure((config = { ...config!, codec, bitrate, width: to.w, height: to.h }));
       wantKey = true;
       keyAt = -Infinity;
     }
@@ -403,7 +435,9 @@ export async function playFilm(
   let gone = setTimeout(() => stop.abort(), GONE_MS * 2);
   const check = setInterval(() => {
     const name = /^avc/.test(codec) ? 'H264' : codec.toUpperCase();
-    health.set(`${frames} fps · ${name} · ${Math.round((bytes * 8) / 1000)} kb/s · server`);
+    const rate = Math.round((bytes * 8) / 1000);
+    const size = `${canvas.width}×${canvas.height}`;
+    health.set(`${frames} fps · ${name} · ${rate} kb/s · server · ${size}`);
     frames = bytes = 0;
   }, 1000);
   const hidden = () => {

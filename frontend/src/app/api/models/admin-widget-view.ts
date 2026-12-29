@@ -7,10 +7,6 @@ export interface AdminWidgetView {
   configSchema: {
 [key: string]: any;
 };
-  defaultH: number;
-  defaultW: number;
-  minH: number;
-  minW: number;
   moduleCode?: string;
   name: {
 [key: string]: string;

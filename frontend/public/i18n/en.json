@@ -1211,8 +1211,6 @@
       "templatesLead": "System templates and the ones shared by users. Hiding one removes it from the listing.",
       "noModule": "no module",
       "name": "Name",
-      "defaultSize": "Size",
-      "minSize": "Minimum",
       "feature": "Required feature",
       "active": "Active",
       "code": "Code",
@@ -1226,11 +1224,7 @@
       "radius": "Corners (px)",
       "filledHeader": "Coloured header",
       "pendingReview": "Pending review",
-      "approve": "Approve",
-      "defaultSizeCols": "Size: columns",
-      "defaultSizeRows": "Size: rows",
-      "minSizeCols": "Minimum: columns",
-      "minSizeRows": "Minimum: rows"
+      "approve": "Approve"
     },
     "integrations": {
       "title": "Integrations",
@@ -2679,11 +2673,10 @@
     "save": "Save",
     "saved": "Dashboard saved",
     "addWidget": "Add widget",
-    "dragHint": "Drag the cards to reorder them; each one takes the first free slot.",
+    "dragHint": "Drag the cards to reorder them.",
+    "more": "Show more",
+    "less": "Show less",
     "drag": "Drag",
-    "size": "Size",
-    "width": "Width",
-    "height": "Height",
     "configure": "Options",
     "remove": "Remove",
     "emptyEditor": "Add widgets with the button above.",
@@ -3545,6 +3538,23 @@
       "name": "Name",
       "unknown": "Pick which one it is",
       "deleteConfirm": "Delete this scan from the history? The cards stay in your collection."
+    },
+    "look": {
+      "title": "How the camera looks",
+      "smaller": "Smaller",
+      "bigger": "Bigger",
+      "turn": "Rotate",
+      "mirror": "Mirror",
+      "zoom": "Zoom in",
+      "quality": "Resolution",
+      "full": "Full screen",
+      "exitFull": "Exit full screen",
+      "lines": {
+        "0": "Automatic",
+        "360": "Data saver (360p)",
+        "720": "High (720p)",
+        "1080": "Maximum (1080p)"
+      }
     },
     "live": {
       "stopCamera": "Shown on another screen: stop showing it",

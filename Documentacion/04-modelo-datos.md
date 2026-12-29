@@ -94,7 +94,7 @@ Implementado en `V5__configuration.sql`. Las referencias a módulos, permisos y 
 
 **menu_items** [F3] *[A]* — `id`, `parent_id FK self` (un nivel), `scope` (`MAIN, HOBBY, USER, ADMIN`), `audience` (`ALL, ANONYMOUS, AUTHENTICATED`), `hobby_id null` (solo HOBBY; null = todos los hobbies), `label_i18n`, `icon`, `route varchar(200)` (interna; plantillas `:hobby`, `:username`), `required_module` (FK modules.code), `required_permission varchar(100)`, `required_feature varchar(100)`, `sort_order`, `visible bool`. Seed: el menú por defecto de [06](06-navegacion-y-pantallas.md#menú-por-defecto-seed).
 
-**widget_definitions** [F3, se usa en F6] — `id`, `code` único, `name_i18n`, `module_code null`, `required_feature null`, `config_schema jsonb`, `default_w`, `default_h`, `min_w`, `min_h`, `active`.
+**widget_definitions** [F3, se usa en F6] — `id`, `code` único, `name_i18n`, `module_code null`, `required_feature null`, `config_schema jsonb`, `active`.
 
 **themes** [F3, se usa en F6] — `id`, `code` único, `name_i18n`, `tokens jsonb`, `required_feature null`, `active`.
 
@@ -188,8 +188,8 @@ Configuración del módulo `TRACKING`: cada estado de `states` admite `types` y 
 ## Dashboard <a id="dashboard"></a>
 
 **dashboards** [F6] *[A][D][V]* — `user_id`, `name varchar(80)`, `hobby_id null`, `is_default bool` (único por usuario entre los no borrados), `visibility` (`PRIVATE, PUBLIC`), `template_id null`, `theme_code null` (null = predeterminado), `copied_from null` (el panel ajeno del que es copia; único por usuario entre los no borrados, [ADR-263](08-registro-decisiones.md#adr-263)).
-**dashboard_widgets** [F6] — `id`, `dashboard_id FK` (cascade), `widget_code varchar(50)`, `position int` (orden), `x` (0–11), `y`, `w` (1–12), `h` (1–6), `config jsonb`. `x, y` los calcula el servidor a partir del orden ([ADR-039](08-registro-decisiones.md#adr-039)).
-**dashboard_templates** [F6] *[A]* — `code varchar(50) null único` (plantillas del sistema: `HOME`, `COLLECTOR`), `name_i18n`, `description_i18n`, `hobby_id null`, `layout jsonb` (`[{widget, w, h, config}]` en orden de colocación), `is_public bool`, `author_user_id null`.
+**dashboard_widgets** [F6] — `id`, `dashboard_id FK` (cascade), `widget_code varchar(50)`, `position int` (orden), `config jsonb`. Sin tamaño ni sitio: los calcula la web según los datos ([ADR-370](08-registro-decisiones.md#adr-370)).
+**dashboard_templates** [F6] *[A]* — `code varchar(50) null único` (plantillas del sistema: `HOME`, `COLLECTOR`), `name_i18n`, `description_i18n`, `hobby_id null`, `layout jsonb` (`[{widget, config}]` en orden), `is_public bool`, `author_user_id null`.
 
 > Usuarios, hobbies, widgets y temas se referencian sin FK (son tablas de otros módulos, [ADR-032](08-registro-decisiones.md#adr-032)); widgets y temas por código, que es estable.
 > V9 siembra los widgets de la Fase 6 en `widget_definitions` (`config_schema`: `{clave: {type: integer|string|text, min, max, default}}`), los temas `DEFAULT`, `OCEAN`, `FOREST`, `SUNSET`, `BERRY` (`tokens.accent`), las plantillas `HOME` y `COLLECTOR`, y las entradas de menú USER «Dashboards» y ADMIN «Widgets y temas».
@@ -626,7 +626,7 @@ Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo
 ## 0.28.16 (V126 y V127)
 
 - `backup_runs` (`kind` `DATABASE` o `FILES`, `finished_at`, `late_checks`): la última copia buena, que escribe `home-backup.sh` ([ADR-252](08-registro-decisiones.md#adr-252)).
-- `widget_definitions.min_h` pasa a 1 en todos ([ADR-253](08-registro-decisiones.md#adr-253)).
+- `widget_definitions.min_h` pasa a 1 en todos ([ADR-253](08-registro-decisiones.md#adr-253)); la V171 la borra.
 
 ## 0.28.23 (V134)
 
@@ -719,3 +719,7 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 
 - **scan_sessions** (Collection, [ADR-357](08-registro-decisiones.md#adr-357)) — `id` (lo pone el dispositivo), `user_id`, `hobby_id`, `section`, `opening` (sobres o cartas sueltas), `name`, `cost_cents` (euros), `started_at`, `last_at`.
 - **scan_session_cards** — `id` (el mismo que en `card_scans`), `session_id` (se borra con ella), `item_id` (null si falta elegir cuál es), `pack`, `language`, `value_cents` (lo que valía al salir), `created_at`. Las dos son datos personales: se exportan y se borran con la cuenta. Al fusionar dos items, pasan al que queda.
+
+### 0.36.0 (V171)
+
+- **dashboard_widgets** — sin `x`, `y`, `w`, `h`; **widget_definitions** — sin `default_w`, `default_h`, `min_w`, `min_h`; las plantillas, sin tamaños ([ADR-370](08-registro-decisiones.md#adr-370)).

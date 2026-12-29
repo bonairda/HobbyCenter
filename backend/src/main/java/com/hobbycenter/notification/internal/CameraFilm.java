@@ -40,9 +40,14 @@ class CameraFilm {
 
 	private static final int MAX_VIEWERS = 5;
 
-	/** Quien envía: {@code wanted}, si alguien mira; {@code key}, si hace falta una imagen completa. */
-	record FilmState(boolean wanted, boolean key) {
+	/**
+	 * Quien envía: {@code wanted}, si alguien mira; {@code key}, si hace falta una imagen completa; {@code lines},
+	 * con cuánta resolución (0, la que decida el móvil; ADR-371).
+	 */
+	record FilmState(boolean wanted, boolean key, int lines) {
 	}
+
+	private static final FilmState NOBODY = new FilmState(false, false, 0);
 
 	/** Una pantalla que mira. */
 	static final class Viewer {
@@ -67,6 +72,8 @@ class CameraFilm {
 		private UUID before;
 
 		private long next;
+
+		private int lines;
 
 	}
 
@@ -129,8 +136,25 @@ class CameraFilm {
 		});
 	}
 
-	boolean wanted(UUID userId) {
-		return channels.containsKey(userId);
+	/** Lo que hay que contestar al móvil aunque aún no haya enviado vídeo. */
+	FilmState state(UUID userId) {
+		Channel c = channels.get(userId);
+		if (c == null) {
+			return NOBODY;
+		}
+		synchronized (c) {
+			return new FilmState(true, true, c.lines);
+		}
+	}
+
+	/** La resolución que pide quien mira; con varias pantallas, la última en pedirla. */
+	void lines(UUID userId, int lines) {
+		Channel c = channels.get(userId);
+		if (c != null) {
+			synchronized (c) {
+				c.lines = lines;
+			}
+		}
 	}
 
 	/**
@@ -140,7 +164,7 @@ class CameraFilm {
 	FilmState put(UUID userId, UUID film, long n, boolean key, byte[] bytes) {
 		Channel c = channels.get(userId);
 		if (c == null) {
-			return new FilmState(false, false);
+			return NOBODY;
 		}
 		synchronized (c) {
 			if (!film.equals(c.film)) {
@@ -191,7 +215,7 @@ class CameraFilm {
 	}
 
 	private static FilmState state(Channel c) {
-		return new FilmState(!c.viewers.isEmpty(), c.viewers.stream().anyMatch(v -> !v.synced));
+		return new FilmState(!c.viewers.isEmpty(), c.viewers.stream().anyMatch(v -> !v.synced), c.lines);
 	}
 
 }

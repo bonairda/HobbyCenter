@@ -37,7 +37,7 @@ class DashboardTemplate {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	/** Un widget de la plantilla, en orden de colocación. */
-	record Slot(String widget, int w, int h, Map<String, Object> config) {
+	record Slot(String widget, Map<String, Object> config) {
 	}
 
 	@Id

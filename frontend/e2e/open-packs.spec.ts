@@ -195,6 +195,92 @@ test('si no se pueden conectar directamente, el vídeo pasa por el servidor (ADR
   await other.close();
 });
 
+for (const way of ['directa', 'por el servidor'])
+  test(
+    'la cámara se ve en el ordenador como uno quiera, ' + way + ' (ADR-371)',
+    async ({ page, request, browser }) => {
+      const account = await registerVerified(request);
+      await page.setViewportSize({ width: 1280, height: 1000 });
+      await login(page, account);
+      await page.goto('/h/tcg/scan?section=MAGIC');
+      const other = await browser.newContext({ locale: 'es-ES' });
+      const phone = await other.newPage();
+      if (way !== 'directa')
+        await phone.addInitScript(() => Reflect.deleteProperty(window, 'RTCPeerConnection'));
+      await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+      await login(phone, account);
+      await phone.goto('/h/tcg/scan?section=MAGIC');
+      await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+      const film = page.locator('.film');
+      const video = page.locator('video.camera');
+      await expect(video).toBeVisible({ timeout: 20_000 });
+      const tools = page.getByRole('toolbar', { name: 'Cómo se ve la cámara' });
+      const press = (name: string) => tools.getByRole('button', { name, exact: true }).click();
+      const size = async () => (await film.boundingBox())!;
+      const before = await size();
+      expect(before.height).toBeGreaterThan(before.width);
+
+      await press('Más grande');
+      await expect.poll(async () => (await size()).width).toBeGreaterThan(before.width * 1.1);
+      // De lado, y con el contorno dentro
+      await press('Girar');
+      await expect.poll(async () => (await size()).width > (await size()).height).toBe(true);
+      await press('Invertir');
+      await expect(tools.getByRole('button', { name: 'Invertir' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await page.screenshot({ path: `test-results/look-cam-turned-${way.length}.png` });
+
+      // La resolución la pone el móvil que emite
+      const short = () =>
+        video.evaluate((v: HTMLVideoElement) => Math.min(v.videoWidth, v.videoHeight));
+      for (const [name, lines] of [
+        ['Ahorro (360p)', 360],
+        ['Alta (720p)', 720],
+      ] as const) {
+        await press('Resolución');
+        await page.getByRole('menuitemradio', { name }).click();
+        await expect
+          .poll(async () => Math.abs((await short()) - lines), { timeout: 20_000 })
+          .toBeLessThanOrEqual(16);
+      }
+
+      // A pantalla completa, los menús siguen a mano
+      await press('Pantalla completa');
+      await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+      await press('Acercar');
+      const option = page.getByRole('menuitemradio', { name: '2×' });
+      await option.click();
+      await expect(option).toBeHidden();
+      await press('Acercar');
+      await expect(option).toHaveAttribute('aria-checked', 'true');
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `test-results/look-cam-full-${way.length}.png` });
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => document.exitFullscreen().catch(() => undefined));
+      await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+
+      // De pie y al máximo no cabe entera, pero los controles siguen a mano
+      for (let i = 0; i < 3; i++) await press('Girar');
+      await press('Más grande');
+      await press('Más grande');
+      await expect(tools.getByRole('button', { name: 'Más grande' })).toBeDisabled();
+      await expect.poll(async () => (await size()).height).toBeGreaterThan(720);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.locator('main h1').first().scrollIntoViewIfNeeded();
+      await expect(tools).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: `test-results/look-cam-big-${way.length}.png` });
+
+      // Se acuerda para la próxima vez
+      const now = await size();
+      await page.reload();
+      await expect(video).toBeVisible({ timeout: 20_000 });
+      await expect.poll(async () => Math.abs((await size()).width - now.width)).toBeLessThan(3);
+      await other.close();
+    },
+  );
+
 test('con una app antigua que Android no deja conectar, se ve igual y se dice cómo arreglarlo (ADR-368)', async ({
   page,
   request,

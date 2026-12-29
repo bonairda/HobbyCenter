@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -31,10 +31,12 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { WidgetOptionView } from '../../api/models/widget-option-view';
 import { problemKey } from '../../core/errors/problem';
 import { NavigationService } from '../../core/navigation/navigation.service';
+import { columnsFor, spanOf } from './layout';
 import { SECTION, Scope, isNested, scopesOf, widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 import { MONEY_PERIODS } from '../../shared/money-period';
 import { Dialogs } from '../../shared/dialogs';
+import { widthOf } from '../../shared/width';
 import { Loading } from '../../shared/loading';
 
 /** Widget en edición. {@code key} identifica la tarjeta aunque aún no tenga id. */
@@ -43,8 +45,6 @@ interface EditWidget {
   id?: string;
   widget: string;
   name: string;
-  w: number;
-  h: number;
   config: Record<string, unknown>;
   data: WidgetDataView | null;
 }
@@ -53,11 +53,6 @@ interface HobbyOption {
   slug: string;
   name: string;
 }
-
-const WIDTHS = [3, 4, 6, 8, 12];
-/** Cada ancho, como parte de la fila: se entiende mejor que las columnas. */
-const FRACTIONS: Record<number, string> = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: '1' };
-const HEIGHTS = [1, 2, 3, 4];
 
 /**
  * Editor de un dashboard (/dashboards/:id): se arrastran las tarjetas para ordenarlas;
@@ -184,7 +179,9 @@ const HEIGHTS = [1, 2, 3, 4];
         </div>
 
         <div
+          #grid
           class="grid"
+          [style.--columns]="columns()"
           [class.sectioned]="hasSections()"
           cdkDropList
           cdkDropListOrientation="mixed"
@@ -267,55 +264,13 @@ const HEIGHTS = [1, 2, 3, 4];
                 </div>
               </section>
             } @else {
-              <section
-                class="widget"
-                cdkDrag
-                [style.grid-column]="'span ' + w.w"
-                [style.grid-row]="'span ' + (configuring() === w.key ? max(w.h, 2) : w.h)"
-              >
+              <section class="widget" cdkDrag [style.grid-column]="'span ' + span(w)">
                 <div class="bar">
                   <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')"
                     >drag_indicator</mat-icon
                   >
                   <mat-icon class="kind" aria-hidden="true">{{ icon(w.widget) }}</mat-icon>
                   <h2>{{ w.name }}</h2>
-                  <button
-                    mat-icon-button
-                    [matMenuTriggerFor]="size"
-                    [attr.aria-label]="t('dashboard.size')"
-                  >
-                    <mat-icon>aspect_ratio</mat-icon>
-                  </button>
-                  <mat-menu #size="matMenu">
-                    <div class="size-menu" (click)="$event.stopPropagation()">
-                      <span>{{ t('dashboard.width') }}</span>
-                      <div>
-                        @for (v of widths(w); track v) {
-                          <button
-                            mat-button
-                            [class.on]="v === w.w"
-                            [attr.aria-pressed]="v === w.w"
-                            (click)="resize(w, v, w.h)"
-                          >
-                            {{ fraction(v) }}
-                          </button>
-                        }
-                      </div>
-                      <span>{{ t('dashboard.height') }}</span>
-                      <div>
-                        @for (v of heights(w); track v) {
-                          <button
-                            mat-button
-                            [class.on]="v === w.h"
-                            [attr.aria-pressed]="v === w.h"
-                            (click)="resize(w, w.w, v)"
-                          >
-                            {{ v }}
-                          </button>
-                        }
-                      </div>
-                    </div>
-                  </mat-menu>
                   @if (hasConfig(w)) {
                     <button
                       mat-icon-button
@@ -397,7 +352,7 @@ const HEIGHTS = [1, 2, 3, 4];
                     }
                   </div>
                 } @else {
-                  <hc-widget-body [data]="w.data" [rows]="w.h" [showStatus]="w.h > 1" />
+                  <hc-widget-body [data]="w.data" showStatus />
                 }
               </section>
             }
@@ -500,9 +455,7 @@ const HEIGHTS = [1, 2, 3, 4];
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      /* Las de la vista (124px) más lo que ocupan de más los botones: se ve como va a quedar */
-      grid-auto-rows: 144px;
+      grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
       grid-auto-flow: row dense;
       gap: 12px;
     }
@@ -510,15 +463,16 @@ const HEIGHTS = [1, 2, 3, 4];
       display: flex;
       flex-direction: column;
       min-width: 0;
+      max-height: 340px;
       padding: 4px 8px 12px 8px;
       border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       border: 1px dashed var(--mat-sys-outline-variant);
       border-top: 3px solid var(--hc-accent, var(--mat-sys-primary));
       hc-widget-body {
-        flex: 1;
         min-height: 0;
-        padding: 0 8px;
+        margin: 0 8px;
+        overflow: hidden;
       }
     }
     /* La cabecera de una sección ocupa la fila entera: sin rellenar huecos por encima de ella */
@@ -587,23 +541,6 @@ const HEIGHTS = [1, 2, 3, 4];
         width: 100%;
       }
     }
-    .size-menu {
-      padding: 8px 12px;
-      span {
-        font: var(--mat-sys-label-medium);
-        color: var(--mat-sys-on-surface-variant);
-      }
-      div {
-        display: flex;
-        margin-bottom: 4px;
-      }
-      button {
-        min-width: 36px;
-      }
-      .on {
-        background: var(--mat-sys-secondary-container);
-      }
-    }
     .cdk-drag-preview {
       box-shadow: var(--mat-sys-level3);
     }
@@ -644,17 +581,6 @@ const HEIGHTS = [1, 2, 3, 4];
     }
     .delete {
       color: var(--mat-sys-error);
-    }
-    @media (max-width: 719px) {
-      .grid {
-        grid-template-columns: 1fr;
-        grid-auto-rows: auto;
-      }
-      .widget {
-        grid-column: 1 / -1 !important;
-        grid-row: auto !important;
-        max-height: 420px;
-      }
     }
   `,
 })
@@ -716,6 +642,9 @@ export class DashboardEditor {
   );
 
   private nextKey = 1;
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+  private readonly width = widthOf(this.grid);
+  protected readonly columns = computed(() => columnsFor(this.width()));
 
   ngOnInit(): void {
     this.api.invoke(listThemes).then((t) => this.themes.set(t));
@@ -746,8 +675,6 @@ export class DashboardEditor {
         id: w.id,
         widget: w.widget,
         name: w.name,
-        w: w.w,
-        h: w.h,
         config: { ...w.config },
         data: null,
       })),
@@ -844,8 +771,6 @@ export class DashboardEditor {
       key: this.nextKey++,
       widget: SECTION,
       name: this.transloco.translate('dashboard.section.untitled'),
-      w: 12,
-      h: 1,
       config: { title: '', hobby: '', part: '', ...config },
       data: null,
     };
@@ -896,8 +821,6 @@ export class DashboardEditor {
   }
 
   protected readonly icon = widgetIcon;
-  protected readonly max = Math.max;
-  protected fraction = (columns: number): string => FRACTIONS[columns] ?? String(columns);
   protected readonly moneyPeriods = MONEY_PERIODS;
 
   protected schema(w: EditWidget): Record<string, unknown> {
@@ -908,14 +831,9 @@ export class DashboardEditor {
     return Object.keys(this.schema(w)).length > 0;
   }
 
-  protected widths(w: EditWidget): number[] {
-    const min = this.options().find((o) => o.code === w.widget)?.minW ?? 1;
-    return WIDTHS.filter((v) => v >= min);
-  }
-
-  protected heights(w: EditWidget): number[] {
-    const min = this.options().find((o) => o.code === w.widget)?.minH ?? 1;
-    return HEIGHTS.filter((v) => v >= min);
+  /** Lo que ocupará de ancho, según lo que enseña (ADR-370). */
+  protected span(w: EditWidget): number {
+    return Math.min(spanOf(w.widget, w.data), this.columns());
   }
 
   protected addWidget(o: WidgetOptionView, into = this.target()): void {
@@ -925,10 +843,7 @@ export class DashboardEditor {
       if (d !== undefined) config[k] = d;
     });
     const key = this.nextKey++;
-    this.push(
-      { key, widget: o.code, name: o.name, w: o.defaultW, h: o.defaultH, config, data: null },
-      into,
-    );
+    this.push({ key, widget: o.code, name: o.name, config, data: null }, into);
     this.preview(key);
   }
 
@@ -936,10 +851,6 @@ export class DashboardEditor {
     const ws = [...this.widgets()];
     moveItemInArray(ws, e.previousIndex, e.currentIndex);
     this.rescoped(() => this.widgets.set(ws));
-  }
-
-  protected resize(w: EditWidget, width: number, height: number): void {
-    this.patch(w.key, { w: width, h: height });
   }
 
   protected toggleConfig(key: number): void {
@@ -1012,8 +923,6 @@ export class DashboardEditor {
           widgets: this.widgets().map((w) => ({
             id: w.id,
             widget: w.widget,
-            w: w.w,
-            h: w.h,
             config: w.config,
           })),
         },

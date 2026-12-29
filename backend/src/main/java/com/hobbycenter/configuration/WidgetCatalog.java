@@ -28,7 +28,7 @@ public interface WidgetCatalog {
 	 * {@code {clave: {type: integer|string|text, min, max, default}}}
 	 */
 	record WidgetDefinition(String code, Map<String, String> name, String moduleCode, String requiredFeature,
-			Map<String, Object> configSchema, int defaultW, int defaultH, int minW, int minH, boolean active) {
+			Map<String, Object> configSchema, boolean active) {
 	}
 
 	/** @param tokens p.ej. {@code {"accent": "#0277bd"}} */

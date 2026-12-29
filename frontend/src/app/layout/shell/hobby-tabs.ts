@@ -1,5 +1,4 @@
 import { afterRenderEffect, Component, computed, ElementRef, inject, input } from '@angular/core';
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -8,7 +7,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { HobbyNav } from '../../api/models/hobby-nav';
-import { HobbySections } from '../../core/navigation/hobby-sections.service';
 
 /** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
 export const MAIN_SECTIONS = 5;
@@ -30,12 +28,11 @@ export function primarySections<T extends { id: string }>(
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
  * la administración por hobby; las demás, en «Más». En el móvil no hay
- * pestañas: las secciones van en el botón del centro (ADR-236, ADR-239), y aquí solo queda, en el inicio
- * del hobby, el juego elegido.
+ * pestañas: las secciones van en el botón del centro (ADR-236, ADR-239). El juego elegido va en la barra
+ * de arriba (`hc-section-switch`, ADR-369).
  */
 @Component({
   selector: 'hc-hobby-tabs',
-  host: { '[class.empty]': 'mobile() && !(atHome() && section())' },
   imports: [
     MatTabsModule,
     MatMenuModule,
@@ -46,85 +43,59 @@ export function primarySections<T extends { id: string }>(
   ],
   template: `
     <ng-container *transloco="let t">
-      @if (mobile()) {
-        <!-- Móvil: el juego, solo en el inicio; las secciones, en el botón del centro (ADR-239), y buscar, abajo (ADR-322) -->
-        @if (section(); as s) {
+      <nav
+        mat-tab-nav-bar
+        mat-stretch-tabs="false"
+        mat-align-tabs="start"
+        class="tabs"
+        [tabPanel]="panel"
+        [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
+      >
+        @for (item of main(); track item.id; let first = $first) {
           <a
-            class="section pick"
-            [routerLink]="'/h/' + hobby().slug + '/choose'"
-            [queryParams]="{ next: place() }"
-            [attr.aria-label]="s.label + ': ' + t('sections.change')"
+            mat-tab-link
+            [routerLink]="item.route"
+            routerLinkActive
+            #rla="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: first }"
+            [active]="rla.isActive"
           >
-            <span>{{ s.label }}</span>
-            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+            {{ item.label }}
           </a>
         }
-      } @else {
-        @if (section(); as s) {
-          <div class="section">
-            <strong>{{ s.label }}</strong>
-            <a [routerLink]="'/h/' + hobby().slug + '/choose'" [queryParams]="{ next: place() }">
-              <mat-icon aria-hidden="true">swap_horiz</mat-icon>{{ t('sections.change') }}
-            </a>
-          </div>
+        @if (more().length) {
+          <a
+            mat-tab-link
+            class="more"
+            [active]="!!activeMore()"
+            [matMenuTriggerFor]="moreMenu"
+            (click)="$event.preventDefault()"
+            href=""
+            aria-haspopup="menu"
+          >
+            {{ activeMore()?.label ?? t('nav.more') }}
+            <mat-icon>arrow_drop_down</mat-icon>
+          </a>
         }
-        <nav
-          mat-tab-nav-bar
-          mat-stretch-tabs="false"
-          mat-align-tabs="start"
-          class="tabs"
-          [tabPanel]="panel"
-          [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
-        >
-          @for (item of main(); track item.id; let first = $first) {
-            <a
-              mat-tab-link
-              [routerLink]="item.route"
-              routerLinkActive
-              #rla="routerLinkActive"
-              [routerLinkActiveOptions]="{ exact: first }"
-              [active]="rla.isActive"
-            >
-              {{ item.label }}
-            </a>
-          }
-          @if (more().length) {
-            <a
-              mat-tab-link
-              class="more"
-              [active]="!!activeMore()"
-              [matMenuTriggerFor]="moreMenu"
-              (click)="$event.preventDefault()"
-              href=""
-              aria-haspopup="menu"
-            >
-              {{ activeMore()?.label ?? t('nav.more') }}
-              <mat-icon>arrow_drop_down</mat-icon>
-            </a>
-          }
-        </nav>
-        <!-- Material exige el panel; la sección se pinta en el router-outlet de debajo -->
-        <mat-tab-nav-panel #panel />
-        <mat-menu #moreMenu="matMenu">
-          @for (item of more(); track item.id) {
-            <a mat-menu-item [routerLink]="item.route">
-              @if (item.icon) {
-                <mat-icon>{{ item.icon }}</mat-icon>
-              }
-              {{ item.label }}
-            </a>
-          }
-        </mat-menu>
-      }
+      </nav>
+      <!-- Material exige el panel; la sección se pinta en el router-outlet de debajo -->
+      <mat-tab-nav-panel #panel />
+      <mat-menu #moreMenu="matMenu">
+        @for (item of more(); track item.id) {
+          <a mat-menu-item [routerLink]="item.route">
+            @if (item.icon) {
+              <mat-icon>{{ item.icon }}</mat-icon>
+            }
+            {{ item.label }}
+          </a>
+        }
+      </mat-menu>
     </ng-container>
   `,
   styles: `
     :host {
       display: block;
       margin: -8px 0 20px;
-    }
-    :host(.empty) {
-      display: none;
     }
     .tabs {
       --mat-tab-divider-color: var(--mat-sys-outline-variant);
@@ -133,64 +104,8 @@ export function primarySections<T extends { id: string }>(
       min-width: 0;
       padding-inline: 14px;
     }
-    .section {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 12px;
-      margin-bottom: 4px;
-      padding-inline: 14px;
-      a {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        min-height: 40px;
-        padding: 0;
-        color: var(--mat-sys-primary);
-      }
-    }
     .more mat-icon {
       margin-inline-start: 2px;
-    }
-    /* Móvil (ADR-170, ADR-221): una fila pegada arriba (shell.scss), de borde a borde y de cristal */
-    @media (max-width: 767.98px) {
-      :host {
-        margin: -16px -16px 16px;
-        padding: 6px 12px;
-        background: var(--hc-glass, var(--mat-sys-surface));
-        backdrop-filter: saturate(1.4) blur(14px);
-        border-bottom: 1px solid var(--hc-hairline, var(--mat-sys-outline-variant));
-      }
-    }
-    .pick {
-      display: inline-flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 6px;
-      box-sizing: border-box;
-      min-width: 0;
-      min-height: 44px;
-      margin: 0;
-      padding: 0 10px;
-      border: 0;
-      border-radius: var(--hc-control-radius);
-      background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
-      color: var(--mat-sys-on-surface);
-      font: var(--mat-sys-label-large);
-      text-decoration: none;
-      cursor: pointer;
-      &:focus-visible {
-        outline: 2px solid var(--mat-sys-primary);
-        outline-offset: 1px;
-      }
-      mat-icon {
-        flex: none;
-      }
-      span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
     }
   `,
 })
@@ -227,31 +142,6 @@ export class HobbyTabs {
     ),
     { initialValue: this.router.url },
   );
-
-  private readonly sections = inject(HobbySections);
-
-  /** Apartado del hobby en el que estás: el de la ruta más larga que encaja. */
-  protected readonly place = computed(() => {
-    const path = this.url().split(/[?#]/)[0];
-    return this.hobby()
-      .items.filter((i) => path === i.route || path.startsWith(i.route + '/'))
-      .sort((a, b) => b.route.length - a.route.length)[0]?.route;
-  });
-
-  /** En el inicio del hobby. */
-  protected readonly atHome = computed(
-    () => this.url().split(/[?#]/)[0] === '/h/' + this.hobby().slug,
-  );
-
-  protected readonly mobile = toSignal(
-    inject(BreakpointObserver)
-      .observe('(max-width: 767.98px)')
-      .pipe(map((state) => state.matches)),
-    { initialValue: false },
-  );
-
-  /** El juego elegido (ADR-124): manda en todo el hobby. */
-  protected readonly section = computed(() => this.sections.current(this.hobby().slug));
 
   /** La sección de «Más» en la que estás: la pestaña lleva su nombre y se marca. */
   protected readonly activeMore = computed(() => {

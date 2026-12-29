@@ -31,10 +31,10 @@ class CameraFilmTests {
 
 	@Test
 	void nobodyLooksNobodySends() {
-		assertThat(put(film, 0, true)).isEqualTo(new FilmState(false, false));
+		assertThat(put(film, 0, true)).isEqualTo(new FilmState(false, false, 0));
 		var viewer = films.join(ana);
-		assertThat(films.wanted(ana)).isTrue();
-		assertThat(films.wanted(UUID.randomUUID())).isFalse();
+		assertThat(films.state(ana).wanted()).isTrue();
+		assertThat(films.state(UUID.randomUUID()).wanted()).isFalse();
 		films.leave(ana, viewer);
 		assertThat(put(film, 0, true).wanted()).isFalse();
 	}
@@ -57,10 +57,24 @@ class CameraFilmTests {
 		films.join(ana);
 		assertThat(put(film, 0, true).key()).isFalse();
 		var late = films.join(ana);
-		assertThat(put(film, 1, false)).isEqualTo(new FilmState(true, true));
+		assertThat(put(film, 1, false)).isEqualTo(new FilmState(true, true, 0));
 		assertThat(seen(late)).isEmpty();
 		assertThat(put(film, 2, true).key()).isFalse();
 		assertThat(seen(late)).containsExactly(2);
+	}
+
+	@Test
+	void whoLooksChoosesTheResolution() {
+		films.lines(ana, 1080);
+		assertThat(films.state(ana).lines()).isZero();
+		var viewer = films.join(ana);
+		films.lines(ana, 1080);
+		assertThat(films.state(ana).lines()).isEqualTo(1080);
+		assertThat(put(film, 0, true).lines()).isEqualTo(1080);
+		// Lo de una visita no se queda para la siguiente
+		films.leave(ana, viewer);
+		films.join(ana);
+		assertThat(films.state(ana).lines()).isZero();
 	}
 
 	@Test

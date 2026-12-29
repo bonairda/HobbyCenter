@@ -1211,8 +1211,6 @@
       "templatesLead": "Plantillas del sistema y las compartidas por usuarios. Ocultar una la retira del listado.",
       "noModule": "sin módulo",
       "name": "Nombre",
-      "defaultSize": "Tamaño",
-      "minSize": "Mínimo",
       "feature": "Feature necesaria",
       "active": "Activo",
       "code": "Código",
@@ -1226,11 +1224,7 @@
       "radius": "Esquinas (px)",
       "filledHeader": "Cabecera de color",
       "pendingReview": "Pendiente de revisión",
-      "approve": "Aprobar",
-      "defaultSizeCols": "Tamaño: columnas",
-      "defaultSizeRows": "Tamaño: filas",
-      "minSizeCols": "Mínimo: columnas",
-      "minSizeRows": "Mínimo: filas"
+      "approve": "Aprobar"
     },
     "integrations": {
       "title": "Integraciones",
@@ -2679,11 +2673,10 @@
     "save": "Guardar",
     "saved": "Dashboard guardado",
     "addWidget": "Añadir widget",
-    "dragHint": "Arrastra las tarjetas para ordenarlas; cada una ocupa el primer hueco libre.",
+    "dragHint": "Arrastra las tarjetas para ordenarlas.",
+    "more": "Ver más",
+    "less": "Ver menos",
     "drag": "Arrastrar",
-    "size": "Tamaño",
-    "width": "Ancho",
-    "height": "Alto",
     "configure": "Opciones",
     "remove": "Quitar",
     "emptyEditor": "Añade widgets con el botón de arriba.",
@@ -3545,6 +3538,23 @@
       "name": "Nombre",
       "unknown": "Falta elegir cuál es",
       "deleteConfirm": "¿Borrar esta tanda del historial? Las cartas siguen en tu colección."
+    },
+    "look": {
+      "title": "Cómo se ve la cámara",
+      "smaller": "Más pequeña",
+      "bigger": "Más grande",
+      "turn": "Girar",
+      "mirror": "Invertir",
+      "zoom": "Acercar",
+      "quality": "Resolución",
+      "full": "Pantalla completa",
+      "exitFull": "Salir de pantalla completa",
+      "lines": {
+        "0": "Automática",
+        "360": "Ahorro (360p)",
+        "720": "Alta (720p)",
+        "1080": "Máxima (1080p)"
+      }
     },
     "live": {
       "stopCamera": "Se ve en otra pantalla: dejar de enseñarla",

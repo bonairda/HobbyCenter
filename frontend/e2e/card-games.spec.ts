@@ -9,7 +9,7 @@ test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page,
   await login(page, await registerVerified(request));
   await page.goto('/h/tcg/catalog');
   await expect(page).toHaveURL(/\/h\/tcg\/choose/);
-  await expect(page.locator('hc-hobby-tabs')).toHaveCount(0);
+  await expect(page.locator('hc-hobby-tabs, hc-section-switch')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/card-games.png', fullPage: true });
 
   // Elegir lleva a donde se iba
@@ -32,13 +32,30 @@ test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page,
   await expect(page.locator('h1')).toContainText('Pokémon');
   await page.getByRole('tab', { name: 'Calendario' }).click();
   await expect(page).toHaveURL(/\/h\/tcg\/releases/);
-  await expect(page.locator('hc-hobby-tabs .section')).toContainText('Pokémon');
+  await expect(page.locator('hc-section-switch button')).toContainText('Pokémon');
 
-  // Cambiar de juego vuelve al mismo apartado
-  await page.locator('hc-hobby-tabs .section a').click();
-  await page.locator('hc-section-picker a', { hasText: 'Magic' }).click();
+  // Se cambia desde la barra de arriba, sin salir del apartado (ADR-369)
+  await page.locator('hc-section-switch button').click();
+  await expect(page.getByRole('menuitem', { name: 'Pokémon' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await page.getByRole('menuitem', { name: 'Magic' }).click();
   await expect(page).toHaveURL(/\/h\/tcg\/releases/);
-  await expect(page.locator('hc-hobby-tabs .section')).toContainText('Magic');
+  await expect(page.locator('hc-section-switch button')).toContainText('Magic');
+
+  // Con el nombre largo cabe todo en la barra, y el nombre se lee
+  for (const width of [320, 412, 768, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const out = () =>
+      page.locator('.shell__toolbar').evaluate((bar) => {
+        const right = bar.getBoundingClientRect().right;
+        const ends = [...bar.children].map((c) => c.getBoundingClientRect().right);
+        const name = bar.querySelector('hc-section-switch .name')!.clientWidth;
+        return Math.max(...ends) <= right + 1 && name >= 44;
+      });
+    await expect.poll(out, { message: `barra a ${width}px` }).toBe(true);
+  }
 });
 
 test('cartas: el menú lateral lleva a cada juego', async ({ page, request }) => {
@@ -60,7 +77,7 @@ test('cartas: el menú lateral lleva a cada juego', async ({ page, request }) =>
 
 test('cartas: todo el hobby es del juego elegido', async ({ page, request }) => {
   await login(page, await registerVerified(request));
-  const bar = page.locator('hc-hobby-tabs .section');
+  const bar = page.locator('hc-section-switch button');
   await page.goto('/h/tcg/community?section=POKEMON');
   await expect(bar).toContainText('Pokémon');
   for (const place of ['journal', 'news', 'scan', 'lists', 'wishlist']) {

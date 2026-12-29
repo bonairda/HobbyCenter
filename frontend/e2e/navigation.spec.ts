@@ -308,7 +308,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await page.locator('.shell__bottom-nav').getByRole('link', { name: 'Buscar' }).click();
     await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
     await page.goto('/h/tcg?section=POKEMON');
-    await expect(page.locator('hc-hobby-tabs .section')).toContainText('Pokémon');
+    await expect(page.locator('hc-section-switch button')).toContainText('Pokémon');
     await quick.click();
     await expect(page.getByRole('menuitem', { name: 'Escanear' })).toBeVisible();
     await page.getByRole('menuitem', { name: 'Cambiar' }).click();

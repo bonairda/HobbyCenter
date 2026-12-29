@@ -161,7 +161,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
-- **Agregados:** `Dashboard` (usuario, nombre, ámbito global o un hobby, visibilidad, tema, por defecto), `DashboardWidget` (código de widget, orden, posición `x,y,w,h` calculada, config), `DashboardTemplate` (del sistema con `code`, o compartida por un usuario).
+- **Agregados:** `Dashboard` (usuario, nombre, ámbito global o un hobby, visibilidad, tema, por defecto), `DashboardWidget` (código de widget, orden, config), `DashboardTemplate` (del sistema con `code`, o compartida por un usuario).
 - **Invariantes:** un widget solo se puede añadir si está activo en el catálogo, su módulo está activo en el hobby del dashboard (o en algún hobby, si es global) y el usuario tiene su feature; la config se limpia contra el `config_schema` del widget; los widgets no se solapan (el servidor los coloca, [ADR-039](08-registro-decisiones.md#adr-039)); como mucho un dashboard por defecto por usuario; número de dashboards limitado por `dashboard.max_dashboards`.
 - **Implementado (Fase 6):** widgets `COLLECTION_SUMMARY`, `NOW_PLAYING`, `WISHLIST_TOP`, `RECENTLY_ADDED`, `TRACKING_STATS`, `MY_HOBBIES` y `NOTE`; dashboard por defecto creado desde la plantilla `HOME`; dashboards públicos con la privacidad de [ADR-038](08-registro-decisiones.md#adr-038) ([ADR-040](08-registro-decisiones.md#adr-040)).
 - **Widgets de fases posteriores:** `MY_ACTIVITY` (Fase 8), `MY_COMMUNITIES` (Fase 10) y `NEWS` (Fase 11).

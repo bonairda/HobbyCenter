@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## Dashboards que se ajustan solos y la cámara a tu gusto (0.36.0) — 2026-12-30
+
+**Hecho** (V171): el juego de cartas elegido va en la barra de arriba ([ADR-369](08-registro-decisiones.md#adr-369)); los dashboards se ajustan a los datos, con tope y «Ver más», y los importes nunca se parten ([ADR-370](08-registro-decisiones.md#adr-370)); la cámara del móvil se ve en el ordenador como cada uno quiera ([ADR-371](08-registro-decisiones.md#adr-371)).
+
+**Cambios de diseño decididos:** nadie elige ya el tamaño de un bloque. La V171 borra los que había.
+
+**Pendiente:** ver 1080p con un móvil y una wifi de verdad.
+
 ## La cámara del móvil, directa en Android 17 (0.35.6) — 2026-12-29
 
 **Hecho** (V170, solo las novedades; [ADR-368](08-registro-decisiones.md#adr-368)): la app pide el permiso de red local, que Android 17 exige para conectar con el ordenador. El vídeo por el servidor prueba otro códec si uno falla, y cada dispositivo deja en el registro por dónde fue y cómo.

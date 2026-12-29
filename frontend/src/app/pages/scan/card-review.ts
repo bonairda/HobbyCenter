@@ -372,6 +372,8 @@ const PAGE = 60;
         }
         hc-phone-camera {
           order: 1;
+          flex: none;
+          max-width: 55%;
           position: sticky;
           top: 80px;
         }

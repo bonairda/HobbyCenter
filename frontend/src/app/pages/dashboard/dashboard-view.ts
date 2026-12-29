@@ -9,7 +9,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -20,16 +19,13 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { PartChips } from '../../shared/part-chips';
-import { SECTION, groupBySection, widgetIcon } from './sections';
-import { WidgetBody } from './widget-body';
+import { SECTION, groupBySection } from './sections';
+import { WidgetGrid } from './widget-grid';
 
-/**
- * Rejilla de solo lectura de un dashboard: 12 columnas con colocación «dense», que es el
- * mismo algoritmo con el que el servidor calcula x/y (ADR-039). En móvil, una columna.
- */
+/** Un dashboard, para verlo: sus secciones y, en cada una, los bloques del tamaño de sus datos (ADR-370). */
 @Component({
   selector: 'hc-dashboard-view',
-  imports: [MatIconModule, PartChips, RouterLink, TranslocoDirective, WidgetBody],
+  imports: [PartChips, RouterLink, TranslocoDirective, WidgetGrid],
   template: `
     <ng-container *transloco="let t">
       @let d = dashboard();
@@ -73,32 +69,13 @@ import { WidgetBody } from './widget-body';
             </header>
           }
           @if (g.widgets.length) {
-            <div
-              class="grid"
+            <hc-widget-grid
               [class.nested]="g.nested"
               [style.--hc-accent]="g.head?.hobbyColor || null"
-            >
-              @for (w of g.widgets; track w.id) {
-                <section
-                  class="widget hc-rise"
-                  [style.grid-column]="'span ' + w.w"
-                  [style.grid-row]="'span ' + w.h"
-                >
-                  <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
-                  <h2>
-                    <mat-icon aria-hidden="true">{{ icon(w.widget) }}</mat-icon><span>{{
-                      data()[w.id]?.statusLabel || w.name
-                    }}</span>
-                  </h2>
-                  <hc-widget-body
-                    [data]="data()[w.id] ?? null"
-                    [hobby]="scope(w).hobby"
-                    [part]="scope(w).part"
-                    [rows]="w.h"
-                  />
-                </section>
-              }
-            </div>
+              [widgets]="g.widgets"
+              [data]="data()"
+              [scope]="scope"
+            />
           }
         } @empty {
           <p class="empty">{{ t('dashboard.emptyDashboard') }}</p>
@@ -140,72 +117,8 @@ import { WidgetBody } from './widget-body';
         border-bottom-width: 1px;
       }
     }
-    .grid.nested {
+    hc-widget-grid.nested {
       margin-left: 16px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      /* El tamaño lo decide quien monta el panel, tenga o no contenido (ADR-196): lo que no cabe se
-         desplaza dentro, y lo que cabe llena el bloque (ADR-253) */
-      grid-auto-rows: 124px;
-      grid-auto-flow: row dense;
-      gap: 16px;
-    }
-    .widget {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      padding: 12px 16px;
-      border-radius: var(--hc-radius);
-      --tint: var(--hc-accent, var(--mat-sys-primary));
-      /* light-dark: el claro u oscuro que eligió la persona, no el del sistema (ADR-240). Encima, un
-         velo del color del hobby o del tema */
-      background:
-        linear-gradient(160deg, color-mix(in srgb, var(--tint) 10%, transparent), transparent 55%),
-        light-dark(
-          var(--hc-surface, var(--mat-sys-surface-container-low)),
-          var(--hc-surface-dark, var(--mat-sys-surface-container-low))
-        );
-      border: 1px solid color-mix(in srgb, var(--tint) 22%, var(--mat-sys-outline-variant));
-      h2 {
-        font: var(--mat-sys-title-small);
-        margin: 0 0 8px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        span {
-          min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        mat-icon {
-          flex: none;
-          width: 20px;
-          height: 20px;
-          font-size: 20px;
-          color: color-mix(in srgb, var(--tint) 70%, var(--mat-sys-on-surface));
-        }
-      }
-      hc-widget-body {
-        flex: 1;
-        min-height: 0;
-      }
-    }
-    /* Cabecera rellena con el color de acento */
-    .filled .widget {
-      padding-top: 0;
-      h2 {
-        margin: 0 -16px 8px;
-        padding: 8px 16px;
-        background: var(--hc-accent, var(--mat-sys-primary));
-        color: #fff;
-        border-radius: var(--hc-radius) var(--hc-radius) 0 0;
-        mat-icon {
-          color: inherit;
-        }
-      }
     }
     .empty {
       color: var(--mat-sys-on-surface-variant);
@@ -213,18 +126,8 @@ import { WidgetBody } from './widget-body';
     @media (max-width: 719px) {
       /* En el móvil el sangrado quita sitio: basta con la línea y el tamaño del título */
       .section.nested,
-      .grid.nested {
+      hc-widget-grid.nested {
         margin-left: 0;
-      }
-      .grid {
-        grid-template-columns: 1fr;
-        grid-auto-rows: auto;
-      }
-      /* En una columna mide lo que tiene, sin ocupar toda la pantalla (ADR-253) */
-      .widget {
-        grid-column: 1 / -1 !important;
-        grid-row: auto !important;
-        max-height: 420px;
       }
     }
   `,
@@ -301,16 +204,14 @@ export class DashboardView {
   private asked = 0;
 
   /** Lo que enseña un widget: lo suyo o, si no dice nada, desde donde se mira. */
-  protected scope(w: DashboardWidgetView): { hobby?: string; part?: string } {
+  protected readonly scope = (w: DashboardWidgetView): { hobby?: string; part?: string } => {
     const place = this.place();
     const mine = !w.hobby || w.hobby === place.hobby;
     return {
       hobby: w.hobby ?? (place.hobby || undefined),
       part: w.part ?? (mine ? place.part || undefined : undefined),
     };
-  }
-
-  protected readonly icon = widgetIcon;
+  };
 
   protected title(s: DashboardWidgetView): string {
     return String(s.config['title'] ?? '') || s.partName || s.hobbyName || '';

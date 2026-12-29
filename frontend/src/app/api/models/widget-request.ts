@@ -3,10 +3,6 @@
 
 export interface WidgetRequest {
   active?: boolean;
-  defaultH?: number;
-  defaultW?: number;
-  minH?: number;
-  minW?: number;
   name: {
 [key: string]: string;
 };

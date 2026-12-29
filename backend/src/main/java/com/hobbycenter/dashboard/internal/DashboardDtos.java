@@ -27,11 +27,8 @@ final class DashboardDtos {
 			UUID copyOf) {
 	}
 
-	/**
-	 * Widget en el orden de colocación. {@code id} de un widget ya guardado para
-	 * conservarlo; null = nuevo. La posición (x, y) la calcula el servidor.
-	 */
-	record WidgetPlacement(UUID id, @NotBlank String widget, int w, int h, Map<String, Object> config) {
+	/** Un widget, en su orden. {@code id} de uno ya guardado para conservarlo; null = nuevo. */
+	record WidgetPlacement(UUID id, @NotBlank String widget, Map<String, Object> config) {
 	}
 
 	/**
@@ -54,9 +51,8 @@ final class DashboardDtos {
 	 * categoría ({@code part}); null = todos los hobbies
 	 */
 	record DashboardWidgetView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String widget,
-			@Schema(requiredMode = REQUIRED) String name, @Schema(requiredMode = REQUIRED) int x,
-			@Schema(requiredMode = REQUIRED) int y, @Schema(requiredMode = REQUIRED) int w,
-			@Schema(requiredMode = REQUIRED) int h, @Schema(requiredMode = REQUIRED) Map<String, Object> config,
+			@Schema(requiredMode = REQUIRED) String name,
+			@Schema(requiredMode = REQUIRED) Map<String, Object> config,
 			String hobby, String hobbyName, String hobbyColor, String part, String partName) {
 	}
 
@@ -105,9 +101,7 @@ final class DashboardDtos {
 
 	/** @param unavailable INACTIVE, MODULE_DISABLED o ENTITLEMENT_REQUIRED; null = se puede añadir */
 	record WidgetOptionView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
-			String module, @Schema(requiredMode = REQUIRED) Map<String, Object> configSchema,
-			@Schema(requiredMode = REQUIRED) int defaultW, @Schema(requiredMode = REQUIRED) int defaultH,
-			@Schema(requiredMode = REQUIRED) int minW, @Schema(requiredMode = REQUIRED) int minH, String unavailable) {
+			String module, @Schema(requiredMode = REQUIRED) Map<String, Object> configSchema, String unavailable) {
 	}
 
 	record ThemeOptionView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
