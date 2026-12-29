@@ -4032,3 +4032,23 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** el nombre de la fuente salía en pequeño junto a la fecha, sin decir qué era.
 - **Decisión:** en todos los sitios pone «Fuente: …». En la página de noticias y en la ficha de un item enlaza a la noticia original; en el dashboard y en el inicio del hobby, donde toda la tarjeta ya es ese enlace, va en el texto.
 - **Consecuencias:** una pantalla nueva con noticias la cita igual (`news.source`).
+
+### ADR-368 · La app pide la red local que exige Android 17 <a id="adr-368"></a>
+
+- **Contexto:** con el móvil y el ordenador en la misma wifi, la conexión directa ([ADR-362](#adr-362)) no se conseguía nunca. Desde Android 17, una app con `targetSdk` 37 no puede hablar con otro aparato de la red local sin el permiso `ACCESS_LOCAL_NETWORK`, y el WebView hereda ese bloqueo ([Android](https://developer.android.com/privacy-and-security/local-network-permission)). La nuestra va dirigida a esa versión y no lo pedía. Tampoco había manera de saber qué pasaba en un móvil ajeno.
+- **Medido** con la app en un emulador de Android 17 (WebView 145), contra un Chrome de escritorio:
+
+  | Vídeo directo | Sin el permiso | Con el permiso |
+  |---|---|---|
+  | A una dirección de su misma red | no conecta | conecta en 1,8 s |
+  | A una dirección privada de otra red | conecta | conecta en 1,8 s |
+
+  Solo se bloquea la misma red: es el caso de la misma wifi, no el de una red como Tailscale. El vídeo por el servidor funciona en los dos casos.
+- **Decisión:**
+  - La app declara el permiso, y Android lo pide la primera vez que el ordenador mira la cámara. En `/settings/app` se ve y se cambia. Hasta Android 16 no hace falta.
+  - Mientras se ve por el servidor ([ADR-366](#adr-366)), la directa se sigue probando: tres veces seguidas y después cada 20 s. Al dar el permiso o volver a la wifi se pasa a ella sin recargar.
+  - Si la app instalada es anterior, o el permiso está denegado, se dice debajo de la imagen cómo arreglarlo.
+  - Un códec de vídeo que falla o no da nada en 3 s no se vuelve a usar: se prueba el siguiente.
+  - Cada dispositivo cuenta por dónde va el vídeo y cómo (`POST /me/scan-camera/report`), en una línea del registro del servidor sin decir de quién.
+- **Descartado:** un servidor de vídeo o TURN en casa (LiveKit, MediaMTX, coturn): en la misma wifi no aporta nada a la conexión directa, y fuera de ella haría lo que ya hace el vídeo por el servidor, con otro servicio y otro puerto abiertos. Bajar el `targetSdk` a 36 evitaría el permiso, pero Google Play acaba exigiendo el último.
+- **Consecuencias:** hace falta instalar la app nueva (`home-server.sh app`). La wifi no puede tener aislados a sus aparatos entre sí (algunas redes de invitados): entonces sigue por el servidor.

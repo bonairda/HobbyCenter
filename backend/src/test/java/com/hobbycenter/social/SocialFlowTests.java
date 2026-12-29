@@ -167,6 +167,8 @@ class SocialFlowTests {
 		assertThat(send(carol, "GET", "/api/v1/users/" + ana.username() + "/activity", null)).hasStatus(HttpStatus.FORBIDDEN);
 
 		// Notificaciones: no leídas, marcar todas como leídas
+		// El logro del primer item se calcula aparte: sin esperarlo, puede llegar después de marcarlas
+		awaitNotification(ana, "ACHIEVEMENT_UNLOCKED");
 		assertThat(send(ana, "GET", "/api/v1/me/notifications/unread-count", null)).bodyJson()
 			.extractingPath("$.count")
 			.asNumber()

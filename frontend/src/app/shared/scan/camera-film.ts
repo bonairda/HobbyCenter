@@ -22,6 +22,8 @@ const BACKLOG = 6;
 const CHECK_MS = 2_000;
 const KEY_MS = 1_000;
 const TRIES = 5;
+/** Sin que el codificador dé una sola imagen en este tiempo, se prueba con otro. */
+const SILENT_S = 3;
 /** Sin nada nuevo en este tiempo, el móvil ya no envía. */
 const GONE_MS = 5_000;
 
@@ -104,6 +106,10 @@ const read = <T>(data: Uint8Array) => JSON.parse(new TextDecoder().decode(data))
 /** Múltiplo de 16: los chips de vídeo de algunos móviles no admiten otra cosa. */
 const round16 = (n: number) => Math.max(160, Math.round(n / 16) * 16);
 
+/** Los que han dicho que sí y luego han fallado. */
+const broken = new Set<string>();
+const named = (c: VideoEncoderConfig) => `${c.codec} ${c.hardwareAcceleration ?? 'any'}`;
+
 async function encoding(width: number, height: number): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === 'undefined') return null;
   const base = {
@@ -121,6 +127,7 @@ async function encoding(width: number, height: number): Promise<VideoEncoderConf
     h264,
   ];
   for (const option of options) {
+    if (broken.has(named(option))) continue;
     const ok = await VideoEncoder.isConfigSupported(option).catch(() => null);
     if (ok?.supported) return option;
   }
@@ -130,6 +137,7 @@ async function encoding(width: number, height: number): Promise<VideoEncoderConf
 /**
  * Envía lo que se ve en la cámara mientras {@code on} y alguien mire. {@code post} da null si no ha llegado.
  * Acaba al dejar de mirar, si falla varias veces o si este móvil no sabe comprimir vídeo.
+ * @returns cómo ha ido; «none», si no sabe: no sirve volver a probar
  */
 export async function sendFilm(
   film: Film,
@@ -138,7 +146,7 @@ export async function sendFilm(
     query: string,
     bytes: Uint8Array<ArrayBuffer>,
   ) => Promise<{ wanted: boolean; key: boolean } | null>,
-): Promise<void> {
+): Promise<string> {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { alpha: false });
   const size = () => {
@@ -150,8 +158,14 @@ export async function sendFilm(
     return { w: round16(w * scale), h: round16(h * scale) };
   };
   const first = size();
-  let config = first && (await encoding(first.w, first.h));
-  if (!config || !context) return;
+  if (!first) return 'no picture';
+  let config = await encoding(first.w, first.h);
+  if (!config || !context) return 'none';
+  const name = named(config);
+  const started = performance.now();
+  let shot = 0;
+  let made = 0;
+  let problem = '';
 
   let id = uuid();
   let n = 0;
@@ -181,8 +195,14 @@ export async function sendFilm(
       const batch = batches[batches.length - 1];
       batch.parts.push(pack({ kind: key ? Kind.Key : Kind.Delta, at, data }));
       batch.frames++;
+      made++;
     },
-    error: () => (over = true),
+    error: (e) => {
+      // La próxima vez, con otro
+      broken.add(name);
+      problem = e.message;
+      over = true;
+    },
   });
   encoder.configure(config);
   canvas.width = config.width;
@@ -215,7 +235,10 @@ export async function sendFilm(
           if (said.key && mine === id) wantKey = true;
         } else if (mine === id) {
           // Falta un trozo: se empieza otra vez desde una imagen completa
-          if (++failed >= TRIES) over = true;
+          if (++failed >= TRIES) {
+            problem = 'not sent';
+            over = true;
+          }
           pausedUntil = performance.now() + 500 * failed;
           restart();
         }
@@ -258,7 +281,7 @@ export async function sendFilm(
       wantKey = true;
       keyAt = -Infinity;
     }
-    const { crop, ratio, mark } = film.overlay();
+    const { crop, ratio, mark, phone } = film.overlay();
     const [vw, vh] = [video.videoWidth, video.videoHeight];
     context.drawImage(
       video,
@@ -279,9 +302,10 @@ export async function sendFilm(
       overlay = '';
     }
     encoder.encode(frame, { keyFrame });
+    shot++;
     frame.close();
     // Ya va recortado: allí se enseña entero, con el contorno encima
-    const shown = JSON.stringify({ crop: { x: 0, y: 0, w: 1, h: 1 }, ratio, mark });
+    const shown = JSON.stringify({ crop: { x: 0, y: 0, w: 1, h: 1 }, ratio, mark, phone });
     if (shown !== overlay && batches.length) {
       overlay = shown;
       const data = new TextEncoder().encode(shown);
@@ -289,7 +313,18 @@ export async function sendFilm(
     }
   };
 
-  const timers = [setInterval(flush, SEND_MS), setInterval(tune, CHECK_MS)];
+  // No falla ni da nada: tampoco vale
+  const silent = () => {
+    if (made || shot < 3 || performance.now() - started < SILENT_S * 1000) return;
+    broken.add(name);
+    problem = 'silent';
+    over = true;
+  };
+  const timers = [
+    setInterval(flush, SEND_MS),
+    setInterval(tune, CHECK_MS),
+    setInterval(silent, 500),
+  ];
   try {
     while (!over && on()) {
       await nextPicture(film.picture());
@@ -299,6 +334,8 @@ export async function sendFilm(
     timers.forEach(clearInterval);
     if (encoder.state !== 'closed') encoder.close();
   }
+  const seconds = (performance.now() - started) / 1000;
+  return `${name}, ${Math.round(made / seconds)} fps, ${Math.round(seconds)} s ${problem}`;
 }
 
 /** La siguiente imagen de la cámara; o un momento, si no hay. */

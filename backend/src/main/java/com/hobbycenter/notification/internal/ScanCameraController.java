@@ -3,6 +3,8 @@ package com.hobbycenter.notification.internal;
 import java.io.IOException;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -44,6 +46,8 @@ import jakarta.validation.constraints.Size;
 class ScanCameraController {
 
 	private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,60}");
+
+	private static final Logger log = LoggerFactory.getLogger(ScanCameraController.class);
 
 	private final CameraRelay relay;
 
@@ -114,6 +118,17 @@ class ScanCameraController {
 	@PostMapping("/stream/call")
 	DeferredResult<ResponseEntity<CameraCall>> callScanCamera(@Valid @RequestBody ScanCameraCallRequest r) {
 		return relay.call(CurrentUser.id(), r.call());
+	}
+
+	/** Cómo le va a cada dispositivo, para saber qué falla en un móvil que no se tiene delante (ADR-368). */
+	record ScanCameraReport(@NotNull @Pattern(regexp = "phone|computer") String from,
+			@NotNull @Pattern(regexp = "[\\w .,:/()-]{1,200}") String text) {
+	}
+
+	@PostMapping("/report")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void reportScanCamera(@Valid @RequestBody ScanCameraReport r) {
+		log.info("Phone camera, {}: {}", r.from(), r.text());
 	}
 
 	@PostMapping("/answer")

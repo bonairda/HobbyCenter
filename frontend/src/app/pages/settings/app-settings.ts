@@ -5,11 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ScanLink } from '../../shared/scan/scan-link';
-import type { AppPermission, AppPermissionState } from '../../core/native/app-tools';
+import type { AppPermission, AppPermissions } from '../../core/native/app-tools';
 
 const ITEMS: { key: AppPermission; icon: string }[] = [
   { key: 'notifications', icon: 'notifications' },
   { key: 'camera', icon: 'photo_camera' },
+  { key: 'network', icon: 'wifi' },
   { key: 'location', icon: 'location_on' },
 ];
 
@@ -41,7 +42,9 @@ const ITEMS: { key: AppPermission; icon: string }[] = [
                 <strong>{{ t('settings.app.' + item.key) }}</strong>
                 <span class="muted">{{ t('settings.app.' + item.key + 'Use') }}</span>
               </div>
-              @if (all[item.key] === 'granted') {
+              @if (!all[item.key]) {
+                <span class="muted">{{ t('settings.app.old') }}</span>
+              } @else if (all[item.key] === 'granted') {
                 <span class="ok"
                   ><mat-icon aria-hidden="true">check</mat-icon
                   >{{ t('settings.app.granted') }}</span
@@ -98,7 +101,7 @@ export class AppSettings {
   protected readonly touch = matchMedia('(pointer: coarse)').matches;
   protected readonly link = inject(ScanLink);
   protected readonly items = ITEMS;
-  protected readonly states = signal<Record<AppPermission, AppPermissionState> | null>(null);
+  protected readonly states = signal<AppPermissions | null>(null);
   /** En un navegador, o con un APK anterior a este apartado. */
   protected readonly unavailable = signal(false);
 

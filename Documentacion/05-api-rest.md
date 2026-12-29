@@ -829,6 +829,10 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 - El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).
 
+### 0.35.6
+
+- `POST /me/scan-camera/report` (`{from: phone|computer, text}`): cómo le va a cada dispositivo; una línea en el registro del servidor, sin decir de quién ([ADR-368](08-registro-decisiones.md#adr-368)).
+
 ### 0.35.3
 
 - `GET /me/scan-camera/stream/film`: el vídeo según llega del móvil (`application/octet-stream`; formato en `camera-film.ts`). `POST /me/scan-camera/stream/film?film=&n=&key=`: un trozo, de hasta 400 kB; devuelve `{watching, calls, film, key}`, igual que `PUT /me/scan-camera/stream` ([ADR-366](08-registro-decisiones.md#adr-366)).

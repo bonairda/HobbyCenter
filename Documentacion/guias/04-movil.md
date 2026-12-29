@@ -52,6 +52,7 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 | Login con Google | `shared/google-button.ts` abre el navegador del sistema con `client=app`; vuelta en `pages/auth/app-callback.ts`; si Android no pudo verificar el dominio, su botón «Abrir la app» usa una URL `intent:` (ADR-129) |
 | Envío push | backend `notification/internal/FcmSender.java` (canal `MOBILE_PUSH`) |
 | Ubicación («Tiendas cerca de mí») | permisos en `AndroidManifest.xml`; la pide el WebView al pulsar el botón ([ADR-123](../08-registro-decisiones.md#adr-123)) |
+| Red local (la cámara en el ordenador) | `ACCESS_LOCAL_NETWORK` en `AndroidManifest.xml`: desde Android 17 el WebView no llega a otro aparato de la misma wifi sin él. Lo pide `shared/scan/local-network.ts` ([ADR-368](../08-registro-decisiones.md#adr-368)) |
 | Permisos, guardar ficheros y compartir | `AppToolsPlugin.java`, `core/native/app-tools.ts`, `shared/files.ts` y `/settings/app` ([ADR-126](../08-registro-decisiones.md#adr-126)) |
 | App Links | `AndroidManifest.xml` (host del `HOBBYCENTER_APP_URL`) y `/.well-known/assetlinks.json` del backend |
 
