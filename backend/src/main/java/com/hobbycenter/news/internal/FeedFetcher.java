@@ -31,6 +31,8 @@ class FeedFetcher {
 
 	private static final int MAX_REDIRECTS = 3;
 
+	private static final int HEAD_BYTES = 256 * 1024;
+
 	private final NewsProperties props;
 
 	private final HttpClient http;
@@ -56,7 +58,16 @@ class FeedFetcher {
 		return fetch(url, null, null).body();
 	}
 
+	/** El principio de una página, donde va su cabecera; lo demás no se descarga. */
+	String pageHead(String url) {
+		return new String(fetch(url, null, null, true).body(), java.nio.charset.StandardCharsets.UTF_8);
+	}
+
 	Fetched fetch(String url, String etag, String lastModified) {
+		return fetch(url, etag, lastModified, false);
+	}
+
+	private Fetched fetch(String url, String etag, String lastModified, boolean headOnly) {
 		URI uri = URI.create(url);
 		for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
 			check(uri);
@@ -116,9 +127,19 @@ class FeedFetcher {
 				.firstValue("Last-Modified")
 				.map(v -> v.length() > 100 ? null : v)
 				.orElse(null);
-			return new Fetched(read(response.body(), props.maxBytes()), newEtag, newModified);
+			return new Fetched(headOnly ? readStart(response.body()) : read(response.body(), props.maxBytes()), newEtag,
+					newModified);
 		}
 		throw new FetchException("Too many redirects");
+	}
+
+	private static byte[] readStart(InputStream in) {
+		try (in) {
+			return in.readNBytes(HEAD_BYTES);
+		}
+		catch (IOException ex) {
+			throw new FetchException("Read failed: " + ex.getClass().getSimpleName());
+		}
 	}
 
 	static byte[] read(InputStream in, int maxBytes) {

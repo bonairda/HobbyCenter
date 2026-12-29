@@ -60,6 +60,26 @@ class FeedParserTests {
 	}
 
 	@Test
+	void readsAThumbnailWrittenInsideTheTag() {
+		String xml = """
+				<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>A</title>
+				<link>https://a.example/1</link><media:thumbnail>https://img.example/a.jpg</media:thumbnail></item></channel></rss>
+				""";
+		assertThat(FeedParser.parse(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8), 5).getFirst().imageUrl())
+			.isEqualTo("https://img.example/a.jpg");
+	}
+
+	@Test
+	void findsTheImageAPageSharesInAnyOrder() {
+		String page = "https://a.example/news/1";
+		assertThat(FeedParser.pageImage(
+				"<head><meta property=\"og:image:width\" content=\"9\"><meta content='/img/b.jpg?x=1&amp;y=2' property='og:image'/>", page))
+			.isEqualTo("https://a.example/img/b.jpg?x=1&y=2");
+		assertThat(FeedParser.pageImage("<meta property=\"og:image\" content=\"javascript:alert(1)\">", page)).isNull();
+		assertThat(FeedParser.pageImage("<title>Nada</title>", page)).isNull();
+	}
+
+	@Test
 	void blocksPrivateAddressesUnlessAllowed() {
 		FeedFetcher strict = new FeedFetcher(new NewsProperties(Duration.ofSeconds(1), 1000, 10, false, Duration.ofDays(1)));
 		for (String url : List.of("http://127.0.0.1/feed", "http://10.0.0.5/feed", "http://192.168.1.1/",

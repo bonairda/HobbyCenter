@@ -27,7 +27,10 @@ class NewsScheduler {
 	public void tick() {
 		try {
 			// Una sola instancia a la vez (ADR-054)
-			ClusterLock.exclusively("news.fetch", java.time.Duration.ofMinutes(10), service::fetchDue);
+			ClusterLock.exclusively("news.fetch", java.time.Duration.ofMinutes(10), () -> {
+				service.fetchDue();
+				service.findImages();
+			});
 		}
 		catch (RuntimeException ex) {
 			log.warn("News import tick failed", ex);

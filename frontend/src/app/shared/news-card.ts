@@ -231,7 +231,7 @@ import { AgoPipe } from './forum-bits';
       }
     }
     .news.lead {
-      grid-template: minmax(280px, 1fr) auto / minmax(0, 1fr);
+      grid-template: minmax(var(--news-height, 280px), 1fr) auto / minmax(0, 1fr);
       padding: 0;
       overflow: hidden;
       border: 1px solid var(--mat-sys-outline-variant);
@@ -245,7 +245,9 @@ import { AgoPipe } from './forum-bits';
       /* Siempre oscuro, con cualquier tema: el titular va en blanco encima */
       .blank {
         overflow: hidden;
-        padding: 16px;
+        display: grid;
+        place-items: start center;
+        padding: 24px 16px 0;
         color: rgb(255 255 255 / 0.14);
         background: linear-gradient(
           135deg,
@@ -253,9 +255,9 @@ import { AgoPipe } from './forum-bits';
           #0b0d16
         );
         mat-icon {
-          width: 120px;
-          height: 120px;
-          font-size: 120px;
+          width: 96px;
+          height: 96px;
+          font-size: 96px;
         }
       }
       .thumb {
@@ -281,13 +283,20 @@ import { AgoPipe } from './forum-bits';
         background: linear-gradient(transparent, rgb(6 8 14 / 0.68) 40px, rgb(6 8 14 / 0.88));
       }
       .title {
-        font: var(--mat-sys-title-large);
+        font: var(--news-title, var(--mat-sys-title-large));
       }
       .meta {
         color: rgb(255 255 255 / 0.86);
       }
       .rest {
         padding: 4px 18px 14px;
+        &:empty {
+          display: none;
+        }
+      }
+      .summary {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
       }
     }
     @media (prefers-reduced-motion: reduce) {

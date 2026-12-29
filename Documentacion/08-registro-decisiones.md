@@ -3990,3 +3990,19 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Sin servidores de fuera (STUN o TURN): funciona en la misma wifi o por Tailscale.
   - El ojo del móvil sigue avisando, y al tocarlo se corta también el vídeo.
 - **Consecuencias:** con el móvil en datos y el ordenador en casa, lo normal es quedarse en las imágenes. En vídeo, cada dispositivo conoce la dirección de red del otro: los dos son de la misma persona.
+
+### ADR-363 · Todas las noticias con el mismo estilo, y con foto <a id="adr-363"></a>
+
+- **Contexto:** bajo las cuatro principales ([ADR-351](#adr-351)) las demás eran líneas de texto, y en el dashboard, una lista. Al propietario le gusta el estilo de las grandes. Además, Ramen Para Dos no pone la foto en su feed y MyAnimeList la pone dentro de `media:thumbnail`, que no se leía.
+- **Decisión:**
+  - En la página, desde 600 px, todas llevan el titular sobre su foto; las principales siguen siendo mayores. Son 22 por página, para llenar las filas. En el dashboard, igual, con la última más grande; sustituye al dibujo del [ADR-274](#adr-274). En el móvil la página no cambia ([ADR-289](#adr-289)), y ahorrando datos siguen en lista.
+  - Si el feed no trae foto, se usa la que la web da para compartir el artículo (`og:image`). Se lee el principio de la página, una vez por noticia y hasta diez por minuto, con las mismas comprobaciones de direcciones que los feeds.
+- **Consecuencias:** las que ya estaban sin foto se completan solas. Si una web no la da o falla, se queda el fondo de color y no se vuelve a pedir.
+
+### ADR-364 · El móvil, de cámara del ordenador sin QR <a id="adr-364"></a>
+
+- **Contexto:** el vídeo del [ADR-362](#adr-362) iba a tirones: el móvil redibujaba cada fotograma en el mismo hilo que busca la carta. Y para empezar había que leer el QR o ir a Escanear en el móvil.
+- **Decisión:**
+  - Se envía la señal de la cámara tal cual. Qué parte se ve y el contorno de la carta van aparte por la misma conexión, y los pone el ordenador. Si no conectan a la primera, se prueba tres veces; después se avisa de que la wifi tiene que ser la misma.
+  - Al entrar en Escanear en el ordenador, la app abierta en el móvil abre su cámara en ese juego. La primera vez pregunta; se cambia en Escanear o en Ajustes → Aplicación y vale para ese móvil. Una vez por visita: si se cierra en el móvil, no vuelve hasta que se entre otra vez en el ordenador. Si se está escribiendo, solo se avisa.
+- **Consecuencias:** solo entre dispositivos de la misma cuenta. La app tiene que estar abierta: un móvil bloqueado no enciende la cámara.

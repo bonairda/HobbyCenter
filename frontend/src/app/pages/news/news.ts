@@ -22,11 +22,14 @@ import { problemKey } from '../../core/errors/problem';
 import { EmptyState } from '../../shared/states';
 import { NewsCard } from '../../shared/news-card';
 import { Dialogs } from '../../shared/dialogs';
+import { onPhone } from '../../shared/screen';
+import { NetworkQuality } from '../../core/network/network-quality';
 import { Pager } from '../../shared/pager';
 import { Loading } from '../../shared/loading';
 import { frontPage } from './top-news';
 
-const PAGE = 20;
+/** Cuatro principales y seis filas llenas, de tres o de dos. */
+const PAGE = 22;
 
 /** Noticias de un hobby (/h/:hobby/news), importadas de sus fuentes (ADR-048). */
 @Component({
@@ -62,7 +65,7 @@ const PAGE = 20;
           @for (n of front().news; track n.id) {
             <hc-news-card
               [class.lead]="$index < front().main"
-              [lead]="$index < front().main"
+              [lead]="$index < front().main || tiles()"
               [news]="n"
               [canHide]="canHide()"
               (hide)="hide($event)"
@@ -117,15 +120,28 @@ const PAGE = 20;
       column-gap: 24px;
       margin-top: 8px;
     }
-    .lead {
-      margin-bottom: 16px;
+    @media (max-width: 599.98px) {
+      .lead {
+        margin-bottom: 16px;
+      }
+    }
+    @media (min-width: 600px) {
+      .list {
+        row-gap: 16px;
+        column-gap: 16px;
+      }
+      /* Las demás, con el mismo estilo y más pequeñas (ADR-363) */
+      hc-news-card:not(.lead) {
+        --news-height: 210px;
+        --news-title: var(--mat-sys-title-medium);
+      }
     }
     @container (min-width: 720px) {
       .list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .list:not(.mosaic):has(.lead + hc-news-card) .lead {
-        grid-row: span 3;
+        grid-row: span 2;
       }
     }
     @container (min-width: 1040px) {
@@ -150,6 +166,10 @@ export class News {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   private readonly dialogs = inject(Dialogs);
+  private readonly phone = onPhone();
+  private readonly quality = inject(NetworkQuality);
+  /** Todas a lo grande; en el móvil o ahorrando datos, las que no son principales van en lista. */
+  protected readonly tiles = computed(() => !this.phone() && !this.quality.saver());
   readonly hobby = input.required<string>();
   protected readonly data = signal<PageResponseNewsView | null>(null);
   protected readonly front = computed(() => frontPage(this.data()?.content ?? []));

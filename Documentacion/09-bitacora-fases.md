@@ -13,6 +13,16 @@ Plantilla:
 
 ---
 
+## Noticias con foto y el móvil de cámara (0.35.3) — 2026-12-29
+
+**Hecho** (V167; [ADR-363](08-registro-decisiones.md#adr-363) y [ADR-364](08-registro-decisiones.md#adr-364)):
+
+- Todas las noticias con el estilo de las principales, también en el dashboard, y foto para las que llegaban sin ella.
+- Vídeo del móvil más fluido: la señal va tal cual y el contorno aparte.
+- La cámara del móvil se abre sola al entrar en Escanear en el ordenador.
+
+**Pendiente:** probar la fluidez en un móvil de verdad.
+
 ## Elegir la carta escaneada (0.35.2) — 2026-12-29
 
 **Hecho** (V166; [ADR-361](08-registro-decisiones.md#adr-361)):

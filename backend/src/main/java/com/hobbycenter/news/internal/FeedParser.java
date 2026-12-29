@@ -46,6 +46,14 @@ final class FeedParser {
 	private static final Pattern IMG = Pattern.compile("<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']",
 			Pattern.CASE_INSENSITIVE);
 
+	private static final Pattern META = Pattern.compile("<meta\\s[^>]*>", Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern SHARE_IMAGE = Pattern
+		.compile("(?:property|name)\\s*=\\s*[\"'](?:og:image|twitter:image)[\"']", Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern CONTENT = Pattern.compile("\\scontent\\s*=\\s*([\"'])(.*?)\\1",
+			Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
 	private static final Pattern NUMERIC_ENTITY = Pattern.compile("&#(x?)([0-9a-fA-F]+);");
 
 	private FeedParser() {
@@ -132,7 +140,8 @@ final class FeedParser {
 			}
 		}
 		for (Element thumb : descendants(e, "thumbnail")) {
-			String url = httpUrl(thumb.getAttribute("url"));
+			// MyAnimeList pone la dirección dentro, no en el atributo
+			String url = httpUrl(first(attr(thumb, "url", null), thumb.getTextContent()));
 			if (url != null) {
 				return url;
 			}
@@ -141,6 +150,25 @@ final class FeedParser {
 			Matcher m = IMG.matcher(html);
 			if (m.find()) {
 				return httpUrl(unescape(m.group(1)));
+			}
+		}
+		return null;
+	}
+
+	/** La imagen con la que una web enseña su artículo al compartirlo (og:image), o null. */
+	static String pageImage(String html, String pageUrl) {
+		Matcher tag = META.matcher(html);
+		while (tag.find()) {
+			if (SHARE_IMAGE.matcher(tag.group()).find()) {
+				Matcher content = CONTENT.matcher(tag.group());
+				if (content.find()) {
+					try {
+						return httpUrl(URI.create(pageUrl).resolve(unescape(content.group(2).trim())).toString());
+					}
+					catch (IllegalArgumentException ex) {
+						return null;
+					}
+				}
 			}
 		}
 		return null;

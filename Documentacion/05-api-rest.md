@@ -829,6 +829,10 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 - El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).
 
+### 0.35.3
+
+- `GET /me/scan-camera/stream` acepta `visit`, `hobby` y `section`: la pantalla de escanear que espera la cámara. `GET /me/scan-camera` devuelve `{watching, visit}` ([ADR-364](08-registro-decisiones.md#adr-364)).
+
 ### 0.35.2
 
 - La cámara del móvil, en vídeo ([ADR-362](08-registro-decisiones.md#adr-362)); fuera del cliente generado:

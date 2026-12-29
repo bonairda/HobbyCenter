@@ -3549,8 +3549,9 @@
       "elsewhere": "Estás escaneando con otro dispositivo",
       "see": "Verlo aquí",
       "qr": "Código QR para abrir el escáner en el móvil",
-      "waitQr": "Léelo con el móvil y entra con esta misma cuenta. Las cartas saldrán aquí.",
-      "wait": "Abre el escáner en el móvil con esta misma cuenta. Las cartas saldrán aquí."
+      "waitQr": "Abre la app en el móvil con esta misma cuenta, o lee el código. Las cartas saldrán aquí.",
+      "wait": "Abre la app en el móvil con esta misma cuenta. Las cartas saldrán aquí.",
+      "slow": "Para verlo fluido, conecta los dos a la misma wifi."
     },
     "preparing": "Preparando el lector…",
     "popup": {
@@ -3696,6 +3697,14 @@
       "remove": "Quitar",
       "search": "Buscar",
       "later": "Cerrar y revisar luego"
+    },
+    "link": {
+      "ask": "Tu ordenador está en Escanear. ¿Usar este móvil como cámara? A partir de ahora se abrirá sola.",
+      "use": "Usar este móvil",
+      "no": "No",
+      "toggle": "Abrir la cámara al escanear en el ordenador",
+      "waiting": "Tu ordenador espera la cámara",
+      "open": "Abrir"
     }
   },
   "changelog": {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import { fakeCamera, login, memberHeaders, registerVerified } from './support';
 
 /** Abrir sobres leyendo sin parar, su historial (ADR-357) y verlo en otra pantalla a la vez (ADR-358). */
@@ -185,5 +185,39 @@ test('si no se pueden conectar, la cámara se ve imagen a imagen (ADR-359)', asy
   await phone.getByRole('button', { name: 'Terminar' }).click();
   await phone.goto('/h/tcg?section=MAGIC');
   await expect(image).toHaveCount(0, { timeout: 10_000 });
+  await other.close();
+});
+
+test('con el ordenador en Escanear, la cámara del móvil se abre sola y sin QR (ADR-364)', async ({
+  page,
+  request,
+  browser,
+}) => {
+  const account = await registerVerified(request);
+  const other = await browser.newContext({ ...devices['Pixel 7'], locale: 'es-ES' });
+  const phone = await other.newPage();
+  await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+  await login(phone, account);
+  await login(page, account);
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  // La primera vez se pregunta
+  await phone.getByRole('button', { name: 'Usar este móvil' }).click({ timeout: 15_000 });
+  await expect(phone).toHaveURL(/\/h\/tcg\/scan\?section=MAGIC/);
+  const film = page.locator('video.camera');
+  await expect
+    .poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime > 1), { timeout: 25_000 })
+    .toBe(true);
+  // Con la misma forma que en el móvil, y el contorno encima
+  await expect(page.locator('hc-camera-view polygon')).toBeAttached({ timeout: 15_000 });
+  await page.screenshot({ path: 'test-results/phone-linked.png' });
+  // Al salir en el móvil no vuelve a abrirse sola…
+  await phone.goto('/');
+  await expect(film).toHaveCount(0, { timeout: 15_000 });
+  await phone.waitForTimeout(3000);
+  expect(new URL(phone.url()).pathname).toBe('/');
+  // …hasta volver a entrar en el ordenador, ya sin preguntar
+  await page.reload();
+  await expect(phone).toHaveURL(/\/h\/tcg\/scan/, { timeout: 15_000 });
+  await expect(film).toBeVisible({ timeout: 20_000 });
   await other.close();
 });

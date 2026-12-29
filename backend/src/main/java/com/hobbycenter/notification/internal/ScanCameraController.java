@@ -1,7 +1,6 @@
 package com.hobbycenter.notification.internal;
 
 import java.io.IOException;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -17,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.async.DeferredResult;
 
 import com.hobbycenter.notification.internal.CameraRelay.CameraCall;
+import com.hobbycenter.notification.internal.CameraRelay.CameraStatus;
+import com.hobbycenter.notification.internal.CameraRelay.CameraVisit;
 import com.hobbycenter.notification.internal.CameraRelay.CameraWatch;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
@@ -38,6 +39,8 @@ import jakarta.validation.constraints.Size;
 @RequestMapping("/api/v1/me/scan-camera")
 class ScanCameraController {
 
+	private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,60}");
+
 	private final CameraRelay relay;
 
 	ScanCameraController(CameraRelay relay) {
@@ -45,13 +48,20 @@ class ScanCameraController {
 	}
 
 	@GetMapping
-	Map<String, Boolean> scanCameraWatched() {
-		return Map.of("watching", relay.watched(CurrentUser.id()));
+	CameraStatus scanCameraWatched() {
+		return relay.status(CurrentUser.id());
 	}
 
 	@GetMapping("/stream")
-	DeferredResult<ResponseEntity<byte[]>> nextScanCameraFrame(@RequestParam(defaultValue = "0") long seen) {
-		return relay.next(CurrentUser.id(), seen);
+	DeferredResult<ResponseEntity<byte[]>> nextScanCameraFrame(@RequestParam(defaultValue = "0") long seen,
+			@RequestParam(required = false) UUID visit, @RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section) {
+		// Con ellos se arma la dirección que abre el móvil: solo códigos
+		if (hobby != null && !CODE.matcher(hobby).matches() || section != null && !CODE.matcher(section).matches()) {
+			throw ApiException.badRequest("validation", "hobby and section must be codes");
+		}
+		return relay.next(CurrentUser.id(), seen,
+				visit == null || hobby == null ? null : new CameraVisit(visit, hobby, section));
 	}
 
 	@PutMapping(value = "/stream", consumes = "image/jpeg")

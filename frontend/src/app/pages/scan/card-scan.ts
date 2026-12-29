@@ -37,6 +37,7 @@ import {
   ScanCard,
   ScanEntry,
 } from '../../shared/scan/card-scans.service';
+import { ScanLink } from '../../shared/scan/scan-link';
 import { PhoneCamera } from '../../shared/scan/phone-camera';
 import { photoShot } from '../../shared/scan/card-shot';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
@@ -114,7 +115,7 @@ interface Choices {
         </mat-form-field>
       </div>
 
-      <hc-phone-camera [hobby]="hobby()" [on]="!camera.on()" />
+      <hc-phone-camera invite [hobby]="hobby()" [section]="section() ?? null" [on]="!camera.on()" />
 
       <!-- En un móvil, con la cámara abierta, solo se ve esto (styles/mobile, ADR-217) -->
       <div class="hc-scan-stage" [class.full]="camera.full()">
@@ -215,6 +216,11 @@ interface Choices {
           <mat-slide-toggle [checked]="confirm()" (change)="confirm.set($event.checked); keep()">{{
             t('scan.confirm.each')
           }}</mat-slide-toggle>
+          @if (touch) {
+            <mat-slide-toggle [checked]="!!link.on()" (change)="link.set($event.checked)">{{
+              t('scan.link.toggle')
+            }}</mat-slide-toggle>
+          }
         </div>
         @if (pendingPhotos(); as n) {
           <p class="muted" role="status">{{ t('scan.cards.photosLeft', { count: n }) }}</p>
@@ -602,6 +608,8 @@ export class CardScan {
   readonly hobby = input.required<string>();
   /** El juego, en un hobby dividido en ellos (ADR-124). */
   readonly section = input<string>();
+  protected readonly touch = matchMedia('(pointer: coarse)').matches;
+  protected readonly link = inject(ScanLink);
 
   private readonly stored = restore();
   protected readonly auto = signal(this.stored.auto);
