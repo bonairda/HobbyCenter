@@ -54,10 +54,18 @@ class CameraRelay {
 	record CameraCall(UUID id, String sdp) {
 	}
 
-	/** @param calls las que esperan respuesta del móvil; cada una se da una vez */
-	record CameraWatch(boolean watching, List<CameraCall> calls) {
+	/**
+	 * @param calls las que esperan respuesta del móvil; cada una se da una vez
+	 * @param film alguien espera el vídeo por el servidor (ADR-366)
+	 * @param key hace falta una imagen completa
+	 */
+	record CameraWatch(boolean watching, List<CameraCall> calls, boolean film, boolean key) {
 
-		static final CameraWatch NOBODY = new CameraWatch(false, List.of());
+		static final CameraWatch NOBODY = new CameraWatch(false, List.of(), false, false);
+
+		CameraWatch withFilm(CameraFilm.FilmState state) {
+			return new CameraWatch(watching || state.wanted(), calls, state.wanted(), state.key());
+		}
 
 	}
 
@@ -173,12 +181,7 @@ class CameraRelay {
 			if (!watched(c)) {
 				return CameraWatch.NOBODY;
 			}
-			calls = c.calls.entrySet()
-				.stream()
-				.filter(e -> !e.getValue().given)
-				.map(e -> new CameraCall(e.getKey(), e.getValue().sdp))
-				.toList();
-			calls.forEach(call -> c.calls.get(call.id()).given = true);
+			calls = give(c);
 			c.jpeg = jpeg;
 			c.number = numbers.incrementAndGet();
 			c.at = clock.getAsLong();
@@ -191,7 +194,26 @@ class CameraRelay {
 			frame = frame(c);
 		}
 		ready.forEach(r -> r.setResult(frame));
-		return new CameraWatch(true, calls);
+		return new CameraWatch(true, calls, false, false);
+	}
+
+	/** Se ve en vídeo por el servidor: sin imágenes sueltas también hay alguien mirando. */
+	CameraWatch filming(UUID userId) {
+		Channel c = channels.computeIfAbsent(userId, k -> new Channel());
+		synchronized (c) {
+			c.watchedAt = clock.getAsLong();
+			return new CameraWatch(true, give(c), false, false);
+		}
+	}
+
+	private static List<CameraCall> give(Channel c) {
+		List<CameraCall> calls = c.calls.entrySet()
+			.stream()
+			.filter(e -> !e.getValue().given)
+			.map(e -> new CameraCall(e.getKey(), e.getValue().sdp))
+			.toList();
+		calls.forEach(call -> c.calls.get(call.id()).given = true);
+		return calls;
 	}
 
 	/** Una pantalla que ya ve las imágenes pide el vídeo. Espera la respuesta del móvil; si no llega, 204. */

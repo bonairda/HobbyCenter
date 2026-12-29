@@ -13,6 +13,12 @@ Plantilla:
 
 ---
 
+## Vídeo de la cámara por el servidor (0.35.5) — 2026-12-29
+
+**Hecho** (V169, solo las novedades; [ADR-366](08-registro-decisiones.md#adr-366)): vídeo comprimido por el servidor si no hay conexión directa, y el móvil ya no depende del aviso para enviar. Las noticias citan su fuente ([ADR-367](08-registro-decisiones.md#adr-367)).
+
+**Pendiente:** confirmar la fluidez en un móvil de verdad.
+
 ## Cámara del móvil más fluida (0.35.4) — 2026-12-29
 
 **Hecho** (V168, solo las novedades; [ADR-365](08-registro-decisiones.md#adr-365)): vídeo nítido desde el principio, H.264 y aviso de «Cámara no conectada».

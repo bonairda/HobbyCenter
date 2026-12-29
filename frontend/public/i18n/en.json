@@ -3139,7 +3139,8 @@
     "summarizePremium": "Summarize with AI (Premium)",
     "options": "News options",
     "share": "Share",
-    "copied": "Link copied"
+    "copied": "Link copied",
+    "source": "Source"
   },
   "reviews": {
     "title": "Reviews",

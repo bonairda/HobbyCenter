@@ -39,6 +39,10 @@ test('noticias: portada, titulares al lado y sin etiquetas repetidas', async ({
   const cards = page.locator('hc-news-card');
   await expect(cards).toHaveCount(5);
   await expect(page.getByRole('link', { name: /Charizard/ })).toHaveCount(1);
+  // Todas citan su fuente, con enlace a la original (ADR-367)
+  const cited = page.getByRole('link', { name: 'Fuente: ' + news[0].source });
+  await expect(cited.first()).toHaveAttribute('href', news[0].url);
+  await expect(cards.locator('.source')).toHaveCount(5);
   const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
   expect(second!.y).toBe(first!.y);
   expect(second!.x).toBeGreaterThan(first!.x);
@@ -108,6 +112,7 @@ test('noticias en el dashboard: todas con el mismo estilo', async ({ page, reque
   const tiles = page.locator('.press .tile');
   await expect(tiles).toHaveCount(5);
   await expect(tiles.first()).toContainText('Final Challenge');
+  await expect(tiles.first()).toContainText('Fuente: ' + news[0].source);
   await expect(page.locator('.press img')).toHaveCount(0);
   const box = await Promise.all([0, 1, 4].map(async (i) => (await tiles.nth(i).boundingBox())!));
   expect(box[0].width).toBeGreaterThan(box[1].width * 1.5);

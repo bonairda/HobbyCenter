@@ -39,7 +39,7 @@ public class RequestLimitFilter extends OncePerRequestFilter {
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		String path = RequestPath.of(request);
 		return perMinute <= 0 || !path.startsWith("/api/") || path.startsWith("/api/v1/files/")
-				|| path.equals("/api/v1/me/scan-camera/stream");
+				|| path.equals("/api/v1/me/scan-camera/stream") || path.equals("/api/v1/me/scan-camera/stream/film");
 	}
 
 	@Override

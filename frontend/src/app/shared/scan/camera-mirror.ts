@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Box } from './barcode';
+import { canPlayFilm, playFilm, sendFilm } from './camera-film';
 import { uuid } from './uuid';
 
 // Sin pasar por el service worker: quien mira se queda esperando la siguiente imagen
@@ -20,6 +21,8 @@ const CONNECT_MS = 10_000;
 const CALL_AGAIN_MS = 5_000;
 const CALLS = 3;
 const OVERLAY_MS = 50;
+/** Con la cámara encendida se pregunta cada tanto si alguien mira: el aviso del servidor puede perderse. */
+const ASK_MS = 4_000;
 const MAX_BITRATE = 3_000_000;
 /** Lo justo para que los altibajos de la red no se noten: sin margen, cada imagen sale cuando llega. */
 const SMOOTH_MS = 80;
@@ -49,6 +52,8 @@ export type CameraPicture = LiveCamera | string;
 /** La cámara de aquí, en vídeo. */
 export interface Film {
   track: MediaStreamTrack;
+  /** Donde se está viendo, si se ve. */
+  picture: () => HTMLVideoElement | null;
   /** Cuántas veces más pequeña se envía. */
   scale: number;
   overlay: () => CameraOverlay;
@@ -71,6 +76,8 @@ interface Watch {
   watching: boolean;
   visit?: CameraVisit | null;
   calls?: Call[];
+  film?: boolean;
+  key?: boolean;
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -93,8 +100,8 @@ export class CameraMirror {
   /** Se ha dicho que no, hasta volver a abrir la app. */
   private refused = false;
   private busy = false;
-  /** Han vuelto a mirar mientras se terminaba de enviar. */
-  private again = false;
+  /** Alguien acaba de empezar a mirar: no se espera a la siguiente pregunta. */
+  private hurry: () => void = () => undefined;
   private film: Film | null = null;
 
   constructor() {
@@ -131,15 +138,32 @@ export class CameraMirror {
     film?: () => Film | null,
   ): Promise<void> {
     if (this.refused) return;
-    if (this.busy) {
-      this.again = true;
-      return;
-    }
+    if (this.busy) return this.hurry();
     this.busy = true;
-    this.again = false;
+    try {
+      while (on() && !this.refused) {
+        if (!document.hidden) await this.show(on, frame, film);
+        if (!on() || this.refused) return;
+        await Promise.race([wait(ASK_MS), new Promise<void>((r) => (this.hurry = r))]);
+      }
+    } finally {
+      this.busy = false;
+      this.posting.set(false);
+    }
+  }
+
+  /** Mientras alguien mira: imágenes sueltas y, si lo piden, vídeo por el servidor (ADR-366). */
+  private async show(
+    on: () => boolean,
+    frame: () => Promise<Blob | null>,
+    film?: () => Film | null,
+  ): Promise<void> {
     try {
       let watching = (await this.ask(HOST + '?' + BYPASS))?.watching;
       let failed = 0;
+      const answerCalls = (calls: Call[] = []) => {
+        for (const call of calls) if (film) void this.pickUp(call, on, film).catch(() => undefined);
+      };
       while (watching && on() && !this.refused) {
         const started = performance.now();
         const body = await frame();
@@ -152,18 +176,33 @@ export class CameraMirror {
           failed = answer === null ? failed + 1 : 0;
           if (answer === null && failed < TRIES) await wait(RETRY_MS);
           else watching = answer?.watching;
-          for (const call of answer?.calls ?? []) {
-            if (film) void this.pickUp(call, on, film).catch(() => undefined);
+          answerCalls(answer?.calls);
+          const live = answer?.film && film?.();
+          if (live) {
+            // Aquí basta con lo que ya se ve en pantalla
+            live.track.stop();
+            this.posting.set(true);
+            await sendFilm(
+              live,
+              () => on() && !this.refused && !document.hidden,
+              async (query, bytes) => {
+                const said = await this.ask(`${STREAM}/film?${query}&${BYPASS}`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/octet-stream' },
+                  body: bytes,
+                });
+                answerCalls(said?.calls);
+                return said && { wanted: !!said.film, key: !!said.key };
+              },
+            );
           }
         }
         this.posting.set(!!watching && !this.refused && failed === 0);
         await wait(Math.max(body ? 20 : 500, EVERY_MS - (performance.now() - started)));
       }
     } finally {
-      this.busy = false;
       this.posting.set(false);
     }
-    if (this.again && on()) await this.send(on, frame, film);
   }
 
   /** Contesta a una pantalla y le envía el vídeo hasta que deje de mirar. */
@@ -262,13 +301,19 @@ export class CameraMirror {
     };
     /** Acaba cuando deja de verse el vídeo. */
     let video: Promise<void> | null = null;
+    /** El que pasa por el servidor: sobra en cuanto se conectan directamente. */
+    let film: AbortController | null = null;
+    stop.signal.addEventListener('abort', () => film?.abort());
     const run = async () => {
       let seen = '0';
       let called = false;
       let failed = 0;
       while (!stop.signal.aborted) {
         if (video) {
-          await video;
+          const now: Promise<void> = video;
+          await now;
+          // Entre tanto ha podido pasar del servidor a la conexión directa
+          if (video !== now) continue;
           video = null;
           called = false;
           if (stop.signal.aborted) return;
@@ -295,14 +340,30 @@ export class CameraMirror {
             show(image);
             if (!called) {
               called = true;
+              if (canPlayFilm()) {
+                const mine = (film = new AbortController());
+                void this.fetch(`${STREAM}/film?${BYPASS}`, { signal: mine.signal })
+                  .then((r) =>
+                    playFilm(r, mine, (live, ended) => {
+                      if (mine.signal.aborted) return;
+                      clearTimeout(gone);
+                      this.slow.set(false);
+                      video = ended;
+                      show(live);
+                    }),
+                  )
+                  .catch(() => undefined);
+              }
               void this.call(stop.signal, (live, ended) => {
                 clearTimeout(gone);
                 failed = 0;
                 this.slow.set(false);
                 video = ended;
                 show(live);
+                film?.abort();
               }).then((worked) => {
                 if (worked || stop.signal.aborted) return;
+                if (video) return;
                 if (++failed < CALLS) setTimeout(() => (called = false), CALL_AGAIN_MS);
                 else this.slow.set(true);
               });

@@ -262,7 +262,10 @@ import { Loading } from '../../shared/loading';
                         }
                         <span class="text">
                           <strong>{{ n.title }}</strong>
-                          <small>{{ n.source }} · {{ n.publishedAt | ago }}</small>
+                          <small
+                            >{{ t('news.source') }}: <b>{{ n.source }}</b> ·
+                            {{ n.publishedAt | ago }}</small
+                          >
                         </span>
                       </a>
                     </li>
@@ -682,6 +685,11 @@ import { Loading } from '../../shared/loading';
       small {
         font: var(--mat-sys-label-small);
         color: rgb(255 255 255 / 0.86);
+        b {
+          font-weight: inherit;
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
       }
       &:focus-visible {
         outline: 2px solid var(--mat-sys-primary);

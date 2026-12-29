@@ -162,7 +162,7 @@ test('con dudas, las posibles salen con sus datos, y al lado la cámara del móv
   await expect(options).toHaveCount(0);
 });
 
-test('si no se pueden conectar, la cámara se ve imagen a imagen (ADR-359)', async ({
+test('si no se pueden conectar directamente, el vídeo pasa por el servidor (ADR-366)', async ({
   page,
   request,
   browser,
@@ -173,6 +173,42 @@ test('si no se pueden conectar, la cámara se ve imagen a imagen (ADR-359)', asy
   const other = await browser.newContext({ locale: 'es-ES' });
   const phone = await other.newPage();
   await phone.addInitScript(() => Reflect.deleteProperty(window, 'RTCPeerConnection'));
+  await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+  await login(phone, account);
+  await phone.goto('/h/tcg/scan?section=MAGIC');
+  await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+  const film = page.locator('video.camera');
+  await expect
+    .poll(() => film.evaluate((v: HTMLVideoElement) => v.videoWidth && v.currentTime > 3), {
+      timeout: 30_000,
+    })
+    .toBeTruthy();
+  await expect(page.locator('.film')).toHaveAttribute('title', /fps · \S+ · \d+ kb\/s · server/);
+  await page.screenshot({ path: 'test-results/phone-film.png' });
+  // Al cerrar la cámara se dice, y al volver a abrirla sigue
+  await phone.getByRole('button', { name: 'Terminar' }).click();
+  await phone.goto('/h/tcg?section=MAGIC');
+  await expect(page.getByText('Cámara no conectada')).toBeVisible({ timeout: 12_000 });
+  await phone.goto('/h/tcg/scan?section=MAGIC');
+  await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+  await expect(film).toBeVisible({ timeout: 15_000 });
+  await other.close();
+});
+
+test('sin conexión directa ni manera de comprimir vídeo, se ve imagen a imagen (ADR-359)', async ({
+  page,
+  request,
+  browser,
+}) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  const other = await browser.newContext({ locale: 'es-ES' });
+  const phone = await other.newPage();
+  await phone.addInitScript(() => {
+    Reflect.deleteProperty(window, 'RTCPeerConnection');
+    Reflect.deleteProperty(window, 'VideoEncoder');
+  });
   await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
   await login(phone, account);
   await phone.goto('/h/tcg/scan?section=MAGIC');

@@ -831,6 +831,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 ### 0.35.3
 
+- `GET /me/scan-camera/stream/film`: el vídeo según llega del móvil (`application/octet-stream`; formato en `camera-film.ts`). `POST /me/scan-camera/stream/film?film=&n=&key=`: un trozo, de hasta 400 kB; devuelve `{watching, calls, film, key}`, igual que `PUT /me/scan-camera/stream` ([ADR-366](08-registro-decisiones.md#adr-366)).
 - `GET /me/scan-camera/stream` acepta `visit`, `hobby` y `section`: la pantalla de escanear que espera la cámara. `GET /me/scan-camera` devuelve `{watching, visit}` ([ADR-364](08-registro-decisiones.md#adr-364)).
 
 ### 0.35.2

@@ -3139,7 +3139,8 @@
     "summarizePremium": "Resumir con IA (Premium)",
     "options": "Opciones de la noticia",
     "share": "Compartir",
-    "copied": "Enlace copiado"
+    "copied": "Enlace copiado",
+    "source": "Fuente"
   },
   "reviews": {
     "title": "Reseñas",

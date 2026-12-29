@@ -61,14 +61,21 @@ import { AgoPipe } from './forum-bits';
           >
           <div class="meta">
             <span class="from">
-              <b>{{ news().source }}</b> ·
+              <!-- Se cita siempre, con enlace a la noticia original (ADR-367) -->
+              <a class="source" [href]="news().url" target="_blank" rel="noopener noreferrer"
+                >{{ t('news.source') }}: <b>{{ news().source }}</b><mat-icon
+                  inline
+                  aria-hidden="true"
+                  >open_in_new</mat-icon
+                ></a
+              >
               <time
                 [attr.datetime]="news().publishedAt"
                 [title]="news().publishedAt | date: 'medium' : undefined : language.current()"
                 >{{ news().publishedAt | ago }}</time
               >
               @if (news().language !== language.current()) {
-                · <span class="lang">{{ news().language.toUpperCase() }}</span>
+                <span class="lang">{{ news().language.toUpperCase() }}</span>
               }
             </span>
             @if (!compact()) {
@@ -327,8 +334,24 @@ import { AgoPipe } from './forum-bits';
         flex: 1;
         min-width: 0;
       }
+      .from {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 8px;
+      }
+      .source {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 4px;
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        overflow-wrap: anywhere;
+      }
       b {
-        font-weight: 600;
+        font-weight: 500;
       }
       .more {
         flex: none;

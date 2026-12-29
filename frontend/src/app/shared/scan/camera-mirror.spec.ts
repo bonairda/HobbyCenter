@@ -28,13 +28,24 @@ describe('CameraMirror (ADR-359)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('sin nadie mirando no sale ninguna imagen', async () => {
-    answers = [json(false)];
-    await mirror.send(() => true, frame);
+  it('sin nadie mirando no sale ninguna imagen, y se vuelve a preguntar', async () => {
+    vi.useFakeTimers();
+    let on = true;
+    answers = [json(false), json(true), json(false)];
+    const sending = mirror.send(() => on, frame);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(calls).toEqual(['GET']);
+    // El aviso del servidor se ha perdido: se entera igual
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(calls).toEqual(['GET', 'GET', 'PUT']);
+    on = false;
+    await vi.advanceTimersByTimeAsync(5_000);
+    await sending;
+    vi.useRealTimers();
   });
 
   it('envía hasta que dejan de mirar, también si la sesión caduca a mitad', async () => {
+    let on = true;
     answers = [
       json(true),
       json(true),
@@ -42,9 +53,12 @@ describe('CameraMirror (ADR-359)', () => {
       json(true),
       json(false),
     ];
-    await mirror.send(() => true, frame);
-    expect(calls).toEqual(['GET', 'PUT', 'PUT', 'PUT', 'PUT']);
-    expect(mirror.sending()).toBe(false);
+    const sending = mirror.send(() => on, frame);
+    await vi.waitFor(() => expect(calls).toEqual(['GET', 'PUT', 'PUT', 'PUT', 'PUT']));
+    await vi.waitFor(() => expect(mirror.sending()).toBe(false));
+    on = false;
+    await mirror.send(() => on, frame);
+    await sending;
   });
 
   it('el vídeo empieza nítido, sin tocar lo demás del SDP', () => {
