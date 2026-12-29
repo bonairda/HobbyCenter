@@ -13,6 +13,12 @@ Plantilla:
 
 ---
 
+## Cámara del móvil más fluida (0.35.4) — 2026-12-29
+
+**Hecho** (V168, solo las novedades; [ADR-365](08-registro-decisiones.md#adr-365)): vídeo nítido desde el principio, H.264 y aviso de «Cámara no conectada».
+
+**Pendiente:** confirmar la fluidez en un móvil de verdad.
+
 ## Noticias con foto y el móvil de cámara (0.35.3) — 2026-12-29
 
 **Hecho** (V167; [ADR-363](08-registro-decisiones.md#adr-363) y [ADR-364](08-registro-decisiones.md#adr-364)):

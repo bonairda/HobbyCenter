@@ -10,14 +10,16 @@ import { CameraView } from './camera-view';
   selector: 'hc-phone-camera',
   imports: [CameraView, MatIconModule, RouterLink, TranslocoDirective],
   template: `
-    @if (image(); as view) {
+    @if (image() || had()) {
       <a
         *transloco="let t"
         [routerLink]="['/h', hobby(), 'scan', 'history', 'live']"
         [attr.aria-label]="t('scan.live.withPhone')"
       >
-        <hc-camera-view [view]="view" />
-        <span><mat-icon inline>smartphone</mat-icon>{{ t('scan.live.now') }}</span>
+        <hc-camera-view [view]="image()" />
+        @if (image()) {
+          <span><mat-icon inline>smartphone</mat-icon>{{ t('scan.live.now') }}</span>
+        }
       </a>
     }
   `,
@@ -26,13 +28,15 @@ import { CameraView } from './camera-view';
       position: relative;
       display: block;
       width: fit-content;
+      color: inherit;
+      text-decoration: none;
       line-height: 0;
     }
     hc-camera-view {
       width: 300px;
       max-width: 100%;
     }
-    span {
+    a > span {
       position: absolute;
       top: 8px;
       left: 8px;
@@ -55,15 +59,23 @@ export class PhoneCamera {
   readonly invite = input(false, { transform: booleanAttribute });
   readonly section = input<string | null>(null);
   protected readonly image = signal<CameraPicture | null>(null);
+  /** Ya se ha visto: si se para, se dice en vez de desaparecer (ADR-365). */
+  protected readonly had = signal(false);
 
   constructor() {
     const mirror = inject(CameraMirror);
     // El propio móvil no se mira a sí mismo
     const phone = matchMedia('(pointer: coarse)').matches;
     effect((stop) => {
+      this.had.set(false);
       if (phone || !this.on()) return;
       const where = this.invite() ? { hobby: this.hobby(), section: this.section() } : undefined;
-      stop(mirror.watch((view) => this.image.set(view), where));
+      stop(
+        mirror.watch((view) => {
+          if (view) this.had.set(true);
+          this.image.set(view);
+        }, where),
+      );
     });
   }
 }

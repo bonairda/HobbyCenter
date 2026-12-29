@@ -3,6 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { ScanTextView } from '../../api/models/scan-text-view';
 import { findCardIn } from './card-finder';
 import { boxQuad, findQuads, FoundQuad, Pixels, Quad, quadBox, quadPixels } from './card-quad';
+import { CameraMirror } from './camera-mirror';
 import { CardReader } from './card-reader';
 import { CardScans } from './card-scans.service';
 import { discard, frameShot, glance, GUIDE, Shot } from './card-shot';
@@ -120,6 +121,7 @@ export type TakeCard = (shot: Shot, auto: boolean, known: ScanTextView | null) =
 export class CardCamera {
   protected readonly scans = inject(CardScans);
   private readonly reader = inject(CardReader);
+  private readonly mirror = inject(CameraMirror);
   private readonly camera = viewChild(ScanCamera);
 
   readonly hobby = input.required<string>();
@@ -178,7 +180,9 @@ export class CardCamera {
       this.look(started);
       // En un móvil lento se mira menos veces: la cámara tiene que ir fluida
       const cost = performance.now() - started;
-      this.timer = setTimeout(step, Math.max(70, cost * 2));
+      // Y si además se ve en el ordenador, aún menos: codificar el vídeo también cuesta (ADR-365)
+      const idle = this.mirror.sending() ? Math.max(120, cost * 4) : Math.max(70, cost * 2);
+      this.timer = setTimeout(step, idle);
     };
     step();
   }

@@ -245,14 +245,7 @@ export class ScanCamera {
       this.notifications.cameraWatched();
       this.notifications.reconnected();
       if (this.on()) {
-        untracked(
-          () =>
-            void this.mirror.send(
-              () => this.on() && !this.destroyed,
-              () => this.frame(),
-              () => this.film(),
-            ),
-        );
+        untracked(() => this.show());
       } else {
         untracked(() => this.mirror.hangUp());
       }
@@ -269,6 +262,15 @@ export class ScanCamera {
       this.mirror.hangUp();
       root.remove('hc-scanning');
     });
+  }
+
+  /** La envía a la otra pantalla, si alguien la mira. */
+  private show(): void {
+    void this.mirror.send(
+      () => this.on() && !this.destroyed,
+      () => this.frame(),
+      () => this.film(),
+    );
   }
 
   /** El vídeo, si ya se ve algo. */
@@ -456,6 +458,7 @@ export class ScanCamera {
           ?.nativeElement.play()
           .catch(() => undefined);
         void this.stayAwake();
+        this.show();
       } else {
         this.release();
         await this.start();

@@ -3551,7 +3551,9 @@
       "qr": "Código QR para abrir el escáner en el móvil",
       "waitQr": "Abre la app en el móvil con esta misma cuenta, o lee el código. Las cartas saldrán aquí.",
       "wait": "Abre la app en el móvil con esta misma cuenta. Las cartas saldrán aquí.",
-      "slow": "Para verlo fluido, conecta los dos a la misma wifi."
+      "slow": "Para verlo fluido, conecta los dos a la misma wifi.",
+      "lost": "Cámara no conectada",
+      "lostHint": "Abre Escanear en el móvil para volver a verla."
     },
     "preparing": "Preparando el lector…",
     "popup": {
