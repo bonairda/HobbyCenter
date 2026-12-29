@@ -288,8 +288,10 @@ const LIVE_MS = 3 * 60_000;
         font: var(--mat-sys-title-large);
       }
     }
+    /* El vídeo no tiene medida propia: se la da esto */
     hc-camera-view {
-      max-width: 360px;
+      width: 300px;
+      max-width: 100%;
     }
     .now-seen:not(:empty) {
       margin-bottom: 16px;
@@ -449,7 +451,14 @@ export class ScanSession {
     const watching = computed(() => this.id() === 'live' || this.live() || !!this.image());
     effect((stop) => {
       if (!watching()) return;
-      stop(this.mirror.watch((view) => this.image.set(view)));
+      const where =
+        this.id() === 'live'
+          ? {
+              hobby: this.hobby(),
+              section: untracked(() => this.sections.current(this.hobby())?.code ?? null),
+            }
+          : undefined;
+      stop(this.mirror.watch((view) => this.image.set(view), where));
     });
     const first = this.notifications.scans();
     effect(() => {

@@ -364,6 +364,17 @@ export class Shell {
         this.injector.get(m.ScanWatch).tell(scan),
       );
     });
+    // El ordenador espera la cámara de este móvil (ADR-364)
+    if (matchMedia('(pointer: coarse)').matches) {
+      effect(() => {
+        this.notifications.cameraWatched();
+        this.notifications.reconnected();
+        if (!this.auth.isAuthenticated()) return;
+        void import('../../shared/scan/scan-link').then((m) =>
+          this.injector.get(m.ScanLink).check(),
+        );
+      });
+    }
     const chrome = inject(PageChrome);
     // La plantilla aparece tras cargar las traducciones: se arranca cuando existen los dos.
     let started = false;

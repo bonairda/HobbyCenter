@@ -43,6 +43,13 @@ class CameraRelay {
 
 	private static final int MAX_WAITING = 5;
 
+	/** La pantalla de escanear que espera la cámara, y de qué: con ella el móvil enlazado se abre solo (ADR-364). */
+	record CameraVisit(UUID id, String hobby, String section) {
+	}
+
+	record CameraStatus(boolean watching, CameraVisit visit) {
+	}
+
 	/** Una pantalla que pide el vídeo; {@code sdp} dice cómo llegar a ella. */
 	record CameraCall(UUID id, String sdp) {
 	}
@@ -77,6 +84,8 @@ class CameraRelay {
 
 		private long watchedAt;
 
+		private CameraVisit visit;
+
 		private byte[] jpeg;
 
 		private long number;
@@ -103,24 +112,29 @@ class CameraRelay {
 		this.clock = clock;
 	}
 
-	boolean watched(UUID userId) {
+	CameraStatus status(UUID userId) {
 		Channel c = channels.get(userId);
 		if (c == null) {
-			return false;
+			return new CameraStatus(false, null);
 		}
 		synchronized (c) {
-			return watched(c);
+			boolean watched = watched(c);
+			return new CameraStatus(watched, watched ? c.visit : null);
 		}
 	}
 
-	/** La primera imagen que no sea {@code seen}. Al empezar a mirar se avisa al móvil. */
-	DeferredResult<ResponseEntity<byte[]>> next(UUID userId, long seen) {
+	/** La primera imagen que no sea {@code seen}. Al empezar a mirar, o al cambiar de juego, se avisa al móvil. */
+	DeferredResult<ResponseEntity<byte[]>> next(UUID userId, long seen, CameraVisit visit) {
 		DeferredResult<ResponseEntity<byte[]>> result = new DeferredResult<>(WAIT.toMillis(), ResponseEntity.noContent().build());
 		boolean starts;
 		DeferredResult<ResponseEntity<byte[]>> dropped = null;
 		Channel c = channels.computeIfAbsent(userId, k -> new Channel());
 		synchronized (c) {
-			starts = !watched(c);
+			boolean idle = !watched(c);
+			starts = idle || visit != null && !visit.equals(c.visit);
+			if (idle || visit != null) {
+				c.visit = visit;
+			}
 			c.watchedAt = clock.getAsLong();
 			if (c.jpeg != null && c.number != seen && clock.getAsLong() - c.at < FRESH_MS) {
 				result.setResult(frame(c));

@@ -3549,8 +3549,9 @@
       "elsewhere": "You are scanning with another device",
       "see": "Watch here",
       "qr": "QR code to open the scanner on your phone",
-      "waitQr": "Read it with your phone and sign in with this same account. The cards will show up here.",
-      "wait": "Open the scanner on your phone with this same account. The cards will show up here."
+      "waitQr": "Open the app on your phone with this same account, or scan the code. Cards will show up here.",
+      "wait": "Open the app on your phone with this same account. Cards will show up here.",
+      "slow": "For smooth video, connect both to the same Wi-Fi."
     },
     "preparing": "Getting the reader ready…",
     "popup": {
@@ -3696,6 +3697,14 @@
       "remove": "Remove",
       "search": "Search",
       "later": "Close and review later"
+    },
+    "link": {
+      "ask": "Your computer is on Scan. Use this phone as its camera? From now on it will open by itself.",
+      "use": "Use this phone",
+      "no": "No",
+      "toggle": "Open the camera when scanning on the computer",
+      "waiting": "Your computer is waiting for the camera",
+      "open": "Open"
     }
   },
   "changelog": {

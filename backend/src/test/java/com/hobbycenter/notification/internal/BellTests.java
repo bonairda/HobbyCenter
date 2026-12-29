@@ -134,6 +134,11 @@ class BellTests {
 		assertThat(seen.getContentAsByteArray()).isEqualTo(photo);
 		assertThat(seen.getContentType()).isEqualTo("image/jpeg");
 		assertThat(send(ana, url, new byte[] { 1, 2, 3, 4 })).contains("validation");
+		assertThat(mockMvc
+			.perform(get(url).param("hobby", "../x").header(HttpHeaders.AUTHORIZATION, ana.bearer()))
+			.andReturn()
+			.getResponse()
+			.getStatus()).isEqualTo(400);
 	}
 
 	private String send(LoggedIn who, String url, byte[] photo) throws Exception {

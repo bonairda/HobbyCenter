@@ -82,8 +82,8 @@ test('noticias en el dashboard: el título sale entero', async ({ page, request 
   await page.screenshot({ path: 'test-results/news-dashboard.png', fullPage: true });
 });
 
-/** ADR-274: la primera a lo grande, el resto en titulares; una imagen rota no deja hueco. */
-test('noticias en el dashboard: portada y titulares', async ({ page, request }) => {
+/** ADR-363: todas con el titular sobre su foto, la última más grande; una imagen rota no deja hueco. */
+test('noticias en el dashboard: todas con el mismo estilo', async ({ page, request }) => {
   const me = await registerVerified(request);
   const headers = await memberHeaders(request, me);
   const { id } = await (
@@ -105,13 +105,14 @@ test('noticias en el dashboard: portada y titulares', async ({ page, request }) 
   });
   await login(page, me);
   await page.goto('/d/' + id);
-  const lead = page.locator('.press .lead');
-  const list = page.locator('.press .headlines');
-  await expect(lead).toContainText('Final Challenge');
-  await expect(list.locator('a:not(.more)')).toHaveCount(4);
+  const tiles = page.locator('.press .tile');
+  await expect(tiles).toHaveCount(5);
+  await expect(tiles.first()).toContainText('Final Challenge');
   await expect(page.locator('.press img')).toHaveCount(0);
-  const [a, b] = [(await lead.boundingBox())!, (await list.boundingBox())!];
-  expect(b.x).toBeGreaterThan(a.x + a.width);
+  const box = await Promise.all([0, 1, 4].map(async (i) => (await tiles.nth(i).boundingBox())!));
+  expect(box[0].width).toBeGreaterThan(box[1].width * 1.5);
+  // La última fila queda llena
+  expect(box[2].x + box[2].width).toBeCloseTo(box[1].x + box[1].width, 0);
 });
 
 /** ADR-289: en el móvil la foto va entera y el titular debajo; todo lo demás, en un botón. */
@@ -197,6 +198,11 @@ test('noticias: las principales, delante y a lo grande', async ({ page, request 
   expect(box[0].width).toBeGreaterThan(box[1].width * 1.5);
   expect(box[3].width).toBeGreaterThan(box[2].width * 1.5);
   await expect(cards.nth(4)).toContainText('mitad de precio');
+  // Las demás, con el mismo estilo (ADR-363)
+  const rest = (await cards.nth(4).locator('img').boundingBox())!;
+  expect(rest.width).toBeGreaterThan(300);
+  const title = (await cards.nth(4).locator('.title').boundingBox())!;
+  expect(title.y).toBeLessThan(rest.y + rest.height);
   await page.screenshot({ path: 'test-results/news-main.png' });
 
   await page.setViewportSize({ width: 320, height: 700 });

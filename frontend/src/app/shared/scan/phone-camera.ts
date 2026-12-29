@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { booleanAttribute, Component, effect, inject, input, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -51,6 +51,9 @@ export class PhoneCamera {
   readonly hobby = input.required<string>();
   /** Con la cámara de aquí encendida no se mira la otra. */
   readonly on = input(true);
+  /** El móvil enlazado abre su cámara aquí (ADR-364). */
+  readonly invite = input(false, { transform: booleanAttribute });
+  readonly section = input<string | null>(null);
   protected readonly image = signal<CameraPicture | null>(null);
 
   constructor() {
@@ -59,7 +62,8 @@ export class PhoneCamera {
     const phone = matchMedia('(pointer: coarse)').matches;
     effect((stop) => {
       if (phone || !this.on()) return;
-      stop(mirror.watch((view) => this.image.set(view)));
+      const where = this.invite() ? { hobby: this.hobby(), section: this.section() } : undefined;
+      stop(mirror.watch((view) => this.image.set(view), where));
     });
   }
 }

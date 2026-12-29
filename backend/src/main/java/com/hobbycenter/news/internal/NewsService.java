@@ -46,6 +46,8 @@ class NewsService {
 
 	static final String MODULE = "NEWS";
 
+	private static final int IMAGES_PER_RUN = 10;
+
 	private static final Logger log = LoggerFactory.getLogger(NewsService.class);
 
 	/** Items relacionados como máximo por noticia. */
@@ -494,6 +496,34 @@ class NewsService {
 				.update();
 		}
 		return true;
+	}
+
+	/**
+	 * Las que llegan sin foto en el feed usan la de su artículo (ADR-363). Se mira una vez cada una, de pocas en
+	 * pocas para no cargar la web de origen.
+	 */
+	void findImages() {
+		record Pending(UUID id, String url) {
+		}
+		List<Pending> pending = jdbc.sql("""
+				SELECT id, url FROM news
+				WHERE image_url IS NULL AND image_checked_at IS NULL AND hidden_at IS NULL
+				ORDER BY published_at DESC LIMIT :n
+				""").param("n", IMAGES_PER_RUN).query((rs, n) -> new Pending(rs.getObject(1, UUID.class), rs.getString(2))).list();
+		for (Pending p : pending) {
+			String image = null;
+			try {
+				image = FeedParser.pageImage(fetcher.pageHead(p.url()), p.url());
+			}
+			catch (FeedFetcher.FetchException | IllegalArgumentException ex) {
+				log.debug("No image for news {}: {}", p.id(), ex.getMessage());
+			}
+			jdbc.sql("UPDATE news SET image_url = :image, image_checked_at = :now WHERE id = :id")
+				.param("image", image)
+				.param("now", Timestamp.from(clock.instant()))
+				.param("id", p.id())
+				.update();
+		}
 	}
 
 	/** Relación manual de una noticia con un item del mismo hobby (o quitarla). */

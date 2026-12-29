@@ -41,6 +41,8 @@ class NewsFlowTests {
 	/** Respuestas completas (200) del feed con ETag; las 304 no cuentan. */
 	static final java.util.concurrent.atomic.AtomicInteger etagHits = new java.util.concurrent.atomic.AtomicInteger();
 
+	static final java.util.concurrent.atomic.AtomicInteger articleHits = new java.util.concurrent.atomic.AtomicInteger();
+
 	/** Título único del item para que la relación no dependa de otros tests. */
 	static final String GAME = "Zorblax Odyssey " + Long.toString(System.nanoTime(), 36);
 
@@ -52,6 +54,9 @@ class NewsFlowTests {
 
 	@Autowired
 	JdbcClient jdbc;
+
+	@Autowired
+	org.springframework.scheduling.config.ScheduledTaskHolder scheduled;
 
 	@BeforeAll
 	static void startFeeds() throws IOException {
@@ -77,6 +82,17 @@ class NewsFlowTests {
 					<item><title>Retro news two</title><link>https://etag.example/two</link><guid>e2</guid></item>
 					</channel></rss>
 					""", "application/rss+xml");
+		});
+		feeds.createContext("/plain", ex -> reply(ex, 200, """
+				<?xml version="1.0"?><rss version="2.0"><channel><title>Plain</title>
+				<item><title>Con foto en la web</title><link>%1$s/article</link></item>
+				<item><title>Sin foto en la web</title><link>%1$s/broken</link></item>
+				</channel></rss>
+				""".formatted(base()), "application/rss+xml"));
+		feeds.createContext("/article", ex -> {
+			articleHits.incrementAndGet();
+			reply(ex, 200, "<html><head><meta property=\"og:image\" content=\"https://img.example/article.jpg\"/></head>"
+					+ " ".repeat(400_000) + "</html>", "text/html");
 		});
 		feeds.start();
 	}
@@ -307,6 +323,34 @@ class NewsFlowTests {
 			.doesNotContain("Retro news one");
 		assertThat(send(admin, "PUT", "/api/v1/admin/news/" + news + "/items/" + UUID.randomUUID(), null))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+	}
+
+	/** ADR-363: sin foto en el feed, la de su artículo; se mira una sola vez. */
+	@Test
+	void newsWithoutAPhotoTakeTheOneOfTheirArticle() {
+		LoggedIn admin = new AuthTestSupport(mvc, mail).admin(jdbc);
+		String id = JsonPath.read(body(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"Plain\",\"url\":\"%s/plain\",\"hobby\":\"gaming\"}".formatted(base()))), "$.id");
+		send(admin, "POST", "/api/v1/admin/news-sources/" + id + "/fetch", null);
+		// Lo que dejan otros tests no cuenta aquí
+		jdbc.sql("UPDATE news SET image_checked_at = now() WHERE source_id <> :s").param("s", UUID.fromString(id)).update();
+		jdbc.sql("UPDATE news_sources SET last_fetched_at = now()").update();
+		// El mismo trabajo que se lanza cada minuto
+		Runnable tick = scheduled.getScheduledTasks()
+			.stream()
+			.map(t -> t.getTask())
+			.filter(t -> t.toString().endsWith("NewsScheduler.tick"))
+			.findFirst()
+			.orElseThrow()
+			.getRunnable();
+		tick.run();
+		tick.run();
+		String page = body(send(null, "GET", "/api/v1/news?hobby=gaming&size=50", null));
+		assertThat(JsonPath.<List<String>>read(page, "$.content[?(@.title == 'Con foto en la web')].imageUrl"))
+			.containsExactly("https://img.example/article.jpg");
+		assertThat(jdbc.sql("SELECT count(*) FROM news WHERE source_id = :s AND image_checked_at IS NOT NULL")
+			.param("s", UUID.fromString(id)).query(Long.class).single()).isEqualTo(2);
+		assertThat(articleHits.get()).isEqualTo(1);
 	}
 
 	/** Juego publicado de Videojuegos cuyo título aparece en una noticia. */

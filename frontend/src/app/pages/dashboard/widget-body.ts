@@ -243,34 +243,12 @@ import { Loading } from '../../shared/loading';
             @if ((d.news ?? []).length === 0) {
               <p class="muted">{{ t('dashboard.widget.noNews') }}</p>
             } @else {
-              <!-- Como una portada (ADR-274): la última a lo grande y las demás en titulares -->
+              <!-- Todas con el titular sobre su foto, y la última más grande (ADR-363) -->
               <div class="press">
-                @let top = d.news![0];
-                <a class="lead" [href]="top.url" target="_blank" rel="noopener noreferrer">
-                  @if (top.imageUrl && !quality.saver() && !broken().has(top.id)) {
-                    <img
-                      [src]="top.imageUrl"
-                      alt=""
-                      loading="lazy"
-                      referrerpolicy="no-referrer"
-                      (error)="fail(top.id)"
-                    />
-                  } @else {
-                    <mat-icon aria-hidden="true">newspaper</mat-icon>
-                  }
-                  <span class="text">
-                    <strong>{{ top.title }}</strong>
-                    <small>{{ top.source }} · {{ top.publishedAt | ago }}</small>
-                  </span>
-                </a>
-                <ul class="headlines">
-                  @for (n of d.news!.slice(1); track n.id) {
+                <ul>
+                  @for (n of d.news!; track n.id) {
                     <li>
-                      <a [href]="n.url" target="_blank" rel="noopener noreferrer">
-                        <span class="text">
-                          <strong>{{ n.title }}</strong>
-                          <small>{{ n.source }} · {{ n.publishedAt | ago }}</small>
-                        </span>
+                      <a class="tile" [href]="n.url" target="_blank" rel="noopener noreferrer">
                         @if (n.imageUrl && !quality.saver() && !broken().has(n.id)) {
                           <img
                             [src]="n.imageUrl"
@@ -279,18 +257,22 @@ import { Loading } from '../../shared/loading';
                             referrerpolicy="no-referrer"
                             (error)="fail(n.id)"
                           />
+                        } @else {
+                          <mat-icon aria-hidden="true">newspaper</mat-icon>
                         }
+                        <span class="text">
+                          <strong>{{ n.title }}</strong>
+                          <small>{{ n.source }} · {{ n.publishedAt | ago }}</small>
+                        </span>
                       </a>
                     </li>
                   }
-                  @if (top.hobby; as hobby) {
-                    <li>
-                      <a class="more" [routerLink]="['/h', hobby, 'news']">{{
-                        t('dashboard.widget.moreNews')
-                      }}</a>
-                    </li>
-                  }
                 </ul>
+                @if (d.news![0].hobby; as hobby) {
+                  <a class="more" [routerLink]="['/h', hobby, 'news']">{{
+                    t('dashboard.widget.moreNews')
+                  }}</a>
+                }
               </div>
             }
           }
@@ -618,33 +600,42 @@ import { Loading } from '../../shared/loading';
         color: var(--mat-sys-on-surface-variant);
       }
     }
-    /* Noticias como una portada (ADR-274): una a lo grande y titulares, todos enteros */
+    /* Noticias (ADR-363): el titular, entero, sobre su foto. Llenan el bloque; si no caben, se desplaza */
     :host(:has(.press)) {
       container-type: inline-size;
     }
     .press {
-      a {
-        color: inherit;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      ul {
+        flex: 1;
+        display: grid;
+        grid-auto-rows: minmax(min-content, 1fr);
+        gap: 8px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: grid;
+        min-width: 0;
+        min-height: 104px;
+      }
+      .more {
+        margin: 0;
+        padding: 10px 6px 4px;
+        color: var(--mat-sys-primary);
         text-decoration: none;
       }
-      strong {
-        overflow-wrap: anywhere;
-        text-wrap: pretty;
-      }
-      .text {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-      }
     }
-    .lead {
+    .tile {
       position: relative;
       display: grid;
       align-items: end;
-      min-height: 190px;
       overflow: hidden;
       border-radius: var(--hc-radius-sm);
+      text-decoration: none;
       /* Siempre oscuro, con cualquier tema: el titular va en blanco encima */
       background: linear-gradient(
         135deg,
@@ -663,11 +654,11 @@ import { Loading } from '../../shared/loading';
         transition: scale 0.4s ease;
       }
       > mat-icon {
-        top: 6px;
-        right: 6px;
-        width: 88px;
-        height: 88px;
-        font-size: 88px;
+        top: 10px;
+        left: calc(50% - 28px);
+        width: 56px;
+        height: 56px;
+        font-size: 56px;
         color: rgb(255 255 255 / 0.14);
       }
       &:hover > img {
@@ -675,14 +666,18 @@ import { Loading } from '../../shared/loading';
       }
       > .text {
         position: relative;
-        max-height: 100%;
-        box-sizing: border-box;
-        padding: 38px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        padding: 38px 12px 10px;
         color: #fff;
         background: linear-gradient(transparent, rgb(6 8 14 / 0.68) 36px, rgb(6 8 14 / 0.88));
       }
       strong {
-        font: var(--mat-sys-title-medium);
+        font: var(--mat-sys-title-small);
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
       }
       small {
         font: var(--mat-sys-label-small);
@@ -693,102 +688,51 @@ import { Loading } from '../../shared/loading';
         outline-offset: -2px;
       }
     }
-    .headlines {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      li + li {
-        border-top: 1px solid var(--mat-sys-outline-variant);
-      }
-      a:not(.more) {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 6px;
-        border-radius: var(--hc-radius-sm);
-      }
-      a:not(.more):hover {
-        background: color-mix(in srgb, var(--mat-sys-primary) 9%, transparent);
+    .press li:first-child strong {
+      font: var(--mat-sys-title-medium);
+    }
+    :host(.low) .press {
+      li {
+        min-height: 68px;
       }
       .text {
-        flex: 1;
+        padding: 8px 12px;
+        background: rgb(6 8 14 / 0.72);
       }
-      strong {
+      li:first-child strong {
         font: var(--mat-sys-title-small);
       }
-      small {
-        font: var(--mat-sys-label-small);
-        color: var(--mat-sys-on-surface-variant);
+    }
+    /* Las filas, siempre llenas: la última ocupa lo que sobre */
+    @container (min-width: 480px) and (max-width: 719.98px) {
+      .press ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      img {
-        flex: none;
-        width: 64px;
-        height: 64px;
-        object-fit: cover;
-        border-radius: var(--hc-radius-sm);
-        background: var(--mat-sys-surface-container-highest);
-      }
-      .more {
-        margin: 0;
-        padding: 10px 6px;
-        color: var(--mat-sys-primary);
+      .press li:first-child,
+      .press li:last-child:nth-child(2n) {
+        grid-column: span 2;
       }
     }
-    :host(.low) {
-      .lead {
-        min-height: 88px;
-        > .text {
-          padding: 14px 12px 8px;
-          background: rgb(6 8 14 / 0.72);
-        }
-        strong {
-          font: var(--mat-sys-title-small);
-        }
+    @container (min-width: 720px) {
+      .press ul {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-      .headlines img {
-        width: 44px;
-        height: 44px;
+      .press li:first-child {
+        grid-area: span 2 / span 2;
       }
-    }
-    /* Con sitio, a dos columnas: la grande ocupa el alto y los titulares van a su lado */
-    @container (min-width: 520px) {
-      .press {
-        display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-        gap: 4px 16px;
+      .press li:first-child:last-child,
+      .press li:last-child:nth-child(3n + 4) {
+        grid-column: span 3;
       }
-    }
-    @media (min-width: 720px) {
-      @container (min-width: 520px) {
-        .press {
-          flex: 1 1 0;
-          min-height: 0;
-          grid-template-rows: minmax(0, 1fr);
-        }
-        .lead {
-          min-height: 0;
-          > .text {
-            overflow: hidden auto;
-          }
-        }
-        .headlines {
-          min-height: 0;
-          overflow: hidden auto;
-        }
+      .press li:last-child:nth-child(3n + 5) {
+        grid-column: span 2;
       }
-      /* En una fila, el alto justo es para el titular */
-      :host(.low) .lead {
-        min-height: 70px;
-        > .text {
-          padding: 5px 12px;
-        }
-        small {
-          display: none;
-        }
+      .press li:last-child:nth-child(2) {
+        grid-row: span 2;
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .lead > img {
+      .tile > img {
         transition: none;
       }
     }

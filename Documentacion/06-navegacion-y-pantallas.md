@@ -479,6 +479,11 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.35.3
+
+- **`/h/:hobby/news`** y el widget de noticias: todas con el titular sobre su foto ([ADR-363](08-registro-decisiones.md#adr-363)).
+- **`/h/:hobby/scan`**: al abrirla en el ordenador, el móvil enlazado abre su cámara. Interruptor en Escanear y en `/settings/app` ([ADR-364](08-registro-decisiones.md#adr-364)).
+
 ### 0.35.2
 
 - La cámara del móvil se ve en vídeo en todas las pantallas de escanear del ordenador ([ADR-362](08-registro-decisiones.md#adr-362)).
