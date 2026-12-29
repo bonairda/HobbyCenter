@@ -5,6 +5,7 @@ import { Activity } from '../../core/network/activity';
 import { BottomBar } from './bottom-bar';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
+import { SectionSwitch } from './section-switch';
 import { MenuTile, MenuTiles } from './menu-tiles';
 import { ToTop } from './to-top';
 import { NewVersion } from '../../core/updates/new-version.service';
@@ -118,6 +119,7 @@ function rank(list: readonly string[], slug: string): number {
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    SectionSwitch,
     MatToolbarModule,
     MatSidenavModule,
     MatListModule,

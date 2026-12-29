@@ -1,6 +1,7 @@
 package com.hobbycenter.notification.internal;
 
 import java.io.IOException;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -47,6 +48,8 @@ class ScanCameraController {
 
 	private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,60}");
 
+	private static final Set<Integer> LINES = Set.of(0, 360, 720, 1080);
+
 	private static final Logger log = LoggerFactory.getLogger(ScanCameraController.class);
 
 	private final CameraRelay relay;
@@ -82,7 +85,7 @@ class ScanCameraController {
 			throw ApiException.badRequest("validation", "JPEG up to " + CameraRelay.MAX_BYTES + " bytes");
 		}
 		UUID userId = CurrentUser.id();
-		return relay.put(userId, jpeg).withFilm(new FilmState(film.wanted(userId), true));
+		return relay.put(userId, jpeg).withFilm(film.state(userId));
 	}
 
 	/** El vídeo según llega del móvil, cuando los dos no se pueden conectar directamente (ADR-366). */
@@ -104,6 +107,16 @@ class ScanCameraController {
 		UUID userId = CurrentUser.id();
 		FilmState state = film.put(userId, id, n, key, bytes);
 		return state.wanted() ? relay.filming(userId).withFilm(state) : CameraWatch.NOBODY;
+	}
+
+	/** La resolución con la que se quiere ver; si van directos, se lo dice una pantalla a la otra. */
+	@PostMapping("/stream/film/quality")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void askScanCameraQuality(@RequestParam int lines) {
+		if (!LINES.contains(lines)) {
+			throw ApiException.badRequest("validation", "lines: " + LINES);
+		}
+		film.lines(CurrentUser.id(), lines);
 	}
 
 	/** Cómo llegar a un dispositivo (SDP de WebRTC): solo pasa de uno a otro, no se guarda. */

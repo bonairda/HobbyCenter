@@ -36,19 +36,17 @@ class AdminWidgetsController {
 
 	record AdminWidgetView(@Schema(requiredMode = REQUIRED) String code,
 			@Schema(requiredMode = REQUIRED) Map<String, String> name, String moduleCode, String requiredFeature,
-			@Schema(requiredMode = REQUIRED) Map<String, Object> configSchema, @Schema(requiredMode = REQUIRED) int defaultW,
-			@Schema(requiredMode = REQUIRED) int defaultH, @Schema(requiredMode = REQUIRED) int minW,
-			@Schema(requiredMode = REQUIRED) int minH, @Schema(requiredMode = REQUIRED) boolean active) {
+			@Schema(requiredMode = REQUIRED) Map<String, Object> configSchema,
+			@Schema(requiredMode = REQUIRED) boolean active) {
 
 		static AdminWidgetView of(WidgetDefinition w) {
 			return new AdminWidgetView(w.code(), w.name(), w.moduleCode(), w.requiredFeature(), w.configSchema(),
-					w.defaultW(), w.defaultH(), w.minW(), w.minH(), w.active());
+					w.active());
 		}
 
 	}
 
-	record WidgetRequest(@NotNull Map<String, String> name, String requiredFeature, int defaultW, int defaultH,
-			int minW, int minH, boolean active) {
+	record WidgetRequest(@NotNull Map<String, String> name, String requiredFeature, boolean active) {
 	}
 
 	record AdminThemeView(@Schema(requiredMode = REQUIRED) String code,
@@ -82,7 +80,7 @@ class AdminWidgetsController {
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminWidgetView updateWidgetDefinition(@PathVariable String code, @Valid @RequestBody WidgetRequest r) {
 		return AdminWidgetView.of(service.updateWidget(code, new WidgetCatalogService.WidgetData(r.name(),
-				r.requiredFeature(), r.defaultW(), r.defaultH(), r.minW(), r.minH(), r.active())));
+				r.requiredFeature(), r.active())));
 	}
 
 	@GetMapping("/themes")

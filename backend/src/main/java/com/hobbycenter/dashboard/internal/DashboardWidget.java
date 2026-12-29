@@ -16,7 +16,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** Widget colocado en un dashboard. {@code x, y} los calcula {@link GridLayout}. */
+/** Widget de un dashboard, en su orden. */
 @Entity
 @Table(name = "dashboard_widgets")
 class DashboardWidget {
@@ -34,14 +34,6 @@ class DashboardWidget {
 
 	private int position;
 
-	private int x;
-
-	private int y;
-
-	private int w;
-
-	private int h;
-
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Object> config = new HashMap<>();
 
@@ -53,12 +45,8 @@ class DashboardWidget {
 		this.widgetCode = widgetCode;
 	}
 
-	void place(int position, GridLayout.Cell cell, Map<String, Object> config) {
+	void place(int position, Map<String, Object> config) {
 		this.position = position;
-		this.x = cell.x();
-		this.y = cell.y();
-		this.w = cell.w();
-		this.h = cell.h();
 		this.config = new HashMap<>(config);
 	}
 
@@ -68,22 +56,6 @@ class DashboardWidget {
 
 	String getWidgetCode() {
 		return widgetCode;
-	}
-
-	int getX() {
-		return x;
-	}
-
-	int getY() {
-		return y;
-	}
-
-	int getW() {
-		return w;
-	}
-
-	int getH() {
-		return h;
 	}
 
 	Map<String, Object> getConfig() {

@@ -38,7 +38,7 @@ class DashboardPersonalData implements PersonalDataContributor {
 				WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
 				""").param("u", userId).query().listOfRows();
 		List<Map<String, Object>> widgets = jdbc.sql("""
-				SELECT w.dashboard_id, w.widget_code, w.position, w.x, w.y, w.w, w.h, w.config FROM dashboard_widgets w
+				SELECT w.dashboard_id, w.widget_code, w.position, w.config FROM dashboard_widgets w
 				JOIN dashboards d ON d.id = w.dashboard_id WHERE d.user_id = :u AND d.deleted_at IS NULL ORDER BY w.position
 				""").param("u", userId).query().listOfRows();
 		for (Map<String, Object> d : dashboards) {

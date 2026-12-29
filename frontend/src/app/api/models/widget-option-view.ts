@@ -6,10 +6,6 @@ export interface WidgetOptionView {
   configSchema: {
 [key: string]: any;
 };
-  defaultH: number;
-  defaultW: number;
-  minH: number;
-  minW: number;
   module?: string;
   name: string;
   unavailable?: string;

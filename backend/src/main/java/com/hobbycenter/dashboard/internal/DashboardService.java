@@ -340,7 +340,7 @@ class DashboardService {
 			.map(w -> {
 				WidgetRules.Unavailable reason = rules.check(userId, w, hobby);
 				return new WidgetOptionView(w.code(), I18n.resolve(w.name()), w.moduleCode(), w.configSchema(),
-						w.defaultW(), w.defaultH(), w.minW(), w.minH(), reason == null ? null : reason.name());
+						reason == null ? null : reason.name());
 			})
 			.toList();
 	}
@@ -386,21 +386,20 @@ class DashboardService {
 		for (Slot slot : layout) {
 			rules.definition(slot.widget())
 				.filter(def -> rules.check(userId, def, hobby) == null)
-				.ifPresent(def -> slots.add(new WidgetPlacement(null, def.code(), slot.w(), slot.h(), slot.config())));
+				.ifPresent(def -> slots.add(new WidgetPlacement(null, def.code(), slot.config())));
 		}
 		placeWidgets(userId, dashboard, hobby, slots);
 	}
 
 	/**
 	 * Sustituye los widgets por los indicados (conserva los que traen id), valida cada
-	 * uno y recalcula sus posiciones (ADR-039).
+	 * uno y guarda su orden: lo que ocupan lo decide la web según lo que enseñan (ADR-370).
 	 */
 	private void placeWidgets(UUID userId, Dashboard dashboard, HobbySummary hobby, List<WidgetPlacement> placements) {
 		Map<UUID, DashboardWidget> existing = new HashMap<>();
 		dashboard.getWidgets().forEach(w -> existing.put(w.getId(), w));
 		Set<UUID> seen = new HashSet<>();
 		List<DashboardWidget> next = new ArrayList<>();
-		List<GridLayout.Size> sizes = new ArrayList<>();
 		List<Map<String, Object>> configs = new ArrayList<>();
 		for (WidgetPlacement p : placements) {
 			WidgetDefinition def = rules.definition(p.widget())
@@ -414,17 +413,11 @@ class DashboardService {
 				rules.requireUsable(userId, def.code(), hobby);
 				widget = new DashboardWidget(dashboard, def.code());
 			}
-			if (p.w() < def.minW() || p.w() > GridLayout.COLUMNS || p.h() < def.minH() || p.h() > GridLayout.MAX_HEIGHT) {
-				throw ApiException.badRequest("validation", "Widget %s: w %d-%d, h %d-%d".formatted(def.code(),
-						def.minW(), GridLayout.COLUMNS, def.minH(), GridLayout.MAX_HEIGHT));
-			}
 			next.add(widget);
-			sizes.add(new GridLayout.Size(p.w(), p.h()));
 			configs.add(WidgetRules.cleanConfig(def, p.config()));
 		}
-		List<GridLayout.Cell> cells = GridLayout.place(sizes, next.stream().map(w -> WidgetScopes.SECTION.equals(w.getWidgetCode())).toList());
 		for (int i = 0; i < next.size(); i++) {
-			next.get(i).place(i, cells.get(i), configs.get(i));
+			next.get(i).place(i, configs.get(i));
 		}
 		dashboard.getWidgets().removeIf(w -> !next.contains(w));
 		next.stream().filter(w -> !dashboard.getWidgets().contains(w)).forEach(dashboard.getWidgets()::add);
@@ -478,8 +471,7 @@ class DashboardService {
 
 	private DashboardWidgetView widget(DashboardWidget w, WidgetScopes.Scope scope) {
 		Optional<HobbySummary> hobby = Optional.ofNullable(scope.hobby());
-		return new DashboardWidgetView(w.getId(), w.getWidgetCode(), widgetName(w.getWidgetCode()), w.getX(), w.getY(),
-				w.getW(), w.getH(), w.getConfig(), hobby.map(HobbySummary::slug).orElse(null),
+		return new DashboardWidgetView(w.getId(), w.getWidgetCode(), widgetName(w.getWidgetCode()), w.getConfig(), hobby.map(HobbySummary::slug).orElse(null),
 				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
 				scope.partCode(), partName(scope));
 	}

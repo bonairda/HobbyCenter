@@ -288,11 +288,6 @@ const LIVE_MS = 3 * 60_000;
         font: var(--mat-sys-title-large);
       }
     }
-    /* El vídeo no tiene medida propia: se la da esto */
-    hc-camera-view {
-      width: 300px;
-      max-width: 100%;
-    }
     .now-seen:not(:empty) {
       margin-bottom: 16px;
     }
@@ -301,7 +296,8 @@ const LIVE_MS = 3 * 60_000;
       gap: 16px;
       @media (min-width: 768px) {
         &.with-camera {
-          grid-template-columns: auto minmax(0, 1fr);
+          /* La cámara mide lo que se elige en ella, sin dejar a las cartas sin sitio */
+          grid-template-columns: minmax(0, auto) minmax(220px, 1fr);
         }
       }
     }

@@ -16,6 +16,17 @@ async function overflow(page: Page): Promise<string[]> {
     if (content && content.scrollWidth > content.clientWidth + 1) {
       out.push(`contenido ${content.scrollWidth}px de ${content.clientWidth}px`);
     }
+    // Un importe, siempre en una línea: ni el símbolo solo abajo ni la cifra partida (ADR-370)
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+      for (const m of n.textContent!.matchAll(/[\d.,]+\s?[€$£]/g)) {
+        range.setStart(n, m.index);
+        range.setEnd(n, m.index + m[0].length);
+        const tops = [...range.getClientRects()].filter((r) => r.width).map((r) => r.top);
+        if (Math.max(...tops) - Math.min(...tops) > 4) out.push(`importe partido: ${m[0]}`);
+      }
+    }
     // Iconos aplastados y campos reducidos a una rendija por falta de sitio en su fila
     for (const icon of document.querySelectorAll<HTMLElement>('.mat-icon')) {
       if (icon.clientWidth && icon.scrollWidth > icon.clientWidth + 1) {

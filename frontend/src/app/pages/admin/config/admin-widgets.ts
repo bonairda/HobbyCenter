@@ -39,7 +39,7 @@ interface EditTheme extends AdminThemeView {
 }
 
 /**
- * Widgets y temas (/admin/widgets): catálogo de widgets (nombre, tamaños, feature,
+ * Widgets y temas (/admin/widgets): catálogo de widgets (nombre, feature,
  * activo), temas de dashboard y moderación de plantillas compartidas.
  */
 @Component({
@@ -68,56 +68,6 @@ interface EditTheme extends AdminThemeView {
                 <small>{{ w.moduleCode || t('admin.widgets.noModule') }}</small>
               </div>
               <hc-i18n-input [label]="t('admin.widgets.name')" [(value)]="w.name" />
-              <div class="sizes">
-                <mat-form-field subscriptSizing="dynamic">
-                  <mat-label>{{ t('admin.widgets.defaultSize') }}</mat-label>
-                  <input
-                    matInput
-                    [(ngModel)]="w.defaultW"
-                    [attr.aria-label]="t('admin.widgets.defaultSizeCols')"
-                    type="number"
-                    min="1"
-                    max="12"
-                    [disabled]="!canWrite"
-                  />
-                  <span matTextSuffix>× </span>
-                </mat-form-field>
-                <mat-form-field subscriptSizing="dynamic">
-                  <input
-                    matInput
-                    [(ngModel)]="w.defaultH"
-                    [attr.aria-label]="t('admin.widgets.defaultSizeRows')"
-                    type="number"
-                    min="1"
-                    max="6"
-                    [disabled]="!canWrite"
-                  />
-                </mat-form-field>
-                <mat-form-field subscriptSizing="dynamic">
-                  <mat-label>{{ t('admin.widgets.minSize') }}</mat-label>
-                  <input
-                    matInput
-                    [(ngModel)]="w.minW"
-                    [attr.aria-label]="t('admin.widgets.minSizeCols')"
-                    type="number"
-                    min="1"
-                    max="12"
-                    [disabled]="!canWrite"
-                  />
-                  <span matTextSuffix>× </span>
-                </mat-form-field>
-                <mat-form-field subscriptSizing="dynamic">
-                  <input
-                    matInput
-                    [(ngModel)]="w.minH"
-                    [attr.aria-label]="t('admin.widgets.minSizeRows')"
-                    type="number"
-                    min="1"
-                    max="6"
-                    [disabled]="!canWrite"
-                  />
-                </mat-form-field>
-              </div>
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('admin.widgets.feature') }}</mat-label>
                 <input matInput [(ngModel)]="w.requiredFeature" [disabled]="!canWrite" />
@@ -284,13 +234,6 @@ interface EditTheme extends AdminThemeView {
     hc-i18n-input {
       min-width: 260px;
     }
-    .sizes {
-      display: flex;
-      gap: 4px;
-      mat-form-field {
-        width: 96px;
-      }
-    }
     .color {
       display: flex;
       align-items: center;
@@ -338,10 +281,6 @@ export class AdminWidgets implements OnInit {
         body: {
           name: w.name,
           requiredFeature: w.requiredFeature || undefined,
-          defaultW: Number(w.defaultW),
-          defaultH: Number(w.defaultH),
-          minW: Number(w.minW),
-          minH: Number(w.minH),
           active: w.active,
         },
       })

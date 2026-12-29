@@ -287,6 +287,28 @@ div.mat-mdc-autocomplete-panel.mat-mdc-autocomplete-panel {
   .mat-icon {
     margin-inline-end: 12px;
   }
+  // Donde se está: teñido y con la barrita, como la opción elegida de un desplegable
+  .mat-mdc-menu-item[aria-current='true'] {
+    position: relative;
+    padding-inline-start: 20px;
+    background: color-mix(in srgb, var(--hc-tint, var(--mat-sys-primary)) 22%, transparent);
+    font-weight: 700;
+
+    // ::before es de Material (el anillo del foco)
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 10px;
+      inset-inline-start: 7px;
+      width: 4px;
+      border-radius: var(--hc-control-radius);
+      background: color-mix(
+        in srgb,
+        var(--hc-tint, var(--mat-sys-primary)) 65%,
+        var(--mat-sys-on-surface)
+      );
+    }
+  }
 }
 .mat-mdc-option.mat-mdc-option {
   box-sizing: border-box;

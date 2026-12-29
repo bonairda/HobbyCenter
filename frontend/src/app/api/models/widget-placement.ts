@@ -5,8 +5,6 @@ export interface WidgetPlacement {
   config?: {
 [key: string]: any;
 };
-  h?: number;
   id?: string;
-  w?: number;
   widget: string;
 }

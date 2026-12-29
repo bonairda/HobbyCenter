@@ -95,19 +95,20 @@ class DashboardFlowTests {
 		String dash = id(send(ana, "POST", "/api/v1/me/dashboards", "{\"name\":\"Todo\"}"));
 		MvcTestResult saved = send(ana, "PUT", "/api/v1/me/dashboards/" + dash, """
 				{"name":"Todo","visibility":"PRIVATE","isDefault":false,"version":0,"widgets":[
-				  {"widget":"COLLECTION_SUMMARY","w":6,"h":1},
-				  {"widget":"SECTION","w":12,"h":1,"config":{"title":"Mesa","hobby":"%s"}},
-				  {"widget":"RECENTLY_ADDED","w":4,"h":2},
-				  {"widget":"SECTION","w":12,"h":1,"config":{"title":"Extras","part":"EXTRA","level":2}},
-				  {"widget":"RECENTLY_ADDED","w":4,"h":2},
-				  {"widget":"COLLECTION_SUMMARY","w":6,"h":1},
-				  {"widget":"SECTION","w":12,"h":1,"config":{"title":"Aparte"}},
-				  {"widget":"NOTE","w":4,"h":1}]}
+				  {"widget":"COLLECTION_SUMMARY"},
+				  {"widget":"SECTION","config":{"title":"Mesa","hobby":"%s"}},
+				  {"widget":"RECENTLY_ADDED"},
+				  {"widget":"SECTION","config":{"title":"Extras","part":"EXTRA","level":2}},
+				  {"widget":"RECENTLY_ADDED"},
+				  {"widget":"COLLECTION_SUMMARY"},
+				  {"widget":"SECTION","config":{"title":"Aparte"}},
+				  {"widget":"NOTE"}]}
 				""".formatted(slug));
 		assertThat(saved).hasStatusOk();
 		String body = AuthTestSupport.contentOf(saved.getResponse());
-		// Nada de después de una sección pasa por encima de ella
-		assertThat(JsonPath.<List<Integer>>read(body, "$.widgets[*].y")).containsExactly(0, 1, 2, 4, 5, 5, 7, 8);
+		// En el orden en que se mandan: lo que ocupa cada uno lo decide la web (ADR-370)
+		assertThat(JsonPath.<List<String>>read(body, "$.widgets[*].widget")).containsExactly("COLLECTION_SUMMARY", "SECTION",
+				"RECENTLY_ADDED", "SECTION", "RECENTLY_ADDED", "COLLECTION_SUMMARY", "SECTION", "NOTE");
 		assertThat(JsonPath.<List<String>>read(body, "$.widgets[*].hobby")).containsExactly(null, slug, slug, slug, slug,
 				slug, null, null);
 		assertThat(JsonPath.<List<String>>read(body, "$.widgets[*].part")).containsExactly(null, null, null, "EXTRA",
@@ -176,15 +177,16 @@ class DashboardFlowTests {
 		MvcTestResult saved = send(ana, "PUT", "/api/v1/me/dashboards/" + dashId, """
 				{"name":"Mi mesa","hobby":"%s","visibility":"PUBLIC","isDefault":false,"theme":"OCEAN","version":0,
 				 "widgets":[
-				   {"widget":"COLLECTION_SUMMARY","w":12,"h":1},
-				   {"widget":"NOW_PLAYING","w":8,"h":2,"config":{"limit":0,"ignored":true}},
-				   {"widget":"NOTE","w":4,"h":1,"config":{"text":"Hola"}},
-				   {"widget":"WISHLIST_TOP","w":4,"h":2}]}
+				   {"widget":"COLLECTION_SUMMARY"},
+				   {"widget":"NOW_PLAYING","config":{"limit":0,"ignored":true}},
+				   {"widget":"NOTE","config":{"text":"Hola"}},
+				   {"widget":"WISHLIST_TOP"}]}
 				""".formatted(slug));
 		assertThat(saved).hasStatusOk().bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.themeAccent").isEqualTo("#0277bd");
-			assertThat(json).extractingPath("$.widgets[*].x").asArray().containsExactly(0, 0, 8, 8);
-			assertThat(json).extractingPath("$.widgets[*].y").asArray().containsExactly(0, 1, 1, 2);
+			assertThat(json).extractingPath("$.widgets[*].widget")
+				.asArray()
+				.containsExactly("COLLECTION_SUMMARY", "NOW_PLAYING", "NOTE", "WISHLIST_TOP");
 			assertThat(json).extractingPath("$.widgets[1].config").isEqualTo(java.util.Map.of("status", "IN_PROGRESS", "limit", 0));
 		});
 		List<String> widgetIds = JsonPath.read(AuthTestSupport.contentOf(saved.getResponse()), "$.widgets[*].id");
@@ -251,7 +253,7 @@ class DashboardFlowTests {
 		// Privado: solo para su dueño
 		assertThat(send(ana, "PUT", "/api/v1/me/dashboards/" + dashId, """
 				{"name":"Mi mesa","hobby":"%s","visibility":"PRIVATE","isDefault":true,"widgets":[
-				 {"id":"%s","widget":"COLLECTION_SUMMARY","w":12,"h":1}]}
+				 {"id":"%s","widget":"COLLECTION_SUMMARY"}]}
 				""".formatted(slug, widgetIds.get(0)))).hasStatusOk().bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.isDefault").isEqualTo(true);
 			assertThat(json).extractingPath("$.widgets[0].id").isEqualTo(widgetIds.get(0));
@@ -334,7 +336,7 @@ class DashboardFlowTests {
 		String id = id(send(who, "POST", "/api/v1/me/dashboards", "{\"name\":\"%s\"}".formatted(name)));
 		assertThat(send(who, "PUT", "/api/v1/me/dashboards/" + id, """
 				{"name":"%s","visibility":"PUBLIC","isDefault":false,"version":0,
-				 "widgets":[{"widget":"NOTE","w":4,"h":1,"config":{"text":"Hola"}}]}
+				 "widgets":[{"widget":"NOTE","config":{"text":"Hola"}}]}
 				""".formatted(name))).hasStatusOk();
 		return id;
 	}
@@ -349,15 +351,15 @@ class DashboardFlowTests {
 			.extractingPath("$.type")
 			.isEqualTo("https://hobbycenter.app/problems/entitlement-required");
 
-		// Tamaño mínimo, widget desconocido, versión antigua
-		assertThat(save(dashId, "{\"widget\":\"NOW_PLAYING\",\"w\":2,\"h\":2}", null)).hasStatus(HttpStatus.BAD_REQUEST);
-		assertThat(save(dashId, "{\"widget\":\"NOPE\",\"w\":4,\"h\":2}", null)).hasStatus(HttpStatus.BAD_REQUEST);
-		assertThat(save(dashId, "{\"widget\":\"NOTE\",\"w\":4,\"h\":1,\"config\":{\"text\":5}}", null))
+		// Widget desconocido, versión antigua
+		assertThat(save(dashId, "{\"widget\":\"NOPE\"}", null)).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(save(dashId, "{\"widget\":\"NOTE\",\"config\":{\"text\":5}}", null))
 			.hasStatus(HttpStatus.BAD_REQUEST);
+		// Una web abierta de antes todavía manda el tamaño: no estorba
 		MvcTestResult ok = save(dashId, "{\"widget\":\"NOW_PLAYING\",\"w\":6,\"h\":2}", 0);
 		assertThat(ok).hasStatusOk();
 		String widgetId = JsonPath.read(AuthTestSupport.contentOf(ok.getResponse()), "$.widgets[0].id");
-		assertThat(save(dashId, "{\"widget\":\"NOTE\",\"w\":4,\"h\":1}", 0)).hasStatus(HttpStatus.CONFLICT);
+		assertThat(save(dashId, "{\"widget\":\"NOTE\"}", 0)).hasStatus(HttpStatus.CONFLICT);
 
 		// Módulo desactivado en el hobby: no se puede añadir y el existente queda no disponible
 		assertThat(send(admin, "PUT", "/api/v1/admin/hobbies/" + hobbyId + "/modules/TRACKING", "{\"enabled\":false}"))
@@ -366,7 +368,7 @@ class DashboardFlowTests {
 			.extractingPath("$[?(@.code=='NOW_PLAYING')].unavailable")
 			.asArray()
 			.containsExactly("MODULE_DISABLED");
-		assertThat(save(dashId, "{\"widget\":\"TRACKING_STATS\",\"w\":4,\"h\":2}", null))
+		assertThat(save(dashId, "{\"widget\":\"TRACKING_STATS\"}", null))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 		assertThat(send(ana, "GET", "/api/v1/dashboards/%s/widgets/%s/data".formatted(dashId, widgetId), null))
 			.bodyJson()
@@ -411,8 +413,8 @@ class DashboardFlowTests {
 		String dashId = id(send(ana, "POST", "/api/v1/me/dashboards", "{\"name\":\"Base\",\"hobby\":\"%s\"}".formatted(slug)));
 		assertThat(send(ana, "POST", "/api/v1/me/dashboards/" + dashId + "/share-as-template", "{\"name\":\"Vacía\"}"))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-		assertThat(save(dashId, "{\"widget\":\"RECENTLY_ADDED\",\"w\":8,\"h\":2,\"config\":{\"limit\":4}},"
-				+ "{\"widget\":\"NOTE\",\"w\":4,\"h\":1,\"config\":{\"text\":\"Mi secreto\"}}", null)).hasStatusOk();
+		assertThat(save(dashId, "{\"widget\":\"RECENTLY_ADDED\",\"config\":{\"limit\":4}},"
+				+ "{\"widget\":\"NOTE\",\"config\":{\"text\":\"Mi secreto\"}}", null)).hasStatusOk();
 		MvcTestResult shared = send(ana, "POST", "/api/v1/me/dashboards/" + dashId + "/share-as-template",
 				"{\"name\":\"Mesa de Ana\",\"description\":\"Lo que juego\"}");
 		assertThat(shared).hasStatus(HttpStatus.CREATED);

@@ -103,7 +103,7 @@ class PersonasFlowTests {
 		String id = read(send(ana, HttpMethod.POST, "/api/v1/me/dashboards", "{\"name\":\"%s\"}".formatted(name)), "$.id");
 		String body = """
 				{"name":"%s","visibility":"%s","widgets":[
-				  {"widget":"NOTE","w":4,"h":2,"config":{"text":"cosa mía"}},{"widget":"NOW_PLAYING","w":8,"h":2,"config":{}}]}""";
+				  {"widget":"NOTE","config":{"text":"cosa mía"}},{"widget":"NOW_PLAYING","config":{}}]}""";
 		String copy = "{\"name\":\"El mío\",\"copyOf\":\"%s\"}".formatted(id);
 
 		assertThat(send(ana, HttpMethod.PUT, "/api/v1/me/dashboards/" + id, body.formatted(name, "PRIVATE"))).hasStatusOk();

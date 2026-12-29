@@ -192,7 +192,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 |---|---|---|---|
 | GET/POST | `/me/dashboards` | 🔐 ⭐ `dashboard.max_dashboards` | Listar / crear `{name, hobby?, templateId?}` (de la plantilla se copian los widgets disponibles). El primero queda por defecto |
 | GET | `/me/dashboards/default` | 🔐 | Dashboard de inicio; si el usuario no tiene ninguno lo crea desde la plantilla `HOME` (no cuenta para el límite) |
-| GET/PUT/DELETE | `/me/dashboards/{id}` | 🔐 | Detalle / guardar todo `{name, hobby?, visibility, isDefault, theme?, version?, widgets[{id?, widget, w, h, config}]}` en orden (el servidor calcula `x, y`; 409 `version-conflict`; 422 `widget-unavailable`, `theme-unavailable`) / borrar |
+| GET/PUT/DELETE | `/me/dashboards/{id}` | 🔐 | Detalle / guardar todo `{name, hobby?, visibility, isDefault, theme?, version?, widgets[{id?, widget, config}]}` en orden (409 `version-conflict`; 422 `widget-unavailable`, `theme-unavailable`) / borrar |
 | POST | `/me/dashboards/{id}/share-as-template` | 🔐 ⭐ `dashboard.share_template` | `{name, description?}`. Las notas no se copian. 422 `empty-dashboard` |
 | POST | `/me/widgets/preview` | 🔐 | `{widget, hobby?, config}` → datos de un widget aún sin guardar (editor) |
 | GET | `/widgets?hobby=` | 🔐 | Widgets activos con `unavailable` (`MODULE_DISABLED`, `ENTITLEMENT_REQUIRED`) si no se pueden añadir |
@@ -202,7 +202,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/dashboards/{id}` | 🔓 si público | Dashboard propio, o público si el perfil del dueño es público ([ADR-038](08-registro-decisiones.md#adr-038)); si no, 404 |
 | GET | `/dashboards/{id}/widgets/{widgetId}/data` | 🔓 si público | Datos de un widget: `state` `OK`, `PRIVATE` (sección oculta por la privacidad del dueño) o `UNAVAILABLE`; en vista pública sin importes ni items privados ([ADR-040](08-registro-decisiones.md#adr-040)) |
 | GET | `/users/{username}/dashboards` | 🔓 | Dashboards públicos de un perfil público (403 `private-content`) |
-| GET | `/admin/widget-definitions` · PUT `/admin/widget-definitions/{code}` | 🛡️ `config.read` / `config.write` | Catálogo de widgets: nombre, tamaños por defecto y mínimos, feature, activo |
+| GET | `/admin/widget-definitions` · PUT `/admin/widget-definitions/{code}` | 🛡️ `config.read` / `config.write` | Catálogo de widgets: nombre, feature, activo |
 | GET/POST | `/admin/themes` · PUT `/admin/themes/{code}` | 🛡️ `config.read` / `config.write` | Temas; `tokens` solo admite colores `#rrggbb` |
 | GET | `/admin/dashboard-templates` | 🛡️ `config.read` | Todas las plantillas |
 | PATCH/DELETE | `/admin/dashboard-templates/{id}` | 🛡️ `config.write` | `{isPublic}` / borrar (422 `system-template` para las del sistema) |
@@ -828,6 +828,11 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/calendar/{token}.ics` | 🔓 con el enlace | El calendario; 404 si el enlace ya no vale, 429 con más de 120 lecturas por hora |
 
 - El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).
+
+### 0.36.0
+
+- Los bloques de un dashboard ya no llevan `x, y, w, h`, ni el catálogo de widgets sus tamaños. Si llegan en una petición, se ignoran ([ADR-370](08-registro-decisiones.md#adr-370)).
+- `POST /me/scan-camera/stream/film/quality?lines=` 🔐: con cuánta resolución se quiere ver la cámara cuando va por el servidor: 0 (automática), 360, 720 o 1080; 204 ([ADR-371](08-registro-decisiones.md#adr-371)).
 
 ### 0.35.6
 

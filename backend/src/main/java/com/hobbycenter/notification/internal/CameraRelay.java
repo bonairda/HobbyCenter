@@ -58,13 +58,14 @@ class CameraRelay {
 	 * @param calls las que esperan respuesta del móvil; cada una se da una vez
 	 * @param film alguien espera el vídeo por el servidor (ADR-366)
 	 * @param key hace falta una imagen completa
+	 * @param lines con cuánta resolución; 0, la que decida el móvil (ADR-371)
 	 */
-	record CameraWatch(boolean watching, List<CameraCall> calls, boolean film, boolean key) {
+	record CameraWatch(boolean watching, List<CameraCall> calls, boolean film, boolean key, int lines) {
 
-		static final CameraWatch NOBODY = new CameraWatch(false, List.of(), false, false);
+		static final CameraWatch NOBODY = new CameraWatch(false, List.of(), false, false, 0);
 
 		CameraWatch withFilm(CameraFilm.FilmState state) {
-			return new CameraWatch(watching || state.wanted(), calls, state.wanted(), state.key());
+			return new CameraWatch(watching || state.wanted(), calls, state.wanted(), state.key(), state.lines());
 		}
 
 	}
@@ -194,7 +195,7 @@ class CameraRelay {
 			frame = frame(c);
 		}
 		ready.forEach(r -> r.setResult(frame));
-		return new CameraWatch(true, calls, false, false);
+		return new CameraWatch(true, calls, false, false, 0);
 	}
 
 	/** Se ve en vídeo por el servidor: sin imágenes sueltas también hay alguien mirando. */
@@ -202,7 +203,7 @@ class CameraRelay {
 		Channel c = channels.computeIfAbsent(userId, k -> new Channel());
 		synchronized (c) {
 			c.watchedAt = clock.getAsLong();
-			return new CameraWatch(true, give(c), false, false);
+			return new CameraWatch(true, give(c), false, false, 0);
 		}
 	}
 

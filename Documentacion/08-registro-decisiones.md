@@ -220,6 +220,8 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** las reglas viven en un único sitio (`UserDirectory.PublicUser.visibleTo`) para reutilizarlas en actividad y dashboards públicos.
 
 ### ADR-039 · Rejilla del dashboard: orden + colocación en el servidor <a id="adr-039"></a>
+
+> Los tamaños elegidos y la colocación en el servidor los sustituye el [ADR-370](#adr-370).
 **Contexto:** el editor necesita mover y redimensionar widgets sin solapes, en escritorio y en móvil. `gridstack` permite colocación libre pero añade una dependencia grande y su propia gestión del DOM, que encaja mal con Angular sin zonas.
 **Decisión:** el usuario decide el **orden** (arrastrando con `cdkDropList` en orientación `mixed`) y el **tamaño** (ancho 3/4/6/8/12 de 12 columnas, alto 1–4 filas, respetando los mínimos del widget). El servidor coloca cada widget, en ese orden, en el primer hueco libre de una rejilla de 12 columnas (`GridLayout`) y guarda `position`, `x`, `y`, `w`, `h`. Es el mismo algoritmo que CSS Grid con `grid-auto-flow: dense`, así que el frontend pinta con `span` y coincide con lo guardado. En móvil, una columna en el mismo orden.
 **Consecuencias:** sin solapes ni validación de posiciones en el cliente; no hay huecos voluntarios ni posiciones arbitrarias (un widget pequeño puede subir a rellenar un hueco). `x, y` quedan disponibles para clientes que no usen CSS Grid (app móvil).
@@ -2550,6 +2552,8 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 **Consecuencias:** «Manhwa» sigue siendo del tipo de contenido Manga: sus estados y su progreso no cambian.
 
 ### ADR-196 · Paneles con tamaño fijo y sin límite de items <a id="adr-196"></a>
+
+> El tamaño fijo lo sustituye el [ADR-370](#adr-370); sigue lo de «Sin límite».
 **Contexto:** petición del propietario: un bloque sin contenido encogía y descuadraba el panel (así lo pedía el [ADR-114](#adr-114)), y no se podían ver más de 12 items.
 
 **Decisión:**
@@ -3086,6 +3090,8 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Consecuencias:** un servidor sin filas en `backup_runs` (otro tipo de instalación) no avisa. Tras «Detener», si Docker se reinicia, las copias arrancan solas y reintentan sin hacer daño hasta que se inicie el resto.
 
 ### ADR-253 · Paneles compactos <a id="adr-253"></a>
+
+> El alto elegido y su versión de una fila los sustituye el [ADR-370](#adr-370).
 **Contexto:** petición del propietario: los bloques se veían muy grandes, con mucho espacio en blanco, y casi ninguno dejaba elegir 1 de alto.
 
 **Decisión:**
@@ -4052,3 +4058,34 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Cada dispositivo cuenta por dónde va el vídeo y cómo (`POST /me/scan-camera/report`), en una línea del registro del servidor sin decir de quién.
 - **Descartado:** un servidor de vídeo o TURN en casa (LiveKit, MediaMTX, coturn): en la misma wifi no aporta nada a la conexión directa, y fuera de ella haría lo que ya hace el vídeo por el servidor, con otro servicio y otro puerto abiertos. Bajar el `targetSdk` a 36 evitaría el permiso, pero Google Play acaba exigiendo el último.
 - **Consecuencias:** hace falta instalar la app nueva (`home-server.sh app`). La wifi no puede tener aislados a sus aparatos entre sí (algunas redes de invitados): entonces sigue por el servidor.
+
+### ADR-369 · El juego elegido, en la barra de arriba <a id="adr-369"></a>
+
+- **Contexto:** petición del propietario. En las cartas, el juego ([ADR-124](#adr-124)) ocupaba una fila propia bajo la barra en el móvil e iba suelto al lado de las pestañas en el ordenador.
+- **Decisión:** `hc-section-switch`, en la barra superior de todas las pantallas del hobby: dice qué juego es y abre un menú con los demás. Cambiar de juego deja en el mismo apartado (el catálogo sigue siendo el catálogo; desde una ficha se va a su lista).
+  - Lleva el cuerpo de los botones, el icono con el degradado y la flecha de los desplegables, en el color del hobby.
+  - Donde falta sitio cede, por este orden: el nombre de la app, el buscador, el dibujo del hobby y la flecha. El nombre del juego se queda.
+  - La opción de un menú en la que se está (`aria-current`) va teñida y con la barrita, como en los desplegables.
+- **Consecuencias:** en el móvil no hay ninguna fila de menú sobre la página. Las pestañas del hobby (`hc-hobby-tabs`) son solo del ordenador y se descargan aparte.
+
+### ADR-370 · Dashboards que se ajustan a los datos <a id="adr-370"></a>
+
+- **Contexto:** petición del propietario: que los bloques midan lo que piden sus datos, sin que cada persona elija tamaños y sin crecer hasta el infinito. Con tamaños a mano ([ADR-039](#adr-039), [ADR-196](#adr-196), [ADR-253](#adr-253)) quedaban huecos en blanco o contenido cortado, y un importe largo se partía con el «€» en otra línea.
+- **Decisión:**
+  - Nadie elige tamaños. El ancho sale de lo que hay (`spanOf` en `pages/dashboard/layout.ts`: tres items caben en una columna, doce piden tres) y el alto es el del contenido.
+  - El tope son 440 px. Si falta más de un poco para verlo entero, «Ver más» lo despliega hasta 1200 px, y desde ahí se desplaza dentro.
+  - `hc-widget-grid` coloca los bloques en una a cuatro columnas según el ancho, respetando el orden elegido. Solo adelanta uno si así tapa un hueco, y estira los de una misma fila para que acaben a la vez. En el móvil, una columna.
+  - El orden, las secciones y las opciones de cada bloque se siguen eligiendo en el editor.
+  - Un importe nunca se parte: si no cabe, se escribe más pequeño. `e2e/mobile.spec.ts` lo vigila en todas sus pantallas.
+- **Descartado:** CSS *masonry* (los navegadores no lo tienen todos) y una dependencia para la rejilla: el reparto son unas cien líneas con sus pruebas.
+- **Consecuencias:** la V171 borra `x, y, w, h` de los bloques y los tamaños por defecto y mínimos del catálogo de widgets: los tamaños elegidos hasta ahora se pierden. Una web antigua que aún los envíe no falla: se ignoran.
+
+### ADR-371 · La cámara del móvil, al gusto del ordenador <a id="adr-371"></a>
+
+- **Contexto:** petición del propietario: verla más grande, invertirla, ponerla en horizontal o en vertical y elegir su resolución.
+- **Decisión:** debajo de la imagen, en `hc-camera-view`: más pequeña o más grande (de 220 a 760 px), girar a cuartos de vuelta, invertir, acercar (1×, 1,5×, 2×, 3×), resolución y pantalla completa.
+  - Es solo cómo se ve: el móvil y lo que lee no cambian. El contorno de la carta gira y se acerca con la imagen.
+  - La resolución (automática, 360p, 720p o 1080p, por el lado corto) sí llega al móvil, que es quien comprime. Por la conexión directa va en su canal de datos; por el servidor, en `POST /me/scan-camera/stream/film/quality`. Si por el servidor miran varias pantallas, vale la última en pedirla.
+  - En automática, 720p por la conexión directa (la mitad con «Ahorro de datos») y hasta 480p por el servidor, menos si la red no da.
+  - Se recuerda en ese navegador (`hc.camera.look`), no en la cuenta: depende de la pantalla y de cómo esté puesto el móvil.
+- **Consecuencias:** 1080p pide buena wifi. El móvil no da más de lo que saque su cámara.

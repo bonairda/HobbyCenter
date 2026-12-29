@@ -47,12 +47,11 @@ class WidgetCatalogService implements WidgetCatalog {
 		return cache.get(ConfigCache.WIDGETS, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
 			return jdbc.sql("""
 					SELECT code, name_i18n::text AS name, module_code, required_feature, config_schema::text AS schema,
-					       default_w, default_h, min_w, min_h, active
+					       active
 					FROM widget_definitions ORDER BY code
 					""")
 				.query((rs, n) -> new WidgetDefinition(rs.getString("code"), Json.toStringMap(rs.getString("name")),
 						rs.getString("module_code"), rs.getString("required_feature"), toMap(rs.getString("schema")),
-						rs.getInt("default_w"), rs.getInt("default_h"), rs.getInt("min_w"), rs.getInt("min_h"),
 						rs.getBoolean("active")))
 				.list();
 		});
@@ -83,24 +82,16 @@ class WidgetCatalogService implements WidgetCatalog {
 	}
 
 	/** Cambios de admin en una definición de widget. */
-	record WidgetData(Map<String, String> name, String requiredFeature, int defaultW, int defaultH, int minW, int minH,
-			boolean active) {
+	record WidgetData(Map<String, String> name, String requiredFeature, boolean active) {
 	}
 
 	WidgetDefinition updateWidget(String code, WidgetData d) {
-		check(d.minW() >= 1 && d.minW() <= d.defaultW() && d.defaultW() <= 12, "w: 1 <= minW <= defaultW <= 12");
-		check(d.minH() >= 1 && d.minH() <= d.defaultH() && d.defaultH() <= 6, "h: 1 <= minH <= defaultH <= 6");
 		int updated = jdbc.sql("""
-				UPDATE widget_definitions SET name_i18n = :name::jsonb, required_feature = :feature,
-				       default_w = :dw, default_h = :dh, min_w = :mw, min_h = :mh, active = :active
+				UPDATE widget_definitions SET name_i18n = :name::jsonb, required_feature = :feature, active = :active
 				WHERE code = :code
 				""")
 			.param("name", Json.write(d.name()))
 			.param("feature", blankToNull(d.requiredFeature()))
-			.param("dw", d.defaultW())
-			.param("dh", d.defaultH())
-			.param("mw", d.minW())
-			.param("mh", d.minH())
 			.param("active", d.active())
 			.param("code", code)
 			.update();

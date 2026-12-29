@@ -36,8 +36,7 @@ import { DashboardView } from '../dashboard/dashboard-view';
     <section *transloco="let t" [class.none]="!dashboard()">
       <header>
         @if (dashboard(); as d) {
-          <!-- De qué se está viendo, si el panel vale para todos los juegos (ADR-256) -->
-          <h2>{{ d.name }}{{ !d.part && section() ? ' · ' + section()!.label : '' }}</h2>
+          <h2>{{ d.name }}</h2>
           <button
             mat-icon-button
             type="button"

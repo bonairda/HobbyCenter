@@ -64,9 +64,9 @@ test('noticias en el dashboard: el título sale entero', async ({ page, request 
       name: 'Noticias',
       visibility: 'PRIVATE',
       widgets: [
-        { widget: 'NEWS', w: 6, h: 2, config: {} },
-        { widget: 'NEWS', w: 6, h: 1, config: {} },
-        { widget: 'NEWS', w: 4, h: 3, config: {} },
+        { widget: 'NEWS', config: {} },
+        { widget: 'NEWS', config: {} },
+        { widget: 'NEWS', config: {} },
       ],
     },
   });
@@ -98,7 +98,7 @@ test('noticias en el dashboard: todas con el mismo estilo', async ({ page, reque
     data: {
       name: 'Portada',
       visibility: 'PRIVATE',
-      widgets: [{ widget: 'NEWS', w: 12, h: 2, config: {} }],
+      widgets: [{ widget: 'NEWS', config: {} }],
     },
   });
   await page.route('https://img.example.com/**', (r) => r.abort());

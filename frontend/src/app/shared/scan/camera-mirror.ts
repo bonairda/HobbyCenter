@@ -1,7 +1,8 @@
-import { computed, inject, Injectable, Signal, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, Signal, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Box } from './barcode';
 import { canPlayFilm, playFilm, sendFilm } from './camera-film';
+import { CameraLook } from './camera-look';
 import { allowLocalNetwork, LocalNetwork } from './local-network';
 import { uuid } from './uuid';
 
@@ -25,7 +26,8 @@ const CALL_LATER_MS = 20_000;
 const OVERLAY_MS = 50;
 /** Con la cámara encendida se pregunta cada tanto si alguien mira: el aviso del servidor puede perderse. */
 const ASK_MS = 4_000;
-const MAX_BITRATE = 3_000_000;
+/** Bits por segundo, como mucho, según el lado corto (ADR-371). */
+const bitrate = (lines: number) => (lines > 720 ? 8_000_000 : lines > 360 ? 3_000_000 : 1_000_000);
 /** Lo justo para que los altibajos de la red no se noten: sin margen, cada imagen sale cuando llega. */
 const SMOOTH_MS = 80;
 const CHECK_MS = 1_000;
@@ -59,8 +61,9 @@ export interface Film {
   track: MediaStreamTrack;
   /** Donde se está viendo, si se ve. */
   picture: () => HTMLVideoElement | null;
-  /** Cuántas veces más pequeña se envía. */
-  scale: number;
+  /** Lado corto de la cámara, y el que se envía si nadie pide otro. */
+  short: number;
+  lines: number;
   overlay: () => CameraOverlay;
 }
 
@@ -83,6 +86,7 @@ interface Watch {
   calls?: Call[];
   film?: boolean;
   key?: boolean;
+  lines?: number;
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -111,10 +115,17 @@ export class CameraMirror {
   private network: LocalNetwork = 'granted';
   /** Lo último que se apuntó de por qué no se conectan. */
   private why = '';
+  private readonly look = inject(CameraLook);
+  /** Las conexiones que se miran ahora: a cada una se le dice la resolución que se quiere. */
+  private readonly asking = new Set<(lines: number) => void>();
   /** Este móvil no sabe comprimir vídeo: se queda en las imágenes. */
   private noFilm = false;
 
   constructor() {
+    effect(() => {
+      const lines = this.look.lines();
+      this.asking.forEach((ask) => ask(lines));
+    });
     // En segundo plano el móvil corta la cámara: en la otra pantalla se quedaría la última imagen
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.hangUp();
@@ -202,8 +213,9 @@ export class CameraMirror {
                   body: bytes,
                 });
                 answerCalls(said?.calls);
-                return said && { wanted: !!said.film, key: !!said.key };
+                return said && { wanted: !!said.film, key: !!said.key, lines: said.lines ?? 0 };
               },
+              answer?.lines ?? 0,
             );
             this.noFilm = how === 'none';
             this.tell('phone', `server ${how}`);
@@ -234,8 +246,27 @@ export class CameraMirror {
     };
     this.screens.update((all) => [...all, pc]);
     let limit = '';
+    /** Lo que pide quien mira; 0, lo de siempre. */
+    let wanted = 0;
+    let sender: RTCRtpSender | null = null;
+    const adjust = async () => {
+      if (!sender || !this.film) return;
+      const lines = wanted || this.film.lines;
+      const parameters = sender.getParameters();
+      // Si algo no da para más, menos nitidez antes que ir a saltos
+      parameters.degradationPreference = 'maintain-framerate';
+      for (const e of parameters.encodings) {
+        e.maxBitrate = bitrate(lines);
+        e.scaleResolutionDownBy = Math.max(1, this.film.short / lines);
+      }
+      await sender.setParameters(parameters).catch(() => undefined);
+    };
     pc.ondatachannel = ({ channel }) => {
       let sent = '';
+      channel.onmessage = (e) => {
+        wanted = Number((JSON.parse(e.data as string) as { lines?: number }).lines) || 0;
+        void adjust();
+      };
       const timer = setInterval(() => {
         if (!this.film || channel.readyState !== 'open') return;
         const now = JSON.stringify({ ...this.film.overlay(), limit });
@@ -274,17 +305,10 @@ export class CameraMirror {
       const live = (this.film ??= film());
       if (!live) return close();
       live.track.contentHint = 'motion';
-      const sender = pc.addTrack(live.track);
+      sender = pc.addTrack(live.track);
       await pc.setLocalDescription();
       await gathered(pc);
-      const parameters = sender.getParameters();
-      // Si algo no da para más, menos nitidez antes que ir a saltos
-      parameters.degradationPreference = 'maintain-framerate';
-      for (const e of parameters.encodings) {
-        e.maxBitrate = MAX_BITRATE;
-        e.scaleResolutionDownBy = live.scale;
-      }
-      await sender.setParameters(parameters).catch(() => undefined);
+      await adjust();
       // Mientras tanto se ha apagado la cámara o se ha dicho que no
       if (!on() || this.refused) return close();
       const sent = await this.post(HOST + '/answer', {
@@ -363,6 +387,13 @@ export class CameraMirror {
               video = ended;
               show(live);
               note('server', live, ended);
+              const ask = (lines: number) =>
+                void this.fetch(`${STREAM}/film/quality?lines=${lines}&${BYPASS}`, {
+                  method: 'POST',
+                }).catch(() => undefined);
+              ask(this.look.lines());
+              this.asking.add(ask);
+              void ended.then(() => this.asking.delete(ask));
             }),
           )
           .catch(() => undefined)
@@ -490,7 +521,9 @@ export class CameraMirror {
           if (still >= FROZEN) return close();
           const limit = overlay()?.limit;
           health.set(
-            [now.fps + ' fps', now.codec, limit !== 'none' && limit].filter(Boolean).join(' · '),
+            [now.fps + ' fps', now.codec, now.size, limit !== 'none' && limit]
+              .filter(Boolean)
+              .join(' · '),
           );
         }, CHECK_MS);
       };
@@ -500,6 +533,12 @@ export class CameraMirror {
       // Se cierra al momento cuando el móvil cuelga: por la conexión sola se tarda segundos en saber
       const channel = pc.createDataChannel('on');
       channel.onclose = close;
+      const ask = (lines: number) => {
+        if (channel.readyState === 'open') channel.send(JSON.stringify({ lines }));
+      };
+      channel.onopen = () => ask(this.look.lines());
+      this.asking.add(ask);
+      void ended.then(() => this.asking.delete(ask));
       channel.onmessage = (e) => overlay.set(JSON.parse(e.data as string) as CameraOverlay);
       await pc.setLocalDescription();
       await gathered(pc);
@@ -585,17 +624,25 @@ function preferHardware(video: RTCRtpTransceiver): void {
 
 async function received(
   pc: RTCPeerConnection,
-): Promise<{ frames: number; fps: number; codec: string }> {
+): Promise<{ frames: number; fps: number; codec: string; size: string }> {
   const all = await pc.getStats();
-  let out = { frames: 0, fps: 0, codec: '' };
+  let out = { frames: 0, fps: 0, codec: '', size: '' };
   all.forEach(
-    (s: { type: string; framesDecoded?: number; framesPerSecond?: number; codecId?: string }) => {
+    (s: {
+      type: string;
+      framesDecoded?: number;
+      framesPerSecond?: number;
+      frameWidth?: number;
+      frameHeight?: number;
+      codecId?: string;
+    }) => {
       if (s.type !== 'inbound-rtp') return;
       const codec = (all.get(s.codecId ?? '') as { mimeType?: string } | undefined)?.mimeType;
       out = {
         frames: s.framesDecoded ?? 0,
         fps: Math.round(s.framesPerSecond ?? 0),
         codec: codec?.replace('video/', '') ?? '',
+        size: s.frameWidth ? `${s.frameWidth}×${s.frameHeight}` : '',
       };
     },
   );

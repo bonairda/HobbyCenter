@@ -1,6 +1,6 @@
 import { SmallImage } from '../../shared/small-image';
 import { NetworkQuality } from '../../core/network/network-quality';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -10,6 +10,7 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { MoneyDelta } from '../../shared/money-delta';
+import { money } from '../../shared/money';
 import { MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { LanguageService } from '../../core/i18n/language.service';
 import { AgoPipe } from '../../shared/forum-bits';
@@ -22,7 +23,6 @@ import { Loading } from '../../shared/loading';
  */
 @Component({
   selector: 'hc-widget-body',
-  host: { '[class.low]': 'low()', '[class.wide]': '!!data()?.money' },
   imports: [
     SmallImage,
     AgoPipe,
@@ -118,7 +118,9 @@ import { Loading } from '../../shared/loading';
                 </div>
                 @for (v of s.values; track v.currency) {
                   <div>
-                    <strong>{{ money(v.amountCents, v.currency) }}</strong>
+                    <strong [style.--len]="money(v.amountCents, v.currency).length">{{
+                      money(v.amountCents, v.currency)
+                    }}</strong>
                     <span>{{ t('dashboard.widget.value') }}</span>
                   </div>
                 }
@@ -147,16 +149,6 @@ import { Loading } from '../../shared/loading';
           @case ('TRACKING_STATS') {
             @if (statusMax() === 0) {
               <p class="muted">{{ t('dashboard.widget.empty') }}</p>
-            } @else if (low()) {
-              <!-- En una fila no caben las barras: solo los números -->
-              <div class="stats">
-                @for (s of d.statuses ?? []; track s.code) {
-                  <div>
-                    <strong>{{ s.count }}</strong>
-                    <span>{{ s.label }}</span>
-                  </div>
-                }
-              </div>
             } @else {
               <ul class="bars">
                 @for (s of d.statuses ?? []; track s.code) {
@@ -341,8 +333,7 @@ import { Loading } from '../../shared/loading';
             @if ((d.items ?? []).length === 0) {
               <p class="muted">{{ t('dashboard.widget.empty') }}</p>
             } @else {
-              <!-- Con sitio, portadas grandes; en una fila, en línea (ADR-253) -->
-              <ul class="items" [class.shelf]="!low()">
+              <ul class="items shelf">
                 @for (i of d.items; track i.id) {
                   <li>
                     <a [routerLink]="['/h', i.hobby, 'items', i.id]">
@@ -397,55 +388,21 @@ import { Loading } from '../../shared/loading';
       color: var(--mat-sys-on-surface-variant);
       margin-right: 4px;
     }
+    /* Mide lo que tiene (ADR-370); lo que cambia con el sitio va por el ancho del bloque */
     :host {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      overflow: hidden auto;
+      display: block;
+      container-type: inline-size;
     }
-    /* Vacío: en el centro, para que el hueco no parezca un fallo */
     :host > .muted {
-      margin: auto;
-      padding: 0 8px;
+      padding: 8px;
       text-align: center;
     }
     hc-money-chart {
-      flex: 1 1 0;
-      min-width: 0;
-      min-height: 0;
-    }
-    /* En una fila, los items de línea en línea: ninguno se queda cortado a medias */
-    @media (min-width: 720px) {
-      :host(.low) {
-        scroll-snap-type: y mandatory;
-        .items {
-          flex: 1;
-          min-height: 0;
-          grid-auto-rows: 100%;
-          row-gap: 0;
-          li {
-            scroll-snap-align: start;
-          }
-        }
-      }
-    }
-    /* Sin gráfica que enseñar, la cifra en el centro del bloque */
-    .money:only-child {
-      margin: auto;
-      justify-content: center;
-    }
-    /* En una fila, la cifra a un lado y la gráfica al otro */
-    :host(.low.wide) {
-      flex-direction: row;
-      align-items: stretch;
-      gap: 16px;
-      .money {
-        flex: 0 1 45%;
-        align-content: center;
-      }
+      height: 112px;
+      margin-top: 8px;
     }
     .center {
-      height: 100%;
+      min-height: 56px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -460,6 +417,7 @@ import { Loading } from '../../shared/loading';
       text-decoration: none;
       strong {
         font: var(--mat-sys-headline-small);
+        white-space: nowrap;
       }
     }
     .goals {
@@ -527,12 +485,11 @@ import { Loading } from '../../shared/loading';
       color: var(--hc-accent, var(--mat-sys-primary));
     }
     .stats {
-      flex: 1;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-      align-content: center;
-      gap: 8px 16px;
+      grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+      gap: 14px 12px;
       div {
+        container-type: inline-size;
         display: flex;
         flex-direction: column;
         min-width: 0;
@@ -542,8 +499,10 @@ import { Loading } from '../../shared/loading';
       }
       strong {
         font: var(--mat-sys-headline-small);
+        /* Un importe se encoge hasta caber: nunca se parte (ADR-370) */
+        font-size: min(1.5rem, calc(100cqi / (var(--len, 1) * 0.6)));
         font-variant-numeric: tabular-nums;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
       }
       span {
         font: var(--mat-sys-label-medium);
@@ -603,16 +562,9 @@ import { Loading } from '../../shared/loading';
         color: var(--mat-sys-on-surface-variant);
       }
     }
-    /* Noticias (ADR-363): el titular, entero, sobre su foto. Llenan el bloque; si no caben, se desplaza */
-    :host(:has(.press)) {
-      container-type: inline-size;
-    }
+    /* Noticias (ADR-363): el titular, entero, sobre su foto */
     .press {
-      flex: 1 0 auto;
-      display: flex;
-      flex-direction: column;
       ul {
-        flex: 1;
         display: grid;
         grid-auto-rows: minmax(min-content, 1fr);
         gap: 8px;
@@ -699,18 +651,6 @@ import { Loading } from '../../shared/loading';
     .press li:first-child strong {
       font: var(--mat-sys-title-medium);
     }
-    :host(.low) .press {
-      li {
-        min-height: 68px;
-      }
-      .text {
-        padding: 8px 12px;
-        background: rgb(6 8 14 / 0.72);
-      }
-      li:first-child strong {
-        font: var(--mat-sys-title-small);
-      }
-    }
     /* Las filas, siempre llenas: la última ocupa lo que sobre */
     @container (min-width: 480px) and (max-width: 719.98px) {
       .press ul {
@@ -748,6 +688,10 @@ import { Loading } from '../../shared/loading';
     .shelf {
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
       gap: 12px;
+      /* Con unos cuantos, se reparten el ancho; uno solo no se estira */
+      &:has(> li:nth-child(4)) {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      }
       li {
         position: relative;
         display: block;
@@ -781,25 +725,6 @@ import { Loading } from '../../shared/loading';
         background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
       }
     }
-    @media (max-width: 719px) {
-      .stats {
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        strong {
-          font: var(--mat-sys-title-large);
-        }
-      }
-    }
-    /* En una columna el alto lo pone el contenido: la gráfica, debajo y con el suyo */
-    @media (max-width: 719px) {
-      :host(.low.wide) {
-        flex-direction: column;
-        gap: 0;
-      }
-      hc-money-chart {
-        flex: none;
-        height: 96px;
-      }
-    }
     .meta .bar {
       display: none;
     }
@@ -816,8 +741,9 @@ import { Loading } from '../../shared/loading';
         background: var(--hc-accent, var(--mat-sys-primary));
       }
     }
-    @media (max-width: 719px) {
-      .shelf {
+    @container (max-width: 479.98px) {
+      .shelf,
+      .shelf:has(> li:nth-child(4)) {
         grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
         img,
         .cover {
@@ -829,10 +755,8 @@ import { Loading } from '../../shared/loading';
       list-style: none;
       margin: 0;
       padding: 0;
-      flex: 1;
-      align-content: space-evenly;
       display: grid;
-      gap: 6px;
+      gap: 8px;
       li {
         display: grid;
         grid-template-columns: minmax(80px, 30%) 1fr 32px;
@@ -862,10 +786,8 @@ import { Loading } from '../../shared/loading';
       }
     }
     .chips {
-      flex: 1;
       display: flex;
       flex-wrap: wrap;
-      align-content: center;
       gap: 8px;
     }
     .chip {
@@ -891,15 +813,12 @@ export class WidgetBody {
   private readonly language = inject(LanguageService);
   readonly data = input<WidgetDataView | null>(null);
   /** Nombra el estado que enseña: en el editor, donde el título es el del tipo de widget. */
-  readonly showStatus = input(false);
-  /** Filas que ocupa: con una sola, la versión compacta. */
-  readonly rows = input(2);
+  readonly showStatus = input(false, { transform: booleanAttribute });
   /** Imágenes que la fuente ya no da: se quitan en vez de enseñar el icono roto. */
   protected readonly broken = signal<ReadonlySet<string>>(new Set());
   protected fail(id: string): void {
     this.broken.update((s) => new Set(s).add(id));
   }
-  protected readonly low = computed(() => this.rows() === 1);
   /** Hobby del tablero, si es de uno. */
   readonly hobby = input<string>();
   /** Juego o categoría de ese hobby que enseña. */
@@ -929,6 +848,6 @@ export class WidgetBody {
   );
 
   protected money(cents: number, currency: string): string {
-    return (cents / 100).toLocaleString(this.language.current(), { style: 'currency', currency });
+    return money(cents, currency, this.language.current());
   }
 }

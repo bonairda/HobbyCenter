@@ -52,7 +52,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando; «+» suma un episodio o capítulo | 5 |
 | `/lists` | Mis listas (crear, también a partir de otras; la edición está en `/lists/:id`), las compartidas conmigo, las guardadas y las de gente que sigues ([ADR-160](08-registro-decisiones.md#adr-160)) | 5 |
 | `/import` | Importar (`?hobby=`, `?from=`): se elige el hobby (primero los que se siguen) y de dónde vienen los datos, y se cuenta qué se trae y qué hace falta ([ADR-267](08-registro-decisiones.md#adr-267)) | — |
-| `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
+| `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
 | `/activity/:id` | Una actividad con sus comentarios (destino de las notificaciones y de los reportes; moderación la ve y la borra aunque no sea visible) | 8 ✅ |
 | `/shop/new` | Crear una tienda (nombre, logo, descripción, ubicación, contacto, horario); al crearla pasas a ella (ADR-076) | 0.19.0 |
@@ -192,7 +192,7 @@ Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
 3. **Mi colección** — misma rejilla con filtros + totales (nº items, valor estimado), acciones masivas, export CSV.
 4. **Seguimiento** — vista kanban por estados configurados y vista lista; cambio de estado arrastrando.
 5. **Editor de schema (admin)** — lista ordenable de atributos, panel de propiedades, vista previa en vivo del formulario resultante, aviso de versión al publicar.
-6. **Dashboard** — rejilla de 12 columnas con widgets del catálogo `widget_definitions`; en edición se ordenan arrastrando (Angular CDK) y cada widget ocupa el primer hueco libre ([ADR-039](08-registro-decisiones.md#adr-039)); en móvil, una columna.
+6. **Dashboard** — widgets del catálogo `widget_definitions`, en una a cuatro columnas según el ancho. Cada uno mide lo que piden sus datos, con un tope y «Ver más» ([ADR-370](08-registro-decisiones.md#adr-370)); en edición se ordenan arrastrando (Angular CDK).
 7. **Onboarding** — 3 pasos: hobbies → privacidad → «Tu colección»: por cada hobby seguido, sus items populares con «Lo tengo» y «Lo quiero»; el botón final cuenta los añadidos (Fase 20).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
@@ -314,7 +314,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/ledger` «Compras y ventas»** (menú principal) y **`/shop/:slug/ledger`** (menú de la tienda): ganado o perdido, comprado, vendido y sin vender; barras por mes; lo que más y lo que menos ha dejado; y la lista, con «Vender» en cada fila. Filtros por hobby, año y moneda, en la dirección. `?sell=<item>` abre la venta de ese item.
 - **Tarjetas de item:** añadir, copias, deseos y todos los estados sin entrar en la ficha, en cuadrícula y en lista. También en las listas, los paneles y el inicio del hobby.
 - **Anime y manga** se abre eligiendo Anime, Manga, Manhwa, Manhua o Novelas ligeras (`/h/anime-manga/choose`).
-- **Paneles:** los bloques conservan su tamaño aunque estén vacíos, y el editor tiene «Sin límite».
+- **Paneles:** el editor tiene «Sin límite».
 
 ## 0.28.4 · Balance, paneles y personalización ([ADR-199](08-registro-decisiones.md#adr-199) a [ADR-202](08-registro-decisiones.md#adr-202))
 
@@ -478,6 +478,12 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/collection`**: «Inventario en PDF» ([ADR-339](08-registro-decisiones.md#adr-339)) y, al seleccionar, «Anunciar en el mercado» ([ADR-338](08-registro-decisiones.md#adr-338)).
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
+
+### 0.36.0
+
+- **Barra de arriba**, en un hobby que se divide: el juego elegido, con un menú para cambiarlo sin salir del apartado ([ADR-369](08-registro-decisiones.md#adr-369)). En el móvil ya no hay una fila aparte para eso.
+- **Dashboards** (`/d/:id`, inicio e inicio de un hobby): los bloques miden lo que piden sus datos; los largos se recogen con «Ver más» ([ADR-370](08-registro-decisiones.md#adr-370)). El editor ya no tiene tamaños.
+- **Donde se ve la cámara del móvil**: tamaño, girar, invertir, acercar, resolución y pantalla completa ([ADR-371](08-registro-decisiones.md#adr-371)).
 
 ### 0.35.6
 

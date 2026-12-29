@@ -36,7 +36,7 @@ test('copiar el panel público de otra persona', async ({ page, request }) => {
     data: {
       name,
       visibility: 'PUBLIC',
-      widgets: [{ widget: 'NOW_PLAYING', w: 6, h: 2, config: {} }],
+      widgets: [{ widget: 'NOW_PLAYING', config: {} }],
     },
   });
   expect(saved.ok()).toBeTruthy();
@@ -102,29 +102,55 @@ test('balance del día en compras y ventas', async ({ page, request }) => {
   await expect(report).toContainText('Nada comprado ni vendido');
 });
 
-/** Cualquier bloque cabe en una fila, y se elige así en el editor (ADR-253). */
-test('un bloque de un dashboard puede medir una fila', async ({ page, request }) => {
+/** ADR-370: cada bloque mide lo que tiene, no se pisan, y uno muy largo se recoge con «Ver más». */
+test('un dashboard se ajusta a sus datos', async ({ page, request }) => {
   const me = await registerVerified(request);
   const headers = await memberHeaders(request, me);
-  const name = 'Bajo ' + Date.now().toString(36);
+  const name = 'A medida ' + Date.now().toString(36);
   const { id } = await (
     await request.post('/api/v1/me/dashboards', { headers, data: { name } })
   ).json();
-  await request.put('/api/v1/me/dashboards/' + id, {
+  const note = (text: string) => ({ widget: 'NOTE', config: { text } });
+  const saved = await request.put('/api/v1/me/dashboards/' + id, {
     headers,
     data: {
       name,
       visibility: 'PRIVATE',
-      widgets: [{ widget: 'RECENTLY_ADDED', w: 6, h: 2, config: { limit: 6 } }],
+      widgets: [
+        note('Corta'),
+        note('Una línea\n'.repeat(60)),
+        { widget: 'COLLECTION_SUMMARY', config: {} },
+        { widget: 'WISHLIST_TOP', config: { limit: 6 } },
+        note('Otra'),
+      ],
     },
   });
+  expect(saved.ok(), await saved.text()).toBe(true);
   await login(page, me);
-  await page.goto('/dashboards/' + id);
-  await page.getByRole('button', { name: 'Tamaño' }).click();
-  await page.locator('.size-menu').getByRole('button', { name: '1', exact: true }).last().click();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Dashboard guardado')).toBeVisible();
   await page.goto('/d/' + id);
-  expect((await page.locator('.widget').boundingBox())!.height).toBeLessThan(140);
+  const blocks = page.locator('hc-widget-grid .widget');
+  await expect(blocks).toHaveCount(5);
+  const long = blocks.nth(1);
+  const more = long.getByRole('button', { name: 'Ver más' });
+  await expect(more).toBeVisible();
+  const height = async () => Math.round((await long.boundingBox())!.height);
+  expect(await height()).toBeLessThanOrEqual(600);
+
+  const apart = async () => {
+    const all = await blocks.evaluateAll((els) =>
+      els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.top, r.right, r.bottom]),
+    );
+    return all.every((a, i) =>
+      all.slice(i + 1).every((b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]),
+    );
+  };
+  await expect.poll(apart).toBe(true);
+  // Nadie elige tamaños: solo se despliega lo que no cabe
+  await more.click();
+  await expect(long.getByRole('button', { name: 'Ver menos' })).toBeVisible();
+  await expect.poll(height).toBeGreaterThan(900);
+  await expect.poll(apart).toBe(true);
+  await page.goto('/dashboards/' + id);
+  await expect(page.locator('.widget')).toHaveCount(5);
+  await expect(page.getByRole('button', { name: 'Tamaño' })).toHaveCount(0);
 });

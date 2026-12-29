@@ -1,6 +1,5 @@
 import { booleanAttribute, Component, effect, inject, input, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CameraMirror, CameraPicture } from './camera-mirror';
 import { CameraView } from './camera-view';
@@ -8,35 +7,20 @@ import { CameraView } from './camera-view';
 /** Lo que enfoca el móvil, en las pantallas de escanear del ordenador (ADR-361). Sin cámara no ocupa. */
 @Component({
   selector: 'hc-phone-camera',
-  imports: [CameraView, MatIconModule, RouterLink, TranslocoDirective],
+  imports: [CameraView, MatIconModule, TranslocoDirective],
   template: `
     @if (image() || had()) {
-      <a
+      <hc-camera-view
         *transloco="let t"
-        [routerLink]="['/h', hobby(), 'scan', 'history', 'live']"
-        [attr.aria-label]="t('scan.live.withPhone')"
+        [view]="image()"
+        [link]="['/h', hobby(), 'scan', 'history', 'live']"
       >
-        <hc-camera-view [view]="image()" />
-        @if (image()) {
-          <span><mat-icon inline>smartphone</mat-icon>{{ t('scan.live.now') }}</span>
-        }
-      </a>
+        <span class="now"><mat-icon inline>smartphone</mat-icon>{{ t('scan.live.now') }}</span>
+      </hc-camera-view>
     }
   `,
   styles: `
-    a {
-      position: relative;
-      display: block;
-      width: fit-content;
-      color: inherit;
-      text-decoration: none;
-      line-height: 0;
-    }
-    hc-camera-view {
-      width: 300px;
-      max-width: 100%;
-    }
-    a > span {
+    .now {
       position: absolute;
       top: 8px;
       left: 8px;

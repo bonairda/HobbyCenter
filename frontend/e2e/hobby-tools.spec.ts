@@ -115,7 +115,7 @@ test('un dashboard sigue el juego elegido', async ({ page, request }) => {
       name: 'Mis cartas',
       hobby: 'tcg',
       visibility: 'PRIVATE',
-      widgets: [{ widget: 'RECENTLY_ADDED', w: 6, h: 2, config: { limit: 6 } }],
+      widgets: [{ widget: 'RECENTLY_ADDED', config: { limit: 6 } }],
     },
   });
   await request.put('/api/v1/me/preferences', {

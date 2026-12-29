@@ -100,7 +100,13 @@ import { isSearchShortcut } from './search-shortcut';
     </form>
   `,
   styles: `
+    /* Cede sitio al juego elegido en una ventana mediana */
+    :host {
+      flex: 0 1 392px;
+      min-width: 100px;
+    }
     .search {
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -108,7 +114,6 @@ import { isSearchShortcut } from './search-shortcut';
       border-radius: var(--hc-control-radius);
       padding: 0 16px;
       height: 40px;
-      width: min(360px, 40vw);
       mat-icon {
         color: var(--mat-sys-on-surface-variant);
       }
