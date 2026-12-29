@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/auth/auth.service';
-import { CameraMirror } from './camera-mirror';
+import { CameraMirror, sharpFromStart } from './camera-mirror';
 
 describe('CameraMirror (ADR-359)', () => {
   let answers: Response[];
@@ -45,6 +45,19 @@ describe('CameraMirror (ADR-359)', () => {
     await mirror.send(() => true, frame);
     expect(calls).toEqual(['GET', 'PUT', 'PUT', 'PUT', 'PUT']);
     expect(mirror.sending()).toBe(false);
+  });
+
+  it('el vídeo empieza nítido, sin tocar lo demás del SDP', () => {
+    const h264 =
+      'a=fmtp:102 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f';
+    const sdp = `v=0\r\na=rtpmap:102 H264/90000\r\n${h264}\r\na=fmtp:98 profile-id=0\r\n`;
+    expect(sharpFromStart(sdp).split(/\r?\n/)).toEqual([
+      'v=0',
+      'a=rtpmap:102 H264/90000',
+      h264 + ';x-google-start-bitrate=2000',
+      'a=fmtp:98 profile-id=0',
+      '',
+    ]);
   });
 
   it('si se dice que no, no vuelve a enviar', async () => {

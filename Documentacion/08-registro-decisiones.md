@@ -4006,3 +4006,12 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Se envía la señal de la cámara tal cual. Qué parte se ve y el contorno de la carta van aparte por la misma conexión, y los pone el ordenador. Si no conectan a la primera, se prueba tres veces; después se avisa de que la wifi tiene que ser la misma.
   - Al entrar en Escanear en el ordenador, la app abierta en el móvil abre su cámara en ese juego. La primera vez pregunta; se cambia en Escanear o en Ajustes → Aplicación y vale para ese móvil. Una vez por visita: si se cierra en el móvil, no vuelve hasta que se entre otra vez en el ordenador. Si se está escribiendo, solo se avisa.
 - **Consecuencias:** solo entre dispositivos de la misma cuenta. La app tiene que estar abierta: un móvil bloqueado no enciende la cámara.
+
+### ADR-365 · Vídeo del móvil nítido desde el principio, y aviso si se para <a id="adr-365"></a>
+
+- **Contexto:** con el [ADR-364](#adr-364) mejoró, pero seguía sin ir bien. Medido: WebRTC empezaba a 300 kbit/s y 480 × 270, y tardaba más de diez segundos en subir, a saltos. Y al pararse la cámara, en el ordenador desaparecía sin más, o se quedaba la última imagen.
+- **Decisión:**
+  - Se empieza a 2 Mbit/s: 1280 × 720 y 30 imágenes por segundo desde el primer momento. Se prefiere H.264, que casi todos los móviles codifican con un chip; el ordenador guarda 80 ms de margen, y mientras se ve fuera, el móvil busca la carta menos veces por segundo.
+  - Si no da para más, baja la nitidez antes que la fluidez.
+  - Tres segundos sin una imagen nueva, o el móvil en segundo plano, y el ordenador dice «Cámara no conectada». Al volver, se conecta sola.
+- **Consecuencias:** al pasar el ratón por el vídeo sale cómo va («30 fps · H264», y lo que lo frena, si algo lo frena).

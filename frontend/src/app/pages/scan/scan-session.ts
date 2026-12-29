@@ -76,9 +76,9 @@ const LIVE_MS = 3 * 60_000;
         <p class="muted">
           {{ d.session.startedAt | date: 'd MMM y, HH:mm' : undefined : lang() }}
         </p>
-        <div class="now-seen" [class.with-camera]="image()">
-          @if (image(); as view) {
-            <hc-camera-view [view]="view" />
+        <div class="now-seen" [class.with-camera]="image() || lost()">
+          @if (image() || lost()) {
+            <hc-camera-view [view]="image()" />
           }
           @if (live() && last(); as c) {
             <section class="last" aria-live="polite">
@@ -193,8 +193,8 @@ const LIVE_MS = 3 * 60_000;
       } @else if (waiting()) {
         <div class="wait">
           <h1 class="page-title">{{ t('scan.live.withPhone') }}</h1>
-          @if (image(); as view) {
-            <hc-camera-view [view]="view" />
+          @if (image() || lost()) {
+            <hc-camera-view [view]="image()" />
           } @else if (qr(); as svg) {
             <div
               class="qr"
@@ -203,7 +203,7 @@ const LIVE_MS = 3 * 60_000;
               [innerHTML]="svg"
             ></div>
           }
-          @if (!image()) {
+          @if (!image() && !lost()) {
             <p>{{ t(qr() ? 'scan.live.waitQr' : 'scan.live.wait') }}</p>
           }
           <hc-loading small />
@@ -388,6 +388,7 @@ export class ScanSession {
   protected readonly qr = signal<SafeHtml | null>(null);
   /** Lo que ve ahora la cámara del móvil (ADR-359). */
   protected readonly image = signal<CameraPicture | null>(null);
+  private readonly had = signal(false);
   private readonly now = signal(Date.now());
   /** La que se está viendo, también cuando se sigue la de ahora. */
   private shown: string | null = null;
@@ -400,6 +401,10 @@ export class ScanSession {
       !!d && !this.here.isHere(d.session.id) && this.now() - Date.parse(d.session.lastAt) < LIVE_MS
     );
   });
+  /** Se estaba viendo la cámara y se ha parado (ADR-365). */
+  protected readonly lost = computed(
+    () => this.had() && !this.image() && (this.id() === 'live' || this.live()),
+  );
   protected readonly today = computed(
     () => this.detail()?.cards.reduce((sum, c) => sum + (c.nowCents ?? 0), 0) ?? 0,
   );
@@ -443,6 +448,7 @@ export class ScanSession {
       this.hobby();
       untracked(() => {
         this.shown = null;
+        this.had.set(false);
         this.detail.set(null);
         void this.reload();
       });
@@ -458,7 +464,12 @@ export class ScanSession {
               section: untracked(() => this.sections.current(this.hobby())?.code ?? null),
             }
           : undefined;
-      stop(this.mirror.watch((view) => this.image.set(view), where));
+      stop(
+        this.mirror.watch((view) => {
+          if (view) this.had.set(true);
+          this.image.set(view);
+        }, where),
+      );
     });
     const first = this.notifications.scans();
     effect(() => {

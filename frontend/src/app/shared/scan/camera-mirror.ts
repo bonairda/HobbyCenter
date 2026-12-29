@@ -21,17 +21,26 @@ const CALL_AGAIN_MS = 5_000;
 const CALLS = 3;
 const OVERLAY_MS = 50;
 const MAX_BITRATE = 3_000_000;
+/** Lo justo para que los altibajos de la red no se noten: sin margen, cada imagen sale cuando llega. */
+const SMOOTH_MS = 80;
+const CHECK_MS = 1_000;
+/** Sin una imagen nueva en estas comprobaciones, el móvil ya no envía aunque no lo haya dicho. */
+const FROZEN = 3;
 
 /** Qué parte de la imagen se ve en el móvil, con qué forma, y el contorno de la carta en ella. */
 export interface CameraOverlay {
   crop: Box;
   ratio: number;
   mark: { corners: readonly { x: number; y: number }[]; good: boolean } | null;
+  /** Lo que frena al móvil, según él: «cpu», «bandwidth»… */
+  limit?: string;
 }
 
 export interface LiveCamera {
   stream: MediaStream;
   overlay: Signal<CameraOverlay | null>;
+  /** Cómo va, para saber qué falla: «28 fps · H264». */
+  health: Signal<string>;
 }
 
 /** Lo que ve la otra cámara: vídeo o la dirección de una imagen suelta. */
@@ -87,6 +96,13 @@ export class CameraMirror {
   /** Han vuelto a mirar mientras se terminaba de enviar. */
   private again = false;
   private film: Film | null = null;
+
+  constructor() {
+    // En segundo plano el móvil corta la cámara: en la otra pantalla se quedaría la última imagen
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.hangUp();
+    });
+  }
 
   /** La pantalla de escanear que espera ahora esta cámara. */
   async waiting(): Promise<CameraVisit | null> {
@@ -162,23 +178,34 @@ export class CameraMirror {
       this.film = null;
     };
     this.screens.update((all) => [...all, pc]);
+    let limit = '';
     pc.ondatachannel = ({ channel }) => {
       let sent = '';
       const timer = setInterval(() => {
         if (!this.film || channel.readyState !== 'open') return;
-        const now = JSON.stringify(this.film.overlay());
+        const now = JSON.stringify({ ...this.film.overlay(), limit });
         if (now !== sent) channel.send((sent = now));
       }, OVERLAY_MS);
       channel.onclose = () => {
         clearInterval(timer);
+        clearInterval(check);
         close();
       };
+      const check = setInterval(
+        () =>
+          void pc.getStats().then((all) =>
+            all.forEach((s: { type: string; qualityLimitationReason?: string }) => {
+              if (s.type === 'outbound-rtp') limit = s.qualityLimitationReason ?? '';
+            }),
+          ),
+        CHECK_MS,
+      );
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') close();
     };
     try {
-      await pc.setRemoteDescription({ type: 'offer', sdp: call.sdp });
+      await pc.setRemoteDescription({ type: 'offer', sdp: sharpFromStart(call.sdp) });
       const live = (this.film ??= film());
       if (!live) return close();
       live.track.contentHint = 'motion';
@@ -186,6 +213,8 @@ export class CameraMirror {
       await pc.setLocalDescription();
       await gathered(pc);
       const parameters = sender.getParameters();
+      // Si algo no da para más, menos nitidez antes que ir a saltos
+      parameters.degradationPreference = 'maintain-framerate';
       for (const e of parameters.encodings) {
         e.maxBitrate = MAX_BITRATE;
         e.scaleResolutionDownBy = live.scale;
@@ -306,6 +335,8 @@ export class CameraMirror {
     if (typeof RTCPeerConnection === 'undefined') return Promise.resolve(false);
     const pc = new RTCPeerConnection();
     const overlay = signal<CameraOverlay | null>(null);
+    const health = signal('');
+    let check: ReturnType<typeof setInterval> | undefined;
     let seen = false;
     let over = false;
     let end: () => void = () => undefined;
@@ -318,6 +349,7 @@ export class CameraMirror {
       over = true;
       document.removeEventListener('visibilitychange', hidden);
       stop.removeEventListener('abort', close);
+      clearInterval(check);
       pc.close();
       end();
     };
@@ -327,16 +359,27 @@ export class CameraMirror {
       if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) close();
     };
     pc.ontrack = ({ track, receiver }) => {
-      // Lo que se ve es lo que hay: sin guardar fotogramas por si la red falla
-      if ('jitterBufferTarget' in receiver) receiver.jitterBufferTarget = 0;
+      if ('jitterBufferTarget' in receiver) receiver.jitterBufferTarget = SMOOTH_MS;
       track.onunmute = () => {
         if (over || seen) return;
         seen = true;
-        live({ stream: new MediaStream([track]), overlay }, ended);
+        live({ stream: new MediaStream([track]), overlay, health }, ended);
+        let frames = -1;
+        let still = 0;
+        check = setInterval(async () => {
+          const now = await received(pc);
+          still = now.frames === frames ? still + 1 : 0;
+          frames = now.frames;
+          if (still >= FROZEN) return close();
+          const limit = overlay()?.limit;
+          health.set(
+            [now.fps + ' fps', now.codec, limit !== 'none' && limit].filter(Boolean).join(' · '),
+          );
+        }, CHECK_MS);
       };
     };
     const connect = async () => {
-      pc.addTransceiver('video', { direction: 'recvonly' });
+      preferHardware(pc.addTransceiver('video', { direction: 'recvonly' }));
       // Se cierra al momento cuando el móvil cuelga: por la conexión sola se tarda segundos en saber
       const channel = pc.createDataChannel('on');
       channel.onclose = close;
@@ -387,6 +430,44 @@ export class CameraMirror {
     const response = await go();
     return response.status === 401 && (await this.auth.refresh()) ? go() : response;
   }
+}
+
+/**
+ * Sin esto se empieza a 300 kbit/s: una imagen diminuta que crece a saltos durante más de diez segundos. Si la
+ * red no da para tanto, baja sola.
+ */
+export function sharpFromStart(sdp: string): string {
+  return sdp.replace(
+    /^a=fmtp:\d+ .*packetization-mode.*$/gm,
+    (line) => line.trimEnd() + ';x-google-start-bitrate=2000',
+  );
+}
+
+/** H.264 lo codifica un chip en casi todos los móviles; los demás, a menudo, el procesador que lee la carta. */
+function preferHardware(video: RTCRtpTransceiver): void {
+  const codecs = RTCRtpReceiver.getCapabilities('video')?.codecs;
+  if (!codecs || !video.setCodecPreferences) return;
+  const first = (c: { mimeType: string }) => (c.mimeType === 'video/H264' ? 0 : 1);
+  video.setCodecPreferences([...codecs].sort((a, b) => first(a) - first(b)));
+}
+
+async function received(
+  pc: RTCPeerConnection,
+): Promise<{ frames: number; fps: number; codec: string }> {
+  const all = await pc.getStats();
+  let out = { frames: 0, fps: 0, codec: '' };
+  all.forEach(
+    (s: { type: string; framesDecoded?: number; framesPerSecond?: number; codecId?: string }) => {
+      if (s.type !== 'inbound-rtp') return;
+      const codec = (all.get(s.codecId ?? '') as { mimeType?: string } | undefined)?.mimeType;
+      out = {
+        frames: s.framesDecoded ?? 0,
+        fps: Math.round(s.framesPerSecond ?? 0),
+        codec: codec?.replace('video/', '') ?? '',
+      };
+    },
+  );
+  return out;
 }
 
 /** Ya se sabe por dónde se puede llegar a este dispositivo (sin preguntar a ningún servidor de fuera). */

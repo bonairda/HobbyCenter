@@ -213,11 +213,15 @@ test('con el ordenador en Escanear, la cámara del móvil se abre sola y sin QR 
   // Al salir en el móvil no vuelve a abrirse sola…
   await phone.goto('/');
   await expect(film).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText('Cámara no conectada')).toBeVisible();
+  await page.screenshot({ path: 'test-results/phone-lost.png' });
   await phone.waitForTimeout(3000);
   expect(new URL(phone.url()).pathname).toBe('/');
   // …hasta volver a entrar en el ordenador, ya sin preguntar
   await page.reload();
   await expect(phone).toHaveURL(/\/h\/tcg\/scan/, { timeout: 15_000 });
   await expect(film).toBeVisible({ timeout: 20_000 });
+  // Sin despedirse (se cierra la app, se va la red), también se nota
   await other.close();
+  await expect(page.getByText('Cámara no conectada')).toBeVisible({ timeout: 12_000 });
 });

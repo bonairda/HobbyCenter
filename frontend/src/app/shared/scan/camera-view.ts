@@ -1,18 +1,26 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CameraMirror, CameraPicture } from './camera-mirror';
 
 /** La cámara de otro dispositivo: en vídeo o, si no se pueden conectar, imagen a imagen (ADR-362, ADR-364). */
 @Component({
   selector: 'hc-camera-view',
-  imports: [TranslocoDirective],
+  imports: [MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
-      @if (live(); as l) {
+      @if (!view()) {
+        <div class="lost" role="status">
+          <mat-icon aria-hidden="true">link_off</mat-icon>
+          <strong>{{ t('scan.live.lost') }}</strong>
+          <span>{{ t('scan.live.lostHint') }}</span>
+        </div>
+      } @else if (live(); as l) {
         @let o = l.overlay();
         <!-- El vídeo llega entero: aquí se recorta a lo que se ve en el móvil -->
         <div
           class="film"
+          [title]="l.health()"
           [style.aspect-ratio]="o?.ratio ?? 3 / 4"
           [style.max-width]="'calc(70dvh * ' + (o?.ratio ?? 3 / 4) + ')'"
         >
@@ -59,6 +67,26 @@ import { CameraMirror, CameraPicture } from './camera-mirror';
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .lost {
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 8px;
+      aspect-ratio: 3 / 4;
+      max-height: 70dvh;
+      box-sizing: border-box;
+      padding: 16px;
+      border: 1px dashed var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface-variant);
+      text-align: center;
+      font: var(--mat-sys-body-medium);
+      strong {
+        font: var(--mat-sys-title-medium);
+        color: var(--mat-sys-on-surface);
+      }
+    }
     .film {
       position: relative;
       width: 100%;
@@ -91,10 +119,11 @@ import { CameraMirror, CameraPicture } from './camera-mirror';
 })
 export class CameraView {
   protected readonly mirror = inject(CameraMirror);
-  readonly view = input.required<CameraPicture>();
+  /** null, ha dejado de verse. */
+  readonly view = input.required<CameraPicture | null>();
   protected readonly live = computed(() => {
     const view = this.view();
-    return typeof view === 'string' ? null : view;
+    return view && typeof view === 'object' ? view : null;
   });
   protected readonly points = computed(() =>
     this.live()

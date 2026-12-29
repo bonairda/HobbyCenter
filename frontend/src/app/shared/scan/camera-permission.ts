@@ -48,6 +48,7 @@ const BEST: MediaTrackConstraints = {
   // El pie de una carta es letra de 1 mm: cuanta más resolución, mejor
   width: { ideal: 2560 },
   height: { ideal: 1440 },
+  frameRate: { ideal: 30 },
 };
 
 /** La cámara de atrás; si no admite esa resolución o está ocupada un momento, lo que dé. */

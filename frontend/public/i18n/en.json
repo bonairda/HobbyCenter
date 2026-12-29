@@ -3551,7 +3551,9 @@
       "qr": "QR code to open the scanner on your phone",
       "waitQr": "Open the app on your phone with this same account, or scan the code. Cards will show up here.",
       "wait": "Open the app on your phone with this same account. Cards will show up here.",
-      "slow": "For smooth video, connect both to the same Wi-Fi."
+      "slow": "For smooth video, connect both to the same Wi-Fi.",
+      "lost": "Camera not connected",
+      "lostHint": "Open Scan on your phone to see it again."
     },
     "preparing": "Getting the reader ready…",
     "popup": {
