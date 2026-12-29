@@ -70,7 +70,7 @@ createServer(async (req, res) => {
         r.pipe(res);
       },
     );
-    upstream.on('error', () => res.writeHead(502).end());
+    upstream.on('error', () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
     req.pipe(upstream);
     return;
   }

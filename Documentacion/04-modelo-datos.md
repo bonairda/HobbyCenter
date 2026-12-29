@@ -580,7 +580,7 @@ Sin tablas nuevas: solo las novedades de la versión.
 
 ## 0.28.7 (V117)
 
-- **Collection:** `card_scans`, una fila por copia escaneada que falta revisar: `id` (lo pone el móvil), `user_id`, `hobby_id`, `item_id` (null si falta elegir cuál es), `alternatives` jsonb, `language`, `condition`, `sure` y `created_at` ([ADR-214](08-registro-decisiones.md#adr-214)). Es un dato personal: se exporta y se borra con la cuenta. Al fusionar dos items, pasa al que queda.
+- **Collection:** `card_scans`, una fila por copia escaneada que falta revisar: `id` (lo pone el móvil), `user_id`, `hobby_id`, `item_id` (null si falta elegir cuál es), `alternatives` jsonb, `language`, `condition`, `sure`, `read_text` (nombre y número leídos, [ADR-361](08-registro-decisiones.md#adr-361)) y `created_at` ([ADR-214](08-registro-decisiones.md#adr-214)). Es un dato personal: se exporta y se borra con la cuenta. Al fusionar dos items, pasa al que queda.
 
 ## 0.28.6 (V116)
 

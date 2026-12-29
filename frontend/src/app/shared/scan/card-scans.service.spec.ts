@@ -11,7 +11,7 @@ import { ScanTextView } from '../../api/models/scan-text-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { CardReader } from './card-reader';
-import { CardScans, MAX_WAITING, ScanOptions } from './card-scans.service';
+import { CardScans, MAX_WAITING, ScanOptions, readSummary } from './card-scans.service';
 import { Shot } from './card-shot';
 
 const card = (id: string) => ({ id, title: 'Carta ' + id, hobby: 'tcg' });
@@ -239,5 +239,15 @@ describe('CardScans (ADR-215)', () => {
     for (const fn of [addCardScan, changeCardScans, undoCardScan]) {
       expect(api.callsTo(fn)).toEqual([]);
     }
+  });
+});
+
+describe('readSummary (ADR-361)', () => {
+  it('se queda con el nombre y el número, sin el ruido', () => {
+    const text = 'ae | i\n~ Greninja ex ~\n| . 1';
+    expect(readSummary(text, { setCode: 'TWM', number: '106', total: 167 })).toBe(
+      'Greninja ex · TWM · 106/167',
+    );
+    expect(readSummary('a\n|| x', {})).toBe('');
   });
 });

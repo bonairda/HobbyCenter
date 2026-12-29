@@ -3,6 +3,8 @@ package com.hobbycenter.notification.internal;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,7 +22,8 @@ import org.springframework.web.context.request.async.DeferredResult;
 /**
  * Lo que ve la cámara del móvil, en otra pantalla de la misma cuenta (ADR-359). Solo pasa por la memoria:
  * se tiene la última imagen, mientras alguien mira, y no se guarda nada. Quien mira pide la siguiente y
- * espera a que llegue. Con varias instancias, los dos dispositivos tienen que caer en la misma.
+ * espera a que llegue. También pasa la llamada para que los dos se conecten directamente y se vea en vídeo
+ * (ADR-362): entonces las imágenes sobran. Con varias instancias, los dos dispositivos tienen que caer en la misma.
  */
 @Component
 class CameraRelay {
@@ -40,9 +43,37 @@ class CameraRelay {
 
 	private static final int MAX_WAITING = 5;
 
+	/** Una pantalla que pide el vídeo; {@code sdp} dice cómo llegar a ella. */
+	record CameraCall(UUID id, String sdp) {
+	}
+
+	/** @param calls las que esperan respuesta del móvil; cada una se da una vez */
+	record CameraWatch(boolean watching, List<CameraCall> calls) {
+
+		static final CameraWatch NOBODY = new CameraWatch(false, List.of());
+
+	}
+
+	private static final class Call {
+
+		private final String sdp;
+
+		private final DeferredResult<ResponseEntity<CameraCall>> answer = new DeferredResult<>(WAIT.toMillis(),
+				ResponseEntity.noContent().build());
+
+		private boolean given;
+
+		private Call(String sdp) {
+			this.sdp = sdp;
+		}
+
+	}
+
 	private static final class Channel {
 
 		private final Deque<DeferredResult<ResponseEntity<byte[]>>> waiting = new ArrayDeque<>();
+
+		private final Map<UUID, Call> calls = new LinkedHashMap<>();
 
 		private long watchedAt;
 
@@ -115,18 +146,25 @@ class CameraRelay {
 		return result;
 	}
 
-	/** @return si alguien la está viendo: si no, el móvil deja de enviar */
-	boolean put(UUID userId, byte[] jpeg) {
+	/** @return si alguien la está viendo (si no, el móvil deja de enviar) y quién pide el vídeo */
+	CameraWatch put(UUID userId, byte[] jpeg) {
 		Channel c = channels.get(userId);
 		if (c == null) {
-			return false;
+			return CameraWatch.NOBODY;
 		}
+		List<CameraCall> calls;
 		Deque<DeferredResult<ResponseEntity<byte[]>>> ready;
 		ResponseEntity<byte[]> frame;
 		synchronized (c) {
 			if (!watched(c)) {
-				return false;
+				return CameraWatch.NOBODY;
 			}
+			calls = c.calls.entrySet()
+				.stream()
+				.filter(e -> !e.getValue().given)
+				.map(e -> new CameraCall(e.getKey(), e.getValue().sdp))
+				.toList();
+			calls.forEach(call -> c.calls.get(call.id()).given = true);
 			c.jpeg = jpeg;
 			c.number = numbers.incrementAndGet();
 			c.at = clock.getAsLong();
@@ -139,7 +177,44 @@ class CameraRelay {
 			frame = frame(c);
 		}
 		ready.forEach(r -> r.setResult(frame));
-		return true;
+		return new CameraWatch(true, calls);
+	}
+
+	/** Una pantalla que ya ve las imágenes pide el vídeo. Espera la respuesta del móvil; si no llega, 204. */
+	DeferredResult<ResponseEntity<CameraCall>> call(UUID userId, CameraCall offer) {
+		Call call = new Call(offer.sdp());
+		Channel c = channels.get(userId);
+		if (c == null) {
+			call.answer.setResult(ResponseEntity.noContent().build());
+			return call.answer;
+		}
+		synchronized (c) {
+			if (c.calls.size() >= MAX_WAITING || c.calls.putIfAbsent(offer.id(), call) != null) {
+				call.answer.setResult(ResponseEntity.noContent().build());
+				return call.answer;
+			}
+		}
+		call.answer.onCompletion(() -> {
+			synchronized (c) {
+				c.calls.remove(offer.id(), call);
+			}
+		});
+		return call.answer;
+	}
+
+	/** El móvil contesta a esa pantalla. */
+	void answer(UUID userId, CameraCall answer) {
+		Channel c = channels.get(userId);
+		if (c == null) {
+			return;
+		}
+		Call call;
+		synchronized (c) {
+			call = c.calls.remove(answer.id());
+		}
+		if (call != null) {
+			call.answer.setResult(ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(answer));
+		}
 	}
 
 	/** Las de quien ya no mira se sueltan. */
@@ -153,7 +228,7 @@ class CameraRelay {
 	}
 
 	private boolean watched(Channel c) {
-		return !c.waiting.isEmpty() || c.watchedAt != 0 && clock.getAsLong() - c.watchedAt < LEASE_MS;
+		return !c.waiting.isEmpty() || !c.calls.isEmpty() || c.watchedAt != 0 && clock.getAsLong() - c.watchedAt < LEASE_MS;
 	}
 
 	private static ResponseEntity<byte[]> frame(Channel c) {

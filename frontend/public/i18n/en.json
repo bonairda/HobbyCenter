@@ -3517,6 +3517,7 @@
     }
   },
   "scan": {
+    "zoom": "Enlarge {{title}}",
     "packs": {
       "open": "Open packs",
       "pack": "Pack {{n}}",
@@ -3661,6 +3662,8 @@
       }
     },
     "review": {
+      "read": "Read on yours: {{text}}",
+      "noneOf": "None of these",
       "title": "Review your scans",
       "lead": "They are already in your collection. Fix the language or edition if needed and approve them.",
       "empty": "There are no cards left to review.",

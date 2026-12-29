@@ -3962,7 +3962,7 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - El móvil envía imágenes pequeñas (480 px, unas ocho por segundo, con el contorno de la carta) y espera a que llegue una para mandar la siguiente: con mala red van menos. El servidor guarda la última en memoria (`CameraRelay`) y la suelta cuando nadie mira.
   - El móvil enseña un ojo mientras se ve en otra pantalla; al tocarlo se deja de enviar hasta volver a abrir la app.
   - Quien del equipo está «viendo como» otra persona no puede mirar su cámara.
-- **Alternativa descartada:** WebRTC, de móvil a ordenador sin pasar por el servidor. Va más fluido, pero no conecta en algunas redes y con datos móviles haría falta un servidor intermedio de otra empresa.
+- **Alternativa descartada** (desde el [ADR-362](#adr-362) se usan las dos): WebRTC, de móvil a ordenador sin pasar por el servidor. Va más fluido, pero no conecta en algunas redes y con datos móviles haría falta un servidor intermedio de otra empresa.
 - **Consecuencias:** estas peticiones no cuentan en el tope por minuto ([ADR-207](#adr-207)) ni en los tiempos de rendimiento. Con varias instancias del servidor, los dos dispositivos tendrían que caer en la misma.
 
 ### ADR-360 · El QR abre la app <a id="adr-360"></a>
@@ -3970,3 +3970,23 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Contexto:** el QR de «Escanear con el móvil» abría el navegador aunque estuviera la app. Android solo abre la app con un enlace si pudo verificar el dominio al instalarla ([ADR-129](#adr-129)).
 - **Decisión:** el QR lleva a `/open?to=`. Si Android abre la app, sigue a su sitio; si abre el navegador, un botón pasa a la app (o a la web, si no está instalada) y otro sigue en el navegador. En los demás dispositivos no se ve: sigue a la web.
 - **Consecuencias:** no hace falta otra APK. No se abre sola desde el navegador porque Chrome no lo deja sin un toque. Entrando por `localhost` el QR ya sale, con la dirección pública del servidor (`webUrl` de `/system/settings`).
+
+### ADR-361 · Elegir la carta con dudas viendo qué la distingue <a id="adr-361"></a>
+
+- **Contexto:** al revisar lo escaneado, las cartas posibles salían pequeñas y solo con edición y número. En otra pantalla no había forma de saber de qué carta se hablaba, y la cámara del móvil ([ADR-359](#adr-359)) solo se veía en «En directo».
+- **Decisión:**
+  - Las posibles salen en `hc-card-options`: imagen grande que se puede ampliar, nombre, edición, rareza, tipo, ilustrador y precio. Es la misma pieza al revisar, al confirmar y al buscar a mano.
+  - Se guarda lo que se leyó en la carta (`card_scans.read_text`: nombre y número) hasta revisarla. La foto sigue sin guardarse.
+  - La cámara del móvil se ve también en Escanear y en Revisar del ordenador (`hc-phone-camera`), y lo que se lee sale en la lista sin recargar.
+- **Alternativa descartada:** guardar una foto pequeña de las que no se reconocen. Ayudaría más, pero cambia la regla de no guardar fotos ([ADR-059](#adr-059)): decide el propietario.
+- **Consecuencias:** con Escanear o Revisar abiertos en el ordenador, el móvil envía su cámara al encenderla; el ojo lo avisa y lo quita.
+
+### ADR-362 · La cámara del móvil, en vídeo <a id="adr-362"></a>
+
+- **Contexto:** el [ADR-359](#adr-359) enseñaba unas ocho imágenes por segundo a través del servidor. El propietario quiere la cámara duplicada en tiempo real. Aquel ADR descartó WebRTC porque no conecta en todas las redes.
+- **Decisión:**
+  - Las dos cosas. Se empieza con las imágenes y, en cuanto llega la primera, el ordenador pide el vídeo. Si los dos dispositivos se conectan directamente (WebRTC, 720 px y hasta 30 por segundo), las imágenes se dejan de enviar; si no, se sigue con ellas.
+  - El servidor solo pasa la petición y la respuesta entre pantallas de la misma cuenta, en memoria. El vídeo no pasa por él.
+  - Sin servidores de fuera (STUN o TURN): funciona en la misma wifi o por Tailscale.
+  - El ojo del móvil sigue avisando, y al tocarlo se corta también el vídeo.
+- **Consecuencias:** con el móvil en datos y el ordenador en casa, lo normal es quedarse en las imágenes. En vídeo, cada dispositivo conoce la dirección de red del otro: los dos son de la misma persona.

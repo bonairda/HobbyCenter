@@ -81,9 +81,11 @@ class CardScanService {
 	 * @param itemId la carta; null si no se sabe cuál de las alternativas es
 	 * @param language null = el que la persona tenga elegido para sus cartas
 	 * @param session en qué tanda del historial entra (ADR-357); null = en ninguna
+	 * @param read lo que se leyó en ella: nombre y número (ADR-361)
 	 */
 	record CardScanRequest(@NotNull UUID id, UUID itemId, @Size(max = MAX_ALTERNATIVES) List<UUID> alternatives,
-			String language, UserItem.Condition condition, boolean sure, @Valid ScanSessionRef session) {
+			String language, UserItem.Condition condition, boolean sure, @Valid ScanSessionRef session,
+			@Size(max = 120) String read) {
 	}
 
 	/** Lo que se corrige al revisar; null = no se cambia. */
@@ -95,15 +97,24 @@ class CardScanService {
 	record CardScanReview(@Size(max = MAX_PENDING) List<UUID> ids, UUID itemId) {
 	}
 
-	/** @param copies cuántas copias de esa carta hay ya en la colección */
+	/** Una de las que puede ser, con lo que la distingue de las demás (ADR-361). */
+	record CardOptionView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String hobby, String coverUrl, String detail, ItemCatalog.MarketPrice market,
+			String rarity, String cardType, String artist) {
+	}
+
+	/**
+	 * @param copies cuántas copias de esa carta hay ya en la colección
+	 * @param read lo que se leyó en ella
+	 */
 	record CardScanView(@Schema(requiredMode = REQUIRED) UUID id, CollectionItemRef item,
-			@Schema(requiredMode = REQUIRED) List<CollectionItemRef> alternatives, String language, String condition,
+			@Schema(requiredMode = REQUIRED) List<CardOptionView> alternatives, String language, String condition,
 			@Schema(requiredMode = REQUIRED) boolean sure, @Schema(requiredMode = REQUIRED) int copies,
-			@Schema(requiredMode = REQUIRED) Instant createdAt) {
+			@Schema(requiredMode = REQUIRED) Instant createdAt, String read) {
 	}
 
 	private record Row(UUID id, UUID itemId, List<UUID> alternatives, String language, String condition, boolean sure,
-			Instant createdAt) {
+			Instant createdAt, String read) {
 	}
 
 	CardScanView add(UUID userId, CardScanRequest r) {
@@ -133,8 +144,8 @@ class CardScanService {
 			language = addCopy(userId, r.itemId(), language, r.condition());
 		}
 		int inserted = jdbc.sql("""
-				INSERT INTO card_scans (id, user_id, hobby_id, item_id, alternatives, language, condition, sure, created_at)
-				VALUES (:id, :u, :hobby, CAST(:item AS uuid), CAST(:alternatives AS jsonb), :language, :condition, :sure, :now)
+				INSERT INTO card_scans (id, user_id, hobby_id, item_id, alternatives, language, condition, sure, created_at, read_text)
+				VALUES (:id, :u, :hobby, CAST(:item AS uuid), CAST(:alternatives AS jsonb), :language, :condition, :sure, :now, :read)
 				ON CONFLICT (id) DO NOTHING
 				""")
 			.param("id", r.id())
@@ -146,6 +157,7 @@ class CardScanService {
 			.param("condition", r.condition() == null ? null : r.condition().name())
 			.param("sure", r.itemId() != null && r.sure())
 			.param("now", java.sql.Timestamp.from(clock.instant()))
+			.param("read", r.read() == null || r.read().isBlank() ? null : r.read().strip(), java.sql.Types.VARCHAR)
 			.update();
 		if (inserted == 0) {
 			// El id es de otra persona
@@ -363,7 +375,8 @@ class CardScanService {
 	private Row row(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
 		return new Row(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
 				List.of(json.readValue(rs.getString("alternatives"), UUID[].class)), rs.getString("language"),
-				rs.getString("condition"), rs.getBoolean("sure"), rs.getTimestamp("created_at").toInstant());
+				rs.getString("condition"), rs.getBoolean("sure"), rs.getTimestamp("created_at").toInstant(),
+				rs.getString("read_text"));
 	}
 
 	/** Las que ya no están en la colección (se quitaron desde su ficha) no se enseñan: no hay nada que revisar. */
@@ -380,7 +393,11 @@ class CardScanService {
 		}
 		Map<UUID, ItemSummary> items = refs.summaries(ids);
 		Map<UUID, CollectionItemRef> cards = new java.util.HashMap<>();
-		items.values().stream().filter(ItemSummary::published).forEach(i -> cards.put(i.id(), refs.ref(i)));
+		Map<UUID, CardOptionView> options = new java.util.HashMap<>();
+		items.values().stream().filter(ItemSummary::published).forEach(i -> {
+			cards.put(i.id(), refs.ref(i));
+			options.put(i.id(), option(i, cards.get(i.id())));
+		});
 		Map<UUID, Integer> copies = new java.util.HashMap<>();
 		jdbc.sql("""
 				SELECT item_id, quantity FROM user_items
@@ -396,10 +413,21 @@ class CardScanService {
 				continue;
 			}
 			out.add(new CardScanView(r.id(), r.itemId() == null ? null : cards.get(r.itemId()),
-					r.alternatives().stream().map(cards::get).filter(Objects::nonNull).toList(), r.language(), r.condition(),
-					r.sure(), copies.getOrDefault(r.itemId(), 0), r.createdAt()));
+					r.alternatives().stream().map(options::get).filter(Objects::nonNull).toList(), r.language(), r.condition(),
+					r.sure(), copies.getOrDefault(r.itemId(), 0), r.createdAt(), r.read()));
 		}
 		return out;
+	}
+
+	private CardOptionView option(ItemSummary item, CollectionItemRef ref) {
+		// La rareza tal como la llama su juego o, si no la da, la del filtro del catálogo
+		String rarity = text(item, "rarityDetail");
+		return new CardOptionView(ref.id(), ref.title(), ref.hobby(), ref.coverUrl(), ref.detail(), ref.market(),
+				rarity != null ? rarity : refs.label(item, "rarity"), text(item, "cardType"), text(item, "artist"));
+	}
+
+	private static String text(ItemSummary item, String attribute) {
+		return item.attributes() != null && item.attributes().get(attribute) instanceof String s && !s.isBlank() ? s : null;
 	}
 
 }

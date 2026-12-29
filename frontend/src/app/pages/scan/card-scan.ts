@@ -23,6 +23,7 @@ import { Api } from '../../api/api';
 import { countCardScans } from '../../api/fn/card-scans-controller/count-card-scans';
 import { listScanSessions } from '../../api/fn/scan-sessions-controller/list-scan-sessions';
 import { ScanSessionView } from '../../api/models/scan-session-view';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
@@ -36,6 +37,7 @@ import {
   ScanCard,
   ScanEntry,
 } from '../../shared/scan/card-scans.service';
+import { PhoneCamera } from '../../shared/scan/phone-camera';
 import { photoShot } from '../../shared/scan/card-shot';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
 import { money } from '../../shared/money';
@@ -66,6 +68,7 @@ interface Choices {
   imports: [
     SmallImage,
     CardCamera,
+    PhoneCamera,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -110,6 +113,8 @@ interface Choices {
           </mat-select>
         </mat-form-field>
       </div>
+
+      <hc-phone-camera [hobby]="hobby()" [on]="!camera.on()" />
 
       <!-- En un móvil, con la cámara abierta, solo se ve esto (styles/mobile, ADR-217) -->
       <div class="hc-scan-stage" [class.full]="camera.full()">
@@ -344,6 +349,10 @@ interface Choices {
   styles: `
     .muted {
       color: var(--mat-sys-on-surface-variant);
+    }
+    hc-phone-camera {
+      display: block;
+      margin-bottom: 12px;
     }
     .choices {
       display: flex;
@@ -588,6 +597,7 @@ export class CardScan {
   protected readonly scans = inject(CardScans);
   protected readonly sessions = inject(ScanSessions);
   private readonly router = inject(Router);
+  private readonly news = inject(NotificationService);
 
   readonly hobby = input.required<string>();
   /** El juego, en un hobby dividido en ellos (ADR-124). */
@@ -666,6 +676,8 @@ export class CardScan {
       const place = { hobby: this.hobby(), section: this.section() };
       settled();
       this.opening()?.id;
+      // También lo que se lee con otro dispositivo
+      this.news.scans();
       clearTimeout(counting);
       counting = setTimeout(() => void this.count(place), first ? 0 : 700);
       first = false;

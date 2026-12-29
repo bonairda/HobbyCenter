@@ -29,7 +29,7 @@ import {
   openCameraSettings,
   requestCamera,
 } from './camera-permission';
-import { CameraMirror } from './camera-mirror';
+import { CameraMirror, Film } from './camera-mirror';
 
 /** Una marca sobre la imagen: sus esquinas, de 0 a 1 en lo que se ve. */
 export interface CameraMark {
@@ -37,8 +37,10 @@ export interface CameraMark {
   good: boolean;
 }
 
-/** De ancho, lo que se envía a la otra pantalla. */
+/** De ancho, lo que se envía a la otra pantalla: en imágenes sueltas y en vídeo. */
 const MIRROR_WIDTH = 480;
+const VIDEO_WIDTH = 720;
+const FPS = 30;
 const TOUCH = matchMedia('(pointer: coarse)');
 const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
 
@@ -249,8 +251,11 @@ export class ScanCamera {
             void this.mirror.send(
               () => this.on() && !this.destroyed,
               () => this.frame(),
+              () => this.film(),
             ),
         );
+      } else {
+        untracked(() => this.mirror.hangUp());
       }
     });
     // Con una clase y no con `:has()`, que los móviles de hace unos años no conocen
@@ -262,6 +267,7 @@ export class ScanCamera {
       document.removeEventListener('visibilitychange', resume);
       this.destroyed = true;
       this.stop();
+      this.mirror.hangUp();
       root.remove('hc-scanning');
     });
   }
@@ -289,26 +295,51 @@ export class ScanCamera {
 
   /** Lo que se ve ahora, pequeño y con la marca, para la otra pantalla. */
   private frame(): Promise<Blob | null> {
+    const canvas = (this.small ??= document.createElement('canvas'));
+    if (!this.copy(canvas, MIRROR_WIDTH)) return Promise.resolve(null);
+    return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.6));
+  }
+
+  /** Lo mismo, en vídeo. */
+  private film(): Film {
+    const canvas = document.createElement('canvas');
+    this.copy(canvas, VIDEO_WIDTH);
+    const timer = setInterval(() => this.copy(canvas, VIDEO_WIDTH), 1000 / FPS);
+    const stream = canvas.captureStream(FPS);
+    return {
+      stream,
+      stop: () => {
+        clearInterval(timer);
+        stream.getTracks().forEach((t) => t.stop());
+      },
+    };
+  }
+
+  private copy(canvas: HTMLCanvasElement, wide: number): boolean {
     const video = this.video;
-    if (!video || document.hidden) return Promise.resolve(null);
+    if (!video?.videoWidth || document.hidden) return false;
     const { x, y, w, h } = this.crop();
     const [vw, vh] = [video.videoWidth, video.videoHeight];
-    const canvas = (this.small ??= document.createElement('canvas'));
-    canvas.width = this.quality.saver() ? MIRROR_WIDTH / 2 : MIRROR_WIDTH;
-    canvas.height = Math.round((canvas.width * h * vh) / (w * vw)) || 1;
+    const width = this.quality.saver() ? wide / 2 : wide;
+    // Par: los códecs de vídeo no admiten medidas impares
+    const height = 2 * Math.round((width * h * vh) / (w * vw) / 2) || 2;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
     const c = canvas.getContext('2d');
-    if (!c) return Promise.resolve(null);
-    c.drawImage(video, x * vw, y * vh, w * vw, h * vh, 0, 0, canvas.width, canvas.height);
+    if (!c) return false;
+    c.drawImage(video, x * vw, y * vh, w * vw, h * vh, 0, 0, width, height);
     const mark = this.mark();
     if (mark) {
       c.beginPath();
-      for (const p of mark.corners) c.lineTo(p.x * canvas.width, p.y * canvas.height);
+      for (const p of mark.corners) c.lineTo(p.x * width, p.y * height);
       c.closePath();
-      c.lineWidth = mark.good ? 5 : 3;
+      c.lineWidth = ((mark.good ? 5 : 3) * width) / MIRROR_WIDTH;
       c.strokeStyle = mark.good ? '#45e07f' : '#fff';
       c.stroke();
     }
-    return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.6));
+    return true;
   }
 
   async start(): Promise<void> {

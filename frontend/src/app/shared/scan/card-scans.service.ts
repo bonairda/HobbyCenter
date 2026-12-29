@@ -28,6 +28,11 @@ export interface ScanCard {
   hobby: string;
   coverUrl?: string;
   detail?: string;
+  /** Lo que la distingue de otras parecidas. */
+  rarity?: string;
+  cardType?: string;
+  artist?: string;
+  market?: { amountCents?: number; currency?: string };
 }
 
 /**
@@ -100,6 +105,8 @@ export class CardScans {
   private readonly shots = new Map<string, Shot>();
   /** Las que la cámara ya había reconocido en directo (ADR-218). */
   private readonly given = new Map<string, ScanTextView>();
+  /** Lo que se leyó en cada una, para reconocerla al revisar (ADR-361). */
+  private readonly heard = new Map<string, string>();
   /** Con el idioma ya decidido: elegido para todas o cambiado a mano. */
   private readonly fixed = new Set<string>();
   /** Peticiones que se repiten tal cual si fallan: el servidor reconoce el id y no añade otra copia. */
@@ -338,6 +345,8 @@ export class CardScans {
     const read = await this.reader.texts(shot, quad, !best?.view.sameArt);
     if (!/[a-z]{3}/i.test(read.text) && !/\d{2}/.test(read.footer)) return best;
     const view = await this.search(entry, read.text, read.footer, picture);
+    const heard = readSummary(read.text, view.reading);
+    if (heard) this.heard.set(entry.id, heard);
     return view.items.length ? { view, quad } : best;
   }
 
@@ -383,6 +392,7 @@ export class CardScans {
       condition: entry.condition,
       sure,
       session: entry.session,
+      read: this.heard.get(id),
     };
     this.bodies.set(id, body);
     this.patch(id, { state: 'reading', card, alternatives, sure });
@@ -548,7 +558,25 @@ export class CardScans {
     for (const id of [...this.shots.keys()]) this.release(id);
     this.texts.splice(0).forEach((t) => discard(t.image));
     this.bodies.clear();
+    this.heard.clear();
     this.fixed.clear();
     this.entries.set([]);
   }
+}
+
+/** Lo leído, en una línea: el renglón que parece el nombre y lo entendido del pie. */
+export function readSummary(text: string, r: ScanTextView['reading']): string {
+  const name = text
+    .split('\n')
+    .map((l) =>
+      l
+        .replace(/[^\p{L}\p{N}' .-]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    // Un renglón de ruido son letras sueltas
+    .filter((l) => /\p{L}{4}/u.test(l))
+    .sort((a, b) => b.length - a.length)[0];
+  const number = r.number && r.number + (r.total ? '/' + r.total : '');
+  return [name?.slice(0, 60), r.setCode, number, r.year].filter(Boolean).join(' · ').slice(0, 120);
 }

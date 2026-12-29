@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## Elegir la carta escaneada (0.35.2) — 2026-12-29
+
+**Hecho** (V166; [ADR-361](08-registro-decisiones.md#adr-361)):
+
+- Las cartas posibles salen grandes, con nombre, rareza, tipo, ilustrador, precio y lo que se leyó.
+- La cámara del móvil pasa a vídeo en tiempo real, con las imágenes de reserva ([ADR-362](08-registro-decisiones.md#adr-362)).
+- La cámara del móvil se ve también en Escanear y en Revisar, que se pone al día sola.
+
+**Desviaciones respecto al plan:** ninguna.
+
+**Deuda / pendiente:** decidir si se guarda una foto pequeña de las que no se reconocen.
+
 ## La cámara del móvil en el ordenador (0.35.1) — 2026-12-28
 
 **Hecho** (V165, sin tablas; [ADR-359](08-registro-decisiones.md#adr-359), [ADR-360](08-registro-decisiones.md#adr-360)):

@@ -479,6 +479,11 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.35.2
+
+- La cámara del móvil se ve en vídeo en todas las pantallas de escanear del ordenador ([ADR-362](08-registro-decisiones.md#adr-362)).
+- **`/h/:hobby/scan/review`**: las cartas por elegir, grandes y con sus datos; al lado, la cámara del móvil. En `/h/:hobby/scan` también se ve ([ADR-361](08-registro-decisiones.md#adr-361)).
+
 ### 0.35.1
 
 - **`/h/:hobby/scan/history/live`** y la tanda en marcha: lo que ve la cámara del móvil ([ADR-359](08-registro-decisiones.md#adr-359)). En el móvil, un ojo sobre la cámara mientras se ve en otra pantalla.

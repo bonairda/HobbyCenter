@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CardScans, ScanCard, ScanEntry } from '../../shared/scan/card-scans.service';
+import { CardOptions } from '../../shared/scan/card-options';
 import { Loading } from '../../shared/loading';
 
 export interface CardConfirmData {
@@ -25,6 +26,7 @@ export interface CardConfirmData {
 @Component({
   selector: 'hc-card-confirm',
   imports: [
+    CardOptions,
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -67,23 +69,14 @@ export interface CardConfirmData {
             @if (e.card) {
               <p class="label">{{ t('scan.confirm.others') }}</p>
             }
-            <div class="options" role="group" [attr.aria-label]="t('scan.confirm.others')">
-              @for (c of options(); track c.id) {
-                <button
-                  type="button"
-                  [class.on]="c.id === e.card?.id"
-                  [attr.aria-pressed]="c.id === e.card?.id"
-                  [disabled]="busy()"
-                  (click)="choose(c)"
-                >
-                  @if (c.coverUrl) {
-                    <img [src]="c.coverUrl" alt="" />
-                  }
-                  <span class="name">{{ c.title }}</span>
-                  <small>{{ c.detail }}</small>
-                </button>
-              }
-            </div>
+            <hc-card-options
+              role="group"
+              [attr.aria-label]="t('scan.confirm.others')"
+              [cards]="options()"
+              [picked]="e.card?.id ?? null"
+              [disabled]="busy()"
+              (choose)="choose($event)"
+            />
           }
           @if (e.state === 'added') {
             <div class="fields">
@@ -179,45 +172,6 @@ export interface CardConfirmData {
     }
     .doubt {
       color: var(--mat-sys-tertiary);
-    }
-    .options {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      max-height: 260px;
-      overflow: hidden auto;
-      padding: 4px 2px 8px;
-      button {
-        flex: none;
-        width: 84px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 4px;
-        border: 2px solid transparent;
-        border-radius: var(--hc-radius-sm);
-        background: none;
-        color: inherit;
-        cursor: pointer;
-        &.on {
-          border-color: var(--mat-sys-primary);
-        }
-      }
-      img {
-        width: 100%;
-        aspect-ratio: 63 / 88;
-        object-fit: contain;
-      }
-      .name,
-      small {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font: var(--mat-sys-label-small);
-      }
-      small {
-        color: var(--mat-sys-on-surface-variant);
-      }
     }
     .fields {
       display: flex;

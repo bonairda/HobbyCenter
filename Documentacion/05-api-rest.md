@@ -829,6 +829,14 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 - El aviso `WISHLIST_AVAILABLE` admite `kind` `MARKET_PRICE` ([ADR-337](08-registro-decisiones.md#adr-337)).
 
+### 0.35.2
+
+- La cámara del móvil, en vídeo ([ADR-362](08-registro-decisiones.md#adr-362)); fuera del cliente generado:
+  - `POST /me/scan-camera/stream/call` (`{id, sdp}`): el ordenador pide el vídeo y espera la respuesta del móvil hasta 15 s; si no llega, 204.
+  - `POST /me/scan-camera/answer` (`{id, sdp}`): el móvil contesta.
+  - `PUT /me/scan-camera/stream` devuelve además `calls`: quién pide el vídeo.
+- `POST /me/scans` acepta `read` (lo leído en la carta, hasta 120 caracteres) y `CardScanView` lo devuelve. Sus `alternatives` son ahora `CardOptionView`: además de título, edición, portada y precio, `rarity`, `cardType` y `artist` ([ADR-361](08-registro-decisiones.md#adr-361)).
+
 ### 0.35.1
 
 | Método | Ruta | Acceso | Descripción |

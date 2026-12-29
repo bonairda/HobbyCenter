@@ -17,6 +17,7 @@ import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by
 import { problemKey } from '../../core/errors/problem';
 import { ExternalImport } from '../../shared/external-import';
 import { ScanCard, ScanEntry } from '../../shared/scan/card-scans.service';
+import { CardOptions } from '../../shared/scan/card-options';
 import { Loading } from '../../shared/loading';
 
 export interface CardResultData {
@@ -49,6 +50,7 @@ export type CardResultAnswer = 'again' | undefined;
 @Component({
   selector: 'hc-card-result',
   imports: [
+    CardOptions,
     ExternalImport,
     MatButtonModule,
     MatDialogModule,
@@ -77,24 +79,7 @@ export type CardResultAnswer = 'again' | undefined;
           </div>
           @if (items().length > 1) {
             <p class="muted">{{ t('scan.popup.others') }}</p>
-            <div class="others">
-              @for (i of items(); track i.id) {
-                <button
-                  type="button"
-                  [class.on]="i.id === c.id"
-                  [attr.aria-pressed]="i.id === c.id"
-                  [attr.aria-label]="i.title + ' ' + (i.detail ?? '')"
-                  (click)="chosen.set(i)"
-                >
-                  @if (i.coverUrl) {
-                    <img [src]="i.coverUrl" alt="" loading="lazy" />
-                  } @else {
-                    <span class="nocover small">{{ i.title }}</span>
-                  }
-                  <small>{{ i.detail }}</small>
-                </button>
-              }
-            </div>
+            <hc-card-options [cards]="items()" [picked]="c.id" (choose)="chosen.set($event)" />
           }
         } @else if (!searched() && !data.byHand) {
           <p>{{ t(data.error ?? 'scan.popup.failedHint') }}</p>
@@ -178,37 +163,6 @@ export type CardResultAnswer = 'again' | undefined;
     .muted {
       color: var(--mat-sys-on-surface-variant);
       margin: 12px 0 4px;
-    }
-    .others {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      max-height: 260px;
-      overflow: hidden auto;
-      padding: 4px;
-      button {
-        flex: 0 0 76px;
-        padding: 4px;
-        border: 2px solid transparent;
-        border-radius: var(--hc-radius-sm);
-        background: none;
-        color: inherit;
-        cursor: pointer;
-        &.on {
-          border-color: var(--mat-sys-primary);
-        }
-      }
-      img,
-      .nocover {
-        width: 100%;
-        height: 90px;
-        object-fit: contain;
-      }
-      small {
-        display: block;
-        overflow-wrap: anywhere;
-        font: var(--mat-sys-label-small);
-      }
     }
     .manual {
       display: flex;

@@ -77,6 +77,7 @@ export type { CalendarFeedLinkView } from './models/calendar-feed-link-view';
 export type { CalendarFeedView } from './models/calendar-feed-view';
 export type { CalendarNoteRequest } from './models/calendar-note-request';
 export type { CalendarNoteView } from './models/calendar-note-view';
+export type { CardOptionView } from './models/card-option-view';
 export type { CardScanChange } from './models/card-scan-change';
 export type { CardScanRequest } from './models/card-scan-request';
 export type { CardScanReview } from './models/card-scan-review';
