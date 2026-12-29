@@ -13,6 +13,12 @@ Plantilla:
 
 ---
 
+## La cámara del móvil, directa en Android 17 (0.35.6) — 2026-12-29
+
+**Hecho** (V170, solo las novedades; [ADR-368](08-registro-decisiones.md#adr-368)): la app pide el permiso de red local, que Android 17 exige para conectar con el ordenador. El vídeo por el servidor prueba otro códec si uno falla, y cada dispositivo deja en el registro por dónde fue y cómo.
+
+**Pendiente:** instalar la app nueva en el móvil y confirmarlo ahí.
+
 ## Vídeo de la cámara por el servidor (0.35.5) — 2026-12-29
 
 **Hecho** (V169, solo las novedades; [ADR-366](08-registro-decisiones.md#adr-366)): vídeo comprimido por el servidor si no hay conexión directa, y el móvil ya no depende del aviso para enviar. Las noticias citan su fuente ([ADR-367](08-registro-decisiones.md#adr-367)).

@@ -34,7 +34,8 @@ import java.io.OutputStream;
             alias = "location",
             strings = { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION }
         ),
-        @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" })
+        @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" }),
+        @Permission(alias = "network", strings = { "android.permission.ACCESS_LOCAL_NETWORK" })
     }
 )
 public class AppToolsPlugin extends Plugin {
@@ -48,6 +49,8 @@ public class AppToolsPlugin extends Plugin {
                 // Con la aproximada basta: es lo que se puede elegir en Android 12 o posterior
                 .put("location", granted(Manifest.permission.ACCESS_COARSE_LOCATION) ? "granted" : state("location"))
                 .put("notifications", notifications())
+                // Conectarse a otro aparato de la misma wifi: hasta Android 16 no se pide (ADR-368)
+                .put("network", Build.VERSION.SDK_INT >= 37 ? state("network") : "granted")
         );
     }
 

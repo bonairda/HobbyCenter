@@ -42,6 +42,9 @@ import { CameraMirror, CameraPicture } from './camera-mirror';
             </svg>
           }
         </div>
+        @if (o?.phone === 'old' || o?.phone === 'denied') {
+          <p>{{ t(o?.phone === 'old' ? 'scan.live.phoneOld' : 'scan.live.phoneDenied') }}</p>
+        }
       } @else {
         <img class="camera" [src]="view()" [alt]="t('scan.camera')" />
         @if (mirror.slow()) {

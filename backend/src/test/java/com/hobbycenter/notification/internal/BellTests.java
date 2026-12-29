@@ -141,6 +141,26 @@ class BellTests {
 			.getStatus()).isEqualTo(400);
 	}
 
+	@Test
+	void howTheCameraGoesIsLoggedAsPlainText() throws Exception {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		assertThat(report(ana, "phone", "direct in 140 ms (network granted, web AB_12)")).isEqualTo(204);
+		assertThat(report(ana, "phone", "one\\ntwo")).isEqualTo(400);
+		assertThat(report(ana, "someone", "direct")).isEqualTo(400);
+	}
+
+	private int report(LoggedIn who, String from, String text) throws Exception {
+		return mockMvc
+			.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+				.post("/api/v1/me/scan-camera/report")
+				.header(HttpHeaders.AUTHORIZATION, who.bearer())
+				.contentType("application/json")
+				.content("{\"from\":\"%s\",\"text\":\"%s\"}".formatted(from, text)))
+			.andReturn()
+			.getResponse()
+			.getStatus();
+	}
+
 	private String send(LoggedIn who, String url, byte[] photo) throws Exception {
 		return mockMvc
 			.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)

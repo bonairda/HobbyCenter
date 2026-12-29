@@ -195,6 +195,66 @@ test('si no se pueden conectar directamente, el vídeo pasa por el servidor (ADR
   await other.close();
 });
 
+test('con una app antigua que Android no deja conectar, se ve igual y se dice cómo arreglarlo (ADR-368)', async ({
+  page,
+  request,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  const other = await browser.newContext({ locale: 'es-ES' });
+  const phone = await other.newPage();
+  await phone.addInitScript(() => {
+    // Como en Android 17 sin el permiso: ninguno de los dos llega al otro
+    const strip = (sdp = '') =>
+      (window as { open17?: boolean }).open17 ? sdp : sdp.replace(/^a=candidate.*\r?\n/gm, '');
+    const Real = RTCPeerConnection;
+    window.RTCPeerConnection = class extends Real {
+      override setRemoteDescription(d: RTCSessionDescriptionInit) {
+        return super.setRemoteDescription({ type: d.type, sdp: strip(d.sdp) });
+      }
+      override get localDescription() {
+        const d = super.localDescription;
+        return d && ({ type: d.type, sdp: strip(d.sdp) } as RTCSessionDescription);
+      }
+    };
+    const states = { camera: 'granted', location: 'granted', notifications: 'granted' };
+    Object.assign(window, {
+      androidBridge: {},
+      Capacitor: {
+        isNativePlatform: () => location.pathname.endsWith('/scan'),
+        PluginHeaders: [{ name: 'AppTools', methods: [{ name: 'permissions', rtype: 'promise' }] }],
+        nativePromise: async () => states,
+      },
+    });
+  });
+  const reports: string[] = [];
+  phone.on('request', (r) => {
+    if (r.url().includes('/scan-camera/report')) reports.push(r.postDataJSON().text);
+  });
+  await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+  await login(phone, account);
+  await phone.goto('/h/tcg/scan?section=MAGIC');
+  await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+  await expect(page.locator('video.camera')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('instala la última versión de la app')).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect
+    .poll(() => reports.join('\n'), { timeout: 25_000 })
+    .toMatch(/not direct.*network old/);
+  await page.screenshot({ path: 'test-results/phone-old-app.png' });
+  // Ya lo deja: se pasa a la directa sin recargar nada
+  await phone.evaluate(() => Object.assign(window, { open17: true }));
+  await expect(page.locator('.film')).toHaveAttribute('title', /^\d+ fps · (?!.*server)/, {
+    timeout: 40_000,
+  });
+  await expect(page.getByText('instala la última versión de la app')).toHaveCount(0);
+  await other.close();
+});
+
 test('sin conexión directa ni manera de comprimir vídeo, se ve imagen a imagen (ADR-359)', async ({
   page,
   request,

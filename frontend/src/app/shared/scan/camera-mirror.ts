@@ -2,6 +2,7 @@ import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Box } from './barcode';
 import { canPlayFilm, playFilm, sendFilm } from './camera-film';
+import { allowLocalNetwork, LocalNetwork } from './local-network';
 import { uuid } from './uuid';
 
 // Sin pasar por el service worker: quien mira se queda esperando la siguiente imagen
@@ -20,6 +21,7 @@ const CONNECT_MS = 10_000;
 /** Si no se conectan a la primera, se vuelve a probar: la red del móvil puede estar despertando. */
 const CALL_AGAIN_MS = 5_000;
 const CALLS = 3;
+const CALL_LATER_MS = 20_000;
 const OVERLAY_MS = 50;
 /** Con la cámara encendida se pregunta cada tanto si alguien mira: el aviso del servidor puede perderse. */
 const ASK_MS = 4_000;
@@ -27,6 +29,7 @@ const MAX_BITRATE = 3_000_000;
 /** Lo justo para que los altibajos de la red no se noten: sin margen, cada imagen sale cuando llega. */
 const SMOOTH_MS = 80;
 const CHECK_MS = 1_000;
+const NOTE_MS = 8_000;
 /** Sin una imagen nueva en estas comprobaciones, el móvil ya no envía aunque no lo haya dicho. */
 const FROZEN = 3;
 
@@ -37,6 +40,8 @@ export interface CameraOverlay {
   mark: { corners: readonly { x: number; y: number }[]; good: boolean } | null;
   /** Lo que frena al móvil, según él: «cpu», «bandwidth»… */
   limit?: string;
+  /** Por el servidor: por qué el móvil no se puede conectar directamente, si lo sabe (ADR-368). */
+  phone?: LocalNetwork;
 }
 
 export interface LiveCamera {
@@ -103,6 +108,11 @@ export class CameraMirror {
   /** Alguien acaba de empezar a mirar: no se espera a la siguiente pregunta. */
   private hurry: () => void = () => undefined;
   private film: Film | null = null;
+  private network: LocalNetwork = 'granted';
+  /** Lo último que se apuntó de por qué no se conectan. */
+  private why = '';
+  /** Este móvil no sabe comprimir vídeo: se queda en las imágenes. */
+  private noFilm = false;
 
   constructor() {
     // En segundo plano el móvil corta la cámara: en la otra pantalla se quedaría la última imagen
@@ -177,13 +187,13 @@ export class CameraMirror {
           if (answer === null && failed < TRIES) await wait(RETRY_MS);
           else watching = answer?.watching;
           answerCalls(answer?.calls);
-          const live = answer?.film && film?.();
+          const live = answer?.film && !this.noFilm && film?.();
           if (live) {
             // Aquí basta con lo que ya se ve en pantalla
             live.track.stop();
             this.posting.set(true);
-            await sendFilm(
-              live,
+            const how = await sendFilm(
+              { ...live, overlay: () => ({ ...live.overlay(), phone: this.network }) },
               () => on() && !this.refused && !document.hidden,
               async (query, bytes) => {
                 const said = await this.ask(`${STREAM}/film?${query}&${BYPASS}`, {
@@ -195,6 +205,8 @@ export class CameraMirror {
                 return said && { wanted: !!said.film, key: !!said.key };
               },
             );
+            this.noFilm = how === 'none';
+            this.tell('phone', `server ${how}`);
           }
         }
         this.posting.set(!!watching && !this.refused && failed === 0);
@@ -208,7 +220,11 @@ export class CameraMirror {
   /** Contesta a una pantalla y le envía el vídeo hasta que deje de mirar. */
   private async pickUp(call: Call, on: () => boolean, film: () => Film | null): Promise<void> {
     if (typeof RTCPeerConnection === 'undefined') return;
+    // Sin este permiso, Android 17 no deja salir nada hacia el ordenador
+    this.network = await allowLocalNetwork();
+    if (!on() || this.refused) return;
     const pc = new RTCPeerConnection();
+    const started = performance.now();
     const close = () => {
       pc.close();
       this.screens.update((all) => all.filter((p) => p !== pc));
@@ -240,8 +256,18 @@ export class CameraMirror {
         CHECK_MS,
       );
     };
+    const notDirect = () => {
+      const why = `not direct, ${pc.iceConnectionState}, network ${this.network}`;
+      // Se prueba cada poco: basta con apuntarlo una vez
+      if (why !== this.why) this.tell('phone', (this.why = why));
+      close();
+    };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') close();
+      if (pc.connectionState === 'connected') {
+        this.why = '';
+        this.tell('phone', `direct in ${Math.round(performance.now() - started)} ms`);
+      }
+      if (pc.connectionState === 'failed') notDirect();
     };
     try {
       await pc.setRemoteDescription({ type: 'offer', sdp: sharpFromStart(call.sdp) });
@@ -271,7 +297,7 @@ export class CameraMirror {
       throw e;
     }
     setTimeout(() => {
-      if (pc.connectionState !== 'connected') close();
+      if (pc.connectionState === 'new' || pc.connectionState === 'connecting') notDirect();
     }, CONNECT_MS);
   }
 
@@ -290,11 +316,23 @@ export class CameraMirror {
       if (where.section) visit.set('section', where.section);
     }
     const stop = new AbortController();
+    /** Cómo se ha visto: a los pocos segundos, que ya va estable, y al acabar. */
+    const note = (by: string, live: LiveCamera, ended: Promise<void>) => {
+      const started = performance.now();
+      const timer = setTimeout(() => this.tell('computer', `${by} ${live.health()}`), NOTE_MS);
+      void ended.then(() => {
+        clearTimeout(timer);
+        const seconds = Math.round((performance.now() - started) / 1000);
+        this.tell('computer', `${by} ended after ${seconds} s`);
+      });
+    };
     let gone: ReturnType<typeof setTimeout> | undefined;
     let before: string | null = null;
+    let shows = false;
     const show = (picture: Blob | LiveCamera | null) => {
       const old = before;
       before = picture instanceof Blob ? URL.createObjectURL(picture) : null;
+      shows = !!picture;
       shown(before ?? (picture as LiveCamera | null));
       // La anterior, cuando ya no está en pantalla
       if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
@@ -304,10 +342,53 @@ export class CameraMirror {
     /** El que pasa por el servidor: sobra en cuanto se conectan directamente. */
     let film: AbortController | null = null;
     stop.signal.addEventListener('abort', () => film?.abort());
+    let calling = false;
+    let failed = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    /**
+     * Mejor que imágenes sueltas: el vídeo por el servidor y, si se consigue, el directo. Este se sigue
+     * probando: en el móvil se puede tardar en dar el permiso, o acabar de volver a la wifi (ADR-368).
+     */
+    const better = () => {
+      clearTimeout(again);
+      if (stop.signal.aborted || !shows) return;
+      if (canPlayFilm() && !video && (!film || film.signal.aborted)) {
+        const mine = (film = new AbortController());
+        void this.fetch(`${STREAM}/film?${BYPASS}`, { signal: mine.signal })
+          .then((r) =>
+            playFilm(r, mine, (live, ended) => {
+              if (mine.signal.aborted) return;
+              clearTimeout(gone);
+              this.slow.set(false);
+              video = ended;
+              show(live);
+              note('server', live, ended);
+            }),
+          )
+          .catch(() => undefined)
+          .finally(() => mine.abort());
+      }
+      if (calling) return;
+      calling = true;
+      void this.call(stop.signal, (live, ended) => {
+        clearTimeout(gone);
+        failed = 0;
+        this.slow.set(false);
+        video = ended;
+        show(live);
+        film?.abort();
+        note('direct', live, ended);
+      }).then((worked) => {
+        calling = false;
+        if (worked || stop.signal.aborted) return;
+        failed++;
+        if (failed >= CALLS && !video) this.slow.set(true);
+        again = setTimeout(better, failed < CALLS ? CALL_AGAIN_MS : CALL_LATER_MS);
+      });
+    };
     const run = async () => {
       let seen = '0';
       let called = false;
-      let failed = 0;
       while (!stop.signal.aborted) {
         if (video) {
           const now: Promise<void> = video;
@@ -340,33 +421,7 @@ export class CameraMirror {
             show(image);
             if (!called) {
               called = true;
-              if (canPlayFilm()) {
-                const mine = (film = new AbortController());
-                void this.fetch(`${STREAM}/film?${BYPASS}`, { signal: mine.signal })
-                  .then((r) =>
-                    playFilm(r, mine, (live, ended) => {
-                      if (mine.signal.aborted) return;
-                      clearTimeout(gone);
-                      this.slow.set(false);
-                      video = ended;
-                      show(live);
-                    }),
-                  )
-                  .catch(() => undefined);
-              }
-              void this.call(stop.signal, (live, ended) => {
-                clearTimeout(gone);
-                failed = 0;
-                this.slow.set(false);
-                video = ended;
-                show(live);
-                film?.abort();
-              }).then((worked) => {
-                if (worked || stop.signal.aborted) return;
-                if (video) return;
-                if (++failed < CALLS) setTimeout(() => (called = false), CALL_AGAIN_MS);
-                else this.slow.set(true);
-              });
+              better();
             }
           } else if (response.status !== 204) {
             await wait(RETRY_MS);
@@ -381,6 +436,7 @@ export class CameraMirror {
       stop.abort();
       this.slow.set(false);
       clearTimeout(gone);
+      clearTimeout(again);
       show(null);
     };
   }
@@ -463,6 +519,13 @@ export class CameraMirror {
     return ended.then(() => seen);
   }
 
+  /** Lo apunta el servidor: sin esto no hay manera de saber qué ha pasado en un móvil (ADR-368). */
+  private tell(from: 'phone' | 'computer', text: string): void {
+    const about =
+      from === 'phone' ? ` (network ${this.network}, web ${build()})` : ` (web ${build()})`;
+    void this.post(HOST + '/report', { from, text: plain(text + about) }).catch(() => undefined);
+  }
+
   /** ¿Mira alguien? null si no se ha podido preguntar. */
   private async ask(url: string, init: RequestInit = {}): Promise<Watch | null> {
     try {
@@ -473,11 +536,11 @@ export class CameraMirror {
     }
   }
 
-  private post(url: string, call: Call, signal?: AbortSignal): Promise<Response> {
+  private post(url: string, body: object, signal?: AbortSignal): Promise<Response> {
     return this.fetch(url + '?' + BYPASS, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(call),
+      body: JSON.stringify(body),
       signal,
     });
   }
@@ -492,6 +555,14 @@ export class CameraMirror {
     return response.status === 401 && (await this.auth.refresh()) ? go() : response;
   }
 }
+
+/** Qué versión de la web es: el móvil puede tener abierta la anterior. */
+const build = () =>
+  /main-(\w+)/.exec(
+    document.querySelector<HTMLScriptElement>('script[src*="main-"]')?.src ?? '',
+  )?.[1] ?? 'dev';
+
+const plain = (text: string) => text.replace(/[^\w .,:/()-]/g, '-').slice(0, 200);
 
 /**
  * Sin esto se empieza a 300 kbit/s: una imagen diminuta que crece a saltos durante más de diez segundos. Si la

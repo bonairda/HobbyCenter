@@ -479,6 +479,11 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.35.6
+
+- **`/settings/app`**: permiso «Red local» ([ADR-368](08-registro-decisiones.md#adr-368)). Android lo pide solo la primera vez que el ordenador mira la cámara.
+- Donde se ve la cámara del móvil: si va por el servidor porque la app es antigua o no tiene ese permiso, se dice debajo.
+
 ### 0.35.5
 
 - La cámara del móvil se ve en vídeo aunque los dos no estén en la misma red ([ADR-366](08-registro-decisiones.md#adr-366)).
