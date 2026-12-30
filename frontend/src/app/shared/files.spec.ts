@@ -3,6 +3,8 @@ import { saveFile, shareLink } from './files';
 type AppGlobal = { Capacitor?: unknown; androidBridge?: unknown };
 
 describe('files', () => {
+  // Otro fichero del mismo proceso puede haber cargado Capacitor con su propia app de mentira
+  beforeEach(() => vi.resetModules());
   afterEach(() => {
     delete (globalThis as AppGlobal).Capacitor;
     delete (globalThis as AppGlobal).androidBridge;
