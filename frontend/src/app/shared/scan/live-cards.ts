@@ -127,6 +127,21 @@ export function lastCard(cards: ScanSessionCardView[] = []): ScanSessionCardView
         font: var(--mat-sys-title-medium);
       }
     }
+    /* En una pantalla estrecha, en una fila bajo la cámara */
+    @container deck (max-width: 799.98px) {
+      :host(.hero) {
+        .last {
+          flex-direction: row;
+          text-align: start;
+        }
+        img {
+          width: 72px;
+        }
+        div {
+          align-items: flex-start;
+        }
+      }
+    }
   `,
 })
 export class LastCard {
@@ -164,6 +179,7 @@ export class LastCard {
         @for (c of cards(); track c.id; let i = $index) {
           <li animate.enter="hc-swap-in" [class.new]="i === 0">
             <a
+              [title]="c.item?.title ?? t('scan.history.unknown')"
               [routerLink]="
                 c.item
                   ? ['/h', c.item.hobby, 'items', c.item.id]
@@ -264,6 +280,7 @@ export class LastCard {
       text-align: center;
     }
     .name {
+      display: var(--names, block);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

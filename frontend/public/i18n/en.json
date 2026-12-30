@@ -106,6 +106,7 @@
     "delete": "Delete",
     "confirm": "Confirm",
     "accept": "OK",
+    "drag": "Move “{{name}}”",
     "create": "Create",
     "view": "View",
     "viewGrid": "Grid",
@@ -927,7 +928,6 @@
       "icon": "Icon",
       "iconHint": "Material Symbols name (e.g. sports_esports)",
       "color": "Color",
-      "order": "Order",
       "create": "Create",
       "edit": "Edit",
       "delete": "Delete",
@@ -1068,8 +1068,6 @@
       "permission": "Permission",
       "feature": "Feature (entitlement)",
       "visible": "Visible",
-      "up": "Move up",
-      "down": "Move down",
       "empty": "No entries.",
       "scopes": {
         "MAIN": "Main menu",
@@ -4758,7 +4756,7 @@
     "title": "Steam",
     "points": {
       "games": "Your games and hours. You check the list before giving them a status.",
-      "achievements": "Your achievements for each game, updated daily on their own.",
+      "achievements": "Your achievements for each game, updated on their own.",
       "password": "HobbyCenter never sees your password and cannot buy or change anything. Only you see what we bring.",
       "public": "In your Steam profile privacy, “Game details” has to be “Public”."
     },
@@ -4788,7 +4786,8 @@
     "historyChart": "You have played {{hours}} in the last 30 days.",
     "historyEmpty": "You will see here what you play each day, from the day you linked the account.",
     "games": "Your games",
-    "autoAdd": "Set the status of the games I buy or start from now on",
+    "autoAdd": "Set the status of new games I buy",
+    "autoStatus": "Move what I play to “Playing”, and back to pending after two weeks without opening it",
     "toAdd": "{count, plural, one {# game has no status in your tracking.} other {# games have no status in your tracking.}}",
     "addSelected": "{count, plural, one {Set the status of # selected} other {Set the status of # selected}}",
     "addAll": "Set the status of all",

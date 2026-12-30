@@ -17,6 +17,7 @@ const account: SteamAccountView = {
   linked: true,
   name: 'Ana',
   autoAdd: false,
+  autoStatus: true,
   syncing: false,
   phaseDone: 0,
   phaseTotal: 0,

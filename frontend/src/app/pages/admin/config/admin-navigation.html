@@ -97,61 +97,48 @@
         </button>
       }
     </div>
-    <div class="list section">
-      @for (item of byScope()[scope]; track item.id) {
-        <div class="row entry" [class.child]="item.parentId" [class.off]="!item.visible">
-          <mat-icon>{{ item.icon || 'link' }}</mat-icon>
-          <div class="info">
-            <strong>{{ label(item.label) }}</strong>
-            <span class="slug">
-              {{ item.route }}
-              @if (item.hobbyId) {
-                · {{ hobbyName(item.hobbyId) }}
-              }
-              @if (item.audience !== 'ALL') {
-                · {{ t('admin.navigation.audiences.' + item.audience) }}
-              }
-              @if (item.requiredModule) {
-                · {{ item.requiredModule }}
-              }
-              @if (item.requiredPermission) {
-                · 🔑 {{ item.requiredPermission }}
-              }
-              @if (item.requiredFeature) {
-                · ⭐ {{ item.requiredFeature }}
-              }
-            </span>
+    <!-- Cada entrada se coloca entre las de su nivel; la que agrupa lleva dentro las suyas (ADR-381) -->
+    <div
+      class="list section"
+      cdkDropList
+      cdkDropListLockAxis="y"
+      [cdkDropListDisabled]="!canWrite"
+      (cdkDropListDropped)="place(tops, $event.previousIndex, $event.currentIndex)"
+    >
+      @let tops = byScope()[scope];
+      @for (item of tops; track item.id; let i = $index) {
+        <div class="group" cdkDrag>
+          <div class="row entry" [class.off]="!item.visible">
+            @if (canWrite) {
+              <button
+                hcGrip
+                (step)="place(tops, i, i + $event)"
+                [attr.aria-label]="t('common.drag', { name: label(item.label) })"
+              ></button>
+            }
+            <ng-container *ngTemplateOutlet="entry; context: { $implicit: item }" />
           </div>
-          @if (canWrite) {
-            <mat-slide-toggle
-              [checked]="item.visible"
-              (change)="toggleVisible(item, $event.checked)"
-              [aria-label]="t('admin.navigation.visible')"
-            />
-            <button
-              mat-icon-button
-              (click)="move(item, -1)"
-              [attr.aria-label]="t('admin.navigation.up')"
+          @let inner = children(item);
+          @if (inner.length) {
+            <div
+              cdkDropList
+              cdkDropListLockAxis="y"
+              [cdkDropListDisabled]="!canWrite"
+              (cdkDropListDropped)="place(inner, $event.previousIndex, $event.currentIndex)"
             >
-              <mat-icon>arrow_upward</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              (click)="move(item, 1)"
-              [attr.aria-label]="t('admin.navigation.down')"
-            >
-              <mat-icon>arrow_downward</mat-icon>
-            </button>
-            <button mat-icon-button (click)="edit(item)" [attr.aria-label]="t('admin.common.edit')">
-              <mat-icon>edit</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              (click)="remove(item)"
-              [attr.aria-label]="t('admin.common.delete')"
-            >
-              <mat-icon>delete</mat-icon>
-            </button>
+              @for (child of inner; track child.id; let j = $index) {
+                <div class="row entry child" cdkDrag [class.off]="!child.visible">
+                  @if (canWrite) {
+                    <button
+                      hcGrip
+                      (step)="place(inner, j, j + $event)"
+                      [attr.aria-label]="t('common.drag', { name: label(child.label) })"
+                    ></button>
+                  }
+                  <ng-container *ngTemplateOutlet="entry; context: { $implicit: child }" />
+                </div>
+              }
+            </div>
           }
         </div>
       } @empty {
@@ -159,4 +146,42 @@
       }
     </div>
   }
+
+  <ng-template #entry let-item>
+    <mat-icon>{{ item.icon || 'link' }}</mat-icon>
+    <div class="info">
+      <strong>{{ label(item.label) }}</strong>
+      <span class="slug">
+        {{ item.route }}
+        @if (item.hobbyId) {
+          · {{ hobbyName(item.hobbyId) }}
+        }
+        @if (item.audience !== 'ALL') {
+          · {{ t('admin.navigation.audiences.' + item.audience) }}
+        }
+        @if (item.requiredModule) {
+          · {{ item.requiredModule }}
+        }
+        @if (item.requiredPermission) {
+          · 🔑 {{ item.requiredPermission }}
+        }
+        @if (item.requiredFeature) {
+          · ⭐ {{ item.requiredFeature }}
+        }
+      </span>
+    </div>
+    @if (canWrite) {
+      <mat-slide-toggle
+        [checked]="item.visible"
+        (change)="toggleVisible(item, $event.checked)"
+        [aria-label]="t('admin.navigation.visible')"
+      />
+      <button mat-icon-button (click)="edit(item)" [attr.aria-label]="t('admin.common.edit')">
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button mat-icon-button (click)="remove(item)" [attr.aria-label]="t('admin.common.delete')">
+        <mat-icon>delete</mat-icon>
+      </button>
+    }
+  </ng-template>
 </ng-container>

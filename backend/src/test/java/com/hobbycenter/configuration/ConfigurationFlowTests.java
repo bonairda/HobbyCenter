@@ -2,6 +2,7 @@ package com.hobbycenter.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -200,6 +201,29 @@ class ConfigurationFlowTests {
 			.hasStatus(HttpStatus.CONFLICT);
 		assertThat(mvc.delete().uri("/api/v1/admin/categories/" + root).header(HttpHeaders.AUTHORIZATION, admin.bearer()))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+	}
+
+	/** Los hobbies se colocan arrastrando: se guarda el orden entero (ADR-381). */
+	@Test
+	void hobbiesAreOrdered() {
+		List<String> before = JsonPath.read(AuthTestSupport.contentOf(mvc.get()
+			.uri("/api/v1/admin/hobbies")
+			.header(HttpHeaders.AUTHORIZATION, admin.bearer())
+			.exchange()
+			.getResponse()), "$[*].id");
+		List<String> wanted = new java.util.ArrayList<>(before);
+		java.util.Collections.reverse(wanted);
+		assertThat(JsonPath.<List<String>>read(order(wanted), "$[*].id")).isEqualTo(wanted);
+		assertThat(JsonPath.<List<String>>read(order(before), "$[*].id")).isEqualTo(before);
+		assertThat(put("/api/v1/admin/hobbies/order", "{\"ids\":[\"" + java.util.UUID.randomUUID() + "\"]}"))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(put("/api/v1/admin/hobbies/order", "{\"ids\":[]}")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	private String order(List<String> ids) {
+		MvcTestResult result = put("/api/v1/admin/hobbies/order", "{\"ids\":[\"" + String.join("\",\"", ids) + "\"]}");
+		assertThat(result).hasStatusOk();
+		return AuthTestSupport.contentOf(result.getResponse());
 	}
 
 	@Test

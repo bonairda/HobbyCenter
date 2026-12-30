@@ -1,6 +1,8 @@
 import { KeepTab } from '../../../shared/back-link';
 import { TrackingStatesEditor } from './tracking-states-editor';
 import { HobbyMenuEditor } from './hobby-menu-editor';
+import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -47,6 +49,7 @@ import { NavigationService } from '../../../core/navigation/navigation.service';
 import { problemCode } from '../../../core/errors/problem';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 import { Dialogs } from '../../../shared/dialogs';
+import { Grip } from '../../../shared/grip';
 import { pageTop } from '../../../shared/page-top';
 import { Loading } from '../../../shared/loading';
 
@@ -71,6 +74,10 @@ interface CategoryForm {
 @Component({
   selector: 'hc-admin-hobby-detail',
   imports: [
+    CdkDrag,
+    CdkDropList,
+    Grip,
+    NgTemplateOutlet,
     Loading,
     KeepTab,
     FormsModule,
@@ -117,13 +124,23 @@ export class AdminHobbyDetail implements OnInit {
   protected description: I18nText = {};
   protected icon = '';
   protected color = '#005cbb';
-  protected sortOrder = 0;
 
   // Formularios
   protected typeForm: TypeForm | null = null;
   protected categoryForm: CategoryForm | null = null;
   protected tagSlug = '';
   protected tagName: I18nText = {};
+
+  /** Los módulos con secciones en el menú, en ese orden; los demás no se colocan. */
+  protected placed(order: string[]): ModuleCatalogView[] {
+    return order
+      .map((code) => this.modules().find((m) => m.code === code))
+      .filter((m): m is ModuleCatalogView => !!m);
+  }
+
+  protected loose(order: string[]): ModuleCatalogView[] {
+    return this.modules().filter((m) => !order.includes(m.code));
+  }
 
   /** Categorías en orden de árbol con su profundidad. */
   protected readonly categoryTree = computed(() => {
@@ -182,7 +199,6 @@ export class AdminHobbyDetail implements OnInit {
     this.description = { ...h.description };
     this.icon = h.icon ?? '';
     this.color = h.color ?? '#005cbb';
-    this.sortOrder = h.sortOrder;
   }
 
   async saveGeneral(): Promise<void> {
@@ -197,7 +213,8 @@ export class AdminHobbyDetail implements OnInit {
             description: this.description,
             icon: this.icon,
             color: this.color,
-            sortOrder: this.sortOrder,
+            // Se coloca arrastrando en la lista de hobbies (ADR-381)
+            sortOrder: this.hobby()?.sortOrder,
           },
         }),
       );

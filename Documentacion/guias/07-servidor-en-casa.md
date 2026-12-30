@@ -95,7 +95,7 @@ Cada persona, en la suya:
 2. En HobbyCenter, menú del avatar › **Steam** › **Vincular con Steam**. Se entra en la web de Steam; HobbyCenter no ve la contraseña.
 3. Esperar a que termine (la primera vez, varios minutos si hay muchos juegos) y elegir en qué juegos se apunta el estado. No entran en la colección, que es para lo físico (ADR-243).
 
-Después se actualiza solo cada día (ADR-133).
+Después se actualiza solo cada 6 horas. Lo pendiente pasa a «Jugando» cuando lo juegas y vuelve a pendiente si pasas dos semanas sin abrirlo; se puede quitar en esa misma página (ADR-382).
 
 ## Traer todas las cartas de un juego <a id="importar-todo"></a>
 

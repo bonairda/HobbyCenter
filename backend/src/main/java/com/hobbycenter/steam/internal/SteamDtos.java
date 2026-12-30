@@ -25,7 +25,8 @@ final class SteamDtos {
 	 */
 	record SteamAccountView(@Schema(requiredMode = REQUIRED) boolean enabled,
 			@Schema(requiredMode = REQUIRED) boolean linked, String name, String profileUrl, Instant lastSyncAt,
-			@Schema(requiredMode = REQUIRED) boolean autoAdd, @Schema(requiredMode = REQUIRED) boolean syncing,
+			@Schema(requiredMode = REQUIRED) boolean autoAdd, @Schema(requiredMode = REQUIRED) boolean autoStatus,
+			@Schema(requiredMode = REQUIRED) boolean syncing,
 			String phase, @Schema(requiredMode = REQUIRED) int phaseDone,
 			@Schema(requiredMode = REQUIRED) int phaseTotal, String error, SteamStatsView stats) {
 	}
@@ -82,7 +83,8 @@ final class SteamDtos {
 	record SteamConfirmRequest(@NotBlank String code) {
 	}
 
-	record SteamConfigRequest(boolean autoAdd) {
+	/** null, como estaba. */
+	record SteamConfigRequest(Boolean autoAdd, Boolean autoStatus) {
 	}
 
 	/**

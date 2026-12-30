@@ -15,5 +15,5 @@ record SteamProperties(@DefaultValue("http://localhost:4200") String frontendUrl
 		@DefaultValue("https://api.steampowered.com") String apiUrl,
 		@DefaultValue("https://steamcommunity.com/openid/login") String openidUrl,
 		@DefaultValue("100ms") Duration minInterval, @DefaultValue("20s") Duration timeout,
-		@DefaultValue("24h") Duration syncEvery) {
+		@DefaultValue("6h") Duration syncEvery) {
 }

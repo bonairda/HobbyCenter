@@ -1,16 +1,27 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { FullscreenOverlayContainer, OverlayContainer } from '@angular/cdk/overlay';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ScanSessionDetail } from '../../api/models/scan-session-detail';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ImageViewerService } from '../image-viewer';
+import { Loading } from '../loading';
 import { SmallImage } from '../small-image';
 import { CameraLook, LINES, ZOOMS } from './camera-look';
 import { asksAll, CameraMirror, CameraPicture } from './camera-mirror';
@@ -18,15 +29,18 @@ import { CardChoice } from './card-choice';
 import { LENS } from './lens';
 import { LastCard, LiveCards, lastCard } from './live-cards';
 import { ScanBoard } from './scan-board';
+import { widen } from './widen';
 
+const WHOLE = { x: 0, y: 0, w: 1, h: 1 };
 /** Una cámara con luz da 30. */
 const DARK_FPS = 20;
 
 /**
  * La cámara de otro dispositivo: en vídeo o, si no se pueden conectar, imagen a imagen (ADR-362, ADR-364).
- * Debajo, cómo se quiere ver aquí: tamaño, girada, invertida, de cerca, con cuánta resolución o a pantalla
- * completa (ADR-371). A pantalla completa la rodea la luz de la última carta, con ella a un lado, lo que se
- * lleva o lo que hay que elegir al otro, y debajo todas (ADR-374, ADR-378).
+ * La rodea la luz de la última carta, con ella a un lado y, al otro, lo que se lleva o lo que hay que elegir
+ * (ADR-374, ADR-378). Debajo y siempre en el centro, cómo se quiere ver aquí: tamaño, girada, invertida, de
+ * cerca, con cuánta resolución o a pantalla completa, donde además salen todas las cartas (ADR-371). A lo
+ * ancho y a pantalla completa, la imagen llega a los bordes y lo demás va encima (ADR-383).
  */
 @Component({
   selector: 'hc-camera-view',
@@ -38,15 +52,19 @@ const DARK_FPS = 20;
     ImageViewerService,
   ],
   host: {
-    '[style.width.px]': 'look.width()',
+    '[style.--size]': 'look.size()',
+    '[style.--ratio]': 'shape()',
     '[class.full]': 'full()',
+    '[class.plain]': 'plain() && !full()',
     '(fullscreenchange)': 'full.set(isFull())',
+    '(window:resize)': 'screen.set(across())',
   },
   imports: [
     CardChoice,
     DecimalPipe,
     LastCard,
     LiveCards,
+    Loading,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -60,6 +78,7 @@ const DARK_FPS = 20;
     <ng-container *transloco="let t">
       @let l = live();
       @let o = l?.overlay();
+      @let c = crop();
       <ng-template #picture>
         <!-- Todo gira junto: el contorno de la carta sigue en su sitio -->
         <div
@@ -76,10 +95,10 @@ const DARK_FPS = 20;
               playsinline
               [muted]="true"
               [srcObject]="l.stream"
-              [style.width.%]="100 / (o?.crop?.w || 1)"
-              [style.height.%]="100 / (o?.crop?.h || 1)"
-              [style.left.%]="(-100 * (o?.crop?.x ?? 0)) / (o?.crop?.w || 1)"
-              [style.top.%]="(-100 * (o?.crop?.y ?? 0)) / (o?.crop?.h || 1)"
+              [style.width.%]="100 / c.w"
+              [style.height.%]="100 / c.h"
+              [style.left.%]="(-100 * c.x) / c.w"
+              [style.top.%]="(-100 * c.y) / c.h"
               [attr.aria-label]="t('scan.camera')"
             ></video>
             @if (points(); as p) {
@@ -92,53 +111,71 @@ const DARK_FPS = 20;
           }
         </div>
         <ng-content />
-        @if (full()) {
-          <!-- Cada carta nueva enciende el marco -->
-          @for (id of [last()?.id]; track id) {
-            <i class="hit"></i>
-          }
+        <!-- Cada carta nueva enciende el marco -->
+        @for (id of [last()?.id]; track id) {
+          <i class="hit"></i>
         }
       </ng-template>
 
-      @if (full()) {
+      <div class="deck" [class.wide]="view() && shape() > 1" [class.asking]="asking()">
         <!-- En vez de barras negras, los colores de la última carta -->
         <div class="aura" aria-hidden="true">
           @for (url of auras(); track url) {
             <img [src]="url | smallImage" alt="" />
           }
         </div>
-      }
-      <div class="stage" [class.asking]="asking()">
-        @if (full()) {
-          <div class="side"><hc-last-card hero [card]="last()" /></div>
-        }
-        @if (!view()) {
-          <div class="lost" role="status">
-            <mat-icon aria-hidden="true">link_off</mat-icon>
-            <strong>{{ t('scan.live.lost') }}</strong>
-            <span>{{ t('scan.live.lostHint') }}</span>
-          </div>
-        } @else if (link(); as to) {
-          <a
-            class="film lens"
-            [routerLink]="full() ? null : to"
-            [attr.aria-label]="t('scan.live.withPhone')"
-            [title]="l?.health() ?? ''"
-            [style.aspect-ratio]="shape()"
-            [style.--ratio]="shape()"
-          >
-            <ng-container [ngTemplateOutlet]="picture" />
-          </a>
-        } @else {
-          <div
-            class="film lens"
-            [title]="l?.health() ?? ''"
-            [style.aspect-ratio]="shape()"
-            [style.--ratio]="shape()"
-          >
-            <ng-container [ngTemplateOutlet]="picture" />
-          </div>
-        }
+        <div class="stage">
+          @if (extras()) {
+            <div class="side"><hc-last-card hero [card]="last()" /></div>
+          }
+          @if (!view()) {
+            <div class="lost lens" role="status">
+              @if (qr(); as svg) {
+                <div
+                  class="qr"
+                  role="img"
+                  [attr.aria-label]="t('scan.live.qr')"
+                  [innerHTML]="svg"
+                ></div>
+              } @else {
+                <mat-icon aria-hidden="true">{{ waiting() ? 'smartphone' : 'link_off' }}</mat-icon>
+              }
+              @if (waiting()) {
+                <span>{{ t(qr() ? 'scan.live.waitQr' : 'scan.live.wait') }}</span>
+                <hc-loading small />
+              } @else {
+                <strong>{{ t('scan.live.lost') }}</strong>
+                <span>{{ t('scan.live.lostHint') }}</span>
+              }
+            </div>
+          } @else if (link(); as to) {
+            <a
+              class="film lens"
+              [routerLink]="full() ? null : to"
+              [attr.aria-label]="t('scan.live.withPhone')"
+              [title]="l?.health() ?? ''"
+              [style.aspect-ratio]="shape()"
+            >
+              <ng-container [ngTemplateOutlet]="picture" />
+            </a>
+          } @else {
+            <div class="film lens" [title]="l?.health() ?? ''" [style.aspect-ratio]="shape()">
+              <ng-container [ngTemplateOutlet]="picture" />
+            </div>
+          }
+          @if (extras()) {
+            <div class="board">
+              <hc-card-choice [hobby]="hobby()" [scan]="scan()" [all]="all()" />
+              @if (!asking()) {
+                @if (last()) {
+                  <hc-scan-board [scan]="scan()" />
+                } @else if (view() && !full()) {
+                  <p class="soon"><mat-icon>style</mat-icon>{{ t('scan.live.empty') }}</p>
+                }
+              }
+            </div>
+          }
+        </div>
         @if (view() || full()) {
           <div class="tools">
             <div class="controls" role="toolbar" [attr.aria-label]="t('scan.look.title')">
@@ -220,20 +257,12 @@ const DARK_FPS = 20;
             } @else if (view() && mirror.slow()) {
               <p>{{ t('scan.live.slow') }}</p>
             }
-            @if (full()) {
-              <div class="board">
-                <hc-card-choice [hobby]="hobby()" [scan]="scan()" [all]="all()" />
-                @if (!asking()) {
-                  <hc-scan-board [scan]="scan()" />
-                }
-              </div>
-            }
           </div>
         }
+        @if (full()) {
+          <hc-live-cards bare [hobby]="hobby()" [detail]="scan()" />
+        }
       </div>
-      @if (full()) {
-        <hc-live-cards bare [hobby]="hobby()" [detail]="scan()" />
-      }
       <mat-menu #zoom="matMenu">
         @for (z of zooms; track z) {
           <button
@@ -272,45 +301,153 @@ const DARK_FPS = 20;
     `
       :host {
         display: block;
+        min-width: 0;
         max-width: 100%;
+        container: deck / inline-size;
+        --tall: calc(var(--size) * clamp(300px, 100dvh - 356px, 860px));
       }
-      p {
-        margin: 6px 0 0;
-        font: var(--mat-sys-body-small);
-        color: var(--mat-sys-on-surface-variant);
+      /* Sola, tan ancha como la imagen */
+      :host(.plain) {
+        width: calc(var(--tall) * var(--ratio) + 24px);
       }
-      .now {
+      .deck {
+        position: relative;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        overflow: hidden;
+        border-radius: var(--hc-radius);
+        /* Con cualquier tema: encima van colores vivos */
+        color-scheme: dark;
+        background: #0b0d16;
+        color: #fff;
+        --light: var(--hc-hobby, var(--mat-sys-primary));
+      }
+      .aura {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(
+            70% 90% at 0 0,
+            color-mix(in srgb, var(--light) 75%, transparent),
+            transparent
+          ),
+          radial-gradient(
+            70% 90% at 100% 100%,
+            color-mix(in srgb, var(--hc-spark-to) 65%, transparent),
+            transparent
+          ),
+          color-mix(in srgb, var(--light) 30%, #0b0d16);
+        img {
+          position: absolute;
+          inset: -12%;
+          width: 124%;
+          height: 124%;
+          object-fit: cover;
+          filter: blur(60px) saturate(1.7) brightness(0.72);
+          animation: aura 0.9s ease-out;
+        }
+      }
+      @keyframes aura {
+        from {
+          opacity: 0;
+        }
+      }
+      .stage {
+        position: relative;
+        box-sizing: border-box;
+        height: calc(var(--tall) + 24px);
+        container-type: size;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 24px;
+        padding: 12px 24px;
+      }
+
+      :host(.plain) .stage {
+        padding-inline: 12px;
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      /* Sin controles que poner, su hueco: al volver la cámara la página no salta */
+      .deck:not(:has(> .tools)) .stage {
+        height: calc(var(--tall) + 80px);
+      }
+      .side,
+      .board {
+        container-type: inline-size;
+      }
+      .board {
+        --most: 100%;
+        align-self: stretch;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        min-height: 0;
+      }
+      hc-card-choice {
+        width: 100%;
+        max-width: 640px;
+        max-height: 100%;
+        min-height: 0;
+      }
+      .soon {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
         margin: 0;
-        padding: 4px 16px 8px;
+        color: rgb(255 255 255 / 78%);
+        text-align: center;
+      }
+      .film,
+      .lost {
+        box-sizing: border-box;
+        width: min(100cqw - 128px, 100cqh * var(--ratio));
+      }
+      .film {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        background: #000;
+      }
+      :host(.plain) .film {
+        width: min(100cqw, 100cqh * var(--ratio));
       }
       .lost {
         display: grid;
         place-items: center;
         align-content: center;
-        gap: 8px;
-        aspect-ratio: 3 / 4;
-        max-height: 70dvh;
-        box-sizing: border-box;
-        padding: 16px;
-        border: 1px dashed var(--mat-sys-outline-variant);
-        border-radius: var(--hc-radius);
-        background: var(--mat-sys-surface-container);
-        color: var(--mat-sys-on-surface-variant);
+        gap: 12px;
+        width: min(100cqw, 440px);
+        height: 100%;
+        padding: 20px;
+        background: rgb(8 10 18 / 50%);
         text-align: center;
-        font: var(--mat-sys-body-medium);
+        > mat-icon {
+          width: 56px;
+          height: 56px;
+          font-size: 56px;
+          color: var(--lens);
+        }
         strong {
-          font: var(--mat-sys-title-medium);
-          color: var(--mat-sys-on-surface);
+          font: var(--mat-sys-title-large);
         }
       }
-      .film {
-        position: relative;
-        display: block;
-        width: 100%;
-        max-width: calc(80dvh * var(--ratio));
-        overflow: hidden;
+      .qr {
+        padding: 8px;
         border-radius: var(--hc-radius);
-        background: #000;
+        background: #fff;
+        line-height: 0;
+      }
+      /* Aunque la cámara vaya a lo ancho, siempre se ve qué hay que elegir */
+      .asking {
+        .stage {
+          grid-template-columns: minmax(0, 1fr) auto minmax(300px, 1fr);
+        }
+        .film {
+          width: min(100cqw - 360px, 100cqh * var(--ratio));
+        }
       }
       .layer {
         position: absolute;
@@ -322,7 +459,7 @@ const DARK_FPS = 20;
         max-width: none;
         object-fit: fill;
       }
-      img {
+      .camera:is(img) {
         display: block;
         width: 100%;
         height: 100%;
@@ -343,15 +480,35 @@ const DARK_FPS = 20;
           stroke-width: 4px;
         }
       }
+      /* En el centro y siempre en el mismo sitio: el aviso va por encima, sin empujarlos */
+      .tools {
+        position: relative;
+        grid-row: 2;
+        display: grid;
+        justify-items: center;
+        padding: 0 12px 12px;
+        p {
+          position: absolute;
+          bottom: 100%;
+          width: max-content;
+          max-width: min(90%, 480px);
+          box-sizing: border-box;
+          margin: 0 0 12px;
+          padding: 6px 14px;
+          border-radius: var(--hc-control-radius);
+          background: rgb(8 10 18 / 75%);
+          font: var(--mat-sys-body-small);
+          text-align: center;
+        }
+      }
+      .now {
+        margin: 0;
+        padding: 4px 16px 8px;
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-body-small);
+      }
       .controls {
         display: flex;
-        flex-wrap: wrap;
-        width: fit-content;
-        /* A la vista aunque la cámara sea más alta que la pantalla */
-        position: sticky;
-        bottom: calc(8px + var(--hc-bottom-dock, 0px));
-        z-index: 1;
-        margin-top: 8px;
         padding: 2px;
         border-radius: var(--hc-control-radius);
         background: var(--hc-piece);
@@ -368,125 +525,120 @@ const DARK_FPS = 20;
           background: var(--hc-spark);
         }
       }
-      .tools {
-        display: contents;
-      }
       :host(.full) {
-        display: grid;
-        grid-template-rows: minmax(0, 1fr) auto;
-        width: 100vw !important;
+        width: 100vw;
         height: 100vh;
-        /* Con cualquier tema: encima van colores vivos */
-        color-scheme: dark;
-        background: #0b0d16;
-        color: #fff;
-        --light: var(--hc-hobby, var(--mat-sys-primary));
-        .aura {
-          position: absolute;
-          inset: 0;
-          overflow: hidden;
-          background:
-            radial-gradient(
-              70% 90% at 0 0,
-              color-mix(in srgb, var(--light) 75%, transparent),
-              transparent
-            ),
-            radial-gradient(
-              70% 90% at 100% 100%,
-              color-mix(in srgb, var(--hc-spark-to) 65%, transparent),
-              transparent
-            ),
-            color-mix(in srgb, var(--light) 30%, #0b0d16);
-          img {
-            position: absolute;
-            inset: -12%;
-            width: 124%;
-            height: 124%;
-            object-fit: cover;
-            filter: blur(60px) saturate(1.7) brightness(0.72);
-            animation: aura 0.9s ease-out;
-          }
+        /* La misma siempre, de pie o a lo ancho y con las cartas que haya: los controles no se mueven */
+        --strip: clamp(124px, 12vh + 48px, 178px);
+        .deck {
+          height: 100%;
+          border-radius: 0;
         }
         .stage {
-          position: relative;
-          container-type: size;
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-          align-items: center;
-          gap: 24px;
-          padding: 18px 24px;
-          overflow: hidden;
-        }
-        .film,
-        .lost {
-          box-sizing: border-box;
-          width: min(100cqw - 128px, 100cqh * var(--ratio, 0.75));
-          max-width: none;
-          max-height: none;
-        }
-        /* Aunque la cámara vaya a lo ancho, siempre se ve qué hay que elegir */
-        .asking {
-          grid-template-columns: minmax(0, 1fr) auto minmax(300px, 1fr);
-          .film {
-            width: min(100cqw - 360px, 100cqh * var(--ratio, 0.75));
-          }
-        }
-        .side,
-        .tools {
-          container-type: inline-size;
-        }
-        .tools {
-          align-self: stretch;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          min-height: 0;
-          p {
-            color: rgb(255 255 255 / 80%);
-            text-align: center;
-          }
-        }
-        .board {
-          --most: 100%;
-          flex: 1;
-          align-self: stretch;
-          display: grid;
-          align-content: center;
-          justify-items: center;
-          min-height: 0;
-          margin-top: 12px;
-        }
-        hc-card-choice {
-          width: 100%;
-          max-width: 640px;
-          height: 100%;
-          min-height: 0;
-        }
-        .controls {
-          position: static;
-          justify-content: center;
-          margin: 0;
+          height: auto;
+          padding-block: 18px;
         }
         hc-live-cards {
-          --cover: clamp(84px, 13vh, 150px);
+          --cover: calc(var(--strip) - 48px);
+          --names: none;
           position: relative;
+          grid-row: 3;
           box-sizing: border-box;
-          max-height: calc(var(--cover) + 72px);
-          padding: 12px 24px 14px;
+          height: var(--strip);
+          padding: 12px 24px;
           overflow: hidden auto;
           border-top: 2px solid;
           border-image: var(--hc-spark) 1;
           background: rgb(8 10 18 / 45%);
         }
-      }
-      @keyframes aura {
-        from {
-          opacity: 0;
+        /* A lo ancho, la imagen es la pantalla y lo demás va encima */
+        .wide {
+          .stage {
+            position: absolute;
+            inset: 0;
+            padding: 0;
+          }
+          .film {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: min(100cqw, 100cqh * var(--ratio));
+          }
+          .side,
+          .board {
+            position: absolute;
+            z-index: 1;
+            top: 20px;
+            left: 20px;
+            width: min(200px, 18cqw);
+          }
+          .board {
+            left: auto;
+            right: 20px;
+            bottom: calc(var(--strip) + 72px);
+            width: min(300px, 26cqw);
+            align-content: start;
+          }
+          .side:has(img) {
+            box-sizing: border-box;
+            padding: 14px;
+            border-radius: var(--hc-radius);
+            background: rgb(8 10 18 / 55%);
+          }
+          hc-live-cards {
+            background: rgb(8 10 18 / 60%);
+          }
+        }
+        .wide.asking {
+          .side {
+            display: none;
+          }
+          .board {
+            width: min(420px, 40cqw);
+          }
         }
       }
-      @container (max-width: 199.98px) {
+      /* Donde no caben los lados: la cámara y, debajo, lo que hay que elegir o lo que se lleva */
+      @container deck (max-width: 799.98px) {
+        :host(.full) .side,
+        .asking .side,
+        .side:not(:has(strong)) {
+          display: none;
+        }
+        :host(:not(.full)) {
+          .deck {
+            grid-template-rows: auto;
+            gap: 12px;
+            justify-items: center;
+            padding: 12px;
+          }
+          .stage {
+            display: contents;
+          }
+          .film {
+            width: min(100cqw - 24px, var(--tall) * var(--ratio));
+          }
+          .lost {
+            position: relative;
+            width: 100%;
+            height: auto;
+            min-height: 300px;
+          }
+          .tools {
+            grid-row: auto;
+            padding: 0;
+          }
+          .side,
+          .board {
+            position: relative;
+            order: 1;
+            justify-self: stretch;
+          }
+        }
+      }
+      @container (max-width: 159.98px) {
         hc-last-card,
-        .board {
+        hc-scan-board {
           display: none;
         }
       }
@@ -527,6 +679,12 @@ export class CameraView {
   readonly hobby = input.required<string>();
   /** Lo que se está escaneando con ella. */
   readonly scan = input<ScanSessionDetail | null>(null);
+  /** Solo la cámara: la pantalla ya enseña las cartas y qué hay que elegir. */
+  readonly plain = input(false, { transform: booleanAttribute });
+  /** Aún no se ha visto ninguna cámara, y el código para abrirla en el móvil. */
+  readonly waiting = input(false);
+  readonly qr = input<SafeHtml | null>(null);
+  protected readonly extras = computed(() => !this.plain() || this.full());
   protected readonly last = computed(() => lastCard(this.scan()?.cards));
   protected readonly all = computed(() => asksAll(this.view()));
   private readonly choice = viewChild(CardChoice);
@@ -543,21 +701,32 @@ export class CameraView {
     const view = this.view();
     return view && typeof view === 'object' ? view : null;
   });
-  protected readonly points = computed(() =>
-    this.live()
-      ?.overlay()
-      ?.mark?.corners.map((c) => `${c.x},${c.y}`)
-      .join(' '),
-  );
+  /** Qué parte del vídeo se ve: la del móvil y, a lo ancho y a pantalla completa, toda la que quepa. */
+  private readonly frame = computed(() => {
+    const o = this.live()?.overlay();
+    const crop = o?.crop ?? WHOLE;
+    const ratio = o?.ratio ?? 3 / 4;
+    const across = this.sideways() ? 1 / ratio : ratio;
+    if (!this.full() || across <= 1) return { crop, ratio };
+    return widen(crop, ratio, this.sideways() ? 1 / this.screen() : this.screen());
+  });
+  protected readonly crop = computed(() => this.frame().crop);
+  protected readonly points = computed(() => {
+    const o = this.live()?.overlay();
+    const from = o?.crop ?? WHOLE;
+    const to = this.crop();
+    return o?.mark?.corners
+      .map(
+        (p) => `${(from.x + p.x * from.w - to.x) / to.w},${(from.y + p.y * from.h - to.y) / to.h}`,
+      )
+      .join(' ');
+  });
 
   /** La forma de una imagen suelta, que no dice la suya. */
   private readonly loose = signal(3 / 4);
   /** La cámara da pocas imágenes: con poca luz, cada una tarda más en hacerse (ADR-372). */
   protected readonly dark = computed(() => (this.live()?.overlay()?.camera ?? DARK_FPS) < DARK_FPS);
-  private readonly ratio = computed(() => {
-    const live = this.live();
-    return live ? (live.overlay()?.ratio ?? 3 / 4) : this.loose();
-  });
+  private readonly ratio = computed(() => (this.live() ? this.frame().ratio : this.loose()));
   private readonly sideways = computed(() => this.look.turns() % 2 === 1);
   /** Ancho entre alto, ya girada. */
   protected readonly shape = computed(() => (this.sideways() ? 1 / this.ratio() : this.ratio()));
@@ -578,6 +747,11 @@ export class CameraView {
   }
 
   readonly full = signal(false);
+  /** La forma de la pantalla. */
+  protected readonly screen = signal(this.across());
+  protected across(): number {
+    return innerWidth / innerHeight;
+  }
   protected isFull(): boolean {
     return document.fullscreenElement === this.host;
   }

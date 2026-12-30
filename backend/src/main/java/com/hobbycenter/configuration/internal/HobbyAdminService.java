@@ -129,6 +129,16 @@ class HobbyAdminService {
 		return hobby;
 	}
 
+	/** Deja los hobbies en este orden (ADR-381). */
+	List<Hobby> order(List<UUID> ids) {
+		for (int i = 0; i < ids.size(); i++) {
+			hobby(ids.get(i)).moveTo((i + 1) * 10);
+		}
+		cache.evict();
+		hobbies.flush();
+		return hobbies.findAllLive();
+	}
+
 	/** Borrado lógico; solo para hobbies que nunca se activaron (en Fase 4: sin items). */
 	void deleteHobby(UUID id) {
 		Hobby hobby = hobby(id);

@@ -4,12 +4,12 @@ import { Injectable, computed, signal } from '@angular/core';
 export const LINES = [0, 360, 720, 1080] as const;
 export type Lines = (typeof LINES)[number];
 export const ZOOMS = [1, 1.5, 2, 3] as const;
-/** Anchos de la cámara, en píxeles. */
-export const WIDTHS = [220, 300, 420, 560, 760] as const;
+/** Cuánto de la ventana ocupa la cámara. */
+export const SIZES = [0.4, 0.55, 0.7, 0.85, 1] as const;
 
 interface Look {
-  /** Cuál de {@link WIDTHS}. */
-  size: number;
+  /** Cuál de {@link SIZES}. */
+  step: number;
   mirror: boolean;
   /** Cuartos de vuelta, hacia la derecha. */
   turns: number;
@@ -18,13 +18,13 @@ interface Look {
 }
 
 const KEY = 'hc.camera.look';
-const PLAIN: Look = { size: 1, mirror: false, turns: 0, zoom: 1, lines: 0 };
+const PLAIN: Look = { step: SIZES.length - 1, mirror: false, turns: 0, zoom: 1, lines: 0 };
 
 function read(): Look {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Look>;
     return {
-      size: WIDTHS[saved.size ?? -1] ? saved.size! : PLAIN.size,
+      step: SIZES[saved.step ?? -1] ? saved.step! : PLAIN.step,
       mirror: saved.mirror === true,
       turns: [1, 2, 3].includes(saved.turns ?? 0) ? saved.turns! : 0,
       zoom: ZOOMS.find((z) => z === saved.zoom) ?? 1,
@@ -44,13 +44,13 @@ export class CameraLook {
   readonly turns = computed(() => this.look().turns);
   readonly zoom = computed(() => this.look().zoom);
   readonly lines = computed(() => this.look().lines);
-  readonly width = computed(() => WIDTHS[this.look().size]);
-  readonly smallest = computed(() => this.look().size === 0);
-  readonly biggest = computed(() => this.look().size === WIDTHS.length - 1);
+  readonly size = computed(() => SIZES[this.look().step]);
+  readonly smallest = computed(() => this.look().step === 0);
+  readonly biggest = computed(() => this.look().step === SIZES.length - 1);
 
   resize(steps: 1 | -1): void {
-    const size = Math.min(WIDTHS.length - 1, Math.max(0, this.look().size + steps));
-    this.change({ size });
+    const step = Math.min(SIZES.length - 1, Math.max(0, this.look().step + steps));
+    this.change({ step });
   }
 
   turn(): void {

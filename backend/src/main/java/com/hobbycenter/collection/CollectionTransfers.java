@@ -1,5 +1,7 @@
 package com.hobbycenter.collection;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.UUID;
@@ -35,10 +37,20 @@ public interface CollectionTransfers {
 	 * la colección, que es para lo físico (ADR-243), y lo quita de la wishlist. Un estado puesto a mano no
 	 * se toca, salvo «pendiente», que pasa a lo que toque.
 	 * @param status estado genérico ({@code IN_PROGRESS}, {@code PLANNED}, {@code COMPLETED}…)
-	 * @param onlyPlanned solo cambiar lo que estaba pendiente, sin dar de alta nada
 	 * @return si ha cambiado algo
 	 */
-	boolean track(UUID userId, UUID itemId, String status, boolean onlyPlanned);
+	boolean track(UUID userId, UUID itemId, String status);
+
+	/** Cuándo se usó algo por última vez en la otra plataforma, y si allí ya está todo hecho. */
+	record Played(UUID itemId, Instant last, boolean done) {
+	}
+
+	/**
+	 * El estado sigue a lo que se usa (ADR-382): lo pendiente o en pausa que se ha usado después de ponerlo
+	 * así pasa a en curso, y lo que lleva en curso sin usarse {@code idle}, a pendiente. Con todo hecho, a
+	 * completado. Lo que no tiene estado, no se da de alta.
+	 */
+	void follow(UUID userId, Collection<Played> played, Duration idle);
 
 	/** Un estado genérico ({@code PLANNED}…) con el código de ese hobby; null si no lo tiene. */
 	String statusIn(UUID hobbyId, String status);

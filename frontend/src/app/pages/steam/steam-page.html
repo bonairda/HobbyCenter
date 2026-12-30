@@ -155,8 +155,14 @@
           <mat-slide-toggle
             [checked]="a.autoAdd"
             [disabled]="busy()"
-            (change)="autoAdd($event.checked)"
+            (change)="configure({ autoAdd: $event.checked })"
             >{{ t('steam.autoAdd') }}</mat-slide-toggle
+          >
+          <mat-slide-toggle
+            [checked]="a.autoStatus"
+            [disabled]="busy()"
+            (change)="configure({ autoStatus: $event.checked })"
+            >{{ t('steam.autoStatus') }}</mat-slide-toggle
           >
           <p class="muted small">{{ t('steam.statusHint') }}</p>
           @if (s.inCollection > 0) {

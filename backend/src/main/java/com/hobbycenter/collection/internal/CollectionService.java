@@ -201,7 +201,7 @@ class CollectionService {
 		checkReleased(item, next, before);
 
 		UserItem userItem = existing.orElseGet(() -> new UserItem(userId, itemId, item.hobbyId(), item.contentTypeId()));
-		userItem.apply(next);
+		userItem.apply(next, clock.instant());
 		if (Boolean.TRUE.equals(r.clearEdition()) || (replace && r.editionId() == null)) {
 			userItem.setEditionId(null);
 		}

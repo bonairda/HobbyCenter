@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CameraLook, WIDTHS } from './camera-look';
+import { CameraLook, SIZES } from './camera-look';
 
 describe('CameraLook (ADR-371)', () => {
   beforeEach(() => localStorage.removeItem('hc.camera.look'));
@@ -9,14 +9,14 @@ describe('CameraLook (ADR-371)', () => {
     look.turn();
     look.flip();
     look.ask(1080);
-    look.resize(1);
+    look.resize(-1);
     TestBed.resetTestingModule();
     const later = TestBed.inject(CameraLook);
-    expect([later.turns(), later.mirror(), later.lines(), later.width()]).toEqual([
+    expect([later.turns(), later.mirror(), later.lines(), later.size()]).toEqual([
       1,
       true,
       1080,
-      WIDTHS[2],
+      SIZES[3],
     ]);
   });
 
@@ -29,8 +29,8 @@ describe('CameraLook (ADR-371)', () => {
   });
 
   it('algo raro guardado no la rompe', () => {
-    localStorage.setItem('hc.camera.look', '{"size":77,"turns":9,"zoom":40,"lines":5000}');
+    localStorage.setItem('hc.camera.look', '{"step":77,"turns":9,"zoom":40,"lines":5000}');
     const look = TestBed.inject(CameraLook);
-    expect([look.width(), look.turns(), look.zoom(), look.lines()]).toEqual([300, 0, 1, 0]);
+    expect([look.size(), look.turns(), look.zoom(), look.lines()]).toEqual([1, 0, 1, 0]);
   });
 });

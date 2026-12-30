@@ -45,7 +45,7 @@ class SteamStore {
 
 	/** @param heartbeatAt última señal de la actualización en marcha; null = ninguna */
 	record Account(UUID userId, String steamId, String name, String profileUrl, Instant linkedAt, Instant autoAddSince,
-			Instant nextSyncAt, Instant lastSyncAt, Instant heartbeatAt, String phase, int phaseDone, int phaseTotal,
+			boolean autoStatus, Instant nextSyncAt, Instant lastSyncAt, Instant heartbeatAt, String phase, int phaseDone, int phaseTotal,
 			String lastError) {
 	}
 
@@ -129,6 +129,10 @@ class SteamStore {
 			.param("s", ts(since), java.sql.Types.TIMESTAMP)
 			.param("u", userId)
 			.update();
+	}
+
+	void autoStatus(UUID userId, boolean on) {
+		jdbc.sql("UPDATE steam_accounts SET auto_status = :on WHERE user_id = :u").param("on", on).param("u", userId).update();
 	}
 
 	void requestSync(UUID userId, Instant now) {
@@ -395,7 +399,8 @@ class SteamStore {
 
 	private static Account accountOf(ResultSet rs) throws SQLException {
 		return new Account(rs.getObject("user_id", UUID.class), rs.getString("steam_id"), rs.getString("name"),
-				rs.getString("profile_url"), instant(rs, "linked_at"), instant(rs, "auto_add_since"), instant(rs, "next_sync_at"),
+				rs.getString("profile_url"), instant(rs, "linked_at"), instant(rs, "auto_add_since"),
+				rs.getBoolean("auto_status"), instant(rs, "next_sync_at"),
 				instant(rs, "last_sync_at"), instant(rs, "heartbeat_at"), rs.getString("phase"), rs.getInt("phase_done"),
 				rs.getInt("phase_total"), rs.getString("last_error"));
 	}

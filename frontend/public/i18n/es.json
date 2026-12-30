@@ -106,6 +106,7 @@
     "delete": "Borrar",
     "confirm": "Confirmar",
     "accept": "Aceptar",
+    "drag": "Mover «{{name}}»",
     "create": "Crear",
     "view": "Vista",
     "viewGrid": "Cuadrícula",
@@ -927,7 +928,6 @@
       "icon": "Icono",
       "iconHint": "Nombre de Material Symbols (p.ej. sports_esports)",
       "color": "Color",
-      "order": "Orden",
       "create": "Crear",
       "edit": "Editar",
       "delete": "Borrar",
@@ -1068,8 +1068,6 @@
       "permission": "Permiso",
       "feature": "Función (entitlement)",
       "visible": "Visible",
-      "up": "Subir",
-      "down": "Bajar",
       "empty": "Sin entradas.",
       "scopes": {
         "MAIN": "Menú principal",
@@ -4758,7 +4756,7 @@
     "title": "Steam",
     "points": {
       "games": "Tus juegos y horas. Revisas la lista antes de ponerles estado.",
-      "achievements": "Tus logros de cada juego, que se actualizan solos cada día.",
+      "achievements": "Tus logros de cada juego, que se actualizan solos.",
       "password": "HobbyCenter no ve tu contraseña ni puede comprar ni cambiar nada. Lo que traemos solo lo ves tú.",
       "public": "En la privacidad de tu perfil de Steam, «Detalles de los juegos» tiene que estar en «Público»."
     },
@@ -4788,7 +4786,8 @@
     "historyChart": "Has jugado {{hours}} en los últimos 30 días.",
     "historyEmpty": "Aquí verás lo que juegas cada día, desde que vinculaste la cuenta.",
     "games": "Tus juegos",
-    "autoAdd": "Poner solo el estado de los juegos que compre o empiece a partir de ahora",
+    "autoAdd": "Poner el estado a los juegos nuevos que compre",
+    "autoStatus": "Pasar a «Jugando» lo que juegue y a pendiente lo que lleve dos semanas sin abrir",
     "toAdd": "{count, plural, one {Hay # juego sin estado en tu seguimiento.} other {Hay # juegos sin estado en tu seguimiento.}}",
     "addSelected": "{count, plural, one {Poner estado a # marcado} other {Poner estado a # marcados}}",
     "addAll": "Poner estado a todos",

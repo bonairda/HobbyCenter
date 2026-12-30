@@ -3,4 +3,5 @@
 
 export interface SteamConfigRequest {
   autoAdd?: boolean;
+  autoStatus?: boolean;
 }

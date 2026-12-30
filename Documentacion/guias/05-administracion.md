@@ -110,6 +110,7 @@ Qué acciones hay en cada sitio:
   - Debajo de cada uno: quién lo cambió por última vez y **Historial**, con **Volver a este valor**.
   - Antispam: días que una cuenta se considera nueva, primeras aportaciones que se revisan, límites por hora de las cuentas nuevas, dominios bloqueados y dominios sospechosos.
 - Hobbies, navegación, widgets, IA y pagos siguen como antes, ahora dentro del área Configuración.
+- Los hobbies, sus módulos, su menú y el menú general se colocan arrastrando cada fila por los puntos de la izquierda. Mover un módulo mueve todas sus secciones en el menú de ese hobby.
 
 ## Sistema
 

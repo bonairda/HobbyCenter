@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -83,6 +84,9 @@ class UserItem {
 	private Short wishlistPriority;
 
 	private String trackingStatus;
+
+	/** Desde cuándo tiene ese estado; null, no se sabe (ADR-382). */
+	private Instant statusSince;
 
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Object> progress = new HashMap<>();
@@ -188,7 +192,10 @@ class UserItem {
 				startedAt, finishedAt);
 	}
 
-	void apply(State s) {
+	void apply(State s, Instant now) {
+		if (!Objects.equals(this.trackingStatus, s.trackingStatus())) {
+			this.statusSince = s.trackingStatus() == null ? null : now;
+		}
 		this.inCollection = s.inCollection();
 		this.inWishlist = s.inWishlist();
 		this.wishlistPriority = s.wishlistPriority();
@@ -225,6 +232,7 @@ class UserItem {
 		}
 		if (this.trackingStatus == null) {
 			this.trackingStatus = other.trackingStatus;
+			this.statusSince = other.statusSince;
 		}
 		if (this.wishlistPriority == null) {
 			this.wishlistPriority = other.wishlistPriority;

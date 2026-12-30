@@ -1,4 +1,5 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -7,22 +8,28 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
 import { listHobbyMenu } from '../../../api/fn/hobby-menu-controller/list-hobby-menu';
+import { orderHobbyMenu } from '../../../api/fn/hobby-menu-controller/order-hobby-menu';
 import { updateHobbyMenuEntry } from '../../../api/fn/hobby-menu-controller/update-hobby-menu-entry';
 import { HobbyMenuEntryView } from '../../../api/models/hobby-menu-entry-view';
 import { ModuleCatalogView } from '../../../api/models/module-catalog-view';
 import { problemKey } from '../../../core/errors/problem';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { NavigationService } from '../../../core/navigation/navigation.service';
+import { Grip } from '../../../shared/grip';
 import { I18nInput, I18nText } from '../../../shared/i18n-input';
+import { moduleOrder, moveModule } from './menu-order';
 
 /**
  * Menú de un hobby, independiente de los demás: mostrar u ocultar cada entrada, cambiarle el
- * texto y ordenarla solo en este hobby. Las entradas comunes siguen siendo la plantilla de los
+ * texto y colocarla arrastrando, solo en este hobby (ADR-381). Las entradas comunes siguen siendo la plantilla de los
  * hobbies nuevos; las de un módulo desactivado no se ven aunque estén activas aquí.
  */
 @Component({
   selector: 'hc-hobby-menu-editor',
   imports: [
+    CdkDrag,
+    CdkDropList,
+    Grip,
     MatButtonModule,
     MatIconModule,
     MatSlideToggleModule,
@@ -33,9 +40,22 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
   template: `
     <ng-container *transloco="let t">
       <p class="muted">{{ t('admin.hobbyMenu.lead') }}</p>
-      <ul class="entries">
-        @for (e of entries(); track e.id; let i = $index, last = $last) {
-          <li [class.hidden]="!e.visible || !e.moduleEnabled">
+      <ul
+        class="entries"
+        cdkDropList
+        cdkDropListLockAxis="y"
+        [cdkDropListDisabled]="!canWrite()"
+        (cdkDropListDropped)="drop($event)"
+      >
+        @for (e of entries(); track e.id; let i = $index) {
+          <li class="entry" cdkDrag [class.hidden]="!e.visible || !e.moduleEnabled">
+            @if (canWrite()) {
+              <button
+                hcGrip
+                (step)="place(i, i + $event)"
+                [attr.aria-label]="t('common.drag', { name: name(e) })"
+              ></button>
+            }
             <mat-icon class="icon">{{ e.icon || 'link' }}</mat-icon>
             <div class="info">
               @if (editing() === e.id) {
@@ -50,7 +70,7 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
                   <button mat-button (click)="editing.set(null)">{{ t('common.cancel') }}</button>
                 </div>
               } @else {
-                <strong>{{ e.label[lang.current()] || e.label['es'] }}</strong>
+                <strong>{{ name(e) }}</strong>
                 @if (!e.moduleEnabled) {
                   <small class="warn">{{
                     t('admin.hobbyMenu.moduleOff', { module: moduleNames(e) })
@@ -62,22 +82,6 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
             </div>
             @if (canWrite()) {
               <span class="tools">
-                <button
-                  mat-icon-button
-                  (click)="move(i, -1)"
-                  [disabled]="i === 0"
-                  [attr.aria-label]="t('admin.hobbyMenu.up')"
-                >
-                  <mat-icon>arrow_upward</mat-icon>
-                </button>
-                <button
-                  mat-icon-button
-                  (click)="move(i, 1)"
-                  [disabled]="last"
-                  [attr.aria-label]="t('admin.hobbyMenu.down')"
-                >
-                  <mat-icon>arrow_downward</mat-icon>
-                </button>
                 <button
                   mat-icon-button
                   [class.primary]="e.primary"
@@ -118,34 +122,31 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
       list-style: none;
       padding: 0;
       margin: 0;
-      li {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 0;
-        border-top: 1px solid var(--mat-sys-outline-variant);
-        &.hidden .info {
-          color: var(--mat-sys-on-surface-variant);
-        }
-        &.hidden .icon {
-          opacity: 0.5;
-        }
+    }
+    /* Sin anidar en la lista: la fila que se arrastra se dibuja fuera de ella */
+    .entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+      &.hidden .info {
+        color: var(--mat-sys-on-surface-variant);
+      }
+      &.hidden .icon {
+        opacity: 0.5;
       }
     }
     .tools {
       display: flex;
     }
-    // En el móvil, el nombre y el interruptor arriba y lo demás debajo
+    // En el móvil, el nombre antes que el icono
     @media (max-width: 599.98px) {
-      .entries li {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        row-gap: 0;
+      .icon {
+        display: none;
       }
       .tools {
-        grid-column: 2 / -1;
-        grid-row: 2;
-        margin-left: -12px;
+        margin-inline: -4px;
       }
     }
     .info {
@@ -179,8 +180,11 @@ export class HobbyMenuEditor {
   /** Los módulos del hobby: al encender o apagar uno, el menú se vuelve a leer. */
   readonly enabled = input<unknown>();
   protected readonly entries = signal<HobbyMenuEntryView[]>([]);
+  /** Los módulos con secciones, en el orden en que salen (también para la pestaña Módulos). */
+  readonly order = computed(() => moduleOrder(this.entries()));
   protected readonly editing = signal<string | null>(null);
   protected draft: I18nText = {};
+  private saving: Promise<unknown> = Promise.resolve();
 
   constructor() {
     effect(() => {
@@ -190,6 +194,10 @@ export class HobbyMenuEditor {
         () => void this.api.invoke(listHobbyMenu, { id }).then((list) => this.entries.set(list)),
       );
     });
+  }
+
+  protected name(e: HobbyMenuEntryView): string {
+    return e.label[this.lang.current()] || e.label['es'];
   }
 
   /** Los módulos con los que saldría: «Colección» o «Colección o Seguimiento». */
@@ -216,25 +224,45 @@ export class HobbyMenuEditor {
     void this.save(e, { label: null }).then(() => this.editing.set(null));
   }
 
-  /** Sube o baja una entrada: se guardan los órdenes de este hobby (de 10 en 10). */
-  protected async move(index: number, delta: number): Promise<void> {
+  protected drop(event: CdkDragDrop<unknown>): void {
+    this.place(event.previousIndex, event.currentIndex);
+  }
+
+  protected place(from: number, to: number): void {
+    if (from === to || to < 0 || to >= this.entries().length) return;
     const list = [...this.entries()];
-    const target = index + delta;
-    [list[index], list[target]] = [list[target], list[index]];
-    for (let i = 0; i < list.length; i++) {
-      const e = list[i];
-      const order = (i + 1) * 10;
-      if (e.sortOrder !== order) {
-        await this.save(e, { sortOrder: order }, false);
+    moveItemInArray(list, from, to);
+    this.arrange(list);
+  }
+
+  /** Un módulo entero, con todas sus secciones, al sitio de otro. */
+  placeModule(from: number, to: number): void {
+    const modules = this.order();
+    if (from === to || to < 0 || to >= modules.length) return;
+    const next = modules[to > from ? to + 1 : to] ?? null;
+    this.arrange(moveModule(this.entries(), modules[from], next));
+  }
+
+  /** Se ve al momento y se guarda detrás, de uno en uno: moviendo deprisa, vale el último orden. */
+  private arrange(list: HobbyMenuEntryView[]): void {
+    this.entries.set(list.map((e, i) => ({ ...e, sortOrder: (i + 1) * 10 })));
+    this.saving = this.saving.then(async () => {
+      try {
+        await this.api.invoke(orderHobbyMenu, {
+          id: this.hobbyId(),
+          body: { ids: list.map((e) => e.id) },
+        });
+        void this.navigation.refresh();
+      } catch (err) {
+        this.failed(err);
+        this.entries.set(await this.api.invoke(listHobbyMenu, { id: this.hobbyId() }));
       }
-    }
-    await this.reload();
+    });
   }
 
   protected async save(
     e: HobbyMenuEntryView,
-    changes: { visible?: boolean; label?: I18nText | null; sortOrder?: number; primary?: boolean },
-    refresh = true,
+    changes: { visible?: boolean; label?: I18nText | null; primary?: boolean },
   ): Promise<void> {
     try {
       const list = await this.api.invoke(updateHobbyMenuEntry, {
@@ -243,21 +271,18 @@ export class HobbyMenuEditor {
         body: {
           visible: changes.visible ?? e.visible,
           label: changes.label === undefined ? e.customLabel : (changes.label ?? undefined),
-          sortOrder: changes.sortOrder ?? e.sortOrder,
+          sortOrder: e.sortOrder,
           primary: changes.primary ?? e.primary,
         },
       });
-      if (refresh) {
-        this.entries.set(list);
-        void this.navigation.reload();
-      }
+      this.entries.set(list);
+      void this.navigation.refresh();
     } catch (err) {
-      this.snack.open(this.i18n.translate(problemKey(err)), undefined, { duration: 5000 });
+      this.failed(err);
     }
   }
 
-  private async reload(): Promise<void> {
-    this.entries.set(await this.api.invoke(listHobbyMenu, { id: this.hobbyId() }));
-    void this.navigation.reload();
+  private failed(err: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(err)), undefined, { duration: 5000 });
   }
 }

@@ -632,11 +632,11 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| GET | `/me/steam` | 🔒 | `{enabled, linked, name?, profileUrl?, lastSyncAt?, autoAdd, syncing, phase?, phaseDone, phaseTotal, error?, stats?}`; `stats` con los totales y los minutos de los últimos 30 días |
+| GET | `/me/steam` | 🔒 | `{enabled, linked, name?, profileUrl?, lastSyncAt?, autoAdd, autoStatus, syncing, phase?, phaseDone, phaseTotal, error?, stats?}`; `stats` con los totales y los minutos de los últimos 30 días |
 | POST | `/me/steam/link` | 🔒 | `{app}` → `{url}` de Steam. 422 `steam-disabled` sin clave |
 | GET | `/auth/steam/callback` | 🔓 | Vuelta de Steam: redirige a `/steam` (o `/auth/app-callback`) con `steamCode` o `steamError` |
 | POST | `/me/steam/confirm` | 🔒 | `{code}`; solo quien pidió el enlace. 400 `steam-link-expired`, 409 `steam-already-linked` o `steam-linked-elsewhere` |
-| PUT · DELETE | `/me/steam` | 🔒 | `{autoAdd}` · desvincular (borra horas y logros; la colección se queda) |
+| PUT · DELETE | `/me/steam` | 🔒 | `{autoAdd?, autoStatus?}`, solo lo que cambia ([ADR-382](08-registro-decisiones.md#adr-382)) · desvincular (borra horas y logros; la colección se queda) |
 | POST | `/me/steam/sync` | 🔒 | Actualizar ahora (202). 429 a partir de 6 por hora |
 | GET | `/me/steam/games?q=&filter=ALL\|TO_ADD\|UNPLAYED\|PERFECT\|NOT_FOUND&sort=PLAYTIME\|RECENT\|NAME\|ACHIEVEMENTS&page=&size=` | 🔒 | Juegos, con su ficha del catálogo y si están en la colección |
 | POST | `/me/steam/games/add` | 🔒 | `{appIds?, status?, statuses?}` → `{added, failed, error?}`; sin `appIds`, todos los que faltan. `status`, el mismo para todos; `statuses`, por número de Steam; sin ellos, según lo jugado ([ADR-353](08-registro-decisiones.md#adr-353)) |
@@ -882,3 +882,10 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/me/ledger/worth?hobby=&currency=` | 🔐 | Lo pagado y lo que valía cada día lo que estaba sin vender: `[{day, paidCents, valueCents}]`, hasta un año ([ADR-380](08-registro-decisiones.md#adr-380)). También en las cuentas de una tienda |
 
 - `GET /hobbies/{hobby}/sets/{key}`: cada carta dice si la ha añadido la administración (`added`).
+
+### 0.40.0
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| PUT | `/admin/hobbies/order` `{ids}` | 🛡️ `config.write` | El orden de los hobbies, con la lista entera ([ADR-381](08-registro-decisiones.md#adr-381)) |
+| PUT | `/admin/hobbies/{id}/menu/order` `{ids}` | 🛡️ `config.write` | El orden de las entradas del menú de ese hobby; no toca lo demás que tenga cambiado |

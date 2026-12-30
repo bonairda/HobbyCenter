@@ -13,6 +13,7 @@ import com.hobbycenter.collection.CollectionEvents.ItemAddedToCollection;
 import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
 import com.hobbycenter.collection.CollectionEvents.ListCreated;
 import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.community.CommunityEvents.TopicCreated;
 import com.hobbycenter.engagement.EngagementEvents.ReviewPublished;
 import com.hobbycenter.engagement.EngagementEvents.ReviewRemoved;
@@ -55,7 +56,8 @@ class ActivityListeners {
 
 	@ApplicationModuleListener
 	void on(TrackingStatusChanged e) {
-		if (e.newStatus() == null) {
+		// Dejar para luego algo que ya se seguía no es una novedad (también lo hace Steam solo, ADR-382)
+		if (e.newStatus() == null || e.oldStatus() != null && TrackingStates.same(TrackingStates.PLANNED, e.newStatus())) {
 			return;
 		}
 		Map<String, Object> payload = new LinkedHashMap<>();

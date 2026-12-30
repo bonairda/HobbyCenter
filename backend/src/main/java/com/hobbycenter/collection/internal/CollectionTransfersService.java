@@ -1,9 +1,13 @@
 package com.hobbycenter.collection.internal;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,8 +38,11 @@ class CollectionTransfersService implements CollectionTransfers {
 
 	private final ImportAnswers answers;
 
+	private final Clock clock;
+
 	CollectionTransfersService(CollectionService collection, UserItemRepository userItems, ItemCatalog items,
-			HobbyRules rules, JdbcClient jdbc, ImportAnswers answers) {
+			HobbyRules rules, JdbcClient jdbc, ImportAnswers answers, Clock clock) {
+		this.clock = clock;
 		this.answers = answers;
 		this.jdbc = jdbc;
 		this.items = items;
@@ -90,16 +97,10 @@ class CollectionTransfersService implements CollectionTransfers {
 	}
 
 	@Override
-	public boolean track(UUID userId, UUID itemId, String status, boolean onlyPlanned) {
+	public boolean track(UUID userId, UUID itemId, String status) {
 		UserItem current = userItems.find(userId, itemId).orElse(null);
 		String now = current == null ? null : current.state().trackingStatus();
-		if (now == null && onlyPlanned) {
-			return false;
-		}
-		List<String> states = items.find(itemId)
-			.flatMap(i -> rules.activeHobby(i.hobbyId()))
-			.map(h -> rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList())
-			.orElse(List.of());
+		List<String> states = states(itemId);
 		String wanted = CollectionImportService.adaptStatus(status, states);
 		if (wanted == null || wanted.equals(now)
 				|| (now != null && !now.equals(CollectionImportService.adaptStatus("PLANNED", states))
@@ -107,10 +108,67 @@ class CollectionTransfersService implements CollectionTransfers {
 						&& !(TrackingStates.FINISHED.equals(now) && TrackingStates.COMPLETED.equals(wanted)))) {
 			return false;
 		}
-		UserItemRequest r = new UserItemRequest(null, false, null, wanted, null, null, null, null, null, null, null, null,
+		put(userId, itemId, wanted);
+		return true;
+	}
+
+	private List<String> states(UUID itemId) {
+		return items.find(itemId)
+			.flatMap(i -> rules.activeHobby(i.hobbyId()))
+			.map(h -> rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList())
+			.orElse(List.of());
+	}
+
+	private void put(UUID userId, UUID itemId, String status) {
+		UserItemRequest r = new UserItemRequest(null, false, null, status, null, null, null, null, null, null, null, null,
 				null, null, null, null);
 		collection.save(userId, itemId, collection.untilRelease(itemId, r), false, null);
-		return true;
+	}
+
+	@Override
+	public void follow(UUID userId, Collection<Played> played, Duration idle) {
+		Map<UUID, Played> byItem = new HashMap<>();
+		// Dos ediciones de la otra plataforma pueden ser la misma ficha: cuenta la última que se usó
+		played.forEach(p -> byItem.merge(p.itemId(), p,
+				(a, b) -> new Played(a.itemId(), a.last().isAfter(b.last()) ? a.last() : b.last(), a.done() || b.done())));
+		if (byItem.isEmpty()) {
+			return;
+		}
+		Instant limit = clock.instant().minus(idle);
+		Map<UUID, String> changes = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT item_id, tracking_status, status_since FROM user_items
+				WHERE user_id = :u AND item_id IN (:items) AND tracking_status IS NOT NULL AND deleted_at IS NULL
+				ORDER BY item_id
+				""").param("u", userId).param("items", byItem.keySet()).query(rs -> {
+			UUID item = rs.getObject("item_id", UUID.class);
+			java.sql.Timestamp since = rs.getTimestamp("status_since");
+			String next = following(rs.getString("tracking_status"), since == null ? Instant.EPOCH : since.toInstant(),
+					byItem.get(item), limit);
+			if (next != null) {
+				changes.put(item, next);
+			}
+		});
+		changes.forEach((item, next) -> {
+			String status = CollectionImportService.adaptStatus(next, states(item));
+			if (status != null) {
+				put(userId, item, status);
+			}
+		});
+	}
+
+	/** El estado que le toca, o null si se queda como está. */
+	static String following(String status, Instant since, Played p, Instant limit) {
+		boolean used = p.last().isAfter(limit) && p.last().isAfter(since);
+		return switch (TrackingStates.common(status)) {
+			case TrackingStates.PLANNED, TrackingStates.ON_HOLD ->
+				!used ? null : p.done() ? TrackingStates.COMPLETED : TrackingStates.IN_PROGRESS;
+			case TrackingStates.IN_PROGRESS -> p.last().isAfter(limit) || since.isAfter(limit) ? null
+					: p.done() ? TrackingStates.COMPLETED : TrackingStates.PLANNED;
+			// Terminado y ahora con todo hecho: completado (ADR-316)
+			case TrackingStates.FINISHED -> used && p.done() ? TrackingStates.COMPLETED : null;
+			default -> null;
+		};
 	}
 
 	@Override

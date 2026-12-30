@@ -201,10 +201,13 @@ class SteamService {
 		}
 	}
 
-	SteamAccountView configure(UUID userId, boolean autoAdd) {
+	SteamAccountView configure(UUID userId, Boolean autoAdd, Boolean autoStatus) {
 		Account a = account(userId);
-		if (autoAdd != (a.autoAddSince() != null)) {
+		if (autoAdd != null && autoAdd != (a.autoAddSince() != null)) {
 			store.autoAdd(userId, autoAdd ? clock.instant() : null);
+		}
+		if (autoStatus != null) {
+			store.autoStatus(userId, autoStatus);
 		}
 		return view(userId);
 	}
@@ -227,10 +230,10 @@ class SteamService {
 		boolean enabled = enabled();
 		Account a = store.account(userId).orElse(null);
 		if (a == null) {
-			return new SteamAccountView(enabled, false, null, null, null, false, false, null, 0, 0, null, null);
+			return new SteamAccountView(enabled, false, null, null, null, false, false, false, null, 0, 0, null, null);
 		}
 		return new SteamAccountView(enabled, true, a.name(), a.profileUrl(), a.lastSyncAt(), a.autoAddSince() != null,
-				enabled && pending(a), a.phase(), a.phaseDone(), a.phaseTotal(), a.lastError(), stats(userId));
+				a.autoStatus(), enabled && pending(a), a.phase(), a.phaseDone(), a.phaseTotal(), a.lastError(), stats(userId));
 	}
 
 	private SteamStatsView stats(UUID userId) {
@@ -368,7 +371,7 @@ class SteamService {
 			.toList(), g -> {
 				String chosen = statuses == null ? null : statuses.get(g.appId());
 				return collection.track(userId, g.itemId(),
-						chosen != null ? chosen : status != null ? status : suggestedStatus(g), false);
+						chosen != null ? chosen : status != null ? status : suggestedStatus(g));
 			}));
 	}
 
@@ -379,7 +382,7 @@ class SteamService {
 		Set<UUID> bare = collection.bare(userId, itemIds(games));
 		return dated(userId, each(games.stream().filter(g -> g.itemId() != null && bare.contains(g.itemId())).toList(), g -> {
 			// Primero el estado: sin él ni colección, no quedaría nada suyo
-			collection.track(userId, g.itemId(), suggestedStatus(g), false);
+			collection.track(userId, g.itemId(), suggestedStatus(g));
 			collection.takeOut(userId, g.itemId());
 			return true;
 		}));
@@ -458,7 +461,7 @@ class SteamService {
 		return !a.nextSyncAt().isAfter(clock.instant());
 	}
 
-	private static boolean perfect(Game g) {
+	static boolean perfect(Game g) {
 		return g.achievements() > 0 && g.unlocked() >= g.achievements();
 	}
 
