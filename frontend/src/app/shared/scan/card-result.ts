@@ -15,10 +15,10 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { problemKey } from '../../core/errors/problem';
-import { ExternalImport } from '../../shared/external-import';
-import { ScanCard, ScanEntry } from '../../shared/scan/card-scans.service';
-import { CardOptions } from '../../shared/scan/card-options';
-import { Loading } from '../../shared/loading';
+import { ExternalImport } from '../external-import';
+import { ScanCard, ScanEntry } from './card-scans.service';
+import { CardOptions } from './card-options';
+import { Loading } from '../loading';
 
 export interface CardResultData {
   /** Las que pueden ser, la más probable primero; vacío si no se ha leído nada que sirva. */

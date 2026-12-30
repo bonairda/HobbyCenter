@@ -46,6 +46,8 @@ export interface CameraOverlay {
   limit?: string;
   /** Imágenes por segundo que da la cámara: con poca luz, muchas menos (ADR-372). */
   camera?: number;
+  /** Allí está puesto confirmar cada carta (ADR-377). */
+  confirm?: boolean;
   /** Por el servidor: por qué el móvil no se puede conectar directamente, si lo sabe (ADR-368). */
   phone?: LocalNetwork;
 }
@@ -59,6 +61,11 @@ export interface LiveCamera {
 
 /** Lo que ve la otra cámara: vídeo o la dirección de una imagen suelta. */
 export type CameraPicture = LiveCamera | string;
+
+/** ¿Hay que preguntar por todas las cartas, y no solo por las dudosas? */
+export function asksAll(picture: CameraPicture | null): boolean {
+  return !!picture && typeof picture === 'object' && !!picture.overlay()?.confirm;
+}
 
 /** La cámara de aquí, en vídeo. */
 export interface Film {
@@ -108,6 +115,8 @@ export class CameraMirror {
   private readonly screens = signal<readonly RTCPeerConnection[]>([]);
   /** Se está viendo en otra pantalla. */
   readonly sending = computed(() => this.posting() || this.screens().length > 0);
+  /** Lo mismo, sin los cortes de un momento. */
+  readonly watched = signal(false);
   /** No se conectan directamente: se ven imágenes sueltas. */
   readonly slow = signal(false);
   /** Se ha dicho que no, hasta volver a abrir la app. */
@@ -124,8 +133,16 @@ export class CameraMirror {
   private readonly asking = new Set<(lines: number) => void>();
   /** Este móvil no sabe comprimir vídeo: se queda en las imágenes. */
   private noFilm = false;
+  /** Las veces que se mira desde aquí mismo, y cuándo se dejó: esas no son otra pantalla (ADR-377). */
+  private here = 0;
+  private leftAt = -ASK_MS;
 
   constructor() {
+    effect((stop) => {
+      if (this.sending()) return this.watched.set(true);
+      const timer = setTimeout(() => this.watched.set(false), GONE_MS);
+      stop(() => clearTimeout(timer));
+    });
     effect(() => {
       const lines = this.look.lines();
       this.asking.forEach((ask) => ask(lines));
@@ -167,6 +184,12 @@ export class CameraMirror {
     this.busy = true;
     try {
       while (on() && !this.refused) {
+        // El servidor aún cuenta unos segundos la pantalla que se acaba de dejar de mirar
+        const own = this.here ? ASK_MS : this.leftAt + ASK_MS - performance.now();
+        if (own > 0) {
+          await wait(own);
+          continue;
+        }
         if (!document.hidden) await this.show(on, frame, film);
         if (!on() || this.refused) return;
         await Promise.race([wait(ASK_MS), new Promise<void>((r) => (this.hurry = r))]);
@@ -485,7 +508,11 @@ export class CameraMirror {
       }
     };
     void run();
+    this.here++;
     return () => {
+      if (stop.signal.aborted) return;
+      this.here--;
+      this.leftAt = performance.now();
       stop.abort();
       this.slow.set(false);
       clearTimeout(gone);

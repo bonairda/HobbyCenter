@@ -479,6 +479,13 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.38.0
+
+- **Dashboards** en el ordenador: si caben, llenan justo la pantalla ([ADR-375](08-registro-decisiones.md#adr-375)).
+- **`/h/:hobby/scan`**, **`/h/:hobby/scan/history/live`** y la cámara a pantalla completa: con el móvil escaneando, «¿Cuál es la tuya?» se contesta aquí y no en el móvil ([ADR-377](08-registro-decisiones.md#adr-377)).
+- **Cámara a pantalla completa**: los colores de la última carta en vez de negro, la carta en grande a un lado y cómo va la tanda al otro ([ADR-378](08-registro-decisiones.md#adr-378)).
+- **`/h/:hobby/scan`** en el móvil: encima de la cámara, cuántas copias van de la última carta y «+1» ([ADR-376](08-registro-decisiones.md#adr-376)).
+
 ### 0.37.0
 
 - **Dashboards** en el ordenador: los bloques llenan siempre todo el rectángulo, sin huecos ([ADR-373](08-registro-decisiones.md#adr-373)).

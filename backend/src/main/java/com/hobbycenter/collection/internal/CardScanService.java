@@ -242,7 +242,7 @@ class CardScanService {
 				.param("chosen", r.itemId() != null)
 				.param("id", row.id())
 				.update();
-			sessions.change(userId, row.id(), item, now);
+			sessions.change(userId, row.id(), item, now, r.itemId() != null);
 		}
 		return views(rows(userId, r.ids()), userId);
 	}
@@ -250,18 +250,24 @@ class CardScanService {
 	/** Ya están bien: dejan de estar marcadas. Las que aún no tienen carta elegida no se pueden dar por revisadas. */
 	int review(UUID userId, CardScanReview r) {
 		if (r.itemId() != null) {
-			return jdbc.sql("DELETE FROM card_scans WHERE user_id = :u AND item_id = :item")
+			return reviewed(userId, jdbc.sql("DELETE FROM card_scans WHERE user_id = :u AND item_id = :item RETURNING id")
 				.param("u", userId)
-				.param("item", r.itemId())
-				.update();
+				.param("item", r.itemId()));
 		}
 		if (r.ids() == null || r.ids().isEmpty()) {
 			throw ApiException.badRequest("validation", "ids or itemId: required");
 		}
-		return jdbc.sql("DELETE FROM card_scans WHERE user_id = :u AND id IN (:ids) AND item_id IS NOT NULL")
-			.param("u", userId)
-			.param("ids", r.ids())
-			.update();
+		return reviewed(userId,
+				jdbc.sql("DELETE FROM card_scans WHERE user_id = :u AND id IN (:ids) AND item_id IS NOT NULL RETURNING id")
+					.param("u", userId)
+					.param("ids", r.ids()));
+	}
+
+	/** La pantalla que mira deja de preguntar por ellas (ADR-377). */
+	private int reviewed(UUID userId, JdbcClient.StatementSpec delete) {
+		List<UUID> done = delete.query(UUID.class).list();
+		sessions.reviewed(userId, done);
+		return done.size();
 	}
 
 	/** Deshacer: sale esa copia de la colección. Repetirlo no quita otra. */

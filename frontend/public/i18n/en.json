@@ -3557,6 +3557,7 @@
       }
     },
     "live": {
+      "best": "Top value",
       "stopCamera": "Shown on another screen: stop showing it",
       "withPhone": "Scan with your phone",
       "now": "Live",
@@ -3670,6 +3671,7 @@
       "dismiss": "Dismiss",
       "undone": "“{{title}}” removed from the collection",
       "notSaved": "It could not be saved. Try again.",
+      "onComputer": "Choose it on your computer",
       "state": {
         "waiting": "Waiting",
         "reading": "Recognising…",
@@ -3715,6 +3717,9 @@
       "remove": "Remove",
       "search": "Search",
       "later": "Close and review later"
+    },
+    "choice": {
+      "more": "{count, plural, one {and 1 more} other {and # more}}"
     },
     "link": {
       "ask": "Your computer is on Scan. Use this phone as its camera? From now on it will open by itself.",

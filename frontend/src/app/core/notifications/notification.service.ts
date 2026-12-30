@@ -13,12 +13,16 @@ const CHECK_MS = 20_000;
 // Sin pasar por el service worker: se queda esperando a que la respuesta acabe, y esta no acaba (ADR-225)
 const STREAM_URL = '/api/v1/me/notifications/stream?ngsw-bypass=true';
 
-/** Una tanda del escáner que ha cambiado; {@code added}, con una carta más. */
+/**
+ * Una tanda del escáner que ha cambiado; {@code added}, con una carta más; {@code chosen}, de cuál se acaba
+ * de decir qué carta es (ADR-377).
+ */
 export interface ScanNews {
   session: string;
   hobby: string;
   section: string | null;
   added: boolean;
+  chosen?: string | null;
 }
 
 /**

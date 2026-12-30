@@ -9,5 +9,7 @@ export interface ScanSessionCardView {
   language?: string;
   nowCents?: number;
   pack: number;
+  pending: boolean;
+  sure: boolean;
   valueCents?: number;
 }

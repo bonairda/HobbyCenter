@@ -3557,6 +3557,7 @@
       }
     },
     "live": {
+      "best": "La que más vale",
       "stopCamera": "Se ve en otra pantalla: dejar de enseñarla",
       "withPhone": "Escanear con el móvil",
       "now": "En directo",
@@ -3670,6 +3671,7 @@
       "dismiss": "Descartar",
       "undone": "«{{title}}» fuera de la colección",
       "notSaved": "No se ha podido guardar. Inténtalo de nuevo.",
+      "onComputer": "Elígela en el ordenador",
       "state": {
         "waiting": "En cola",
         "reading": "Reconociendo…",
@@ -3715,6 +3717,9 @@
       "remove": "Quitar",
       "search": "Buscar",
       "later": "Cerrar y revisar luego"
+    },
+    "choice": {
+      "more": "{count, plural, one {y otra más} other {y # más}}"
     },
     "link": {
       "ask": "Tu ordenador está en Escanear. ¿Usar este móvil como cámara? A partir de ahora se abrirá sola.",

@@ -98,9 +98,11 @@ class BellTests {
 			.getResponse();
 		awaitCount(sse, 0);
 		UUID session = UUID.randomUUID();
+		UUID card = UUID.randomUUID();
 		tx.executeWithoutResult(s -> events
-			.publishEvent(new com.hobbycenter.collection.CollectionEvents.CardsScanned(id, session, "tcg", "MAGIC", true)));
-		String expected = "{\"session\":\"" + session + "\",\"hobby\":\"tcg\",\"section\":\"MAGIC\",\"added\":true}";
+			.publishEvent(new com.hobbycenter.collection.CollectionEvents.CardsScanned(id, session, "tcg", null, false, card)));
+		String expected = "{\"session\":\"" + session + "\",\"hobby\":\"tcg\",\"section\":null,\"added\":false,\"chosen\":\"" + card
+				+ "\"}";
 		for (int i = 0; i < 100 && !sse.getContentAsString().contains(expected); i++) {
 			Thread.sleep(50);
 		}

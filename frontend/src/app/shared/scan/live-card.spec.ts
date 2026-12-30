@@ -61,6 +61,25 @@ describe('LiveCard (ADR-218)', () => {
     expect(live.look(CARD, ONE, 2500)).toBe('ask');
   });
 
+  it('la misma otra vez es otra copia si antes se ha retirado (ADR-376)', () => {
+    const live = new LiveCard();
+    expect(live.gone).toBe(true);
+    live.look(CARD, ONE, 0);
+    live.take(ONE);
+    // Se le escapan los bordes pero sigue ahí, o se pierde un momento
+    live.look(null, ONE, 2000);
+    live.look(null, TWO, 2500);
+    live.look(CARD, ONE, 2700);
+    expect(live.gone).toBe(false);
+    live.look(null, TWO, 3000);
+    live.look(null, TWO, 3400);
+    expect(live.gone).toBe(true);
+    live.look(CARD, ONE, 3500);
+    expect(live.gone).toBe(true);
+    live.take(ONE);
+    expect(live.gone).toBe(false);
+  });
+
   it('si no se reconoce se hace la foto, también con pulso', () => {
     const live = new LiveCard();
     live.look(CARD, ONE, 0);

@@ -188,7 +188,7 @@ const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
       .seen {
         left: 8px;
         right: auto;
-        color: var(--hc-spark);
+        color: var(--hc-spark-from);
       }
       .notice.error {
         color: var(--mat-sys-error);
@@ -213,6 +213,8 @@ export class ScanCamera {
   readonly autoOpen = input(true);
   /** Lo que se dibuja encima también se ve en la otra pantalla. */
   readonly mark = input<CameraMark | null>(null);
+  /** Se pide confirmar cada carta: la otra pantalla pregunta por todas. */
+  readonly confirm = input(false);
   readonly opened = output<void>();
 
   readonly on = signal(false);
@@ -316,7 +318,7 @@ export class ScanCamera {
         const crop = this.crop();
         const v = this.video ?? video;
         const ratio = (crop.w * v.videoWidth) / (crop.h * v.videoHeight);
-        return { crop, ratio, mark: this.mark() };
+        return { crop, ratio, mark: this.mark(), confirm: this.confirm() };
       },
     };
   }

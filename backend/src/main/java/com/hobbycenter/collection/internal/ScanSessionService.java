@@ -97,9 +97,13 @@ class ScanSessionService {
 			@Schema(requiredMode = REQUIRED) boolean hasMore) {
 	}
 
-	/** @param item null si aún no se ha dicho cuál es @param nowCents lo que vale hoy, en euros */
+	/**
+	 * @param item null si aún no se ha dicho cuál es @param nowCents lo que vale hoy, en euros
+	 * @param pending sigue por revisar @param sure es esa misma impresión, no la más probable de varias iguales
+	 */
 	record ScanSessionCardView(@Schema(requiredMode = REQUIRED) UUID id, CollectionItemRef item,
 			@Schema(requiredMode = REQUIRED) int pack, String language, Long valueCents, Long nowCents,
+			@Schema(requiredMode = REQUIRED) boolean pending, @Schema(requiredMode = REQUIRED) boolean sure,
 			@Schema(requiredMode = REQUIRED) Instant createdAt) {
 	}
 
@@ -112,7 +116,8 @@ class ScanSessionService {
 			Instant lastAt, int cards, int packs, long valueCents, UUID best) {
 	}
 
-	private record CardRow(UUID id, UUID itemId, int pack, String language, Long valueCents, Instant createdAt) {
+	private record CardRow(UUID id, UUID itemId, int pack, String language, Long valueCents, Instant createdAt, boolean pending,
+			boolean sure) {
 	}
 
 	// --- Al escanear ----------------------------------------------------------------------
@@ -157,12 +162,12 @@ class ScanSessionService {
 			.param("max", MAX_CARDS)
 			.update();
 		if (added > 0) {
-			tell(userId, ref.id(), true);
+			tell(userId, ref.id(), true, null);
 		}
 	}
 
-	/** Era otra carta u otro idioma. */
-	void change(UUID userId, UUID scanId, UUID item, String language) {
+	/** Era otra carta u otro idioma. @param chosen la persona ha dicho cuál es */
+	void change(UUID userId, UUID scanId, UUID item, String language, boolean chosen) {
 		jdbc.sql("""
 				UPDATE scan_session_cards c
 				SET value_cents = CASE WHEN c.item_id IS DISTINCT FROM :item THEN :value ELSE c.value_cents END,
@@ -176,7 +181,17 @@ class ScanSessionService {
 			.param("language", language, java.sql.Types.CHAR)
 			.query(UUID.class)
 			.list()
-			.forEach(session -> tell(userId, session, false));
+			.forEach(session -> tell(userId, session, false, chosen ? scanId : null));
+	}
+
+	void reviewed(UUID userId, List<UUID> scanIds) {
+		if (!scanIds.isEmpty()) {
+			jdbc.sql("""
+					SELECT DISTINCT s.id FROM scan_sessions s JOIN scan_session_cards c ON c.session_id = s.id
+					WHERE s.user_id = :u AND c.id IN (:ids)
+					""").param("u", userId).param("ids", scanIds).query(UUID.class).list()
+				.forEach(session -> tell(userId, session, false, null));
+		}
 	}
 
 	/** Deshecha: no salió. Si era la única, la tanda tampoco queda. */
@@ -185,7 +200,7 @@ class ScanSessionService {
 				DELETE FROM scan_session_cards c USING scan_sessions s
 				WHERE s.id = c.session_id AND s.user_id = :u AND c.id = :id RETURNING c.session_id
 				""").param("id", scanId).param("u", userId).query(UUID.class).list().forEach(session -> {
-			tell(userId, session, false);
+			tell(userId, session, false, null);
 			jdbc.sql("""
 					DELETE FROM scan_sessions s WHERE s.id = :id AND s.name IS NULL AND s.cost_cents IS NULL
 					AND NOT EXISTS (SELECT 1 FROM scan_session_cards c WHERE c.session_id = s.id)
@@ -193,11 +208,12 @@ class ScanSessionService {
 		});
 	}
 
-	private void tell(UUID userId, UUID session, boolean added) {
+	private void tell(UUID userId, UUID session, boolean added, UUID chosen) {
 		jdbc.sql("SELECT hobby_id, section FROM scan_sessions WHERE id = :id")
 			.param("id", session)
 			.query((rs, n) -> new CardsScanned(userId, session,
-					rules.activeHobby(rs.getObject(1, UUID.class)).map(HobbySummary::slug).orElse(null), rs.getString(2), added))
+					rules.activeHobby(rs.getObject(1, UUID.class)).map(HobbySummary::slug).orElse(null), rs.getString(2), added,
+					chosen))
 			.optional()
 			.filter(e -> e.hobby() != null)
 			.ifPresent(events::publishEvent);
@@ -256,18 +272,19 @@ class ScanSessionService {
 	ScanSessionDetail get(UUID userId, UUID id) {
 		Row row = row(userId, id);
 		List<CardRow> rows = jdbc.sql("""
-				SELECT id, item_id, pack, language, value_cents, created_at FROM scan_session_cards
-				WHERE session_id = :id ORDER BY pack, created_at, id
+				SELECT c.id, c.item_id, c.pack, c.language, c.value_cents, c.created_at, p.id IS NOT NULL, coalesce(p.sure, true)
+				FROM scan_session_cards c LEFT JOIN card_scans p ON p.id = c.id
+				WHERE c.session_id = :id ORDER BY c.pack, c.created_at, c.id
 				""")
 			.param("id", id)
 			.query((rs, n) -> new CardRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3), rs.getString(4),
-					rs.getObject(5, Long.class), rs.getTimestamp(6).toInstant()))
+					rs.getObject(5, Long.class), rs.getTimestamp(6).toInstant(), rs.getBoolean(7), rs.getBoolean(8)))
 			.list();
 		Map<UUID, CollectionItemRef> cards = cards(rows.stream().map(CardRow::itemId).toList());
 		return new ScanSessionDetail(view(row, cards), rows.stream().map(r -> {
 			CollectionItemRef card = r.itemId() == null ? null : cards.get(r.itemId());
 			return new ScanSessionCardView(r.id(), card, r.pack(), r.language(), r.valueCents(),
-					card == null ? null : euros(card.market()), r.createdAt());
+					card == null ? null : euros(card.market()), r.pending(), r.sure(), r.createdAt());
 		}).toList());
 	}
 

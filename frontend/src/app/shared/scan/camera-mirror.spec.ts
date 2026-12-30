@@ -74,6 +74,23 @@ describe('CameraMirror (ADR-359)', () => {
     ]);
   });
 
+  it('lo que se miraba desde aquí mismo no es otra pantalla (ADR-377)', async () => {
+    vi.useFakeTimers();
+    answers = [];
+    mirror.watch(() => undefined)();
+    calls.length = 0;
+    let on = true;
+    const sending = mirror.send(() => on, frame);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(calls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(calls).toEqual(['GET']);
+    on = false;
+    await vi.advanceTimersByTimeAsync(5_000);
+    await sending;
+    vi.useRealTimers();
+  });
+
   it('si se dice que no, no vuelve a enviar', async () => {
     answers = [json(true), json(true), json(true), json(true)];
     const sending = mirror.send(() => true, frame);

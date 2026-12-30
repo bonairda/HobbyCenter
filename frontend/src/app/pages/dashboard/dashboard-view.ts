@@ -8,6 +8,7 @@ import {
   model,
   signal,
   untracked,
+  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -19,6 +20,7 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { PartChips } from '../../shared/part-chips';
+import { roomFor } from './room';
 import { SECTION, groupBySection } from './sections';
 import { WidgetGrid } from './widget-grid';
 
@@ -75,6 +77,7 @@ import { WidgetGrid } from './widget-grid';
               [widgets]="g.widgets"
               [data]="data()"
               [scope]="scope"
+              [room]="rooms()[$index] ?? 0"
             />
           }
         } @empty {
@@ -84,6 +87,9 @@ import { WidgetGrid } from './widget-grid';
     </ng-container>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .panel {
       display: grid;
       gap: 16px;
@@ -168,6 +174,22 @@ export class DashboardView {
   );
   protected readonly groups = computed(() => groupBySection(this.dashboard().widgets));
   protected readonly data = signal<Record<string, WidgetDataView>>({});
+
+  private readonly grids = viewChildren(WidgetGrid);
+  private readonly room = roomFor(computed(() => this.grids().map((g) => g.element)));
+  /** El alto que puede llenar cada sección, por su sitio en {@link groups} (ADR-375). */
+  protected readonly rooms = computed(() => {
+    const room = this.room();
+    const grids = this.grids();
+    const all = grids.reduce((sum, g) => sum + g.natural(), 0);
+    let next = 0;
+    return this.groups().map((g) => {
+      const grid = g.widgets.length ? grids[next++] : null;
+      if (!grid) return 0;
+      // Varias se reparten lo que sobra; si no caben, cada una mide lo suyo
+      return grids.length === 1 ? room : all && all <= room ? (room * grid.natural()) / all : 0;
+    });
+  });
 
   constructor() {
     effect(() => {

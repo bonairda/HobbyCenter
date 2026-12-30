@@ -4135,3 +4135,43 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Con la cámara apagada, el marco se queda con lo que se puede hacer: encenderla, elegir fotos o buscar a mano. Se quitan los dos textos que explicaban la pantalla.
 - **Descartado:** llenar todo el ancho con la imagen: el móvil la envía de pie, y cortaría la carta. Para verla más ancha están «Girar» y «Acercar».
 - **Consecuencias:** hay una sola `hc-camera-view` por pantalla, fuera de las partes que cambian al llegar una carta: si se volviera a crear, el navegador saldría de la pantalla completa.
+
+### ADR-375 · Los dashboards llenan justo la pantalla <a id="adr-375"></a>
+
+- **Contexto:** petición del propietario, con una captura de su ordenador: los bloques ya no dejaban huecos entre ellos ([ADR-373](#adr-373)), pero el dashboard acababa a media pantalla. Quiere que la llene justa.
+- **Decisión:**
+  - `roomFor` mide lo que queda de ventana, descontado lo que va encima y debajo, y `pack` reparte ese alto entre las filas. Si el contenido no cabe, todo sigue como antes y la página se desplaza.
+  - No crece todo por igual: `growOf` dice cuánto gana cada bloque con más alto. Las noticias y las portadas, mucho; una lista, algo; un «Nada por aquí todavía», nada.
+  - Si aun así sobra, letras e iconos van un 10, un 20 o un 30 % más grandes, lo más que quepa.
+  - Con el alto ya dado, las portadas se reparten en las filas con las que salen más grandes (`tileIn`), y no se estira un bloque cuyas portadas ya no pueden crecer.
+  - En el móvil, y con una sola columna, nada de esto: se baja como siempre.
+- **Descartado:** agrandar solo las noticias: sin ellas, el hueco seguiría ahí. Y estirar los bloques sin agrandar lo de dentro: el hueco pasaría a estar en cada uno.
+- **Consecuencias:** el mismo dashboard se ve distinto en cada pantalla, y cambia al estirar la ventana. `e2e/personalize.spec.ts` comprueba con tres tamaños que llega al final sin desplazarse ni cortar nada.
+
+### ADR-376 · Una carta repetida en un sobre es otra copia <a id="adr-376"></a>
+
+- **Contexto:** el propietario avisó de que, abriendo sobres, una carta repetida se leía pero no se sumaba. La lectura automática no añade dos veces seguidas la misma, para no contar una que se ha quedado delante ([ADR-215](#adr-215)): la dejaba como «repetida», a la espera de un toque en «+1».
+- **Decisión:** abriendo sobres, si la carta se ha retirado y vuelve a salir la misma, es otra copia y se añade sola. Retirada quiere decir 0,6 s sin verse una carta bien puesta ni nada parecido a ella: un reflejo o perder los bordes un momento no cuentan.
+  - Fuera de los sobres sigue igual, con «+1». Ese botón sale ahora también encima de la cámara, junto al número de copias.
+- **Consecuencias:** poner la copia justo encima, sin que se vea la mesa entre las dos, no se distingue de no haberla movido. Para eso está «+1».
+
+### ADR-377 · Con el ordenador delante, la carta se elige en él <a id="adr-377"></a>
+
+- **Contexto:** petición del propietario: si la cámara se está viendo en el navegador, la pregunta de qué carta es debe salir solo allí, y no en el móvil.
+- **Decisión:**
+  - Mientras otra pantalla mira (`CameraMirror.watched`), el móvil no abre ninguna ventana y sigue escaneando. Una dudosa dice «Elígela en el ordenador».
+  - En el ordenador, `hc-card-choice` pregunta por la que más lleva esperando, sin tapar la cámara: en Escanear, en «En directo» y a pantalla completa, con su buscador. Pregunta por las dudosas, y por todas si el móvil tiene puesto «Confirmar cada carta».
+  - El aviso del servidor lleva qué carta se acaba de decir cuál es (`chosen`). El móvil la da por buena en cuanto acaba de leer su idioma. Lo que se deja para luego queda en «Revisar».
+  - Si se cierra el ordenador, el móvil solo pregunta por la última: la que se tiene delante.
+- **Descartado:** preguntar en los dos y quedarse con la primera respuesta: la ventana del móvil para la cámara, que es lo que se quería evitar.
+- **Consecuencias:** una pestaña que miraba la cámara del móvil y enciende la suya no cuenta como otra pantalla, aunque el servidor tarde unos segundos en olvidarla.
+
+### ADR-378 · La pantalla completa toma los colores de la carta <a id="adr-378"></a>
+
+- **Contexto:** petición del propietario: a pantalla completa seguía viéndose mucho negro. La luz de los lados se copiaba del vídeo ([ADR-374](#adr-374)), y una mesa oscura daba una luz oscura.
+- **Decisión:**
+  - El fondo son los colores de la última carta, tomados de su portada, sobre los del hobby: no depende de lo que enfoque la cámara. Va detrás de todo, también de la fila de cartas.
+  - A la izquierda, la última carta en grande con su precio. A la derecha, lo que hay que elegir o, si no hay nada, cómo va la tanda: el sobre, cuántas cartas, cuánto suman y la que más vale (`hc-scan-board`).
+  - Siempre en oscuro, con cualquier tema: encima van colores vivos.
+  - Si hay algo que elegir, tiene sitio reservado aunque la cámara vaya a lo ancho.
+- **Descartado:** el lienzo que copiaba el vídeo cada 0,4 s: sobra.

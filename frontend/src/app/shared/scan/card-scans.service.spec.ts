@@ -6,10 +6,12 @@ import { addCardScan } from '../../api/fn/card-scans-controller/add-card-scan';
 import { changeCardScans } from '../../api/fn/card-scans-controller/change-card-scans';
 import { reviewCardScans } from '../../api/fn/card-scans-controller/review-card-scans';
 import { undoCardScan } from '../../api/fn/card-scans-controller/undo-card-scan';
+import { getScanSession } from '../../api/fn/scan-sessions-controller/get-scan-session';
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { ScanTextView } from '../../api/models/scan-text-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { CardReader } from './card-reader';
 import { CardScans, MAX_WAITING, ScanOptions, readSummary } from './card-scans.service';
 import { Shot } from './card-shot';
@@ -211,6 +213,32 @@ describe('CardScans (ADR-215)', () => {
     read();
     await vi.waitFor(() => expect(api.callsTo(reviewCardScans)).toEqual([{ body: { ids: [id] } }]));
     expect(scans.entries()[0].language).toBe('EN');
+  });
+
+  it('elegida en el ordenador, aquí se da por buena (ADR-377)', async () => {
+    answers['a'] = { items: [card('a'), card('b')] };
+    answers['25/198'] = { items: [card('a'), card('b')] };
+    scans.push(shot(), options);
+    await done();
+    const { id } = scans.entries()[0];
+    expect(states()).toEqual(['choose:']);
+    api.on(getScanSession, () => ({ cards: [{ id, item: card('b') }] }));
+    const news = TestBed.inject(NotificationService).scans;
+    const chosen = { session: 's', hobby: 'tcg', section: 'POKEMON', added: false, chosen: id };
+    news.set(chosen);
+    TestBed.tick();
+    await vi.waitFor(() => expect(states()).toEqual(['added:b']));
+    expect(scans.entries()[0].confirmed).toBe(true);
+    await vi.waitFor(() => expect(api.callsTo(reviewCardScans)).toEqual([{ body: { ids: [id] } }]));
+
+    // Lo que se elige aquí no hay que ir a buscarlo
+    scans.push(shot(), options);
+    await done();
+    const second = scans.entries()[0];
+    await scans.choose(second.id, card('a'));
+    news.set({ ...chosen, chosen: second.id });
+    TestBed.tick();
+    expect(api.callsTo(getScanSession)).toHaveLength(1);
   });
 
   it('con demasiadas esperando no guarda más fotos', async () => {

@@ -32,7 +32,7 @@ import { Dialogs } from '../../shared/dialogs';
 import { money } from '../../shared/money';
 import { CardCamera, TakeCard } from '../../shared/scan/card-camera';
 import { CardScans, ScanEntry, TradeSide } from '../../shared/scan/card-scans.service';
-import { openCardSearch } from '../scan/card-result';
+import { openCardSearch } from '../../shared/scan/card-result';
 import { openFairMine } from './fair-mine';
 import { emptyDraft, keepDraft, lineOf, restoreDraft } from './fair-draft';
 import { cents, today } from './day';

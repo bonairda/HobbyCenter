@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -19,6 +19,7 @@ export function lastCard(cards: ScanSessionCardView[] = []): ScanSessionCardView
 /** La última carta leída, en grande. */
 @Component({
   selector: 'hc-last-card',
+  host: { '[class.hero]': 'hero()' },
   imports: [TranslocoDirective],
   template: `
     <section class="last" aria-live="polite" *transloco="let t">
@@ -82,6 +83,37 @@ export function lastCard(cards: ScanSessionCardView[] = []): ScanSessionCardView
     b {
       font: var(--mat-sys-title-large);
     }
+    /* A pantalla completa, tan alta como deje el sitio */
+    :host(.hero) {
+      .last {
+        flex-direction: column;
+        gap: 14px;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        text-align: center;
+      }
+      img {
+        width: min(100%, 62cqh * 63 / 88);
+        filter: drop-shadow(0 18px 36px rgb(0 0 0 / 55%));
+      }
+      div {
+        align-items: center;
+      }
+      strong {
+        color: #fff;
+      }
+      span {
+        color: rgb(255 255 255 / 78%);
+      }
+      b {
+        margin-top: 4px;
+        padding: 4px 18px;
+        border-radius: var(--hc-control-radius);
+        background: var(--hc-spark);
+        color: var(--mat-sys-on-primary);
+      }
+    }
     @container (max-width: 359.98px) {
       .last {
         flex-direction: column;
@@ -100,6 +132,7 @@ export function lastCard(cards: ScanSessionCardView[] = []): ScanSessionCardView
 export class LastCard {
   private readonly lang = inject(LanguageService).current;
   readonly card = input.required<ScanSessionCardView | null>();
+  readonly hero = input(false, { transform: booleanAttribute });
 
   protected euros(cents: number): string {
     return money(cents, 'EUR', this.lang());
@@ -115,7 +148,8 @@ export class LastCard {
   imports: [MatIconModule, RouterLink, SmallImage, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
-      @if (detail(); as d) {
+      <!-- A pantalla completa ya se dice al lado de la cámara -->
+      @if (!bare() && detail(); as d) {
         <p class="sum" aria-live="polite">
           @if (d.session.opening) {
             <span>{{ t('scan.packs.pack', { n: d.session.packs }) }}</span>
@@ -252,6 +286,7 @@ export class LiveCards {
   private readonly lang = inject(LanguageService).current;
   readonly hobby = input.required<string>();
   readonly detail = input.required<ScanSessionDetail | null>();
+  readonly bare = input(false, { transform: booleanAttribute });
 
   protected readonly cards = computed(() => [...(this.detail()?.cards ?? [])].reverse());
   protected readonly value = computed(() =>

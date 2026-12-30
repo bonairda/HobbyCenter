@@ -47,6 +47,8 @@ test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page,
   // Con el nombre largo cabe todo en la barra, y el nombre se lee
   for (const width of [320, 412, 768, 900, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
+    // El menú lateral se abre o se cierra con el ancho
+    await page.waitForTimeout(500);
     const out = () =>
       page.locator('.shell__toolbar').evaluate((bar) => {
         const right = bar.getBoundingClientRect().right;

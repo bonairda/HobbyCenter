@@ -374,10 +374,12 @@ import { Loading } from '../../shared/loading';
     </ng-container>
   `,
   styles: `
-    .activity {
+    ul {
       list-style: none;
-      padding: 0;
       margin: 0;
+      padding: 0;
+    }
+    .activity {
       display: grid;
       li {
         align-content: center;
@@ -438,6 +440,8 @@ import { Loading } from '../../shared/loading';
       text-decoration: none;
       strong {
         font: var(--mat-sys-headline-small);
+        font-size: calc(1.5rem * var(--hc-grow, 1));
+        line-height: 1.25;
         white-space: nowrap;
       }
       /* Sin gráfica, el importe es lo que hay que ver */
@@ -448,6 +452,8 @@ import { Loading } from '../../shared/loading';
         strong {
           flex: 1 0 100%;
           font: var(--mat-sys-display-small);
+          font-size: min(2.25rem * var(--hc-grow, 1), 12cqi);
+          line-height: 1.25;
           letter-spacing: -0.02em;
         }
       }
@@ -455,9 +461,7 @@ import { Loading } from '../../shared/loading';
     .goals {
       align-content: space-evenly;
       display: grid;
-      list-style: none;
-      padding: 0;
-      margin: 0 0 8px;
+      margin-bottom: 8px;
       li {
         display: grid;
         grid-template-columns: 1fr auto;
@@ -473,9 +477,6 @@ import { Loading } from '../../shared/loading';
       font-variant-numeric: tabular-nums;
     }
     .badges {
-      list-style: none;
-      margin: 0;
-      padding: 0;
       display: grid;
       grid-template-columns: repeat(var(--hc-cols, auto-fill), minmax(72px, 1fr));
       align-content: space-evenly;
@@ -536,7 +537,8 @@ import { Loading } from '../../shared/loading';
       strong {
         font: var(--mat-sys-headline-small);
         /* Un importe se encoge hasta caber: nunca se parte (ADR-370) */
-        font-size: min(1.5rem, calc(100cqi / (var(--len, 1) * 0.6)));
+        font-size: min(1.5rem * var(--hc-grow, 1), calc(100cqi / (var(--len, 1) * 0.6)));
+        line-height: 1.25;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
@@ -545,16 +547,18 @@ import { Loading } from '../../shared/loading';
         color: var(--mat-sys-on-surface-variant);
       }
     }
-    /* Cuatro, dos y dos: no tres y uno */
+    /* Filas llenas: cuatro, dos y dos; cinco o seis, de tres en tres */
     @container (max-width: 480px) {
       .stats:has(> :nth-child(4):last-child) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
+    @container (min-width: 440px) and (max-width: 683.98px) {
+      .stats:has(> :is(:nth-child(5), :nth-child(6)):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
     .items {
-      list-style: none;
-      margin: 0;
-      padding: 0;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
       gap: 6px 12px;
@@ -606,13 +610,12 @@ import { Loading } from '../../shared/loading';
     }
     /* Noticias (ADR-363): el titular, entero, sobre su foto */
     .press {
+      display: flex;
+      flex-direction: column;
       ul {
         display: grid;
         grid-auto-rows: minmax(min-content, 1fr);
         gap: 8px;
-        list-style: none;
-        margin: 0;
-        padding: 0;
       }
       li {
         display: grid;
@@ -732,6 +735,7 @@ import { Loading } from '../../shared/loading';
       --each: calc((100% - (var(--hc-cols, 5) - 1) * 12px) / var(--hc-cols, 5) - 0.1px);
       display: flex;
       flex-wrap: wrap;
+      align-content: space-evenly;
       gap: 12px;
       li {
         position: relative;
@@ -748,23 +752,25 @@ import { Loading } from '../../shared/loading';
       }
       img,
       .cover {
-        flex: 1 0 var(--hc-cover, 150px);
+        flex: none;
         width: 100%;
-        height: 0;
-        min-height: 0;
-        background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 70%, transparent);
+        height: var(--hc-cover, 150px);
+      }
+      img {
+        background: none;
       }
       .title {
         flex: none;
         font: var(--mat-sys-label-large);
+        text-align: center;
       }
       .meta {
         display: flex;
         align-items: center;
         gap: 6px;
       }
-      /* Una sola: la portada a un lado y lo que es al otro */
-      > li:only-child a {
+      /* Una sola: la portada a un lado y lo que es al otro; con mucho alto, debajo */
+      :host-context(.fit:not(.tall)) & > li:only-child a {
         flex-direction: row;
         align-items: center;
         gap: 16px;
@@ -774,12 +780,13 @@ import { Loading } from '../../shared/loading';
           width: auto;
           height: auto;
           min-height: var(--hc-cover, 150px);
-          max-height: 220px;
+          max-width: 50%;
           aspect-ratio: 5 / 7;
         }
         .title {
           flex: 1;
           font: var(--mat-sys-title-medium);
+          text-align: start;
           white-space: normal;
         }
       }
@@ -791,6 +798,17 @@ import { Loading } from '../../shared/loading';
         background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
       }
     }
+    .bar {
+      overflow: hidden;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-surface-container-highest);
+      span {
+        display: block;
+        height: 100%;
+        min-width: 2px;
+        background: var(--hc-accent, var(--mat-sys-primary));
+      }
+    }
     .meta .bar {
       display: none;
     }
@@ -798,21 +816,10 @@ import { Loading } from '../../shared/loading';
       flex: 1;
       display: block;
       height: 5px;
-      border-radius: var(--hc-radius-sm);
-      background: var(--mat-sys-surface-container-highest);
-      overflow: hidden;
-      span {
-        display: block;
-        height: 100%;
-        background: var(--hc-accent, var(--mat-sys-primary));
-      }
     }
     .bars {
-      list-style: none;
-      margin: 0;
-      padding: 0;
       display: grid;
-      align-content: space-evenly;
+      grid-auto-rows: 1fr;
       gap: 8px;
       li {
         display: grid;
@@ -826,16 +833,7 @@ import { Loading } from '../../shared/loading';
         white-space: nowrap;
       }
       .bar {
-        height: 10px;
-        border-radius: var(--hc-radius-sm);
-        background: var(--mat-sys-surface-container-highest);
-        overflow: hidden;
-        span {
-          display: block;
-          height: 100%;
-          min-width: 2px;
-          background: var(--hc-accent, var(--mat-sys-primary));
-        }
+        height: min(10px * var(--hc-grow, 1) * var(--hc-grow, 1), 20px);
       }
       .count {
         text-align: right;

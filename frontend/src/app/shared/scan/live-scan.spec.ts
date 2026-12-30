@@ -62,7 +62,13 @@ describe('LiveScan', () => {
   });
 
   it('la última es la que se leyó más tarde, aunque sea de otro sobre', () => {
-    const card = (id: string, createdAt: string) => ({ id, createdAt, pack: 1 });
+    const card = (id: string, createdAt: string) => ({
+      id,
+      createdAt,
+      pack: 1,
+      pending: false,
+      sure: true,
+    });
     expect(lastCard([card('x', '2026-01-02'), card('y', '2026-01-03')])?.id).toBe('y');
     expect(lastCard([])).toBeNull();
   });

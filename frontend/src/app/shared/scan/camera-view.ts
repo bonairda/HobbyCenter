@@ -1,48 +1,49 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { FullscreenOverlayContainer, OverlayContainer } from '@angular/cdk/overlay';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import {
-  Component,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ScanSessionDetail } from '../../api/models/scan-session-detail';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ImageViewerService } from '../image-viewer';
+import { SmallImage } from '../small-image';
 import { CameraLook, LINES, ZOOMS } from './camera-look';
-import { CameraMirror, CameraPicture } from './camera-mirror';
+import { asksAll, CameraMirror, CameraPicture } from './camera-mirror';
+import { CardChoice } from './card-choice';
 import { LENS } from './lens';
 import { LastCard, LiveCards, lastCard } from './live-cards';
+import { ScanBoard } from './scan-board';
 
 /** Una cámara con luz da 30. */
 const DARK_FPS = 20;
-/** Cada cuánto cambia la luz que rodea la cámara a pantalla completa. */
-const GLOW_MS = 400;
 
 /**
  * La cámara de otro dispositivo: en vídeo o, si no se pueden conectar, imagen a imagen (ADR-362, ADR-364).
  * Debajo, cómo se quiere ver aquí: tamaño, girada, invertida, de cerca, con cuánta resolución o a pantalla
- * completa (ADR-371). A pantalla completa, la cámara ocupa casi todo y debajo van saliendo las cartas
- * (ADR-374).
+ * completa (ADR-371). A pantalla completa la rodea la luz de la última carta, con ella a un lado, lo que se
+ * lleva o lo que hay que elegir al otro, y debajo todas (ADR-374, ADR-378).
  */
 @Component({
   selector: 'hc-camera-view',
-  // A pantalla completa, sus menús salen dentro; si no, quedarían detrás
-  providers: [{ provide: OverlayContainer, useClass: FullscreenOverlayContainer }],
+  // A pantalla completa, sus menús y ventanas salen dentro; si no, quedarían detrás
+  providers: [
+    { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
+    Dialog,
+    MatDialog,
+    ImageViewerService,
+  ],
   host: {
     '[style.width.px]': 'look.width()',
     '[class.full]': 'full()',
     '(fullscreenchange)': 'full.set(isFull())',
   },
   imports: [
+    CardChoice,
     DecimalPipe,
     LastCard,
     LiveCards,
@@ -51,6 +52,8 @@ const GLOW_MS = 400;
     MatMenuModule,
     NgTemplateOutlet,
     RouterLink,
+    ScanBoard,
+    SmallImage,
     TranslocoDirective,
   ],
   template: `
@@ -97,10 +100,17 @@ const GLOW_MS = 400;
         }
       </ng-template>
 
-      <div class="stage">
+      @if (full()) {
+        <!-- En vez de barras negras, los colores de la última carta -->
+        <div class="aura" aria-hidden="true">
+          @for (url of auras(); track url) {
+            <img [src]="url | smallImage" alt="" />
+          }
+        </div>
+      }
+      <div class="stage" [class.asking]="asking()">
         @if (full()) {
-          <canvas #glow width="12" height="8" aria-hidden="true"></canvas>
-          <div class="side"><hc-last-card [card]="last()" /></div>
+          <div class="side"><hc-last-card hero [card]="last()" /></div>
         }
         @if (!view()) {
           <div class="lost" role="status">
@@ -210,11 +220,19 @@ const GLOW_MS = 400;
             } @else if (view() && mirror.slow()) {
               <p>{{ t('scan.live.slow') }}</p>
             }
+            @if (full()) {
+              <div class="board">
+                <hc-card-choice [hobby]="hobby()" [scan]="scan()" [all]="all()" />
+                @if (!asking()) {
+                  <hc-scan-board [scan]="scan()" />
+                }
+              </div>
+            }
           </div>
         }
       </div>
       @if (full()) {
-        <hc-live-cards [hobby]="hobby()" [detail]="scan()" />
+        <hc-live-cards bare [hobby]="hobby()" [detail]="scan()" />
       }
       <mat-menu #zoom="matMenu">
         @for (z of zooms; track z) {
@@ -358,34 +376,46 @@ const GLOW_MS = 400;
         grid-template-rows: minmax(0, 1fr) auto;
         width: 100vw !important;
         height: 100vh;
-        background: var(--mat-sys-surface-container-lowest);
-        color: var(--mat-sys-on-surface);
+        /* Con cualquier tema: encima van colores vivos */
+        color-scheme: dark;
+        background: #0b0d16;
+        color: #fff;
+        --light: var(--hc-hobby, var(--mat-sys-primary));
+        .aura {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          background:
+            radial-gradient(
+              70% 90% at 0 0,
+              color-mix(in srgb, var(--light) 75%, transparent),
+              transparent
+            ),
+            radial-gradient(
+              70% 90% at 100% 100%,
+              color-mix(in srgb, var(--hc-spark-to) 65%, transparent),
+              transparent
+            ),
+            color-mix(in srgb, var(--light) 30%, #0b0d16);
+          img {
+            position: absolute;
+            inset: -12%;
+            width: 124%;
+            height: 124%;
+            object-fit: cover;
+            filter: blur(60px) saturate(1.7) brightness(0.72);
+            animation: aura 0.9s ease-out;
+          }
+        }
         .stage {
           position: relative;
           container-type: size;
           display: grid;
           grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
           align-items: center;
-          gap: 20px;
-          padding: 14px 20px;
+          gap: 24px;
+          padding: 18px 24px;
           overflow: hidden;
-          background: radial-gradient(
-            80% 80% at 50% 0,
-            color-mix(in srgb, var(--hc-hobby, var(--mat-sys-primary)) 24%, transparent),
-            transparent
-          );
-          > :not(canvas) {
-            position: relative;
-          }
-        }
-        /* En vez de barras negras, la luz de lo que se está viendo */
-        canvas {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          opacity: 0.38;
-          mask: linear-gradient(#000, transparent);
         }
         .film,
         .lost {
@@ -394,39 +424,69 @@ const GLOW_MS = 400;
           max-width: none;
           max-height: none;
         }
-        .side {
+        /* Aunque la cámara vaya a lo ancho, siempre se ve qué hay que elegir */
+        .asking {
+          grid-template-columns: minmax(0, 1fr) auto minmax(300px, 1fr);
+          .film {
+            width: min(100cqw - 360px, 100cqh * var(--ratio, 0.75));
+          }
+        }
+        .side,
+        .tools {
           container-type: inline-size;
         }
-        hc-last-card {
-          max-width: 300px;
-          margin-inline: auto;
-        }
         .tools {
-          display: grid;
-          justify-items: end;
+          align-self: stretch;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          min-height: 0;
           p {
-            max-width: 240px;
-            text-align: end;
+            color: rgb(255 255 255 / 80%);
+            text-align: center;
           }
+        }
+        .board {
+          --most: 100%;
+          flex: 1;
+          align-self: stretch;
+          display: grid;
+          align-content: center;
+          justify-items: center;
+          min-height: 0;
+          margin-top: 12px;
+        }
+        hc-card-choice {
+          width: 100%;
+          max-width: 640px;
+          height: 100%;
+          min-height: 0;
         }
         .controls {
           position: static;
-          flex-direction: column;
+          justify-content: center;
           margin: 0;
         }
         hc-live-cards {
-          --cover: clamp(80px, 12vh, 132px);
+          --cover: clamp(84px, 13vh, 150px);
+          position: relative;
           box-sizing: border-box;
-          max-height: calc(var(--cover) + 104px);
-          padding: 12px 20px 14px;
+          max-height: calc(var(--cover) + 72px);
+          padding: 12px 24px 14px;
           overflow: hidden auto;
           border-top: 2px solid;
           border-image: var(--hc-spark) 1;
-          background: var(--mat-sys-surface-container);
+          background: rgb(8 10 18 / 45%);
+        }
+      }
+      @keyframes aura {
+        from {
+          opacity: 0;
         }
       }
       @container (max-width: 199.98px) {
-        hc-last-card {
+        hc-last-card,
+        .board {
           display: none;
         }
       }
@@ -447,7 +507,8 @@ const GLOW_MS = 400;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .hit {
+        .hit,
+        .aura img {
           animation: none;
         }
       }
@@ -467,6 +528,14 @@ export class CameraView {
   /** Lo que se está escaneando con ella. */
   readonly scan = input<ScanSessionDetail | null>(null);
   protected readonly last = computed(() => lastCard(this.scan()?.cards));
+  protected readonly all = computed(() => asksAll(this.view()));
+  private readonly choice = viewChild(CardChoice);
+  protected readonly asking = computed(() => !!this.choice()?.asking());
+  /** La anterior sigue debajo mientras aparece la nueva: sin ella, cada carta daría un parpadeo. */
+  protected readonly auras = computed(() => {
+    const covers = (this.scan()?.cards ?? []).flatMap((c) => c.item?.coverUrl ?? []);
+    return [...new Set(covers.reverse())].slice(0, 2).reverse();
+  });
   protected readonly zooms = ZOOMS;
   protected readonly lines = LINES;
 
@@ -508,24 +577,7 @@ export class CameraView {
     if (img.naturalHeight) this.loose.set(img.naturalWidth / img.naturalHeight);
   }
 
-  private readonly glow = viewChild<ElementRef<HTMLCanvasElement>>('glow');
-
-  constructor() {
-    effect((stop) => {
-      const canvas = this.glow()?.nativeElement;
-      if (!canvas) return;
-      // Doce por ocho puntos estirados: es luz, no imagen, y no le quita fluidez al vídeo
-      const paint = () => {
-        const seen = this.host.querySelector<HTMLVideoElement | HTMLImageElement>('.camera');
-        if (seen) canvas.getContext('2d')?.drawImage(seen, 0, 0, canvas.width, canvas.height);
-      };
-      paint();
-      const timer = setInterval(paint, GLOW_MS);
-      stop(() => clearInterval(timer));
-    });
-  }
-
-  protected readonly full = signal(false);
+  readonly full = signal(false);
   protected isFull(): boolean {
     return document.fullscreenElement === this.host;
   }

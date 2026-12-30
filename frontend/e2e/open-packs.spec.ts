@@ -65,6 +65,75 @@ test('abrir sobres: lee sola, se ve en la otra pantalla y queda en el historial 
   await other.close();
 });
 
+test('la misma carta dos veces en un sobre son dos copias (ADR-376)', async ({ page, request }) => {
+  await fakeCamera(page, 'Carta MAGIC E2E', CARD, true);
+  await login(page, await registerVerified(request));
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  await page.getByRole('button', { name: 'Abrir sobres' }).click();
+  const total = page.locator('.opening');
+  await expect(total).toContainText('1 carta', { timeout: 45_000 });
+  // Quieta delante, es la misma
+  await page.waitForTimeout(2500);
+  await expect(total).toContainText('1 carta');
+  await page.evaluate(() => Object.assign(window, { noCard: true }));
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => Object.assign(window, { noCard: false }));
+  await expect(total).toContainText('2 cartas', { timeout: 30_000 });
+});
+
+test('con el ordenador delante, la carta se elige en él y no en el móvil (ADR-377)', async ({
+  page,
+  request,
+  browser,
+}) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  // Sin service worker: se quedaría con la respuesta de verdad
+  const other = await browser.newContext({
+    ...devices['Pixel 7'],
+    locale: 'es-ES',
+    serviceWorkers: 'block',
+  });
+  const phone = await other.newPage();
+  // Las que se parecen, sin saber cuál es
+  await phone.route('**/items/scan/text', async (route) => {
+    const response = await route.fetch();
+    const unsure = { exactItemId: null, seen: false, nameFound: false, sameArt: false };
+    await route.fulfill({ response, json: { ...(await response.json()), ...unsure } });
+  });
+  await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
+  await login(phone, account);
+  await phone.goto('/h/tcg/scan?section=MAGIC');
+  await expect(page.locator('video.camera')).toBeVisible({ timeout: 25_000 });
+  await phone.getByRole('button', { name: 'Abrir sobres' }).click();
+  const choice = page.locator('hc-card-choice');
+  await expect(choice.getByRole('heading')).toHaveText('¿Cuál es la tuya?', { timeout: 45_000 });
+  await expect(choice.getByRole('heading')).toBeInViewport();
+  await expect(phone.getByText('Elígela en el ordenador')).toBeVisible();
+  await expect(phone.getByRole('dialog')).toHaveCount(0);
+
+  // También a pantalla completa, con su buscador
+  await page.getByRole('button', { name: 'Pantalla completa' }).click();
+  const full = page.locator('.full hc-card-choice');
+  await expect(full).toBeVisible();
+  await expect(page.locator('hc-card-choice section')).toHaveCount(1);
+  await full.getByRole('button', { name: 'Buscar' }).click();
+  await page.locator('.full').getByRole('button', { name: 'Cerrar', exact: true }).click();
+  const reviewed = phone.waitForResponse((r) => r.url().endsWith('/me/scans/reviewed') && r.ok());
+  await full.locator('hc-card-options .card').first().click();
+  await expect(full.locator('section')).toHaveCount(0);
+  await expect(page.locator('.full hc-scan-board')).toContainText('Cartas');
+  // El móvil se entera
+  await reviewed;
+  await expect(phone.getByText('Elígela en el ordenador')).toHaveCount(0);
+  await expect(phone.getByRole('dialog')).toHaveCount(0);
+  await page.evaluate(() => document.exitFullscreen());
+  await page.goto('/h/tcg/scan/review?section=MAGIC');
+  await expect(page.getByText('No queda ninguna carta por revisar')).toBeVisible();
+  await other.close();
+});
+
 test('escaneando con otro dispositivo se ofrece verlo aquí', async ({ page, request, browser }) => {
   const account = await registerVerified(request);
   await login(page, account);

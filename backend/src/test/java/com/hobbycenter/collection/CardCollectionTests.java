@@ -130,6 +130,8 @@ class CardCollectionTests {
 		assertThat(send(ana, "GET", "/me/scan-sessions/" + doubt, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.cards").asArray().hasSize(1);
 			assertThat(json).extractingPath("$.cards[0].item").isNull();
+			assertThat(json).extractingPath("$.cards[0].pending").isEqualTo(true);
+			assertThat(json).extractingPath("$.cards[0].sure").isEqualTo(false);
 		});
 		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(false);
 		send(ana, "POST", "/me/scans/reviewed", "{\"ids\":[\"%s\"]}".formatted(doubt));
@@ -139,6 +141,12 @@ class CardCollectionTests {
 		assertThat(send(ana, "PATCH", "/me/scans", "{\"ids\":[\"%s\"],\"itemId\":\"%s\",\"language\":\"JA\"}".formatted(doubt, b)))
 			.bodyJson().extractingPath("$[0].copies").isEqualTo(1);
 		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.languages.JA").isEqualTo(1);
+		// Elegida, ya no hay que preguntar por ella (ADR-377)
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + doubt, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.cards[0].item.id").isEqualTo(b.toString());
+			assertThat(json).extractingPath("$.cards[0].sure").isEqualTo(true);
+			assertThat(json).extractingPath("$.cards[0].pending").isEqualTo(true);
+		});
 
 		// El idioma se corrige solo en las copias escaneadas
 		send(ana, "PATCH", "/me/scans", "{\"ids\":[\"%s\",\"%s\"],\"language\":\"EN\"}".formatted(first, second));
@@ -177,6 +185,15 @@ class CardCollectionTests {
 			t.join();
 		}
 		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.quantity").isEqualTo(4);
+
+		// Dada por buena, la tanda lo sabe: en otra pantalla ya no se pregunta por ella (ADR-377)
+		UUID last = UUID.randomUUID();
+		send(ana, "POST", "/me/scans", "{\"id\":\"%s\",\"itemId\":\"%s\",\"alternatives\":[],\"sure\":false,\"session\":{\"id\":\"%s\"}}"
+			.formatted(last, b, last));
+		String card = "$.cards[0].pending";
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + last, null)).bodyJson().extractingPath(card).isEqualTo(true);
+		send(ana, "POST", "/me/scans/reviewed", "{\"ids\":[\"%s\"]}".formatted(last));
+		assertThat(send(ana, "GET", "/me/scan-sessions/" + last, null)).bodyJson().extractingPath(card).isEqualTo(false);
 	}
 
 	@Test
