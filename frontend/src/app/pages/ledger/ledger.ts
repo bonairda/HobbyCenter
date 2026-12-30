@@ -27,13 +27,15 @@ import { keepSignals } from '../../core/navigation/back.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { Dialogs } from '../../shared/dialogs';
 import { money } from '../../shared/money';
-import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { GENERAL, HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { onPhone } from '../../shared/screen';
 import { MoneyDelta } from '../../shared/money-delta';
-import { periodLabel, periodShort } from '../../shared/money-period';
+import { MoneyMove } from '../../shared/money-move';
+import { LedgerMonths } from './ledger-months';
+import { LedgerMoves } from './ledger-moves';
 import { LedgerNav } from './ledger-nav';
 import { LedgerReport } from './ledger-report';
+import { LedgerWorth } from './ledger-worth';
 import { DealTag, percentOf } from './deal';
 import { openLedgerDialog } from './ledger-dialog';
 import { openLinkDialog } from './link-dialog';
@@ -66,10 +68,13 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
     MatInputModule,
     MatMenuModule,
     Loading,
+    LedgerMonths,
+    LedgerMoves,
     LedgerNav,
     LedgerReport,
-    MoneyChart,
+    LedgerWorth,
     MoneyDelta,
+    MoneyMove,
     RouterLink,
     TranslocoDirective,
   ],
@@ -244,13 +249,28 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
               }
             </div>
             @if (s.won + s.lost > 0) {
-              <div class="tile">
+              <div class="tile hits" [style.--part.%]="(s.won * 100) / (s.won + s.lost)">
                 <span>{{ t('ledger.hits') }}</span>
                 <strong>{{ percent(s.won, s.won + s.lost) }}</strong>
                 <small>{{ t('ledger.hitsHint', { won: s.won, lost: s.lost }) }}</small>
               </div>
             }
           </section>
+
+          <div class="two">
+            @if (book(); as b) {
+              @if (s.openValuedCostCents) {
+                <hc-ledger-worth
+                  [store]="b"
+                  [stats]="s"
+                  [hobby]="filter.hobby() ?? undefined"
+                  [version]="version()"
+                />
+              }
+            }
+            <hc-ledger-months [stats]="s" />
+          </div>
+          <hc-ledger-moves [stats]="s" />
 
           @if (book(); as b) {
             <hc-ledger-report
@@ -259,65 +279,6 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
               [currency]="s.currency"
               [version]="version()"
             />
-          }
-
-          <section class="panel">
-            <h2>{{ t('ledger.byMonth') }}</h2>
-            @if (s.soldUnits) {
-              <hc-money-chart signed [points]="points()" [currency]="s.currency" />
-            } @else {
-              <p class="muted">{{ t('ledger.noSales') }}</p>
-            }
-            <details>
-              <summary>{{ t('money.table') }}</summary>
-              <div
-                class="table-wrap"
-                tabindex="0"
-                role="region"
-                [attr.aria-label]="t('money.table')"
-              >
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{{ t('money.periods.MONTH') }}</th>
-                      <th>{{ t('ledger.spent') }}</th>
-                      <th>{{ t('ledger.income') }}</th>
-                      <th>{{ t('ledger.profit') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (m of s.months; track m.start) {
-                      <tr>
-                        <td>{{ month(m.start) }}</td>
-                        <td>{{ fmt(m.spentCents) }}</td>
-                        <td>{{ fmt(m.incomeCents) }}</td>
-                        <td>{{ signed(m.profitCents) }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          </section>
-
-          @if (s.best.length || s.worst.length) {
-            <div class="two">
-              @for (r of rankings(); track r.key) {
-                <section class="panel">
-                  <h2>{{ t('ledger.' + r.key) }}</h2>
-                  <ul class="rank">
-                    @for (l of r.lots; track l.id) {
-                      <li>
-                        <span class="name">{{ l.title }}</span>
-                        <strong [class.up]="l.profitCents! > 0" [class.down]="l.profitCents! < 0">{{
-                          signed(l.profitCents!)
-                        }}</strong>
-                      </li>
-                    }
-                  </ul>
-                </section>
-              }
-            </div>
           }
 
           <div class="filters">
@@ -406,30 +367,13 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
                   } @else {
                     <hc-deal-tag kind="bought" [percent]="percentOf(l.buyCents, l.buyValueCents)" />
                   }
-                  @if (l.profitCents !== undefined && l.profitCents !== null) {
-                    <strong [class.up]="l.profitCents > 0" [class.down]="l.profitCents < 0">{{
-                      signed(l.profitCents, l.currency)
-                    }}</strong>
-                    @if (l.buyCents && l.profitCents) {
-                      <small [class.up]="l.profitCents > 0" [class.down]="l.profitCents < 0"
-                        >({{ l.profitCents > 0 ? '+' : ''
-                        }}{{ percent(l.profitCents, l.buyCents) }})</small
-                      >
-                    }
+                  <!-- De lo que costó a lo que se cobró o a lo que vale hoy (ADR-380) -->
+                  @if (move(l); as m) {
+                    <hc-money-move [was]="m.was" [now]="m.now" [currency]="l.currency" />
                   } @else if (!l.soldOn && l.valueCents) {
                     <small>{{
                       t('ledger.worthNow', { amount: fmt(l.valueCents, l.currency) })
                     }}</small>
-                    @if (l.buyCents) {
-                      <!-- Cómo va desde que se compró: el valor se recalcula cada noche -->
-                      <hc-money-delta
-                        gain
-                        [now]="l.valueCents"
-                        [before]="l.buyCents"
-                        [currency]="l.currency"
-                        >{{ t('ledger.sinceBought') }}</hc-money-delta
-                      >
-                    }
                   }
                   @if (!l.soldOn) {
                     <button mat-stroked-button (click)="sell(l)">{{ t('ledger.sell') }}</button>
@@ -521,10 +465,10 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
       font: var(--mat-sys-body-small);
     }
     .up {
-      color: light-dark(#0b6b2b, #7ddc95);
+      color: var(--hc-gain);
     }
     .down {
-      color: light-dark(#b3261e, #ffb4ab);
+      color: var(--hc-loss);
     }
     .pickers {
       display: flex;
@@ -590,21 +534,39 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
     }
     .two {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-      gap: 0 16px;
-      align-items: start;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
     }
-    .rank,
+    /* Una al lado de la otra, acaban a la misma altura */
+    @media (min-width: 1280px) {
+      hc-ledger-worth + hc-ledger-months {
+        --chart-height: 246px;
+      }
+    }
+    .tile hc-deal-tag {
+      align-self: flex-start;
+    }
+    /* Cuántas han salido bien, en un anillo */
+    .hits {
+      position: relative;
+      padding-right: 72px;
+      &::after {
+        content: '';
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: conic-gradient(var(--hc-gain) var(--part), var(--hc-loss) 0);
+        mask: radial-gradient(closest-side, transparent 68%, #000 70%);
+      }
+    }
     .lots {
       list-style: none;
       margin: 0;
       padding: 0;
-    }
-    .rank li {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 0;
     }
     .only {
       display: flex;
@@ -667,38 +629,30 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
       align-items: center;
       justify-content: flex-end;
       gap: 4px 12px;
-      strong {
-        font: var(--mat-sys-title-medium);
-        font-variant-numeric: tabular-nums;
+      hc-money-move {
+        flex: 0 1 260px;
+      }
+    }
+    /* En columnas: se comparan de un vistazo */
+    @media (min-width: 1100px) {
+      .result {
+        display: grid;
+        grid-template-columns: 130px 260px 104px;
+        hc-deal-tag {
+          justify-self: end;
+        }
+        hc-money-move,
+        > small {
+          grid-column: 2;
+        }
+        button {
+          grid-column: 3;
+        }
       }
     }
     .more {
       margin: 16px auto;
       display: block;
-    }
-    summary {
-      cursor: pointer;
-      margin-top: 12px;
-      font: var(--mat-sys-title-small);
-    }
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 8px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
-      th,
-      td {
-        padding: 8px 12px;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-        text-align: right;
-        white-space: nowrap;
-        &:first-child {
-          text-align: left;
-        }
-      }
     }
     @media (max-width: 599px) {
       .tiles {
@@ -714,6 +668,10 @@ type Show = 'all' | 'open' | 'sold' | 'unlinked';
       .result {
         order: 1;
         flex: 1 1 100%;
+        hc-money-move {
+          order: -1;
+          flex-basis: 100%;
+        }
       }
     }
   `,
@@ -782,31 +740,6 @@ export class Ledger {
   protected readonly empty = computed(
     () => !this.counts()?.some((h) => h.count) && !this.lots().length,
   );
-  protected readonly points = computed<MoneyPoint[]>(() => {
-    const lang = this.language.current();
-    this.i18n.getActiveLang();
-    return (this.stats()?.months ?? []).map((m) => ({
-      key: m.start,
-      short: periodShort(m.start, 'MONTH', lang),
-      label: this.month(m.start),
-      cents: m.profitCents,
-      note:
-        m.spentCents || m.incomeCents
-          ? this.i18n.translate('ledger.monthNote', {
-              spent: this.fmt(m.spentCents),
-              income: this.fmt(m.incomeCents),
-            })
-          : undefined,
-    }));
-  });
-  protected readonly rankings = computed(() => {
-    const s = this.stats();
-    return [
-      { key: 'best', lots: s?.best ?? [] },
-      { key: 'worst', lots: s?.worst ?? [] },
-    ].filter((r) => r.lots.length);
-  });
-
   constructor() {
     // Al volver de una ficha, lo que se estaba mirando (ADR-149)
     keepSignals('ledger', { show: this.show, q: this.q });
@@ -848,8 +781,10 @@ export class Ledger {
     }).format(whole ? part / whole : 0);
   }
 
-  protected month(start: string): string {
-    return periodLabel(start, 'MONTH', this.language.current());
+  /** Lo que costó y lo que se ha sacado o vale ahora; null si no se sabe. */
+  protected move(l: LedgerLotView): { was: number; now: number } | null {
+    const now = l.soldOn ? (l.sellCents ?? 0) - l.costsCents : l.valueCents;
+    return l.buyCents == null || now == null ? null : { was: l.buyCents, now };
   }
 
   protected go(queryParams: Record<string, string | number | null>): void {

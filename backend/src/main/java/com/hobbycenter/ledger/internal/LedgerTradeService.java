@@ -242,7 +242,7 @@ class LedgerTradeService implements TradeBooks, PriceWatch {
 		return last == null ? l.unitCents() : l.at(last.cents(), last.currency());
 	}
 
-	private static List<LocalDate> sample(List<LocalDate> days) {
+	static List<LocalDate> sample(List<LocalDate> days) {
 		int room = MAX_POINTS - 2;
 		if (days.size() <= room) {
 			return days;

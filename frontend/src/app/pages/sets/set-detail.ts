@@ -62,6 +62,7 @@ import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { ShareButton } from '../../shared/share-button';
 import { memberNumber, readNumbers, setPercent } from './set-card';
+import { SetEditor } from './set-editor';
 
 type Filter = 'all' | 'missing' | 'owned' | 'duplicates';
 
@@ -105,6 +106,7 @@ interface CopiesChange {
     TranslocoDirective,
     CoverPlaceholder,
     EmptyState,
+    SetEditor,
     SkeletonGrid,
   ],
   template: `
@@ -274,9 +276,14 @@ interface CopiesChange {
                 <mat-icon>favorite_border</mat-icon>{{ t('sets.wishlistMissing') }}
               </button>
             }
-            @if (canChooseCover() && !choosing()) {
+            @if (canChooseCover() && !choosing() && !editing()) {
               <button mat-stroked-button type="button" (click)="startChoosing()">
                 <mat-icon>wallpaper</mat-icon>{{ t('sets.cover.choose') }}
+              </button>
+            }
+            @if (canEdit() && !choosing() && !editing()) {
+              <button mat-stroked-button type="button" (click)="startEditing()">
+                <mat-icon>edit</mat-icon>{{ t('sets.edit.title') }}
               </button>
             }
           </section>
@@ -338,7 +345,15 @@ interface CopiesChange {
           <p class="muted">{{ t('sets.loginToMark') }}</p>
         }
 
-        @if (members().length) {
+        @if (editing()) {
+          <hc-set-editor
+            [set]="s"
+            [hobby]="hobby()"
+            [members]="members()"
+            (changed)="load(hobby(), key())"
+            (closed)="editing.set(false)"
+          />
+        } @else if (members().length) {
           <div class="filters">
             @if (collects()) {
               <mat-button-toggle-group
@@ -404,7 +419,7 @@ interface CopiesChange {
                       class="toggle"
                       [attr.aria-pressed]="m.item.id === s.cover?.id"
                       [class.current]="m.item.id === s.cover?.id"
-                      [disabled]="busy() || !m.item.coverUrl"
+                      [disabled]="busy() || !m.item.coverUrl || m.added"
                       (click)="chooseCover(m)"
                     >
                       <ng-container
@@ -988,6 +1003,17 @@ export class SetDetail implements OnDestroy {
     this.choosing.set(true);
   }
 
+  /** El equipo cambia una expansión o una serie del catálogo (ADR-379). */
+  protected readonly editing = signal(false);
+  protected readonly canEdit = computed(
+    () => this.summary()?.kind !== 'LIST' && this.auth.hasPermission('content.item.write'),
+  );
+
+  protected startEditing(): void {
+    this.options.set(false);
+    this.editing.set(true);
+  }
+
   protected chooseCover(m: SetMemberView): Promise<void> {
     return this.saveCover(
       () => this.api.invoke(chooseSetCover, { id: m.item.id }),
@@ -1388,7 +1414,7 @@ export class SetDetail implements OnDestroy {
     this.snack.open(this.transloco.translate(key, params), undefined, { duration: 3000 });
   }
 
-  private async load(hobby: string, key: string): Promise<void> {
+  protected async load(hobby: string, key: string): Promise<void> {
     try {
       const asked = ++this.asked;
       await this.saved.load(getSet, { hobby, key }, (set) => {

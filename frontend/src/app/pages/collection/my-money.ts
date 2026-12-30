@@ -18,6 +18,7 @@ import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { PartChips } from '../../shared/part-chips';
 import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { MoneyDelta } from '../../shared/money-delta';
+import { MoneyMove } from '../../shared/money-move';
 import { MONEY_PERIODS, MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { AuthService } from '../../core/auth/auth.service';
 import { money } from '../../shared/money';
@@ -50,6 +51,7 @@ interface Row {
     Loading,
     MoneyChart,
     MoneyDelta,
+    MoneyMove,
     PartChips,
     RouterLink,
     TranslocoDirective,
@@ -110,7 +112,7 @@ interface Row {
           </div>
         </div>
 
-        <div class="body" [class.busy]="loading()" [style.--hc-accent]="accent()">
+        <div class="body" [class.busy]="loading()">
           <section class="tiles">
             <div class="tile main">
               <span>{{ t('money.spent') }}</span>
@@ -146,30 +148,30 @@ interface Row {
             }
             <div class="tile">
               <span>{{ t(d.current ? 'money.worth' : 'money.worthThen') }}</span>
-              <strong>{{ worth() ? fmt(worth()!) : '—' }}</strong>
               @if (d.valueChangeCents !== undefined && d.valueChangeCents !== null) {
-                <hc-money-delta
-                  gain
+                <hc-money-move
+                  class="big"
+                  [was]="worth()! - d.valueChangeCents"
                   [now]="worth()!"
-                  [before]="worth()! - d.valueChangeCents"
                   [currency]="d.currency"
-                  >{{ t('money.inPeriod') }}</hc-money-delta
-                >
+                />
+                <small>{{ t('money.inPeriod') }}</small>
               } @else {
+                <strong>{{ worth() ? fmt(worth()!) : '—' }}</strong>
                 <small>{{ t('money.noChange') }}</small>
               }
             </div>
             @if (d.comparedPaidCents) {
-              <div class="tile">
+              <div class="tile wide">
                 <span>{{ t('money.gain') }}</span>
-                <strong>{{ fmt(d.comparedValueCents) }}</strong>
-                <hc-money-delta
-                  gain
+                <hc-money-move
+                  class="big"
+                  [was]="d.comparedPaidCents"
                   [now]="d.comparedValueCents"
-                  [before]="d.comparedPaidCents"
                   [currency]="d.currency"
-                  >{{ t('money.gainHint', { paid: fmt(d.comparedPaidCents) }) }}</hc-money-delta
-                >
+                  [wasLabel]="t('ledger.worth.paid')"
+                  [nowLabel]="t('ledger.worth.today')"
+                />
               </div>
             }
           </section>
@@ -178,6 +180,7 @@ interface Row {
             <section class="panel">
               <h2>{{ t('money.spentBy.' + d.period) }}</h2>
               <hc-money-chart
+                class="out"
                 [points]="spentPoints()"
                 [currency]="d.currency"
                 [selected]="d.start"
@@ -191,6 +194,7 @@ interface Row {
             <h2>{{ t('money.worthBy') }}</h2>
             @if (knownWorth() > 1) {
               <hc-money-chart
+                class="in"
                 kind="line"
                 [points]="worthPoints()"
                 [currency]="d.currency"
@@ -221,8 +225,6 @@ interface Row {
                           <small>
                             @if (r.day) {
                               {{ r.day | date: 'mediumDate' : undefined : language.current() }}
-                            } @else {
-                              {{ fmt(r.before!) }} → {{ fmt(r.cents) }}
                             }
                             @if (r.quantity > 1) {
                               · ×{{ r.quantity }}
@@ -232,11 +234,11 @@ interface Row {
                         @if (r.before === undefined) {
                           <strong>{{ fmt(r.cents) }}</strong>
                         } @else {
-                          <hc-money-delta
-                            gain
+                          <hc-money-move
+                            [was]="r.before"
                             [now]="r.cents"
-                            [before]="r.before"
                             [currency]="d.currency"
+                            [scale]="list.scale"
                           />
                         }
                       </a>
@@ -396,7 +398,21 @@ interface Row {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
       gap: 0 16px;
-      align-items: start;
+    }
+    /* Con tres listas, las compras van a lo ancho y lo que sube queda junto a lo que baja */
+    .two > .panel:first-child:nth-last-child(3) {
+      grid-column: 1 / -1;
+      .rows {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 0 24px;
+      }
+    }
+    hc-money-chart.out {
+      --hc-accent: var(--hc-money-out);
+    }
+    hc-money-chart.in {
+      --hc-accent: var(--hc-money-in);
     }
     .hobbies,
     .rows {
@@ -435,8 +451,9 @@ interface Row {
     }
     .rows a {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 4px 12px;
       padding: 6px 8px;
       border-radius: var(--hc-radius-sm);
       color: inherit;
@@ -447,9 +464,13 @@ interface Row {
       strong {
         font-variant-numeric: tabular-nums;
       }
+      /* Al lado del nombre o, si no cabe, debajo a todo el ancho */
+      hc-money-move {
+        flex: 1 0 250px;
+      }
     }
     .what {
-      flex: 1;
+      flex: 1 1 90px;
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -510,7 +531,8 @@ interface Row {
       .tiles {
         grid-template-columns: 1fr 1fr;
       }
-      .tile.main {
+      .tile.main,
+      .tile.wide {
         grid-column: 1 / -1;
       }
       .when {
@@ -559,9 +581,6 @@ export class MyMoney {
   protected readonly failed = signal<string | null>(null);
   private asked = 0;
 
-  protected readonly accent = computed(
-    () => this.filter.hobbies().find((h) => h.code === this.hobby())?.color ?? null,
-  );
   protected readonly label = computed(() => {
     const d = this.data();
     return d ? periodLabel(d.start, d.period, this.language.current()) : '';
@@ -610,9 +629,11 @@ export class MyMoney {
       .map((p, i, list) => ({ ...p, before: i ? list[i - 1].spentCents : null }))
       .reverse(),
   );
-  protected readonly lists = computed<{ key: string; rows: Row[] }[]>(() => {
+  protected readonly lists = computed<{ key: string; rows: Row[]; scale: number }[]>(() => {
     const d = this.data();
     if (!d) return [];
+    // Lo que sube y lo que baja, a la misma escala
+    const scale = Math.max(1, ...[...d.up, ...d.down].flatMap((m) => [m.beforeCents, m.nowCents]));
     const moved = (list: CollectionMoneyView['up']) =>
       list.map<Row>((m) => ({
         key: m.item.id,
@@ -623,14 +644,14 @@ export class MyMoney {
       }));
     const purchases = d.purchases.map<Row>((p) => ({ ...p, key: p.item.id + p.day }));
     return [
-      { key: 'purchases', rows: purchases },
+      { key: 'purchases', rows: purchases, scale },
       // Sin nada que haya cambiado, basta con decirlo una vez
       ...(d.up.length || d.down.length
         ? [
-            { key: 'up', rows: moved(d.up) },
-            { key: 'down', rows: moved(d.down) },
+            { key: 'up', rows: moved(d.up), scale },
+            { key: 'down', rows: moved(d.down), scale },
           ].filter((l) => l.rows.length)
-        : [{ key: 'changes', rows: [] }]),
+        : [{ key: 'changes', rows: [], scale }]),
     ];
   });
 

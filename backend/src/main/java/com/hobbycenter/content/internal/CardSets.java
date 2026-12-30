@@ -34,7 +34,8 @@ import com.hobbycenter.shared.cache.ShortMemory;
  * Sets de cartas (ADR-116): los items publicados de un tipo de contenido del mismo grupo (el juego),
  * con el mismo código y el mismo nombre de set ({@code hc_card_set}, ADR-185: el código solo no basta,
  * dos expansiones pueden compartirlo). Los nombres de los atributos vienen de la configuración del
- * tipo y van siempre como parámetros.
+ * tipo y van siempre como parámetros. Encima va lo que cambia el equipo a mano ({@link SetEditService},
+ * ADR-379), salvo en {@link #setOf}, que es siempre la expansión de la que salió la carta.
  */
 @Component
 class CardSets {
@@ -280,7 +281,7 @@ class CardSets {
 	private List<CatalogSet> query(ContentTypeSummary type, String onlyValue) {
 		SetGrouping g = type.setGrouping();
 		return jdbc.sql("""
-				SELECT k, max(nm) AS name, max(grp) AS grp, count(*) AS size, min(release_date) AS released,
+				SELECT k, max(nm) AS name, max(grp) AS grp, count(*) + coalesce(max(extra.n), 0) AS size, min(release_date) AS released,
 				       (array_agg(id ORDER BY chosen DESC, (cover_file_id IS NULL), preferred DESC, price DESC NULLS LAST,
 				                  release_date NULLS LAST, id))[1] AS cover
 				FROM (SELECT id, release_date, cover_file_id,
@@ -294,7 +295,15 @@ class CardSets {
 				             coalesce(nullif(attributes ->> :name, ''), attributes ->> :key) AS nm,
 				             attributes ->> :grp AS grp
 				      FROM items
-				      WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL) x
+				      WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+				        AND NOT EXISTS (SELECT 1 FROM set_edits e
+				                        WHERE e.scope_id = :type AND e.item_id = items.id AND NOT e.included
+				                          AND e.set_value = hc_card_set(attributes, :key, :name, :grp))) x
+				     LEFT JOIN (SELECT e.set_value, count(*) AS n
+				                FROM set_edits e JOIN items i ON i.id = e.item_id AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				                WHERE e.scope_id = :type AND e.included
+				                  AND e.set_value IS DISTINCT FROM hc_card_set(i.attributes, :key, :name, :grp)
+				                GROUP BY e.set_value) extra ON extra.set_value = k
 				WHERE k IS NOT NULL AND k <> '' AND (CAST(:only AS text) IS NULL OR k = :only)
 				GROUP BY k
 				""")
@@ -356,7 +365,58 @@ class CardSets {
 			.orElseThrow(() -> ApiException.unprocessable("not-in-set", "The item is not in any expansion"));
 	}
 
-	/** Cartas del set por número (las que no tienen número, al final por título). */
+	/** De esas cartas, las que la fuente trae en esa expansión, se hayan quitado o no. */
+	Set<UUID> own(UUID contentTypeId, String value, Collection<UUID> itemIds) {
+		SetGrouping g = grouping(contentTypeId);
+		return new HashSet<>(jdbc.sql("""
+				SELECT id FROM items
+				WHERE content_type_id = :type AND id IN (:ids) AND hc_card_set(attributes, :key, :name, :grp) = :value
+				""")
+			.param("type", contentTypeId)
+			.param("ids", itemIds)
+			.param("key", g.key())
+			.param("name", g.name())
+			.param("grp", group(g))
+			.param("value", value)
+			.query(UUID.class)
+			.list());
+	}
+
+	/** Cuántas de esas son cartas publicadas del mismo juego que la expansión. */
+	long sameGroup(UUID contentTypeId, String value, Collection<UUID> itemIds) {
+		return jdbc.sql("""
+				SELECT count(*) FROM items
+				WHERE content_type_id = :type AND id IN (:ids) AND status = 'PUBLISHED' AND deleted_at IS NULL
+				  AND coalesce(attributes ->> :grp, '') = split_part(:value, '~', 1)
+				""")
+			.param("type", contentTypeId)
+			.param("ids", itemIds)
+			.param("grp", group(grouping(contentTypeId)))
+			.param("value", value)
+			.query(Long.class)
+			.single();
+	}
+
+	private SetGrouping grouping(UUID contentTypeId) {
+		return hobbies.contentType(contentTypeId)
+			.map(ContentTypeSummary::setGrouping)
+			.orElseThrow(() -> ApiException.notFound("Set"));
+	}
+
+	/** Las expansiones han cambiado: se vuelven a contar. */
+	void forget() {
+		setMemory.clear();
+	}
+
+	/** Una añadida de otra expansión lleva su código delante («MEP103»): su número a secas ya es de otra carta. */
+	static String foreignNumber(String code, String number) {
+		return number == null || code == null || !Character.isDigit(number.charAt(0)) ? number : code + number;
+	}
+
+	/**
+	 * Cartas del set por número (las que no tienen número, al final por título); las añadidas a mano,
+	 * después de las suyas.
+	 */
 	@Transactional(readOnly = true)
 	List<SetMember> members(UUID contentTypeId, String value) {
 		Optional<ContentTypeSummary> type = hobbies.contentType(contentTypeId)
@@ -365,13 +425,20 @@ class CardSets {
 			return List.of();
 		}
 		SetGrouping g = type.get().setGrouping();
-		record Row(UUID id, String number, String rarity, String title) {
+		record Row(UUID id, String number, String rarity, String title, boolean added) {
 		}
 		List<Row> rows = jdbc.sql("""
-				SELECT id, attributes ->> :number AS number, attributes ->> :rarity AS rarity, title
+				SELECT id, attributes ->> :number AS number, attributes ->> :rarity AS rarity, title, false AS added, NULL AS code
 				FROM items
 				WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
 				  AND hc_card_set(attributes, :key, :name, :grp) = :value
+				  AND NOT EXISTS (SELECT 1 FROM set_edits e WHERE e.scope_id = :type AND e.set_value = :value
+				                    AND e.item_id = items.id AND NOT e.included)
+				UNION ALL
+				SELECT i.id, i.attributes ->> :number, i.attributes ->> :rarity, i.title, true, i.attributes ->> :key
+				FROM set_edits e JOIN items i ON i.id = e.item_id AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				WHERE e.scope_id = :type AND e.set_value = :value AND e.included
+				  AND hc_card_set(i.attributes, :key, :name, :grp) IS DISTINCT FROM :value
 				""")
 			.param("number", g.number() == null ? "" : g.number())
 			.param("rarity", g.rarity() == null ? "" : g.rarity())
@@ -380,18 +447,43 @@ class CardSets {
 			.param("name", g.name())
 			.param("grp", group(g))
 			.param("value", value)
-			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), blankToNull(rs.getString(2)),
-					blankToNull(rs.getString(3)), rs.getString(4)))
+			.query((rs, n) -> new Row(rs.getObject(1, UUID.class),
+					foreignNumber(blankToNull(rs.getString(6)), blankToNull(rs.getString(2))), blankToNull(rs.getString(3)),
+					rs.getString(4), rs.getBoolean(5)))
 			.list();
 		return rows.stream()
-			.sorted(Comparator.comparing(Row::number, NATURAL)
+			.sorted(Comparator.comparing(Row::added)
+				.thenComparing(Row::number, NATURAL)
 				.thenComparing(Row::title, String.CASE_INSENSITIVE_ORDER)
 				.thenComparing(Row::id))
 			.map(r -> new SetMember(r.id(), r.number(), r.rarity()))
 			.toList();
 	}
 
-	/** Set de cartas de cada item (un item está como mucho en uno). */
+	/** Todas las expansiones de cada carta: la suya, si no se ha quitado de ella, y a las que se ha añadido. */
+	@Transactional(readOnly = true)
+	Map<UUID, List<CatalogSetRef>> setsOf(Collection<UUID> itemIds) {
+		Map<UUID, List<CatalogSetRef>> out = new HashMap<>();
+		if (itemIds.isEmpty()) {
+			return out;
+		}
+		setOf(itemIds).forEach((id, set) -> out.computeIfAbsent(id, k -> new ArrayList<>()).add(set));
+		jdbc.sql("SELECT item_id, scope_id, set_value, included FROM set_edits WHERE item_id IN (:ids) AND set_value <> ''")
+			.param("ids", itemIds)
+			.query((rs, n) -> {
+				CatalogSetRef set = new CatalogSetRef(rs.getObject(2, UUID.class), rs.getString(3));
+				List<CatalogSetRef> sets = out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>());
+				sets.remove(set);
+				if (rs.getBoolean(4)) {
+					sets.add(set);
+				}
+				return null;
+			})
+			.list();
+		return out;
+	}
+
+	/** La expansión de la que salió cada carta (como mucho una), sin los cambios a mano. */
 	@Transactional(readOnly = true)
 	Map<UUID, CatalogSetRef> setOf(Collection<UUID> itemIds) {
 		Map<UUID, CatalogSetRef> out = new HashMap<>();

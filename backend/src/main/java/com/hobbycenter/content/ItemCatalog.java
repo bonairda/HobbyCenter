@@ -165,8 +165,11 @@ public interface ItemCatalog {
 	record HobbySection(UUID contentTypeId, String attribute, String code, Map<String, String> label, List<UUID> others) {
 	}
 
-	/** Set de cartas de cada item (los que no estén en ninguno no aparecen). */
+	/** El set del que salió cada carta (las que no estén en ninguno no aparecen), sin lo que cambie el equipo. */
 	Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds);
+
+	/** Todos los sets en los que está cada carta, con lo que añade o quita el equipo ({@link SetEdits}). */
+	Map<UUID, List<CatalogSetRef>> catalogSetsOf(Collection<UUID> itemIds);
 
 	/** Si esa portada de un set de cartas la eligió la administración en vez de salir por precio (ADR-173). */
 	boolean catalogSetCoverChosen(UUID contentTypeId, String value, UUID coverItemId);

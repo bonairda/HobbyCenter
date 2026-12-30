@@ -141,6 +141,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'not-found',
   'not-in-collection',
   'not-in-set',
+  'set-empty',
   'not-sellable',
   'oauth-already-linked',
   'oauth-cancelled',

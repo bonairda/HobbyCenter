@@ -3,6 +3,7 @@
 
 import { CollectionItemRef } from '../models/collection-item-ref';
 export interface SetMemberView {
+  added: boolean;
   facts: {
 [key: string]: Array<string>;
 };

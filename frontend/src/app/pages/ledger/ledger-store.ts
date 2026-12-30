@@ -4,6 +4,7 @@ import { deleteMyLedgerLot } from '../../api/fn/ledger-controller/delete-my-ledg
 import { countMyLedgerByHobby } from '../../api/fn/ledger-controller/count-my-ledger-by-hobby';
 import { getMyLedgerStats } from '../../api/fn/ledger-controller/get-my-ledger-stats';
 import { getMyLedgerReport } from '../../api/fn/ledger-controller/get-my-ledger-report';
+import { getMyLedgerWorth } from '../../api/fn/ledger-controller/get-my-ledger-worth';
 import { listMyLedger } from '../../api/fn/ledger-controller/list-my-ledger';
 import { reopenMyLedgerLot } from '../../api/fn/ledger-controller/reopen-my-ledger-lot';
 import { sellMyLedgerLot } from '../../api/fn/ledger-controller/sell-my-ledger-lot';
@@ -13,6 +14,7 @@ import { deleteShopLedgerLot } from '../../api/fn/shop-ledger-controller/delete-
 import { countShopLedgerByHobby } from '../../api/fn/shop-ledger-controller/count-shop-ledger-by-hobby';
 import { getShopLedgerStats } from '../../api/fn/shop-ledger-controller/get-shop-ledger-stats';
 import { getShopLedgerReport } from '../../api/fn/shop-ledger-controller/get-shop-ledger-report';
+import { getShopLedgerWorth } from '../../api/fn/shop-ledger-controller/get-shop-ledger-worth';
 import { listShopLedger } from '../../api/fn/shop-ledger-controller/list-shop-ledger';
 import { reopenShopLedgerLot } from '../../api/fn/shop-ledger-controller/reopen-shop-ledger-lot';
 import { sellShopLedgerLot } from '../../api/fn/shop-ledger-controller/sell-shop-ledger-lot';
@@ -92,6 +94,14 @@ export class LedgerStore {
     return shopId
       ? this.api.invoke(getShopLedgerStats, { ...q, shopId })
       : this.api.invoke(getMyLedgerStats, q);
+  }
+
+  /** Lo pagado y lo que valía lo que se tenía por vender, día a día. */
+  worth(q: { hobby?: string; currency?: string }) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(getShopLedgerWorth, { ...q, shopId })
+      : this.api.invoke(getMyLedgerWorth, q);
   }
 
   /** El balance de unos días (aaaa-mm-dd). */

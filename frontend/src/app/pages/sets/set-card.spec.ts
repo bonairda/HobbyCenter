@@ -40,6 +40,14 @@ describe('readNumbers', () => {
     expect(r.unknown).toEqual([]);
   });
 
+  it('reads the cards added from another expansion by their code (ADR-379)', () => {
+    const r = readNumbers('30c12 x2, mep103', ['12', '30C12', 'MEP103']);
+    expect([...r.picks]).toEqual([
+      ['30C12', 2],
+      ['MEP103', 1],
+    ]);
+  });
+
   it('says which bits match nothing', () => {
     const r = readNumbers('14, 99, abc, 200 - 210', numbers);
     expect([...r.picks.keys()]).toEqual(['14']);

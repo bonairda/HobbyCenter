@@ -7,14 +7,18 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.function.Function;
@@ -31,6 +35,7 @@ import com.hobbycenter.collection.CollectionInsights.ItemValue;
 import com.hobbycenter.collection.CollectionInsights.Owned;
 import com.hobbycenter.collection.CollectionInsights.Purchase;
 import com.hobbycenter.collection.CollectionTransfers;
+import com.hobbycenter.collection.ItemPrices;
 import com.hobbycenter.collection.RecordPreferences;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
@@ -58,7 +63,7 @@ class LedgerService implements LedgerBooks {
 
 	private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
 
-	private static final int RANKING = 3;
+	private static final int MOVES = 24;
 
 	record Lot(UUID id, UUID itemId, UUID hobbyId, String title, int quantity, String currency, Long buyCents,
 			LocalDate boughtOn, Long sellCents, long costsCents, LocalDate soldOn, String note, String source,
@@ -89,8 +94,12 @@ class LedgerService implements LedgerBooks {
 
 	private final ItemQuotes quotes;
 
+	private final ItemPrices prices;
+
 	LedgerService(JdbcClient jdbc, ItemCatalog items, HobbyCatalog hobbies, CollectionInsights collection,
-			CollectionTransfers transfers, Clock clock, RecordPreferences preferences, ItemQuotes quotes) {
+			CollectionTransfers transfers, Clock clock, RecordPreferences preferences, ItemQuotes quotes,
+			ItemPrices prices) {
+		this.prices = prices;
 		this.quotes = quotes;
 		this.preferences = preferences;
 		this.jdbc = jdbc;
@@ -142,11 +151,8 @@ class LedgerService implements LedgerBooks {
 		LocalDate today = LocalDate.now(clock);
 		Filter all = new Filter(owner);
 		all.hobby(hobby);
-		List<String> currencies = all.query("SELECT currency", "GROUP BY currency ORDER BY count(*) DESC, currency")
-			.query(String.class)
-			.list();
-		String main = currency != null && currencies.contains(currency) ? currency
-				: currencies.isEmpty() ? "EUR" : currencies.getFirst();
+		List<String> currencies = currencies(all);
+		String main = main(currencies, currency);
 		all.and("currency = :currency", "currency", main);
 		List<Integer> years = all.query(
 				"SELECT DISTINCT y FROM (SELECT unnest(ARRAY[extract(year FROM bought_on), extract(year FROM sold_on)])::int AS y",
@@ -205,17 +211,24 @@ class LedgerService implements LedgerBooks {
 		Map<UUID, ItemValue> values = values(open);
 		long openValue = 0;
 		long openValuedCost = 0;
+		Map<UUID, Long> moved = new HashMap<>();
 		for (Lot l : open) {
 			Long value = valueOf(l, values);
 			if (value != null && l.buyCents() != null) {
 				openValue += value;
 				openValuedCost += l.buyCents();
+				moved.put(l.id(), Math.abs(value - l.buyCents()));
 			}
 		}
+		List<Lot> openMoves = open.stream()
+			.filter(l -> moved.getOrDefault(l.id(), 0L) > 0)
+			.sorted(Comparator.comparing((Lot l) -> moved.get(l.id())).reversed().thenComparing(Lot::id))
+			.limit(MOVES)
+			.toList();
 		return new LedgerStatsView(main, currencies, years, t.spent(), t.income(), t.profit(), t.cost(), t.units(), t.won(),
 				t.lost(), t.unknown(), open.stream().mapToInt(Lot::quantity).sum(),
 				open.stream().map(Lot::buyCents).filter(Objects::nonNull).mapToLong(Long::longValue).sum(), openValue,
-				openValuedCost, months, ranking(all, from, to, true), ranking(all, from, to, false),
+				openValuedCost, months, views(openMoves), soldMoves(all, from, to),
 				t.soldPriced(), t.soldValue(), t.boughtPriced(), t.boughtValue(), t.unlinked());
 	}
 
@@ -267,10 +280,85 @@ class LedgerService implements LedgerBooks {
 				t.boughtPriced(), t.boughtValue());
 	}
 
-	private List<LedgerLotView> ranking(Filter all, LocalDate from, LocalDate to, boolean best) {
-		return views(all.query("SELECT " + COLUMNS, "AND sold_on BETWEEN :from AND :to AND sell_cents - costs_cents "
-				+ (best ? ">" : "<") + " buy_cents ORDER BY sell_cents - costs_cents - buy_cents " + (best ? "DESC" : "ASC")
-				+ ", id LIMIT " + RANKING)
+	/** Las monedas de esos apuntes, la más usada primero. */
+	private static List<String> currencies(Filter all) {
+		return all.query("SELECT currency", "GROUP BY currency ORDER BY count(*) DESC, currency").query(String.class).list();
+	}
+
+	private static String main(List<String> currencies, String wanted) {
+		return wanted != null && currencies.contains(wanted) ? wanted : currencies.isEmpty() ? "EUR" : currencies.getFirst();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<LedgerWorthPointView> worth(Owner owner, String hobby, String currency) {
+		LocalDate today = LocalDate.now(clock);
+		LocalDate yearAgo = today.minusYears(1);
+		Filter f = new Filter(owner);
+		f.hobby(hobby);
+		f.and("currency = :currency", "currency", main(currencies(f), currency));
+		f.and("(sold_on IS NULL OR sold_on > :since)", "since", yearAgo);
+		List<Lot> lots = f.query("SELECT " + COLUMNS, "AND item_id IS NOT NULL AND buy_cents IS NOT NULL AND bought_on IS NOT NULL")
+			.query(LedgerService::lot)
+			.list();
+		Map<UUID, ItemValue> now = values(lots);
+		Map<UUID, NavigableMap<LocalDate, Long>> days = new HashMap<>();
+		prices.days(lots.stream().map(Lot::itemId).collect(Collectors.toSet())).forEach((id, l) -> l.forEach(p -> {
+			if (p.currency().equals(f.params.get("currency"))) {
+				days.computeIfAbsent(id, k -> new TreeMap<>()).put(p.day(), p.cents());
+			}
+		}));
+		// Lo mismo que cuenta el total de hoy: lo que tiene precio en esa moneda
+		List<Lot> priced = lots.stream()
+			.filter(l -> l.soldOn() == null ? valueOf(l, now) != null : days.containsKey(l.itemId()))
+			.toList();
+		Optional<LocalDate> first = priced.stream().map(l -> days.get(l.itemId())).filter(Objects::nonNull)
+			.map(NavigableMap::firstKey).min(Comparator.naturalOrder());
+		Optional<LocalDate> bought = priced.stream().map(Lot::boughtOn).min(Comparator.naturalOrder());
+		if (first.isEmpty()) {
+			return List.of();
+		}
+		LocalDate start = Stream.of(yearAgo, first.get(), bought.get()).max(Comparator.naturalOrder()).get();
+		TreeSet<LocalDate> when = new TreeSet<>();
+		Stream.of(days.values().stream().flatMap(d -> d.keySet().stream()), priced.stream().map(Lot::boughtOn),
+				priced.stream().map(Lot::soldOn).filter(Objects::nonNull))
+			.flatMap(Function.identity())
+			.filter(d -> d.isAfter(start) && d.isBefore(today))
+			.forEach(when::add);
+		List<LocalDate> picked = LedgerTradeService.sample(new ArrayList<>(when));
+		picked.addFirst(start);
+		if (today.isAfter(start)) {
+			picked.add(today);
+		}
+		return picked.stream().map(d -> {
+			long paid = 0;
+			long value = 0;
+			for (Lot l : priced) {
+				if (l.boughtOn().isAfter(d) || l.soldOn() != null && !l.soldOn().isAfter(d)) {
+					continue;
+				}
+				paid += l.buyCents();
+				value += d.equals(today) && l.soldOn() == null ? valueOf(l, now) : worthOn(l, d, days.get(l.itemId()), now);
+			}
+			return new LedgerWorthPointView(d, paid, value);
+		}).toList();
+	}
+
+	/** Lo que valía ese día: el último precio apuntado; antes del primero, lo que valía al comprarlo o ese primero. */
+	private static long worthOn(Lot l, LocalDate day, NavigableMap<LocalDate, Long> days, Map<UUID, ItemValue> now) {
+		if (days == null) {
+			return valueOf(l, now);
+		}
+		Map.Entry<LocalDate, Long> last = days.floorEntry(day);
+		if (last == null && l.buyValue() != null) {
+			return l.buyValue();
+		}
+		return (last == null ? days.firstEntry() : last).getValue() * l.quantity();
+	}
+
+	private List<LedgerLotView> soldMoves(Filter all, LocalDate from, LocalDate to) {
+		return views(all.query("SELECT " + COLUMNS, "AND sold_on BETWEEN :from AND :to AND sell_cents - costs_cents <> buy_cents "
+				+ "ORDER BY abs(sell_cents - costs_cents - buy_cents) DESC, id LIMIT " + MOVES)
 			.param("from", from)
 			.param("to", to)
 			.query(LedgerService::lot)

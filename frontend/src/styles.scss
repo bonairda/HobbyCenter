@@ -107,6 +107,13 @@ html.corners-rounded {
   --hc-radius-sm: 8px;
   --hc-control-radius: 10px;
 }
+html {
+  /* Dinero (ADR-380): lo que se pone y lo que se recibe o vale; ganar y perder */
+  --hc-money-out: light-dark(#f47230, #e76624);
+  --hc-money-in: light-dark(#257de0, #338ced);
+  --hc-gain: light-dark(#0b6b2b, #7ddc95);
+  --hc-loss: light-dark(#b3261e, #ffb4ab);
+}
 html.corners-soft {
   --hc-radius: 8px;
   --hc-radius-sm: 4px;

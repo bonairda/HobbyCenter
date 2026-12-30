@@ -271,14 +271,19 @@ class ItemCatalogService implements ItemCatalog {
 			return out;
 		}
 		jdbc.sql("""
-				SELECT source_item_id AS member, target_item_id AS series FROM item_relations
-				WHERE relation_type IN ('PART_OF', 'EXPANSION_OF') AND source_item_id IN (:ids)
+				SELECT m.member, m.series FROM (
+				  SELECT source_item_id AS member, target_item_id AS series FROM item_relations
+				  WHERE relation_type IN ('PART_OF', 'EXPANSION_OF') AND source_item_id IN (:ids)
+				  UNION
+				  SELECT target_item_id, source_item_id FROM item_relations
+				  WHERE relation_type = 'CONTAINS' AND target_item_id IN (:ids)
+				  UNION
+				  SELECT target_item_id, target_item_id FROM item_relations
+				  WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				) m WHERE NOT EXISTS (SELECT 1 FROM set_edits e
+				                      WHERE e.scope_id = m.series AND e.set_value = '' AND e.item_id = m.member AND NOT e.included)
 				UNION
-				SELECT target_item_id, source_item_id FROM item_relations
-				WHERE relation_type = 'CONTAINS' AND target_item_id IN (:ids)
-				UNION
-				SELECT target_item_id, target_item_id FROM item_relations
-				WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				SELECT item_id, scope_id FROM set_edits WHERE item_id IN (:ids) AND set_value = '' AND included
 				""")
 			.param("ids", itemIds)
 			.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.HashSet<>())
@@ -303,8 +308,13 @@ class ItemCatalogService implements ItemCatalog {
 				  UNION
 				  SELECT target_item_id, target_item_id, -1 FROM item_relations
 				  WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				  UNION
+				  SELECT scope_id, item_id, 2147483647 FROM set_edits WHERE scope_id IN (:ids) AND set_value = '' AND included
 				) m JOIN items i ON i.id = m.member AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
-				ORDER BY m.series, m.sort_order, i.release_date NULLS LAST, lower(i.title)
+				WHERE NOT EXISTS (SELECT 1 FROM set_edits e
+				                  WHERE e.scope_id = m.series AND e.set_value = '' AND e.item_id = m.member AND NOT e.included)
+				GROUP BY m.series, m.member, i.release_date, i.title
+				ORDER BY m.series, min(m.sort_order), i.release_date NULLS LAST, lower(i.title)
 				""")
 			.param("ids", seriesIds)
 			.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.ArrayList<>())
@@ -361,6 +371,11 @@ class ItemCatalogService implements ItemCatalog {
 	@Override
 	public Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds) {
 		return cardSets.setOf(itemIds);
+	}
+
+	@Override
+	public Map<UUID, List<CatalogSetRef>> catalogSetsOf(Collection<UUID> itemIds) {
+		return cardSets.setsOf(itemIds);
 	}
 
 	@Override

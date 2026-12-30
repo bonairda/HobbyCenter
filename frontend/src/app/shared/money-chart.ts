@@ -168,7 +168,7 @@ export function ticks(min: number, max: number): number[] {
     }
     .area {
       position: relative;
-      height: 180px;
+      height: var(--chart-height, 180px);
       display: flex;
       margin-top: 8px;
       border-bottom: 1px solid var(--mat-sys-outline-variant);
@@ -222,7 +222,7 @@ export function ticks(min: number, max: number): number[] {
       max-width: 24px;
       min-height: 3px;
       border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
-      background: color-mix(in srgb, var(--mark) 45%, var(--mat-sys-surface));
+      background: color-mix(in srgb, var(--mark) 60%, var(--mat-sys-surface));
       &.zero {
         min-height: 0;
       }
@@ -355,12 +355,14 @@ export class MoneyChart {
     // Lo que vale no empieza en cero: se vería plano
     const min = Math.min(...known);
     const room = Math.max((max - min) * 0.15, max * 0.02);
-    return ticks(Math.max(0, min - room), max + room);
+    return ticks(min < 0 ? min - room : Math.max(0, min - room), max + room);
   });
 
   /** Tramos seguidos: un periodo sin apuntar corta la línea, no se inventa. */
   protected readonly lines = computed(() => {
     const n = this.points().length;
+    // Con ganancias y pérdidas, lo relleno sale del cero
+    const base = 100 - Math.max(0, this.at(this.signed() ? 0 : this.scale()[0]));
     const runs: [number, number][][] = [[]];
     this.points().forEach((p, i) => {
       if (p.cents === null) runs.push([]);
@@ -370,7 +372,7 @@ export class MoneyChart {
       .filter((r) => r.length > 1)
       .map((r) => {
         const line = r.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-        return { line, area: `${r[0][0]},100 ${line} ${r[r.length - 1][0]},100` };
+        return { line, area: `${r[0][0]},${base} ${line} ${r[r.length - 1][0]},${base}` };
       });
   });
 

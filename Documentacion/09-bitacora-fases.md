@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## Compras y ventas en gráficas, y expansiones con sus promos (0.39.0) — 2026-12-30
+
+**Hecho** (V175, tabla `set_edits`): la administración añade y quita cartas de una expansión o una serie ([ADR-379](08-registro-decisiones.md#adr-379)); compras y ventas, intercambios y «Gastos y valor» enseñan el antes y el ahora en gráficas ([ADR-380](08-registro-decisiones.md#adr-380)).
+
+**Se quita:** `trade-chart` (la hace `hc-pair-chart`) y las listas de lo que más y lo que menos ha dejado.
+
+**Límite conocido:** la fuente no dice con qué expansión salió cada promo; se añaden a mano, de una vez con un rango de números. El filtro por expansión del catálogo no enseña las añadidas.
+
 ## Todo a pantalla llena (0.38.0) — 2026-12-30
 
 **Hecho** (V174, solo las novedades): en el ordenador, un dashboard que cabe llena justo la pantalla ([ADR-375](08-registro-decisiones.md#adr-375)); con el ordenador delante, la carta que lee el móvil se elige en él ([ADR-377](08-registro-decisiones.md#adr-377)); la cámara a pantalla completa toma los colores de la carta y enseña cómo va la tanda ([ADR-378](08-registro-decisiones.md#adr-378)).

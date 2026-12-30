@@ -28,12 +28,13 @@ import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { Dialogs } from '../../shared/dialogs';
 import { GENERAL, HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { money } from '../../shared/money';
+import { PairChart, PairPoint } from '../../shared/pair-chart';
 import { today } from './day';
 import { DealTag, percentOf, tradePercent } from './deal';
 import { draft, DraftLine } from './ledger-lines';
 import { LedgerNav } from './ledger-nav';
 import { LedgerStore } from './ledger-store';
-import { TradeChart } from './trade-chart';
+import { TradeScale } from './trade-scale';
 import { openLinkDialog } from './link-dialog';
 import { openTradeDialog, tradeKind } from './trade-dialog';
 import { Loading } from '../../shared/loading';
@@ -60,7 +61,8 @@ const SIZE = 20;
     MatMenuModule,
     Loading,
     RouterLink,
-    TradeChart,
+    PairChart,
+    TradeScale,
     TranslocoDirective,
   ],
   template: `
@@ -229,29 +231,15 @@ const SIZE = 20;
             @if (x.note) {
               <p class="note">{{ x.note }}</p>
             }
+            @if (known(x.differenceCents)) {
+              <hc-trade-scale [trade]="x" />
+            }
             <footer>
               <hc-deal-tag
                 [kind]="x.receivedCashCents > x.givenCashCents ? 'sold' : 'traded'"
                 [percent]="percent(x)"
               />
-              @if (known(x.differenceCents)) {
-                <span
-                  >{{ t('ledger.trades.then') }}
-                  <strong
-                    [class.up]="x.differenceCents! > 0"
-                    [class.down]="x.differenceCents! < 0"
-                    >{{ signed(x.differenceCents!, x.currency) }}</strong
-                  ></span
-                >
-                <span
-                  >{{ t('ledger.trades.today') }}
-                  <strong
-                    [class.up]="x.differenceNowCents! > 0"
-                    [class.down]="x.differenceNowCents! < 0"
-                    >{{ signed(x.differenceNowCents!, x.currency) }}</strong
-                  ></span
-                >
-              } @else {
+              @if (!known(x.differenceCents)) {
                 <span>{{ t('ledger.trades.missing') }}</span>
               }
               @if (x.inAccounts) {
@@ -271,7 +259,14 @@ const SIZE = 20;
             @if (shown() === x.id) {
               @if (history(); as h) {
                 @if (h.length > 1) {
-                  <hc-trade-chart [points]="h" [currency]="x.currency" />
+                  <hc-pair-chart
+                    compare
+                    [points]="points(h)"
+                    [currency]="x.currency"
+                    [outLabel]="t('ledger.trades.give')"
+                    [inLabel]="t('ledger.trades.get')"
+                    [label]="t('ledger.trades.chart')"
+                  />
                 } @else {
                   <p class="muted">{{ t('ledger.trades.tooSoon') }}</p>
                 }
@@ -337,6 +332,9 @@ const SIZE = 20;
       background: var(--mat-sys-surface-container);
       strong {
         font: var(--mat-sys-headline-small);
+      }
+      hc-deal-tag {
+        align-self: flex-start;
       }
     }
     .search {
@@ -443,6 +441,9 @@ const SIZE = 20;
       margin: 8px 0 0;
       font-style: italic;
       overflow-wrap: anywhere;
+    }
+    hc-trade-scale {
+      margin-top: 12px;
     }
     footer {
       gap: 4px 20px;
@@ -594,6 +595,18 @@ export class TradesBook {
   }
 
   /** Alguna de sus cosas tiene precio que seguir. */
+  /** Lo dado y lo recibido, para la gráfica. */
+  protected points(history: LedgerTradePointView[]): PairPoint[] {
+    const day = new Intl.DateTimeFormat(this.language.current(), { dateStyle: 'medium' });
+    return history.map((p) => ({
+      key: p.day,
+      day: p.day,
+      label: day.format(new Date(p.day + 'T00:00')),
+      out: p.givenCents,
+      in: p.receivedCents,
+    }));
+  }
+
   protected followed(x: LedgerTradeView): boolean {
     return [...x.given, ...x.received].some((l) => l.followed);
   }

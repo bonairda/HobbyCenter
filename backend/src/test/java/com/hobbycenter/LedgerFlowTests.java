@@ -84,8 +84,9 @@ class LedgerFlowTests {
 			assertThat(json).extractingPath("$.openCents").isEqualTo(667);
 			assertThat(json).extractingPath("$.months.length()").isEqualTo(12);
 			assertThat(json).extractingPath("$.months[11].profitCents").isEqualTo(467);
-			assertThat(json).extractingPath("$.best[0].title").isEqualTo("Caja de sobres");
-			assertThat(json).extractingPath("$.worst[0].title").isEqualTo("Carta cara");
+			// En lo que más se ha ganado o perdido, primero; lo que no se sabe lo que costó, no sale
+			assertThat(json).extractingPath("$.soldMoves[*].title").isEqualTo(List.of("Carta cara", "Caja de sobres"));
+			assertThat(json).extractingPath("$.openMoves.length()").isEqualTo(0);
 			assertThat(json).extractingPath("$.years").asArray().contains(LocalDate.now(java.time.ZoneOffset.UTC).getYear(), 2024);
 		});
 		assertThat(send(ana, HttpMethod.GET, MINE + "/stats?year=2024", null)).bodyJson().satisfies(json -> {
@@ -118,6 +119,52 @@ class LedgerFlowTests {
 			.extractingPath("$.soldOn")
 			.isNull();
 		assertThat(send(ana, HttpMethod.DELETE, MINE + "/lots/" + id, null)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
+	/** Lo pagado y lo que vale, día a día: hoy, lo mismo que dicen los totales (ADR-380). */
+	@Test
+	void whatWasPaidAgainstWhatItIsWorth() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
+		String up = pricedCard(1500);
+		String sold = pricedCard(300);
+		jdbc.sql("INSERT INTO item_price_days (item_id, day, currency, price_cents) VALUES "
+				+ "(CAST(:up AS uuid), :a, 'EUR', 1000), (CAST(:up AS uuid), :b, 'EUR', 1200), (CAST(:sold AS uuid), :a, 'EUR', 500)")
+			.param("up", up)
+			.param("sold", sold)
+			.param("a", today.minusDays(10))
+			.param("b", today.minusDays(4))
+			.update();
+		assertThat(send(ana, HttpMethod.GET, MINE + "/worth", null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+		add(ana, MINE, "{\"title\":\"Sube\",\"itemId\":\"" + up + "\",\"quantity\":2,\"buyCents\":1600,\"boughtOn\":\""
+				+ today.minusDays(30) + "\"}");
+		add(ana, MINE, "{\"title\":\"Vendida\",\"itemId\":\"" + sold + "\",\"buyCents\":400,\"boughtOn\":\"" + today.minusDays(8)
+				+ "\",\"sellCents\":450,\"soldOn\":\"" + today.minusDays(2) + "\"}");
+		add(ana, MINE, "{\"title\":\"Sin precio\",\"buyCents\":9999}");
+
+		assertThat(send(ana, HttpMethod.GET, MINE + "/worth", null)).hasStatusOk().bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].day").asArray().hasSize(5).startsWith(today.minusDays(10).toString())
+				.endsWith(today.toString());
+			assertThat(json).extractingPath("$[*].paidCents").isEqualTo(List.of(1600, 2000, 2000, 1600, 1600));
+			assertThat(json).extractingPath("$[*].valueCents").isEqualTo(List.of(2000, 2500, 2900, 2400, 3000));
+		});
+		assertThat(send(ana, HttpMethod.GET, MINE + "/stats", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.openValueCents").isEqualTo(3000);
+			assertThat(json).extractingPath("$.openValuedCostCents").isEqualTo(1600);
+			assertThat(json).extractingPath("$.openMoves[*].itemId").isEqualTo(List.of(up));
+			assertThat(json).extractingPath("$.openMoves[0].valueCents").isEqualTo(3000);
+		});
+	}
+
+	private String pricedCard(int cents) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, attributes, origin, status)
+				SELECT :id, t.hobby_id, t.id, 1, :title, :slug, jsonb_build_object('game', 'MAGIC', 'marketPrice',
+				  jsonb_build_object('amount', CAST(:cents AS integer), 'currency', 'EUR')), 'ADMIN', 'PUBLISHED'
+				FROM content_types t WHERE t.id = CAST('01900000-0000-7000-8000-000000000902' AS uuid)
+				""").param("id", id).param("title", "Carta " + id).param("slug", "c-" + id).param("cents", cents).update();
+		return id.toString();
 	}
 
 	@Test

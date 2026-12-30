@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -65,11 +66,13 @@ class SetsController {
 	 * @param quantity copias que tiene quien mira (0 si no lo tiene)
 	 * @param rarityLabel etiqueta de la rareza en el idioma pedido
 	 * @param facts sus valores en los atributos por los que se filtra (ADR-348)
+	 * @param added la ha añadido el equipo a mano: en la fuente no está (ADR-379)
 	 */
 	record SetMemberView(@Schema(requiredMode = REQUIRED) CollectionItemRef item, String number, String rarity,
 			String rarityLabel, @Schema(requiredMode = REQUIRED) int quantity,
 			@Schema(requiredMode = REQUIRED) boolean inWishlist,
-			@Schema(requiredMode = REQUIRED) Map<String, List<String>> facts) {
+			@Schema(requiredMode = REQUIRED) Map<String, List<String>> facts,
+			@Schema(requiredMode = REQUIRED) boolean added) {
 	}
 
 	record SetRarityView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label,
@@ -98,6 +101,10 @@ class SetsController {
 
 	/** @param owned {@code true} los añade a la colección; {@code false} los quita */
 	record SetMarkRequest(@NotNull @Size(min = 1, max = SetService.MAX_MARKS) List<UUID> itemIds, boolean owned) {
+	}
+
+	/** @param included {@code true} los añade al set; {@code false} los quita */
+	record SetItemsRequest(@NotNull @Size(min = 1, max = SetService.MAX_MEMBERS) List<UUID> itemIds, boolean included) {
 	}
 
 	record SetWishlistResult(@Schema(requiredMode = REQUIRED) int added) {
@@ -197,6 +204,21 @@ class SetsController {
 		return new SetWishlistResult(sets.wishlistMissing(CurrentUser.id(), key));
 	}
 
+	/** El equipo añade items a una expansión o serie del catálogo, o los quita de ella (ADR-379). */
+	@PutMapping("/admin/sets/{key}/items")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('content.item.write')")
+	void editSetItems(@PathVariable String key, @Valid @RequestBody SetItemsRequest request) {
+		sets.editItems(CurrentUser.id(), key, request.itemIds(), request.included());
+	}
+
+	/** Lo que se ha quitado a mano de una expansión o serie, lo último primero. */
+	@GetMapping("/admin/sets/{key}/removed")
+	@PreAuthorize("hasAuthority('content.item.write')")
+	List<CollectionItemRef> listRemovedSetItems(@PathVariable String key) {
+		return sets.removedItems(key).stream().map(refs::ref).toList();
+	}
+
 	private void ensureHobby(Progress p, String hobby) {
 		String slug = rules.activeHobby(p.set().hobbyId()).map(HobbySummary::slug).orElse(null);
 		if (!hobby.equals(slug)) {
@@ -207,7 +229,8 @@ class SetsController {
 	private SetMemberView member(Member m, ItemSummary item, Detail d) {
 		return new SetMemberView(refs.ref(item), m.number(), m.rarity(),
 				m.rarity() == null ? null : d.rarityLabels().getOrDefault(m.rarity(), m.rarity()),
-				d.mine().quantities().getOrDefault(m.itemId(), 0), d.mine().wished().contains(m.itemId()), refs.facts(item));
+				d.mine().quantities().getOrDefault(m.itemId(), 0), d.mine().wished().contains(m.itemId()), refs.facts(item),
+				d.added().contains(m.itemId()));
 	}
 
 	private SetSummaryView summary(Progress p) {

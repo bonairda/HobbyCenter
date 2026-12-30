@@ -38,6 +38,19 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   await expect(dialog.getByRole('status')).toContainText('Ganas 15,00');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.locator('.tile.main')).toContainText('+15,00');
+
+  // En gráficas: lo que costó y lo que dejó, y el mes con lo comprado y lo vendido (ADR-380)
+  const move = page.locator('hc-ledger-moves li', { hasText: 'Lote de prueba' });
+  await expect(move).toContainText('10,00');
+  await expect(move).toContainText('25,00');
+  await expect(move).toContainText('+15,00');
+  const months = page.locator('hc-ledger-months');
+  await months.getByText('Ver los números en una tabla').click();
+  await expect(months.locator('table')).toContainText('25,00');
+  await months.getByRole('option', { name: 'Acumulado' }).click();
+  await expect(months.locator('hc-money-chart')).toBeVisible();
+  // Sin nada por vender, no hay antes y ahora
+  await expect(page.locator('hc-ledger-worth')).toHaveCount(0);
 });
 
 /** Lo que se registró sin estar en el catálogo, con su ficha cuando llega (ADR-355). */
