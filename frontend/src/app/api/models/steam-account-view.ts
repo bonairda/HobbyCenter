@@ -4,6 +4,7 @@
 import { SteamStatsView } from '../models/steam-stats-view';
 export interface SteamAccountView {
   autoAdd: boolean;
+  autoStatus: boolean;
   enabled: boolean;
   error?: string;
   lastSyncAt?: string;

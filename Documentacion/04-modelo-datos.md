@@ -727,3 +727,8 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 ### 0.39.0 (V175)
 
 - **set_edits** (Content, [ADR-379](08-registro-decisiones.md#adr-379)) — lo que la administración cambia en una expansión o una serie: `scope_id` (el tipo de contenido, o el item base de la serie), `set_value` (la expansión; vacío en las series), `item_id` (se borra con él), `included` (añadida o quitada), `edited_by`, `edited_at`. Clave: los tres primeros. Solo hay fila si se aparta de la fuente.
+
+### 0.40.0 (V176)
+
+- **user_items** — `status_since`: desde cuándo tiene su estado de seguimiento; null si se puso antes de esta versión ([ADR-382](08-registro-decisiones.md#adr-382)).
+- **steam_accounts** — `auto_status`: el estado sigue a lo que se juega; de serie, sí.

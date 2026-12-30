@@ -23,6 +23,10 @@ import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -107,6 +111,37 @@ class HobbyMenuController {
 			})
 			.sorted(Comparator.comparingInt(HobbyMenuEntryView::sortOrder))
 			.toList();
+	}
+
+	record HobbyMenuOrderRequest(@NotEmpty @Size(max = 200) List<@NotNull UUID> ids) {
+	}
+
+	/** Las entradas del menú de un hobby, en este orden: solo cambia en él (ADR-381). */
+	@PutMapping("/hobbies/{id}/menu/order")
+	@PreAuthorize("hasAuthority('config.write')")
+	@Transactional
+	List<HobbyMenuEntryView> orderHobbyMenu(@PathVariable UUID id, @Valid @RequestBody HobbyMenuOrderRequest r) {
+		java.util.Set<UUID> own = listHobbyMenu(id).stream()
+			.map(HobbyMenuEntryView::id)
+			.collect(java.util.stream.Collectors.toSet());
+		if (!own.containsAll(r.ids())) {
+			throw ApiException.notFound("Menu item");
+		}
+		for (int i = 0; i < r.ids().size(); i++) {
+			jdbc.sql("""
+					INSERT INTO hobby_menu_overrides (hobby_id, menu_item_id, visible, sort_order, updated_at, updated_by)
+					VALUES (:hobby, :item, true, :sort, now(), :user)
+					ON CONFLICT (hobby_id, menu_item_id) DO UPDATE SET sort_order = EXCLUDED.sort_order, updated_at = now(),
+					  updated_by = EXCLUDED.updated_by
+					""")
+				.param("hobby", id)
+				.param("item", r.ids().get(i))
+				.param("sort", (i + 1) * 10)
+				.param("user", CurrentUser.id())
+				.update();
+		}
+		cache.evict();
+		return listHobbyMenu(id);
 	}
 
 	@PutMapping("/hobbies/{id}/menu/{itemId}")

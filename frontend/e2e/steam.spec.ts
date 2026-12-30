@@ -21,6 +21,7 @@ const LINKED = {
   profileUrl: 'https://steamcommunity.com/id/prueba/',
   lastSyncAt: '2026-12-01T10:00:00Z',
   autoAdd: false,
+  autoStatus: true,
   syncing: false,
   phaseDone: 0,
   phaseTotal: 0,
@@ -65,9 +66,13 @@ const GAMES = [
   },
 ];
 
-async function mock(page: Page): Promise<{ added: unknown[] }> {
-  const calls = { added: [] as unknown[] };
-  await page.route('**/api/v1/me/steam', (r) => r.fulfill({ json: LINKED }));
+async function mock(page: Page): Promise<{ added: unknown[]; config: unknown[] }> {
+  const calls = { added: [] as unknown[], config: [] as unknown[] };
+  await page.route('**/api/v1/me/steam', (r) => {
+    const change = r.request().postDataJSON();
+    if (change) calls.config.push(change);
+    return r.fulfill({ json: { ...LINKED, ...change } });
+  });
   await page.route('**/api/v1/me/steam/games?*', (r) =>
     r.fulfill({
       json: { content: GAMES, page: 0, size: 50, totalElements: GAMES.length, totalPages: 1 },
@@ -106,6 +111,13 @@ test('Steam: estadísticas, logros y poner estado a lo que se marca', async ({ p
   await page.getByRole('button', { name: /Logros de Portal 2: 10 de 24/ }).click();
   await expect(page.getByText('Primeros pasos')).toBeVisible();
   await expect(page.getByText('Por conseguir')).toBeVisible();
+
+  // El estado sigue a lo que se juega, salvo que se quite (ADR-382)
+  const follows = page.getByRole('switch', { name: /Pasar a «Jugando»/ });
+  await expect(follows).toBeChecked();
+  await follows.click();
+  await expect(follows).not.toBeChecked();
+  expect(calls.config).toEqual([{ autoStatus: false }]);
 
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(

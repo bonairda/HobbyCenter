@@ -849,6 +849,8 @@ export type { ChangeHobbyVisibility$Params as ChangeHobbyVisibility$Params } fro
 export { changeHobbyVisibility as changeHobbyVisibility } from './fn/admin-config-controller/change-hobby-visibility';
 export type { SetHobbyModule$Params as SetHobbyModule$Params } from './fn/admin-config-controller/set-hobby-module';
 export { setHobbyModule as setHobbyModule } from './fn/admin-config-controller/set-hobby-module';
+export type { OrderHobbies$Params as OrderHobbies$Params } from './fn/admin-config-controller/order-hobbies';
+export { orderHobbies as orderHobbies } from './fn/admin-config-controller/order-hobbies';
 export type { GetContentType$Params as GetContentType$Params } from './fn/admin-config-controller/get-content-type';
 export { getContentType as getContentType } from './fn/admin-config-controller/get-content-type';
 export type { UpdateContentType$Params as UpdateContentType$Params } from './fn/admin-config-controller/update-content-type';
@@ -997,6 +999,8 @@ export type { SearchExternalCatalog$Params as SearchExternalCatalog$Params } fro
 export { searchExternalCatalog as searchExternalCatalog } from './fn/integrations-controller/search-external-catalog';
 export type { UpdateHobbyMenuEntry$Params as UpdateHobbyMenuEntry$Params } from './fn/hobby-menu-controller/update-hobby-menu-entry';
 export { updateHobbyMenuEntry as updateHobbyMenuEntry } from './fn/hobby-menu-controller/update-hobby-menu-entry';
+export type { OrderHobbyMenu$Params as OrderHobbyMenu$Params } from './fn/hobby-menu-controller/order-hobby-menu';
+export { orderHobbyMenu as orderHobbyMenu } from './fn/hobby-menu-controller/order-hobby-menu';
 export type { ListHobbyMenu$Params as ListHobbyMenu$Params } from './fn/hobby-menu-controller/list-hobby-menu';
 export { listHobbyMenu as listHobbyMenu } from './fn/hobby-menu-controller/list-hobby-menu';
 export type { UpdateBroadcast$Params as UpdateBroadcast$Params } from './fn/broadcasts-controller/update-broadcast';

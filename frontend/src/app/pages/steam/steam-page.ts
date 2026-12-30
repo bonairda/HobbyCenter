@@ -25,6 +25,7 @@ import { startSteamLink } from '../../api/fn/steam-controller/start-steam-link';
 import { syncMySteam } from '../../api/fn/steam-controller/sync-my-steam';
 import { unlinkMySteam } from '../../api/fn/steam-controller/unlink-my-steam';
 import { updateMySteam } from '../../api/fn/steam-controller/update-my-steam';
+import { SteamConfigRequest } from '../../api/models/steam-config-request';
 import { SteamAccountView } from '../../api/models/steam-account-view';
 import { SteamGameView } from '../../api/models/steam-game-view';
 import { knownCode, problemKey } from '../../core/errors/problem';
@@ -211,10 +212,8 @@ export class SteamPage implements OnInit {
     return this.run(async () => this.show(await this.api.invoke(syncMySteam)));
   }
 
-  protected autoAdd(on: boolean): Promise<void> {
-    return this.run(async () =>
-      this.account.set(await this.api.invoke(updateMySteam, { body: { autoAdd: on } })),
-    );
+  protected configure(body: SteamConfigRequest): Promise<void> {
+    return this.run(async () => this.account.set(await this.api.invoke(updateMySteam, { body })));
   }
 
   // --- Juegos ---------------------------------------------------------------------------

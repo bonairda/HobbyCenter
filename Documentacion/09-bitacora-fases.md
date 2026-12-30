@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## Colocar arrastrando, Steam al día y la cámara en grande (0.40.0) — 2026-12-30
+
+**Hecho** (V176): módulos, menús y hobbies se colocan arrastrando en administración ([ADR-381](08-registro-decisiones.md#adr-381)); con Steam, lo pendiente pasa a «Jugando» al jugarlo y vuelve a pendiente a las dos semanas sin abrirlo ([ADR-382](08-registro-decisiones.md#adr-382)); la cámara del móvil se ve igual de grande sin pantalla completa y, dentro de ella, los controles no se mueven y en horizontal llega a los bordes ([ADR-383](08-registro-decisiones.md#adr-383)).
+
+**Se quita:** el campo «Orden» de la ficha de un hobby y las flechas del menú.
+
+**Pendiente:** verlo con el móvil y las cartas del propietario.
+
 ## Compras y ventas en gráficas, y expansiones con sus promos (0.39.0) — 2026-12-30
 
 **Hecho** (V175, tabla `set_edits`): la administración añade y quita cartas de una expansión o una serie ([ADR-379](08-registro-decisiones.md#adr-379)); compras y ventas, intercambios y «Gastos y valor» enseñan el antes y el ahora en gráficas ([ADR-380](08-registro-decisiones.md#adr-380)).

@@ -142,6 +142,7 @@ test.describe('con datos simulados', () => {
       r.fulfill({
         json: {
           autoAdd: false,
+          autoStatus: true,
           enabled: true,
           linked: true,
           syncing: false,

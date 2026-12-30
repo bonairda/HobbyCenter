@@ -92,7 +92,7 @@ class SteamController {
 
 	@PutMapping("/me/steam")
 	SteamAccountView updateMySteam(@RequestBody SteamConfigRequest r) {
-		return service.configure(CurrentUser.id(), r.autoAdd());
+		return service.configure(CurrentUser.id(), r.autoAdd(), r.autoStatus());
 	}
 
 	@DeleteMapping("/me/steam")

@@ -57,10 +57,6 @@
               <mat-label>{{ t('admin.common.color') }}</mat-label>
               <input matInput type="color" [(ngModel)]="color" />
             </mat-form-field>
-            <mat-form-field>
-              <mat-label>{{ t('admin.common.order') }}</mat-label>
-              <input matInput type="number" [(ngModel)]="sortOrder" />
-            </mat-form-field>
           </div>
           <mat-form-field class="full-width">
             <mat-label>{{ t('admin.hobbies.visibility') }}</mat-label>
@@ -89,27 +85,51 @@
       <!-- Módulos -->
       <mat-tab [label]="t('admin.hobbies.tabs.modules')">
         <div class="tab">
-          <div class="list">
-            @for (m of modules(); track m.code) {
-              <div class="row">
-                <div class="info">
-                  <strong>{{ label(m.name) }}</strong>
-                  <small class="muted">{{ t('admin.hobbies.moduleAbout.' + m.code) }}</small>
-                </div>
-                @if (!m.available) {
-                  <span class="status">{{
-                    t('admin.hobbies.moduleSoon', { phase: m.availableIn })
-                  }}</span>
+          <!-- Los que tienen secciones, en el orden en que salen en el hobby (ADR-381) -->
+          <div
+            class="list"
+            cdkDropList
+            cdkDropListLockAxis="y"
+            [cdkDropListDisabled]="!canWrite"
+            (cdkDropListDropped)="menu.placeModule($event.previousIndex, $event.currentIndex)"
+          >
+            @for (m of placed(menu.order()); track m.code; let i = $index) {
+              <div class="row" cdkDrag>
+                @if (canWrite) {
+                  <button
+                    hcGrip
+                    (step)="menu.placeModule(i, i + $event)"
+                    [attr.aria-label]="t('common.drag', { name: label(m.name) })"
+                  ></button>
                 }
-                <mat-slide-toggle
-                  [checked]="moduleSetting(m.code)?.enabled ?? false"
-                  [disabled]="!canWrite"
-                  (change)="toggleModule(m.code, $event.checked)"
-                  [aria-label]="label(m.name)"
-                />
+                <ng-container *ngTemplateOutlet="module; context: { $implicit: m }" />
               </div>
             }
           </div>
+          <div class="list loose">
+            @for (m of loose(menu.order()); track m.code) {
+              <div class="row">
+                <ng-container *ngTemplateOutlet="module; context: { $implicit: m }" />
+              </div>
+            }
+          </div>
+          <ng-template #module let-m>
+            <div class="info">
+              <strong>{{ label(m.name) }}</strong>
+              <small class="muted">{{ t('admin.hobbies.moduleAbout.' + m.code) }}</small>
+            </div>
+            @if (!m.available) {
+              <span class="status">{{
+                t('admin.hobbies.moduleSoon', { phase: m.availableIn })
+              }}</span>
+            }
+            <mat-slide-toggle
+              [checked]="moduleSetting(m.code)?.enabled ?? false"
+              [disabled]="!canWrite"
+              (change)="toggleModule(m.code, $event.checked)"
+              [aria-label]="label(m.name)"
+            />
+          </ng-template>
           <!-- Estados de seguimiento por tipo de contenido (ADR-169) -->
           @if (moduleSetting('TRACKING')?.enabled) {
             <hc-tracking-states-editor
@@ -127,6 +147,7 @@
       <mat-tab [label]="t('admin.hobbies.tabs.menu')">
         <div class="tab">
           <hc-hobby-menu-editor
+            #menu
             [hobbyId]="id()"
             [canWrite]="canWrite"
             [modules]="modules()"

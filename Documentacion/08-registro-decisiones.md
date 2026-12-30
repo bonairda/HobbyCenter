@@ -1874,7 +1874,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - La cuenta se vincula en la web de Steam (OpenID 2.0). HobbyCenter solo recibe su número de Steam, nunca la contraseña.
 - Vincular tiene dos pasos: Steam confirma quién es y el navegador vuelve con un código cifrado de 10 minutos; la cuenta se vincula cuando la misma persona que lo pidió entrega ese código con su sesión. Así un enlace enviado a otra persona no vincula su Steam a una cuenta ajena, no hacen falta cookies y sirve desde la app.
 - Una cuenta de Steam solo puede estar vinculada a una persona.
-- La actualización va en segundo plano, de una cuenta en una, al vincular, cada 24 horas o al pedirla (6 por hora). Los logros solo se piden de los juegos que han sumado minutos. Si Steam falla con los de un juego (pasa con algunos sin logros, como Lethal Company), ese juego se salta y se vuelve a pedir en la siguiente: no corta la actualización (0.27.12).
+- La actualización va en segundo plano, de una cuenta en una, al vincular, cada 6 horas ([ADR-382](#adr-382)) o al pedirla (6 por hora). Los logros solo se piden de los juegos que han sumado minutos. Si Steam falla con los de un juego (pasa con algunos sin logros, como Lethal Company), ese juego se salta y se vuelve a pedir en la siguiente: no corta la actualización (0.27.12).
 - Cada juego se relaciona con su ficha por el número de Steam, que conoce IGDB; si falta, se importa. Si IGDB no está o no responde, vale el que tenga exactamente el mismo nombre. Los que no aparecen se buscan otra vez cada semana.
 - Nada entra en la colección sin que la persona lo pida: revisa la lista y marca. «Añadir los que compre a partir de ahora» es opcional, y un juego que se quita no vuelve a entrar.
 - El estado que se propone: jugado en las dos últimas semanas, «Jugando»; sin estrenar, «Pendiente»; el resto, ninguno, porque Steam no dice si se ha terminado.
@@ -2997,6 +2997,8 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Consecuencias:** se combina con cualquier orden y filtro.
 
 ### ADR-243 · Steam solo cambia el estado <a id="adr-243"></a>
+> Cuándo cambia el estado que ya se tenía lo decide el [ADR-382](#adr-382).
+
 **Contexto:** los juegos de Steam entraban en la colección, que es para lo físico.
 
 **Decisión:** un juego de Steam se apunta con `CollectionTransfers.track`: estado, horas y logros, nunca colección. Sustituye en eso a [ADR-133](#adr-133).
@@ -4126,6 +4128,8 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 
 ### ADR-374 · La cámara a pantalla completa y la mesa de escanear <a id="adr-374"></a>
 
+> La vista normal, y la completa en horizontal, las cambia el [ADR-383](#adr-383).
+
 - **Contexto:** petición del propietario: la pantalla completa dejaba la cámara del móvil entre dos barras negras. La quiere partida en dos, con la cámara muy grande arriba y las cartas que van saliendo debajo, con un marco propio, y la pantalla de escanear con el mismo estilo.
 - **Decisión:**
   - A pantalla completa, arriba la cámara, tan grande como quepa sin cortar la carta; debajo, las cartas numeradas, con la última delante y su precio. Las que no caben, bajando.
@@ -4200,3 +4204,38 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Los mismos colores en todas: naranja lo que se pone, azul lo que se recibe o vale (`--hc-money-out`, `--hc-money-in`), comprobados para quien no distingue bien los colores; ganar y perder llevan además signo y flecha. Los números están también en una tabla.
 - **Descartado:** una biblioteca de gráficas: son dos formas, y pesaría más que toda la página.
 - **Consecuencias:** la línea empieza el día en que se empezaron a guardar precios, no el de la primera compra. Lo que no está en el catálogo no tiene precio de hoy y no cuenta en «Antes y ahora».
+
+### ADR-381 · Lo que tiene un orden se coloca arrastrando <a id="adr-381"></a>
+
+- **Contexto:** petición del propietario: poder arrastrar los módulos en administración para colocarlos. El orden se cambiaba con flechas, de uno en uno, y el de los hobbies, con un número en su ficha.
+- **Decisión:**
+  - Se arrastran por su asa los módulos de un hobby, las entradas de su menú, los hobbies y las entradas del menú general (cada una entre las de su nivel). Con el teclado, el asa se mueve con las flechas arriba y abajo.
+  - Un módulo no tiene orden propio: lo que se ve en la web son sus secciones. Mover un módulo mueve juntas las suyas en el menú de ese hobby. Los que no tienen ninguna (Logros, Reseñas…) van aparte, sin asa.
+  - Se guarda la lista entera al soltar (`/admin/hobbies/order`, `/admin/hobbies/{id}/menu/order`), y el menú de quien lo cambia se actualiza al momento.
+- **Descartado:** arrastrar la fila entera: en el móvil no se podría bajar la página.
+- **Consecuencias:** desaparece el campo «Orden» de la ficha del hobby. Los estados de seguimiento siguen con flechas: son tres o cuatro.
+
+### ADR-382 · El estado de un juego sigue a lo que se juega en Steam <a id="adr-382"></a>
+
+- **Contexto:** petición del propietario: lo pendiente que registra horas debe pasar a «Jugando», y lo que lleva dos semanas sin abrirse, a pendiente. Hasta ahora, Steam solo ponía estado a los juegos nuevos ([ADR-243](#adr-243)).
+- **Decisión:**
+  - Pendiente o en pausa, y se ha jugado después de ponerlo así: pasa a «Jugando».
+  - Jugando, y han pasado dos semanas sin abrirlo: pasa a pendiente. Con todos los logros, a completado.
+  - Lo terminado, lo completado y lo abandonado no se tocan, salvo un terminado que se completa. Un juego que no tiene estado sigue sin él.
+  - Lo puesto a mano manda durante dos semanas: `user_items.status_since` dice desde cuándo está así. Volver a pendiente no se publica en la actividad.
+  - Cada cuenta lo puede quitar en la página de Steam (`auto_status`, puesto de serie).
+  - Steam se consulta cada 6 horas, no cada 24, para que el cambio se note el mismo día.
+- **Descartado:** cambiar el estado con cada minuto que suma: quien lo pone en pendiente después de jugar lo vería volver a «Jugando» sin haberlo abierto.
+- **Consecuencias:** un juego que no se ha abierto nunca en Steam no cambia: puede estar jugándose en otra consola. Otra plataforma que diga cuándo se usó algo pasa por `CollectionTransfers.follow`.
+
+### ADR-383 · La cámara del móvil, igual de grande con y sin pantalla completa <a id="adr-383"></a>
+
+- **Contexto:** petición del propietario: la vista normal no gustaba (dos recuadros de puntos y mucho hueco); a pantalla completa los controles cambiaban de sitio, y en horizontal la cámara dejaba los lados vacíos.
+- **Decisión:**
+  - Una sola mesa en los dos modos: la última carta, la cámara en medio y, al otro lado, lo que hay que elegir o cómo va la tanda, sobre los colores de la carta ([ADR-378](#adr-378)). Mientras se espera al móvil, el código QR sale en el mismo marco.
+  - Los controles van debajo de la cámara, centrados. A pantalla completa no se mueven de ese punto al girar, con más o menos cartas ni al salir un aviso: la fila de cartas mide siempre lo mismo y los avisos se ponen encima de la imagen.
+  - A pantalla completa y en horizontal, la cámara llega a los bordes y enseña también lo que el móvil recortaba (`widen`). Lo demás va encima, translúcido.
+  - De serie sale al tamaño más grande que cabe con los controles a la vista; se puede dejar más pequeña.
+  - En pantallas estrechas va todo en una columna.
+- **Descartado:** estirar la imagen para llenar la pantalla: deformaría la carta.
+- **Consecuencias:** si la pantalla es más ancha que el vídeo (16:9), quedan dos franjas con los colores de la carta.

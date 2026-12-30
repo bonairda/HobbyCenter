@@ -60,6 +60,11 @@ class SteamFlowTests {
 
 	static volatile int portalMinutes;
 
+	/** Última vez que se entró en Portal 2, en segundos. */
+	static volatile long portalPlayed;
+
+	static volatile int portal2Weeks;
+
 	static volatile boolean newGame;
 
 	static volatile boolean igdbDown;
@@ -132,7 +137,7 @@ class SteamFlowTests {
 			reply(ex, 200, privateProfile ? "{\"response\":{}}"
 					: "{\"response\":{\"game_count\":3,\"games\":["
 							+ "{\"appid\":620,\"name\":\"Portal 2\",\"playtime_forever\":" + portalMinutes
-							+ ",\"playtime_2weeks\":30,\"rtime_last_played\":1700000000},"
+							+ ",\"playtime_2weeks\":" + portal2Weeks + ",\"rtime_last_played\":" + portalPlayed + "},"
 							+ "{\"appid\":70,\"name\":\"Half-Life\",\"playtime_forever\":0,\"rtime_last_played\":0},"
 							+ (brokenGame ? "{\"appid\":1966720,\"name\":\"Lethal Company\",\"playtime_forever\":1469,\"rtime_last_played\":1700000200},"
 									: "")
@@ -214,6 +219,8 @@ class SteamFlowTests {
 		privateProfile = false;
 		confirms = true;
 		portalMinutes = 600;
+		portalPlayed = java.time.Instant.now().getEpochSecond() - 3600;
+		portal2Weeks = 30;
 		newGame = false;
 		igdbDown = false;
 		brokenGame = false;
@@ -348,6 +355,73 @@ class SteamFlowTests {
 		String games = body(send(ana, "GET", "/api/v1/me/steam/games", null));
 		assertThat(JsonPath.<String>read(games, "$.content[0].status")).isEqualTo("ON_HOLD");
 		assertThat(JsonPath.<String>read(games, "$.content[2].status")).isEqualTo("DROPPED");
+	}
+
+	/** Lo que se juega pasa a en curso y lo que se deja dos semanas, a pendiente (ADR-382). */
+	@Test
+	void theStatusFollowsWhatIsPlayed() throws InterruptedException {
+		long now = java.time.Instant.now().getEpochSecond();
+		link(ana, "76561190000000009");
+		synced(ana);
+		String games = body(send(ana, "GET", "/api/v1/me/steam/games", null));
+		String portal = JsonPath.read(games, "$.content[0].itemId");
+		String half = JsonPath.read(games, "$.content[2].itemId");
+		// Sin estado no se da de alta; pendiente después de jugar, se respeta
+		assertThat(statusAfterSync(portal)).isNull();
+		track(portal, "BACKLOG");
+		track(half, "PLAYING");
+		assertThat(statusAfterSync(portal)).isEqualTo("BACKLOG");
+
+		// Se vuelve a jugar: también si estaba en pausa
+		portalPlayed = now + 60;
+		assertThat(statusAfterSync(portal)).isEqualTo("PLAYING");
+		track(portal, "ON_HOLD");
+		portalPlayed = java.time.Instant.now().getEpochSecond() + 60;
+		assertThat(statusAfterSync(portal)).isEqualTo("PLAYING");
+
+		// Hace un mes que no entra, pero acaba de ponerlo así: aún no
+		portalPlayed = now - 30L * 86400;
+		portal2Weeks = 0;
+		assertThat(statusAfterSync(portal)).isEqualTo("PLAYING");
+		since(portal, 15);
+		since(half, 15);
+		// Desactivado, no se toca
+		assertThat(send(ana, "PUT", "/api/v1/me/steam", "{\"autoStatus\":false}")).hasStatusOk();
+		assertThat(statusAfterSync(portal)).isEqualTo("PLAYING");
+		String view = body(send(ana, "PUT", "/api/v1/me/steam", "{\"autoStatus\":true}"));
+		assertThat(JsonPath.<Boolean>read(view, "$.autoStatus")).isTrue();
+		assertThat(JsonPath.<Boolean>read(view, "$.autoAdd")).isFalse();
+		assertThat(statusAfterSync(portal)).isEqualTo("BACKLOG");
+		// Lo que nunca se ha abierto en Steam se juega en otro sitio
+		assertThat(status(half)).isEqualTo("PLAYING");
+
+		// Lo terminado no cambia
+		track(portal, "COMPLETED");
+		portalPlayed = java.time.Instant.now().getEpochSecond() + 60;
+		assertThat(statusAfterSync(portal)).isEqualTo("COMPLETED");
+	}
+
+	private void track(String item, String status) {
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, "{\"trackingStatus\":\"" + status + "\"}")).hasStatusOk();
+	}
+
+	private String status(String item) {
+		return JsonPath.read(body(send(ana, "GET", "/api/v1/me/items/" + item, null)), "$.trackingStatus");
+	}
+
+	private String statusAfterSync(String item) throws InterruptedException {
+		// Sin pasar por el límite de actualizaciones a mano
+		jdbc.sql("UPDATE steam_accounts SET next_sync_at = now() - interval '1 minute' WHERE steam_id = '76561190000000009'").update();
+		send(ana, "POST", "/api/v1/me/steam/sync", null);
+		assertThat(JsonPath.<String>read(synced(ana), "$.error")).isNull();
+		return status(item);
+	}
+
+	private void since(String item, int days) {
+		jdbc.sql("UPDATE user_items SET status_since = now() - make_interval(days => :d) WHERE item_id = :i")
+			.param("d", days)
+			.param("i", UUID.fromString(item))
+			.update();
 	}
 
 	/** Un juego con el que Steam falla no corta la actualización: se salta y se vuelve a pedir. */

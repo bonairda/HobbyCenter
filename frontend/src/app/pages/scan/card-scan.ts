@@ -46,7 +46,6 @@ import { photoShot } from '../../shared/scan/card-shot';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
 import { money } from '../../shared/money';
 import { CardConfirm, CardConfirmData } from './card-confirm';
-import { CardChoice } from '../../shared/scan/card-choice';
 import { openCardSearch } from '../../shared/scan/card-result';
 import { Loading } from '../../shared/loading';
 
@@ -73,7 +72,6 @@ interface Choices {
   imports: [
     SmallImage,
     CardCamera,
-    CardChoice,
     LiveCards,
     PhoneCamera,
     RouterLink,
@@ -100,6 +98,14 @@ interface Choices {
           <mat-icon>handshake</mat-icon>{{ t('fair.title') }}
         </a>
       </nav>
+      <!-- La del móvil, a todo lo ancho: con ella van la última carta y qué hay que elegir (ADR-383) -->
+      <hc-phone-camera
+        #phone
+        invite
+        [hobby]="hobby()"
+        [section]="section() ?? null"
+        [on]="!camera.on()"
+      />
       <div class="desk">
         <section class="eye">
           <div class="choices">
@@ -128,14 +134,6 @@ interface Choices {
               </mat-select>
             </mat-form-field>
           </div>
-
-          <hc-phone-camera
-            #phone
-            invite
-            [hobby]="hobby()"
-            [section]="section() ?? null"
-            [on]="!camera.on()"
-          />
 
           <!-- En un móvil, con la cámara abierta, solo se ve esto (styles/mobile, ADR-217) -->
           <div class="hc-scan-stage" [class.full]="camera.full()">
@@ -276,11 +274,8 @@ interface Choices {
         </section>
         <section class="out">
           @if (phone.detail(); as d) {
-            @if (!phone.full()) {
-              <hc-card-choice [hobby]="hobby()" [scan]="d" [all]="phone.all()" />
-            }
-            <hc-live-cards [hobby]="hobby()" [detail]="d" />
-          } @else if (!toReview() && !entries().length) {
+            <hc-live-cards bare [hobby]="hobby()" [detail]="d" />
+          } @else if (!phone.seen() && !toReview() && !entries().length) {
             <p class="none"><mat-icon>style</mat-icon>{{ t('scan.live.empty') }}</p>
           }
           @if (toReview() || entries().length) {
@@ -421,7 +416,7 @@ interface Choices {
       }
       hc-phone-camera {
         display: block;
-        margin-bottom: 12px;
+        margin-bottom: 16px;
       }
       .choices {
         display: flex;

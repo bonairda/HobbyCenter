@@ -297,8 +297,11 @@ for (const way of ['directa', 'por el servidor'])
       const before = await size();
       expect(before.height).toBeGreaterThan(before.width);
 
-      await press('Más grande');
-      await expect.poll(async () => (await size()).width).toBeGreaterThan(before.width * 1.1);
+      // Llena su sitio, y se puede dejar más pequeña (ADR-383)
+      await expect(tools.getByRole('button', { name: 'Más grande' })).toBeDisabled();
+      await press('Más pequeña');
+      await expect.poll(async () => (await size()).width).toBeLessThan(before.width * 0.9);
+      const smaller = await size();
       // De lado, y con el contorno dentro
       await press('Girar');
       await expect.poll(async () => (await size()).width > (await size()).height).toBe(true);
@@ -326,18 +329,32 @@ for (const way of ['directa', 'por el servidor'])
       // A pantalla completa, los menús siguen a mano
       await press('Pantalla completa');
       await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
-      // La cámara ocupa casi todo y debajo salen las cartas (ADR-374)
+      // Debajo salen las cartas (ADR-374)
       const strip = page.locator('.full hc-live-cards');
       await expect(strip.getByRole('listitem')).toContainText('Carta MAGIC E2E', {
         timeout: 45_000,
       });
       await expect(page.locator('.full .last')).toContainText('Carta MAGIC E2E');
-      const whole = await page.evaluate(() => innerHeight);
+      const [wide, whole] = await page.evaluate(() => [innerWidth, innerHeight]);
+      // A lo ancho llega de borde a borde, y lo demás va encima (ADR-383)
+      await expect
+        .poll(async () => {
+          const { width, height } = await size();
+          return width >= wide - 1 || height >= whole - 1;
+        })
+        .toBe(true);
+      const below = (await strip.boundingBox())!;
+      expect(below.y + below.height).toBeLessThanOrEqual(whole + 1);
+      await page.screenshot({ path: `test-results/look-cam-wide-${way.length}.png` });
+      // De pie, encima de las cartas. Los controles, en el centro y sin moverse
+      const place = (await tools.boundingBox())!;
+      expect(Math.abs(place.x + place.width / 2 - wide / 2)).toBeLessThan(1);
+      for (let i = 0; i < 3; i++) await press('Girar');
       await expect.poll(async () => (await size()).height).toBeGreaterThan(whole * 0.6);
       const seen = await size();
-      const below = (await strip.boundingBox())!;
-      expect(seen.y + seen.height).toBeLessThanOrEqual(below.y);
-      expect(below.y + below.height).toBeLessThanOrEqual(whole + 1);
+      expect(seen.height).toBeGreaterThan(seen.width);
+      expect(seen.y + seen.height).toBeLessThanOrEqual(place.y);
+      expect(await tools.boundingBox()).toEqual(place);
       await press('Acercar');
       const option = page.getByRole('menuitemradio', { name: '2×' });
       await option.click();
@@ -350,14 +367,11 @@ for (const way of ['directa', 'por el servidor'])
       await page.evaluate(() => document.exitFullscreen().catch(() => undefined));
       await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
 
-      // De pie y al máximo no cabe entera, pero los controles siguen a mano
-      for (let i = 0; i < 3; i++) await press('Girar');
-      await press('Más grande');
-      await press('Más grande');
-      await expect(tools.getByRole('button', { name: 'Más grande' })).toBeDisabled();
-      await expect.poll(async () => (await size()).height).toBeGreaterThan(720);
+      // En una ventana baja cabe entera, con sus controles
+      await expect.poll(async () => (await size()).height).toBeCloseTo(smaller.height, 0);
       await page.setViewportSize({ width: 1280, height: 720 });
-      await page.locator('main h1').first().scrollIntoViewIfNeeded();
+      await page.evaluate(() => scrollTo(0, 0));
+      await expect(film).toBeInViewport({ ratio: 1 });
       await expect(tools).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: `test-results/look-cam-big-${way.length}.png` });
 

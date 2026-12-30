@@ -151,7 +151,7 @@ const PAGE = 60;
           </div>
         }
         <div class="side">
-          <hc-phone-camera [hobby]="hobby()" />
+          <hc-phone-camera plain [hobby]="hobby()" />
           @if (scans().length) {
             <ul>
               @for (s of page(); track s.id) {

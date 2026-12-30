@@ -24,6 +24,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.hobbycenter.collection.CollectionTransfers;
+import com.hobbycenter.collection.CollectionTransfers.Played;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.content.ItemCatalog.SimilarItem;
@@ -56,6 +57,9 @@ class SteamSync implements DisposableBean {
 	private static final Duration RETRY_UNKNOWN = Duration.ofDays(7);
 
 	private static final Duration RETRY_FAILED = Duration.ofHours(3);
+
+	/** Sin entrar en un juego este tiempo, se ha dejado: las dos semanas que cuenta Steam. */
+	private static final Duration IDLE = Duration.ofDays(14);
 
 	/** Importar un juego descarga sus imágenes: tandas cortas para dar señales a menudo. */
 	private static final int CATALOG_BATCH = 20;
@@ -185,6 +189,10 @@ class SteamSync implements DisposableBean {
 			addNew(user, account.autoAddSince());
 		}
 		achievements(key, account);
+		// Con los logros ya puestos al día: con todos, es completado
+		if (account.autoStatus()) {
+			follow(user);
+		}
 		collection.fillDates(user, store.playedDates(user, clock.getZone()));
 		collection.achieved(user, store.achieved(user, null));
 		if (failed != null) {
@@ -263,18 +271,30 @@ class SteamSync implements DisposableBean {
 
 	// --- Seguimiento --------------------------------------------------------------------------------
 
-	/** El estado de los juegos que han aparecido desde que se activó, y el de los pendientes que se empiezan. */
+	/** Lo que se juega pasa a en curso, y lo que se deja {@link #IDLE}, a pendiente (ADR-382). */
+	private void follow(UUID user) {
+		// Lo que nunca se ha abierto en Steam se juega en otro sitio: aquí no se sabe nada de él
+		collection.follow(user, store.games(user)
+			.stream()
+			.filter(g -> g.itemId() != null && g.minutes() > 0)
+			.map(g -> new Played(g.itemId(), lastPlayed(g), SteamService.perfect(g)))
+			.toList(), IDLE);
+	}
+
+	/** De lo jugado hace muchos años, Steam no dice cuándo. */
+	private Instant lastPlayed(Game g) {
+		return g.lastPlayedAt() != null ? g.lastPlayedAt() : g.minutes2Weeks() > 0 ? clock.instant() : Instant.EPOCH;
+	}
+
+	/** El estado de los juegos que han aparecido desde que se activó. */
 	private void addNew(UUID user, Instant since) {
 		for (Game g : store.games(user)) {
-			boolean known = g.autoAdded() || g.firstSeenAt().isBefore(since);
-			if (g.itemId() == null || (known && g.minutes2Weeks() == 0)) {
+			if (g.itemId() == null || g.autoAdded() || g.firstSeenAt().isBefore(since)) {
 				continue;
 			}
 			try {
-				collection.track(user, g.itemId(), SteamService.suggestedStatus(g), known);
-				if (!known) {
-					store.markAutoAdded(user, g.appId());
-				}
+				collection.track(user, g.itemId(), SteamService.suggestedStatus(g));
+				store.markAutoAdded(user, g.appId());
 			}
 			catch (ApiException ex) {
 				log.info("Steam game {} status not saved: {}", g.appId(), ex.type());

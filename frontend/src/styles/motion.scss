@@ -213,3 +213,24 @@ hc-empty-state .bubble {
 .hc-unfold {
   animation: hc-unfold 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
+// Filas que se colocan arrastrando por su asa (ADR-381): la que se lleva flota y las demás le hacen sitio
+.cdk-drag-preview:has([hcGrip]) {
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: var(--mat-sys-surface-container-high);
+  box-shadow: var(--mat-sys-level4);
+}
+
+.cdk-drag-placeholder:has(> [hcGrip]),
+.cdk-drag-placeholder:has(> * > [hcGrip]) {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cdk-drag-animating:has([hcGrip]),
+  .cdk-drop-list-dragging > .cdk-drag:not(.cdk-drag-placeholder):has([hcGrip]) {
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

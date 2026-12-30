@@ -213,6 +213,10 @@ class Hobby {
 		return sortOrder;
 	}
 
+	void moveTo(int sortOrder) {
+		this.sortOrder = sortOrder;
+	}
+
 	Set<ModuleSetting> getModules() {
 		return modules;
 	}

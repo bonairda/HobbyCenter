@@ -232,6 +232,22 @@ class ExperienceImprovementsTests {
 			// ADR-164: la sección principal que eligió la administración, solo en este hobby
 			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'tcg')].primary[*]")).containsExactly(catalog);
 			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'books')].primary[*]")).isEmpty();
+
+			// Se coloca arrastrando: el orden entero, sin tocar lo oculto ni los nombres (ADR-381)
+			List<String> books = navRoutes(ana, "books");
+			List<String> ids = new java.util.ArrayList<>(JsonPath.<List<String>>read(body(send(admin, "GET", uri, null)), "$[*].id"));
+			java.util.Collections.reverse(ids);
+			String order = "{\"ids\":[\"" + String.join("\",\"", ids) + "\"]}";
+			assertThat(send(ana, "PUT", uri + "/order", order)).hasStatus(HttpStatus.FORBIDDEN);
+			String moved = body(send(admin, "PUT", uri + "/order", order));
+			assertThat(JsonPath.<List<String>>read(moved, "$[*].id")).isEqualTo(ids);
+			assertThat(JsonPath.<List<Boolean>>read(moved, "$[?(@.id == '" + scan + "')].visible")).containsExactly(false);
+			assertThat(JsonPath.<List<String>>read(moved, "$[?(@.id == '" + catalog + "')].customLabel.es")).containsExactly("Cartas");
+			// El catálogo iba el primero (sortOrder 5)
+			assertThat(navRoutes(ana, "tcg")).last().isEqualTo("/h/tcg/catalog");
+			assertThat(navRoutes(ana, "books")).isEqualTo(books);
+			assertThat(send(admin, "PUT", uri + "/order", "{\"ids\":[\"" + java.util.UUID.randomUUID() + "\"]}"))
+				.hasStatus(HttpStatus.NOT_FOUND);
 		}
 		finally {
 			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", tcg).update();

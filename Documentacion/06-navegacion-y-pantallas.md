@@ -479,6 +479,12 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.40.0
+
+- **`/admin/hobbies`**, **`/admin/hobbies/:id`** (Módulos y Menú) y **`/admin/navigation`**: se colocan arrastrando por el asa, o con las flechas del teclado sobre ella ([ADR-381](08-registro-decisiones.md#adr-381)).
+- **`/h/:hobby/scan/history/live`** y **`/h/:hobby/scan`**: la cámara del móvil ocupa todo el ancho, con la última carta y el total a los lados y los controles debajo, en el centro. A pantalla completa y en horizontal, llega a los bordes ([ADR-383](08-registro-decisiones.md#adr-383)).
+- **`/h/gaming/steam`**: que el estado siga a lo que se juega, de serie puesto ([ADR-382](08-registro-decisiones.md#adr-382)).
+
 ### 0.39.0
 
 - **`/ledger`** (y las cuentas de una tienda): «Antes y ahora», «Mes a mes» y «Lo que más ha cambiado»; cada apunte, con su antes y su ahora ([ADR-380](08-registro-decisiones.md#adr-380)).

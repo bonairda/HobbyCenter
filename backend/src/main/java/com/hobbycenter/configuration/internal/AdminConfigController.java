@@ -24,7 +24,9 @@ import com.hobbycenter.configuration.AttributeValidator.ValidationError;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /** Administración de hobbies, módulos, tipos de contenido y schemas. */
 @RestController
@@ -141,6 +143,17 @@ class AdminConfigController {
 	List<AdminHobbyView> listHobbies() {
 		java.util.Set<UUID> hidden = catalog.hiddenHobbies();
 		return service.listHobbies().stream().map(h -> AdminHobbyView.of(h, hidden)).toList();
+	}
+
+	record HobbyOrderRequest(@NotEmpty @Size(max = 500) List<@NotNull UUID> ids) {
+	}
+
+	/** Todos los hobbies, en el orden en que salen en los menús (ADR-381). */
+	@PutMapping("/hobbies/order")
+	@PreAuthorize("hasAuthority('config.write')")
+	List<AdminHobbyView> orderHobbies(@Valid @RequestBody HobbyOrderRequest request) {
+		java.util.Set<UUID> hidden = catalog.hiddenHobbies();
+		return service.order(request.ids()).stream().map(h -> AdminHobbyView.of(h, hidden)).toList();
 	}
 
 	@PostMapping("/hobbies")

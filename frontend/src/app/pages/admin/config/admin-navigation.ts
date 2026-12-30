@@ -1,3 +1,5 @@
+import { CdkDrag, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -24,6 +26,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { problemCode } from '../../../core/errors/problem';
+import { Grip } from '../../../shared/grip';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 import { Dialogs } from '../../../shared/dialogs';
 
@@ -49,6 +52,10 @@ interface MenuForm {
 @Component({
   selector: 'hc-admin-navigation',
   imports: [
+    CdkDrag,
+    CdkDropList,
+    Grip,
+    NgTemplateOutlet,
     FormsModule,
     MatButtonModule,
     MatCardModule,
@@ -78,22 +85,23 @@ export class AdminNavigation implements OnInit {
   protected readonly modules = signal<ModuleCatalogView[]>([]);
   protected readonly error = signal<string | null>(null);
   protected form: MenuForm | null = null;
+  private saving: Promise<unknown> = Promise.resolve();
 
   protected readonly byScope = computed(() => {
     const groups: { [scope: string]: AdminMenuItemView[] } = {};
     for (const scope of this.scopes) {
-      const top = this.items()
+      groups[scope] = this.items()
         .filter((i) => i.scope === scope && !i.parentId)
         .sort((a, b) => a.sortOrder - b.sortOrder);
-      groups[scope] = top.flatMap((parent) => [
-        parent,
-        ...this.items()
-          .filter((c) => c.parentId === parent.id)
-          .sort((a, b) => a.sortOrder - b.sortOrder),
-      ]);
     }
     return groups;
   });
+
+  protected children(parent: AdminMenuItemView): AdminMenuItemView[] {
+    return this.items()
+      .filter((c) => c.parentId === parent.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+  }
 
   async ngOnInit(): Promise<void> {
     const [items, hobbies, modules] = await Promise.all([
@@ -198,22 +206,26 @@ export class AdminNavigation implements OnInit {
     await this.save();
   }
 
-  /** Intercambia el orden con el hermano anterior/siguiente. */
-  async move(item: AdminMenuItemView, direction: -1 | 1): Promise<void> {
-    const siblings = this.items()
-      .filter((i) => i.scope === item.scope && (i.parentId ?? null) === (item.parentId ?? null))
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-    const index = siblings.findIndex((s) => s.id === item.id);
-    const other = siblings[index + direction];
-    if (!other) return;
+  /** Coloca una entrada entre las de su nivel: se ve al momento y se guarda detrás (ADR-381). */
+  protected place(siblings: AdminMenuItemView[], from: number, to: number): void {
+    if (from === to || to < 0 || to >= siblings.length) return;
     const ordered = [...siblings];
-    ordered[index] = other;
-    ordered[index + direction] = item;
-    await this.run(() =>
-      this.api.invoke(reorderMenuItems, {
-        body: ordered.map((s, i) => ({ id: s.id, sortOrder: (i + 1) * 10 })),
-      }),
+    moveItemInArray(ordered, from, to);
+    const body = ordered.map((s, i) => ({ id: s.id, sortOrder: (i + 1) * 10 }));
+    const order = new Map(body.map((b) => [b.id, b.sortOrder]));
+    this.items.update((all) =>
+      all.map((i) => ({ ...i, sortOrder: order.get(i.id) ?? i.sortOrder })),
     );
+    this.saving = this.saving.then(async () => {
+      this.error.set(null);
+      try {
+        await this.api.invoke(reorderMenuItems, { body });
+        void this.navigation.refresh();
+      } catch (e) {
+        this.error.set(problemCode(e));
+        this.items.set(await this.api.invoke(listMenuItems));
+      }
+    });
   }
 
   private async run(action: () => Promise<unknown>): Promise<void> {
@@ -221,7 +233,7 @@ export class AdminNavigation implements OnInit {
     try {
       await action();
       this.items.set(await this.api.invoke(listMenuItems));
-      void this.navigation.reload();
+      void this.navigation.refresh();
       this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 });
     } catch (e) {
       this.error.set(problemCode(e));
