@@ -40,6 +40,10 @@ class ReleaseNotesTests {
 		// Historial sembrado: ordenado por versión (0.15.1 entre 0.16.0 y 0.15.0, 0.10.0 después de 0.9.0)
 		List<String> versions = JsonPath.read(mvc.get().uri("/api/v1/releases").exchange().getResponse().getContentAsString(),
 				"$[*].version");
+		// Las migraciones no pasan por la validación: un tipo desconocido no se vería en pantalla
+		assertThat(jdbc.sql("select distinct c ->> 'type' from releases, jsonb_array_elements(changes) c")
+			.query(String.class)
+			.list()).isSubsetOf("NEW", "IMPROVED", "FIXED", "SECURITY");
 		// La última cambia en cada fase; las anteriores mantienen su orden
 		String latest = versions.getFirst();
 		assertThat(versions).containsSubsequence("0.17.0", "0.16.0", "0.15.1", "0.15.0");

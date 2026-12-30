@@ -10,6 +10,9 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { CameraLook, LINES, ZOOMS } from './camera-look';
 import { CameraMirror, CameraPicture } from './camera-mirror';
 
+/** Una cámara con luz da 30. */
+const DARK_FPS = 20;
+
 /**
  * La cámara de otro dispositivo: en vídeo o, si no se pueden conectar, imagen a imagen (ADR-362, ADR-364).
  * Debajo, cómo se quiere ver aquí: tamaño, girada, invertida, de cerca, con cuánta resolución o a pantalla
@@ -170,6 +173,8 @@ import { CameraMirror, CameraPicture } from './camera-mirror';
         @if (l) {
           @if (o?.phone === 'old' || o?.phone === 'denied') {
             <p>{{ t(o?.phone === 'old' ? 'scan.live.phoneOld' : 'scan.live.phoneDenied') }}</p>
+          } @else if (dark()) {
+            <p>{{ t('scan.live.dark') }}</p>
           }
         } @else if (mirror.slow()) {
           <p>{{ t('scan.live.slow') }}</p>
@@ -346,6 +351,8 @@ export class CameraView {
 
   /** La forma de una imagen suelta, que no dice la suya. */
   private readonly loose = signal(3 / 4);
+  /** La cámara da pocas imágenes: con poca luz, cada una tarda más en hacerse (ADR-372). */
+  protected readonly dark = computed(() => (this.live()?.overlay()?.camera ?? DARK_FPS) < DARK_FPS);
   private readonly ratio = computed(() => {
     const live = this.live();
     return live ? (live.overlay()?.ratio ?? 3 / 4) : this.loose();

@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## La cámara por el servidor, en su propio hilo (0.36.1) — 2026-12-30
+
+**Hecho** (V172, solo las novedades; [ADR-372](08-registro-decisiones.md#adr-372)): el móvil recorta, comprime y envía la cámara fuera del hilo de la página. En local, frenado hasta dar lo que registró el móvil, pasa de 10 a 30 imágenes por segundo. Se avisa si falta luz.
+
+**Arreglado de paso:** con una cámara lenta, el contorno de la carta no llegaba al ordenador, y «Cámara no conectada» tardaba hasta 16 s en salir. «Hacer foto» antes de la primera imagen de la cámara no hacía nada; ahora la foto sale con ella. Las novedades de la 0.36.0 no enseñaban los controles de la cámara, por un tipo que la pantalla no conoce; ahora una prueba lo vigila.
+
+**Pendiente:** confirmarlo en un móvil de verdad.
+
 ## Dashboards que se ajustan solos y la cámara a tu gusto (0.36.0) — 2026-12-30
 
 **Hecho** (V171): el juego de cartas elegido va en la barra de arriba ([ADR-369](08-registro-decisiones.md#adr-369)); los dashboards se ajustan a los datos, con tope y «Ver más», y los importes nunca se parten ([ADR-370](08-registro-decisiones.md#adr-370)); la cámara del móvil se ve en el ordenador como cada uno quiera ([ADR-371](08-registro-decisiones.md#adr-371)).
