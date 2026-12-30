@@ -188,7 +188,7 @@ test('si no se pueden conectar directamente, el vídeo pasa por el servidor (ADR
   // Al cerrar la cámara se dice, y al volver a abrirla sigue
   await phone.getByRole('button', { name: 'Terminar' }).click();
   await phone.goto('/h/tcg?section=MAGIC');
-  await expect(page.getByText('Cámara no conectada')).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByText('Cámara no conectada')).toBeVisible({ timeout: 8_000 });
   await phone.goto('/h/tcg/scan?section=MAGIC');
   await phone.getByRole('button', { name: 'Abrir sobres' }).click();
   await expect(film).toBeVisible({ timeout: 15_000 });
@@ -215,6 +215,14 @@ for (const way of ['directa', 'por el servidor'])
       const video = page.locator('video.camera');
       await expect(video).toBeVisible({ timeout: 20_000 });
       const tools = page.getByRole('toolbar', { name: 'Cómo se ve la cámara' });
+      // Se comprime fuera de la página: buscar la carta no lo frena (ADR-372)
+      if (way !== 'directa')
+        await expect
+          .poll(() => phone.workers().some((w) => /\/worker-\w+\.js/.test(w.url())))
+          .toBe(true);
+      // Esta cámara da 10 imágenes por segundo, como una de verdad casi a oscuras
+      await expect(page.getByText('Poca luz.')).toBeVisible({ timeout: 15_000 });
+      await expect(film).toHaveAttribute('title', /camera \d+ fps/);
       const press = (name: string) => tools.getByRole('button', { name, exact: true }).click();
       const size = async () => (await film.boundingBox())!;
       const before = await size();
@@ -354,6 +362,7 @@ test('sin conexión directa ni manera de comprimir vídeo, se ve imagen a imagen
   await phone.addInitScript(() => {
     Reflect.deleteProperty(window, 'RTCPeerConnection');
     Reflect.deleteProperty(window, 'VideoEncoder');
+    Reflect.deleteProperty(window, 'MediaStreamTrackProcessor');
   });
   await fakeCamera(phone, 'Carta MAGIC E2E', CARD, true);
   await login(phone, account);

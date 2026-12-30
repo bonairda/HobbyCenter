@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pack, Pacer, Unpacker } from './camera-film';
+import { Pacer, Unpacker } from './camera-film';
+import { pack } from './film-sender';
 
 describe('El vídeo por el servidor (ADR-366)', () => {
   it('las piezas salen enteras aunque lleguen cortadas por cualquier sitio', () => {

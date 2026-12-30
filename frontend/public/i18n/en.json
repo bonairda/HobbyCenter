@@ -3568,6 +3568,7 @@
       "slow": "For smooth video, connect both to the same Wi-Fi.",
       "phoneOld": "For smoother video, install the latest version of the app on your phone.",
       "phoneDenied": "For smoother video, allow “Local network” on your phone: Settings > App.",
+      "dark": "Low light. More light, or the phone’s torch, makes it smoother.",
       "lost": "Camera not connected",
       "lostHint": "Open Scan on your phone to see it again."
     },

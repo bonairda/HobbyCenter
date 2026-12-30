@@ -1,8 +1,10 @@
 import { computed, effect, inject, Injectable, Signal, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Box } from './barcode';
-import { canPlayFilm, playFilm, sendFilm } from './camera-film';
+import { canPlayFilm, playFilm } from './camera-film';
 import { CameraLook } from './camera-look';
+import { steady } from './film-sender';
+import { shareFilm } from './film-thread';
 import { allowLocalNetwork, LocalNetwork } from './local-network';
 import { uuid } from './uuid';
 
@@ -42,6 +44,8 @@ export interface CameraOverlay {
   mark: { corners: readonly { x: number; y: number }[]; good: boolean } | null;
   /** Lo que frena al móvil, según él: «cpu», «bandwidth»… */
   limit?: string;
+  /** Imágenes por segundo que da la cámara: con poca luz, muchas menos (ADR-372). */
+  camera?: number;
   /** Por el servidor: por qué el móvil no se puede conectar directamente, si lo sabe (ADR-368). */
   phone?: LocalNetwork;
 }
@@ -75,7 +79,7 @@ export interface CameraVisit {
 }
 
 /** Una pantalla que pide el vídeo, o la respuesta del móvil. */
-interface Call {
+export interface Call {
   id: string;
   sdp: string;
 }
@@ -200,24 +204,29 @@ export class CameraMirror {
           answerCalls(answer?.calls);
           const live = answer?.film && !this.noFilm && film?.();
           if (live) {
-            // Aquí basta con lo que ya se ve en pantalla
-            live.track.stop();
             this.posting.set(true);
-            const how = await sendFilm(
+            const url = `${STREAM}/film?${BYPASS}`;
+            const how = await shareFilm(
               { ...live, overlay: () => ({ ...live.overlay(), phone: this.network }) },
               () => on() && !this.refused && !document.hidden,
-              async (query, bytes) => {
-                const said = await this.ask(`${STREAM}/film?${query}&${BYPASS}`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/octet-stream' },
-                  body: bytes,
-                });
-                answerCalls(said?.calls);
-                return said && { wanted: !!said.film, key: !!said.key, lines: said.lines ?? 0 };
+              {
+                url,
+                token: () => this.auth.accessToken() ?? '',
+                renew: () => this.auth.refresh(),
+                heard: answerCalls,
+                here: async (query, bytes) => {
+                  const said = await this.ask(`${url}&${query}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/octet-stream' },
+                    body: bytes,
+                  });
+                  answerCalls(said?.calls);
+                  return said && { wanted: !!said.film, key: !!said.key, lines: said.lines ?? 0 };
+                },
               },
               answer?.lines ?? 0,
-            );
-            this.noFilm = how === 'none';
+            ).finally(() => live.track.stop());
+            this.noFilm = how.endsWith('none');
             this.tell('phone', `server ${how}`);
           }
         }
@@ -246,6 +255,7 @@ export class CameraMirror {
     };
     this.screens.update((all) => [...all, pc]);
     let limit = '';
+    let camera: number | undefined;
     /** Lo que pide quien mira; 0, lo de siempre. */
     let wanted = 0;
     let sender: RTCRtpSender | null = null;
@@ -269,7 +279,7 @@ export class CameraMirror {
       };
       const timer = setInterval(() => {
         if (!this.film || channel.readyState !== 'open') return;
-        const now = JSON.stringify({ ...this.film.overlay(), limit });
+        const now = JSON.stringify({ ...this.film.overlay(), limit, camera });
         if (now !== sent) channel.send((sent = now));
       }, OVERLAY_MS);
       channel.onclose = () => {
@@ -280,9 +290,13 @@ export class CameraMirror {
       const check = setInterval(
         () =>
           void pc.getStats().then((all) =>
-            all.forEach((s: { type: string; qualityLimitationReason?: string }) => {
-              if (s.type === 'outbound-rtp') limit = s.qualityLimitationReason ?? '';
-            }),
+            all.forEach(
+              (s: { type: string; qualityLimitationReason?: string; framesPerSecond?: number }) => {
+                if (s.type === 'outbound-rtp') limit = s.qualityLimitationReason ?? '';
+                if (s.type === 'media-source' && s.framesPerSecond)
+                  camera = steady(camera, s.framesPerSecond);
+              },
+            ),
           ),
         CHECK_MS,
       );
@@ -365,7 +379,12 @@ export class CameraMirror {
     let video: Promise<void> | null = null;
     /** El que pasa por el servidor: sobra en cuanto se conectan directamente. */
     let film: AbortController | null = null;
-    stop.signal.addEventListener('abort', () => film?.abort());
+    /** La espera de la siguiente imagen suelta: con vídeo sobra, y retrasaba saber que se ha cortado. */
+    let poll = new AbortController();
+    stop.signal.addEventListener('abort', () => {
+      film?.abort();
+      poll.abort();
+    });
     let calling = false;
     let failed = 0;
     let again: ReturnType<typeof setTimeout> | undefined;
@@ -385,6 +404,7 @@ export class CameraMirror {
               clearTimeout(gone);
               this.slow.set(false);
               video = ended;
+              poll.abort();
               show(live);
               note('server', live, ended);
               const ask = (lines: number) =>
@@ -406,6 +426,7 @@ export class CameraMirror {
         failed = 0;
         this.slow.set(false);
         video = ended;
+        poll.abort();
         show(live);
         film?.abort();
         note('direct', live, ended);
@@ -436,8 +457,9 @@ export class CameraMirror {
           continue;
         }
         try {
+          poll = new AbortController();
           const response = await this.fetch(`${STREAM}?seen=${seen}&${BYPASS}&${visit}`, {
-            signal: stop.signal,
+            signal: poll.signal,
           });
           if (response.status === 200) {
             seen = response.headers.get('X-Frame') ?? '0';
@@ -458,7 +480,7 @@ export class CameraMirror {
             await wait(RETRY_MS);
           }
         } catch {
-          if (!stop.signal.aborted) await wait(RETRY_MS);
+          if (!stop.signal.aborted && !video) await wait(RETRY_MS);
         }
       }
     };
@@ -519,9 +541,15 @@ export class CameraMirror {
           still = now.frames === frames ? still + 1 : 0;
           frames = now.frames;
           if (still >= FROZEN) return close();
-          const limit = overlay()?.limit;
+          const { limit, camera } = overlay() ?? {};
           health.set(
-            [now.fps + ' fps', now.codec, now.size, limit !== 'none' && limit]
+            [
+              now.fps + ' fps',
+              now.codec,
+              now.size,
+              limit !== 'none' && limit,
+              camera && `camera ${camera} fps`,
+            ]
               .filter(Boolean)
               .join(' · '),
           );

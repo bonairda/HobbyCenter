@@ -155,6 +155,8 @@ export class CardCamera {
 
   private readonly live = new LiveCard();
   private pixels: Pixels | null = null;
+  /** Se ha pedido la foto antes de la primera imagen: sale con ella. */
+  private asked = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -173,6 +175,7 @@ export class CardCamera {
     // El lector de texto se prepara ya: la primera carta dudosa no espera a que se descargue
     void this.reader.warmUp().catch(() => undefined);
     clearTimeout(this.timer);
+    this.asked = false;
     this.found.set(null);
     const step = () => {
       if (!this.on()) return this.found.set(null);
@@ -207,7 +210,8 @@ export class CardCamera {
     const looks = glance(pixels, quad);
     const step = this.live.look(found, looks, now);
     this.seen.set(this.live.known?.items[0]?.title ?? null);
-    if (step === 'ask') void this.recognise(pixels, quad, looks);
+    if (this.asked) this.shoot();
+    else if (step === 'ask') void this.recognise(pixels, quad, looks);
     else if (step !== 'idle' && this.auto() && !this.scans.full()) this.shoot(true);
   }
 
@@ -229,6 +233,7 @@ export class CardCamera {
   shoot(auto = false): void {
     const camera = this.camera();
     const video = camera?.video;
+    this.asked = !video && this.on();
     if (!camera || !video) return;
     const seen = this.found();
     const shot = frameShot(video, camera.crop(), seen && quadBox(seen.corners));

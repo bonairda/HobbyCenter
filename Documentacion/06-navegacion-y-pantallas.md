@@ -479,6 +479,10 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.36.1
+
+- **Donde se ve la cámara del móvil**: si da pocas imágenes por falta de luz, se dice debajo ([ADR-372](08-registro-decisiones.md#adr-372)).
+
 ### 0.36.0
 
 - **Barra de arriba**, en un hobby que se divide: el juego elegido, con un menú para cambiarlo sin salir del apartado ([ADR-369](08-registro-decisiones.md#adr-369)). En el móvil ya no hay una fila aparte para eso.

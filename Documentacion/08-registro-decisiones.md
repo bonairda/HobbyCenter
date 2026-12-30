@@ -4089,3 +4089,24 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - En automática, 720p por la conexión directa (la mitad con «Ahorro de datos») y hasta 480p por el servidor, menos si la red no da.
   - Se recuerda en ese navegador (`hc.camera.look`), no en la cuenta: depende de la pantalla y de cómo esté puesto el móvil.
 - **Consecuencias:** 1080p pide buena wifi. El móvil no da más de lo que saque su cámara.
+
+### ADR-372 · El vídeo por el servidor, fuera del hilo de la página <a id="adr-372"></a>
+
+- **Contexto:** petición del propietario: que la cámara vaya aún más fluida. Su móvil daba 10-12 imágenes por segundo por el servidor. Cada una se recortaba, se comprimía y se enviaba en el mismo hilo que busca la carta y dibuja la pantalla.
+- **Medido** en local, con una cámara simulada de 1080 × 1920 a 30 imágenes por segundo, frenando el hilo de la página. Imágenes que se ven por segundo, y lo que pasa entre una y otra en el 95 % de los casos:
+
+  | Freno | Antes | Ahora |
+  |---|---|---|
+  | 4 veces | 27 · 61 ms | 30 · 50 ms |
+  | 8 veces | 22 · 78 ms | 30 · 50 ms |
+  | 14 veces, como lo que registró el móvil | 10 · 217 ms | 30 · 50 ms |
+  | 20 veces | 5 · 372 ms | 30 · 56 ms |
+
+  Directa, frenada 14 veces: 30 · 50 ms. El freno solo actúa en el hilo de la página: en un móvil los dos comparten procesador, y la mejora puede ser menor.
+- **Decisión:**
+  - La cámara entrega cada imagen a un hilo aparte (`film.worker.ts`, con `MediaStreamTrackProcessor`), que la recorta, la comprime y la envía. La página solo le pasa qué parte se ve, el contorno de la carta y la sesión. Donde no existe (Safari, Firefox) o el hilo no arranca, se hace en la página, como antes.
+  - Cada imagen lleva la hora a la que la hizo la cámara, no a la que se dibujó. Lo que va encima sale siempre con la siguiente: con una cámara lenta, el contorno de la carta no llegaba nunca.
+  - Con vídeo, el ordenador deja de esperar imágenes sueltas: esa espera retrasaba hasta 16 s decir «Cámara no conectada»; ahora son unos 5.
+  - El móvil dice cuántas imágenes da su cámara, por las dos vías. Con poca luz, Chrome en Android la deja bajar (a unas 15) para que no salga oscura: por debajo de 20, el ordenador dice que falta luz. También sale al pasar el ratón y en el registro del servidor («camera 15 fps»).
+- **Descartado:** enseñar las imágenes sin el lienzo intermedio o elegirlas en cada refresco de la pantalla del ordenador: medido, no cambia nada. Y fijar la exposición para mantener 30 imágenes a oscuras: la carta saldría con ruido o con la luz mal al moverse, y es la misma imagen que se lee.
+- **Consecuencias:** lo del hilo (`film-sender.ts`, `film.worker.ts`) no puede usar Angular ni la página. No hace falta instalar otra app.
