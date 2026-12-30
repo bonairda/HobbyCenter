@@ -3570,7 +3570,8 @@
       "phoneDenied": "Para verla más fluida, permite «Red local» en el móvil: Ajustes > App.",
       "dark": "Poca luz. Con más, o con la linterna del móvil, irá más fluida.",
       "lost": "Cámara no conectada",
-      "lostHint": "Abre Escanear en el móvil para volver a verla."
+      "lostHint": "Abre Escanear en el móvil para volver a verla.",
+      "empty": "Las cartas saldrán aquí"
     },
     "preparing": "Preparando el lector…",
     "popup": {
@@ -3587,7 +3588,6 @@
       "nothing": "No hay ninguna carta así en el catálogo."
     },
     "title": "Escanear",
-    "lead": "Una carta, o el código de barras de un juego, un LEGO o un libro.",
     "mode": "Qué escanear",
     "modes": {
       "code": "Código de barras",
@@ -3648,7 +3648,6 @@
     "pending": "{count, plural, one {Hay 1 carta escaneada por revisar} other {Hay # cartas escaneadas por revisar}}",
     "reviewThem": "Revisar",
     "cards": {
-      "hint": "Encuadra la carta y haz la foto. Para escanear muchas seguidas, quita «Confirmar cada carta». Las fotos no se guardan.",
       "anyLanguage": "Leerlo en la carta",
       "looking": "Pon la carta en el marco",
       "far": "Acércala un poco",
@@ -5410,7 +5409,6 @@
   "fair": {
     "title": "Modo feria",
     "lead": "Si vendes o compras, deja un lado vacío y pon el dinero.",
-    "fromScan": "¿Cambias, vendes o compras? Modo feria",
     "side": "Lo que escaneas ahora",
     "today": "{count, plural, one {Hoy: 1 operación} other {Hoy: # operaciones}}",
     "scan": "Escanear cartas",

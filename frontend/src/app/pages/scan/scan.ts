@@ -43,6 +43,7 @@ import { ItemCardView } from '../../api/models/item-card-view';
 import { ScanTextView } from '../../api/models/scan-text-view';
 import { cutCard } from '../../shared/scan/card-photo';
 import { discard, GUIDE } from '../../shared/scan/card-shot';
+import { DESK, LENS } from '../../shared/scan/lens';
 import { ScanCamera } from '../../shared/scan/scan-camera';
 import { CardScan } from './card-scan';
 import type { TextTone } from '../../shared/scan/ocr';
@@ -107,8 +108,6 @@ function clean(text: string, max: number): string {
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('scan.title') }}{{ placeName() ? ' · ' + placeName() : '' }}</h1>
-      <p class="lead">{{ t('scan.lead') }}</p>
-
       <!-- Un hobby dividido en juegos es de cartas: no hay nada que elegir -->
       @if (!section()) {
         <mat-button-toggle-group
@@ -132,152 +131,168 @@ function clean(text: string, max: number): string {
           >
         </p>
       } @else if (cards() && mode() === 'text') {
-        <p class="hint">{{ t('scan.cards.hint') }}</p>
-        <a mat-button class="fair" [routerLink]="['/h', hobby(), 'fair']">
-          <mat-icon>handshake</mat-icon>{{ t('fair.fromScan') }}
-        </a>
         <hc-card-scan [hobby]="hobby()" [section]="section()?.code" />
       } @else if (detail() || section() === null) {
-        <p class="hint">{{ mode() === 'code' ? t('scan.hintCode') : t('scan.hintText') }}</p>
-        <div class="hc-scan-stage" [class.full]="camera.full()">
-          <hc-scan-camera
-            #camera
-            [portrait]="mode() === 'text'"
-            [autoOpen]="!searched()"
-            (opened)="watch()"
-          >
-            <div class="frame" #codeZone [class.text]="mode() === 'text'"></div>
-          </hc-scan-camera>
+        <div class="desk">
+          <div class="hc-scan-stage eye" [class.full]="camera.full()">
+            <hc-scan-camera
+              #camera
+              [portrait]="mode() === 'text'"
+              [autoOpen]="!searched()"
+              (opened)="watch()"
+            >
+              <div class="frame" #codeZone [class.text]="mode() === 'text'"></div>
+            </hc-scan-camera>
 
-          <!-- Con la cámara abierta, «Leer» siempre a la vista -->
-          <div [class]="camera.on() ? 'save-bar' : 'buttons'">
-            @if (camera.on()) {
-              <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
-                <mat-icon>videocam_off</mat-icon>
-              </button>
-              @if (mode() === 'text') {
-                <button mat-flat-button (click)="readFrame()" [disabled]="busy()">
-                  <mat-icon>document_scanner</mat-icon>{{ t('scan.read') }}
+            <!-- Con la cámara abierta, «Leer» siempre a la vista -->
+            <div [class]="camera.on() ? 'save-bar' : 'idle lens'">
+              @if (camera.on()) {
+                <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
+                  <mat-icon>videocam_off</mat-icon>
+                </button>
+                @if (mode() === 'text') {
+                  <button mat-flat-button (click)="readFrame()" [disabled]="busy()">
+                    <mat-icon>document_scanner</mat-icon>{{ t('scan.read') }}
+                  </button>
+                }
+                <button mat-icon-button (click)="photo.click()" [attr.aria-label]="t('scan.photo')">
+                  <mat-icon>image</mat-icon>
+                </button>
+              } @else {
+                <mat-icon aria-hidden="true">{{
+                  mode() === 'code' ? 'barcode_scanner' : 'center_focus_weak'
+                }}</mat-icon>
+                <button mat-flat-button (click)="camera.start()">
+                  <mat-icon>photo_camera</mat-icon>{{ t(searched() ? 'scan.again' : 'scan.start') }}
+                </button>
+                <button mat-stroked-button (click)="photo.click()">
+                  <mat-icon>image</mat-icon>{{ t('scan.photo') }}
                 </button>
               }
-              <button mat-icon-button (click)="photo.click()" [attr.aria-label]="t('scan.photo')">
-                <mat-icon>image</mat-icon>
-              </button>
-            } @else {
-              <button mat-flat-button (click)="camera.start()">
-                <mat-icon>photo_camera</mat-icon>{{ t(searched() ? 'scan.again' : 'scan.start') }}
-              </button>
-              <button mat-stroked-button (click)="photo.click()">
-                <mat-icon>image</mat-icon>{{ t('scan.photo') }}
-              </button>
-            }
-            <input
-              #photo
-              type="file"
-              hidden
-              hcNativePhoto
-              accept="image/*"
-              (change)="fromPhoto($event)"
-            />
-          </div>
-          @if (busy()) {
-            @if (progress() > 0) {
-              <mat-progress-bar
-                [value]="progress() * 100"
-                [attr.aria-label]="t('common.loading')"
-              />
-            } @else {
-              <hc-loading />
-            }
-            <p class="hint">{{ mode() === 'text' ? t('scan.reading') : t('scan.searching') }}</p>
-          }
-        </div>
-
-        @if (mode() === 'code') {
-          <form class="manual" (submit)="$event.preventDefault(); lookupCode(codeInput.value)">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ t('scan.manualCode') }}</mat-label>
               <input
-                matInput
-                #codeInput
-                inputmode="numeric"
-                maxlength="20"
-                [value]="code() ?? ''"
+                #photo
+                type="file"
+                hidden
+                hcNativePhoto
+                accept="image/*"
+                (change)="fromPhoto($event)"
               />
-            </mat-form-field>
-            <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
-          </form>
-        } @else {
-          <form
-            class="manual"
-            (submit)="$event.preventDefault(); lookupText(textInput.value, footerInput.value)"
-          >
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ t('scan.recognized') }}</mat-label>
-              <textarea matInput #textInput rows="2" maxlength="2000" [value]="text()"></textarea>
-            </mat-form-field>
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ t('scan.footer') }}</mat-label>
-              <textarea
-                matInput
-                #footerInput
-                rows="2"
-                maxlength="1000"
-                [value]="footer()"
-              ></textarea>
-            </mat-form-field>
-            <p class="hint full">{{ t('scan.recognizedHint') }}</p>
-            <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
-          </form>
-        }
-      }
-
-      @if (searched()) {
-        <section #found class="results" aria-live="polite">
-          <h2>
-            @if (mode() === 'code' && code()) {
-              {{ t('scan.resultsCode', { code: code() }) }}
-            } @else {
-              {{ t('scan.results') }}
+            </div>
+            @if (busy()) {
+              @if (progress() > 0) {
+                <mat-progress-bar
+                  [value]="progress() * 100"
+                  [attr.aria-label]="t('common.loading')"
+                />
+              } @else {
+                <hc-loading />
+              }
+              <p class="hint">{{ mode() === 'text' ? t('scan.reading') : t('scan.searching') }}</p>
             }
-          </h2>
-          @if (readSummary(); as read) {
-            <p class="muted">{{ t('scan.readAs', { read }) }}</p>
-          }
-          @if (results().length > 0 && otherPrint()) {
-            <p class="muted">{{ t('scan.otherPrint') }}</p>
-          }
-          @if (results().length === 0) {
-            <p class="muted">{{ mode() === 'code' ? t('scan.noCode') : t('scan.noText') }}</p>
-          }
-          <ul class="list">
-            @for (i of results(); track i.id) {
-              <ng-container *ngTemplateOutlet="row; context: { $implicit: i }" />
-            }
-          </ul>
+          </div>
 
-          @if (mode() === 'code' && code() && auth.isAuthenticated()) {
-            <div class="pick">
-              <h3>{{ results().length ? t('scan.notThese') : t('scan.findIt') }}</h3>
-              <form class="manual" (submit)="$event.preventDefault(); searchCatalog(q.value)">
+          <div class="out">
+            <p class="hint">{{ mode() === 'code' ? t('scan.hintCode') : t('scan.hintText') }}</p>
+            @if (mode() === 'code') {
+              <form class="manual" (submit)="$event.preventDefault(); lookupCode(codeInput.value)">
                 <mat-form-field subscriptSizing="dynamic">
-                  <mat-label>{{ t('scan.catalogSearch') }}</mat-label>
-                  <input matInput #q maxlength="100" />
+                  <mat-label>{{ t('scan.manualCode') }}</mat-label>
+                  <input
+                    matInput
+                    #codeInput
+                    inputmode="numeric"
+                    maxlength="20"
+                    [value]="code() ?? ''"
+                  />
                 </mat-form-field>
                 <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
               </form>
-              <ul class="list">
-                @for (i of picks(); track i.id) {
-                  <ng-container *ngTemplateOutlet="row; context: { $implicit: i, assign: true }" />
-                }
-              </ul>
-            </div>
-          }
-          @if (externalQuery(); as eq) {
-            <hc-external-import [hobby]="hobby()" [initialQuery]="eq" [print]="print()" />
-          }
-        </section>
+            } @else {
+              <form
+                class="manual"
+                (submit)="$event.preventDefault(); lookupText(textInput.value, footerInput.value)"
+              >
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ t('scan.recognized') }}</mat-label>
+                  <textarea
+                    matInput
+                    #textInput
+                    rows="2"
+                    maxlength="2000"
+                    [value]="text()"
+                  ></textarea>
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ t('scan.footer') }}</mat-label>
+                  <textarea
+                    matInput
+                    #footerInput
+                    rows="2"
+                    maxlength="1000"
+                    [value]="footer()"
+                  ></textarea>
+                </mat-form-field>
+                <p class="hint full">{{ t('scan.recognizedHint') }}</p>
+                <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
+              </form>
+            }
+            <ng-container [ngTemplateOutlet]="finds" />
+          </div>
+        </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="finds" />
       }
+
+      <ng-template #finds>
+        @if (searched()) {
+          <section #found class="results" aria-live="polite">
+            <h2>
+              @if (mode() === 'code' && code()) {
+                {{ t('scan.resultsCode', { code: code() }) }}
+              } @else {
+                {{ t('scan.results') }}
+              }
+            </h2>
+            @if (readSummary(); as read) {
+              <p class="muted">{{ t('scan.readAs', { read }) }}</p>
+            }
+            @if (results().length > 0 && otherPrint()) {
+              <p class="muted">{{ t('scan.otherPrint') }}</p>
+            }
+            @if (results().length === 0) {
+              <p class="muted">{{ mode() === 'code' ? t('scan.noCode') : t('scan.noText') }}</p>
+            }
+            <ul class="list">
+              @for (i of results(); track i.id) {
+                <ng-container *ngTemplateOutlet="row; context: { $implicit: i }" />
+              }
+            </ul>
+
+            @if (mode() === 'code' && code() && auth.isAuthenticated()) {
+              <div class="pick">
+                <h3>{{ results().length ? t('scan.notThese') : t('scan.findIt') }}</h3>
+                <form class="manual" (submit)="$event.preventDefault(); searchCatalog(q.value)">
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>{{ t('scan.catalogSearch') }}</mat-label>
+                    <input matInput #q maxlength="100" />
+                  </mat-form-field>
+                  <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
+                </form>
+                <ul class="list">
+                  @for (i of picks(); track i.id) {
+                    <ng-container
+                      *ngTemplateOutlet="row; context: { $implicit: i, assign: true }"
+                    />
+                  }
+                </ul>
+              </div>
+            }
+            @if (externalQuery(); as eq) {
+              <hc-external-import [hobby]="hobby()" [initialQuery]="eq" [print]="print()" />
+            }
+          </section>
+        }
+      </ng-template>
 
       <ng-template #row let-i let-assign="assign">
         <li>
@@ -311,119 +326,116 @@ function clean(text: string, max: number): string {
       </ng-template>
     </ng-container>
   `,
-  styles: `
-    .lead,
-    .hint,
-    .muted {
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .fair {
-      margin: -8px 0 12px -12px;
-    }
-    mat-button-toggle-group {
-      margin: 8px 0 16px;
-    }
-    .frame {
-      position: absolute;
-      left: 5%;
-      right: 5%;
-      top: 30%;
-      height: 40%;
-      border: 3px solid var(--mat-sys-primary);
-      border-radius: var(--hc-radius);
-      box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
-      &.text {
-        /* La carta entera: 63 × 88 mm */
-        left: 50%;
-        right: auto;
-        top: 8%;
-        height: 84%;
-        aspect-ratio: 63 / 88;
-        translate: -50%;
-      }
-    }
-    .full {
-      flex-basis: 100%;
-      margin: 0;
-    }
-    .exact {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-weight: 600;
-    }
-    .save-bar {
-      max-width: 440px;
-      justify-content: space-between;
-    }
-    .buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 8px 0 16px;
-    }
-    .manual {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px 12px;
-      align-items: center;
-      max-width: 560px;
-      mat-form-field {
-        flex: 1;
-        min-width: 200px;
-      }
-    }
-    .results {
-      scroll-margin-top: 72px;
-    }
-    .results {
-      margin-top: 24px;
-      h2 {
-        font: var(--mat-sys-title-medium);
-      }
-      h3 {
-        font: var(--mat-sys-title-small);
-        margin: 24px 0 8px;
-      }
-    }
-    .list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      max-width: 720px;
-      li {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 8px 0;
-        border-top: 1px solid var(--mat-sys-outline-variant);
-      }
-    }
-    img,
-    .nocover {
-      width: 45px;
-      height: 60px;
-      object-fit: contain;
-      border-radius: var(--hc-radius-sm);
-      flex: none;
-      background: var(--mat-sys-surface-container);
-      display: grid;
-      place-items: center;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      small {
+  styles: [
+    LENS,
+    DESK,
+    `
+      .hint,
+      .muted {
         color: var(--mat-sys-on-surface-variant);
       }
-      small.exact {
-        color: var(--mat-sys-primary);
+      mat-button-toggle-group {
+        margin: 8px 0 16px;
       }
-    }
-  `,
+      .frame {
+        position: absolute;
+        left: 5%;
+        right: 5%;
+        top: 30%;
+        height: 40%;
+        border: 3px solid var(--mat-sys-primary);
+        border-radius: var(--hc-radius);
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
+        &.text {
+          /* La carta entera: 63 × 88 mm */
+          left: 50%;
+          right: auto;
+          top: 8%;
+          height: 84%;
+          aspect-ratio: 63 / 88;
+          translate: -50%;
+        }
+      }
+      .full {
+        flex-basis: 100%;
+        margin: 0;
+      }
+      .exact {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 600;
+      }
+      .save-bar {
+        max-width: 440px;
+        justify-content: space-between;
+      }
+      .out > .hint {
+        margin-top: 0;
+      }
+      .manual {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 12px;
+        align-items: center;
+        max-width: 560px;
+        mat-form-field {
+          flex: 1;
+          min-width: 200px;
+        }
+      }
+      .results {
+        scroll-margin-top: 72px;
+      }
+      .results {
+        margin-top: 24px;
+        h2 {
+          font: var(--mat-sys-title-medium);
+        }
+        h3 {
+          font: var(--mat-sys-title-small);
+          margin: 24px 0 8px;
+        }
+      }
+      .list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        max-width: 720px;
+        li {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 8px 0;
+          border-top: 1px solid var(--mat-sys-outline-variant);
+        }
+      }
+      img,
+      .nocover {
+        width: 45px;
+        height: 60px;
+        object-fit: contain;
+        border-radius: var(--hc-radius-sm);
+        flex: none;
+        background: var(--mat-sys-surface-container);
+        display: grid;
+        place-items: center;
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        small {
+          color: var(--mat-sys-on-surface-variant);
+        }
+        small.exact {
+          color: var(--mat-sys-primary);
+        }
+      }
+    `,
+  ],
 })
 export class Scan implements OnDestroy {
   private readonly camera = viewChild(ScanCamera);

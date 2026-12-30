@@ -87,172 +87,174 @@ const PAGE = 60;
           {{ t(e) }}
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
-      } @else if (!scans().length) {
-        <hc-phone-camera [hobby]="hobby()" />
-        <div class="none">
-          <mat-icon>task_alt</mat-icon>
-          <p>{{ t('scan.review.empty') }}</p>
-          <a mat-flat-button [routerLink]="['/h', hobby(), 'scan']">
-            <mat-icon>photo_camera</mat-icon>{{ t('scan.review.goOn') }}
-          </a>
-        </div>
       } @else {
-        <mat-chip-listbox
-          class="hc-scroll-chips"
-          hideSingleSelectionIndicator
-          [value]="filter()"
-          (change)="setFilter($event.value ?? 'all')"
-          [attr.aria-label]="t('scan.review.show')"
-        >
-          @for (f of filters(); track f.code) {
-            <mat-chip-option [value]="f.code">
-              {{ t('scan.review.filters.' + f.code) }} ({{ f.count }})
-            </mat-chip-option>
-          }
-        </mat-chip-listbox>
-
-        <div class="all">
-          <mat-checkbox
-            [checked]="allPicked()"
-            [indeterminate]="picked().size > 0 && !allPicked()"
-            (change)="pickAll($event.checked)"
-            >{{
-              picked().size
-                ? t('bulk.selected', { count: picked().size })
-                : t('scan.review.pickAll', { count: shown().length })
-            }}</mat-checkbox
+        @if (scans().length) {
+          <mat-chip-listbox
+            class="hc-scroll-chips"
+            hideSingleSelectionIndicator
+            [value]="filter()"
+            (change)="setFilter($event.value ?? 'all')"
+            [attr.aria-label]="t('scan.review.show')"
           >
-          <span class="spacer"></span>
-          @if (picked().size) {
-            <button mat-stroked-button [matMenuTriggerFor]="tongues" [disabled]="busy()">
-              <mat-icon>translate</mat-icon>{{ t('cardLanguage.label') }}
-            </button>
-            <button mat-stroked-button [matMenuTriggerFor]="states" [disabled]="busy()">
-              <mat-icon>grade</mat-icon>{{ t('itemActions.condition') }}
-            </button>
-          }
-          @if (someChosen()) {
-            <button mat-flat-button (click)="approve(targets())" [disabled]="busy()">
-              <mat-icon>done_all</mat-icon
-              >{{ t(picked().size ? 'scan.review.approve' : 'scan.review.approveAll') }}
-            </button>
-          }
-          <mat-menu #tongues="matMenu">
-            @for (l of languages(); track l.code) {
-              <button mat-menu-item (click)="change(targets(), { language: l.code })">
-                {{ l.name }}
-              </button>
+            @for (f of filters(); track f.code) {
+              <mat-chip-option [value]="f.code">
+                {{ t('scan.review.filters.' + f.code) }} ({{ f.count }})
+              </mat-chip-option>
             }
-          </mat-menu>
-          <mat-menu #states="matMenu">
-            @for (c of conditions; track c) {
-              <button mat-menu-item (click)="change(targets(), { condition: c })">
-                {{ t('itemActions.conditions.' + c) }}
-              </button>
-            }
-          </mat-menu>
-        </div>
+          </mat-chip-listbox>
 
+          <div class="all">
+            <mat-checkbox
+              [checked]="allPicked()"
+              [indeterminate]="picked().size > 0 && !allPicked()"
+              (change)="pickAll($event.checked)"
+              >{{
+                picked().size
+                  ? t('bulk.selected', { count: picked().size })
+                  : t('scan.review.pickAll', { count: shown().length })
+              }}</mat-checkbox
+            >
+            <span class="spacer"></span>
+            @if (picked().size) {
+              <button mat-stroked-button [matMenuTriggerFor]="tongues" [disabled]="busy()">
+                <mat-icon>translate</mat-icon>{{ t('cardLanguage.label') }}
+              </button>
+              <button mat-stroked-button [matMenuTriggerFor]="states" [disabled]="busy()">
+                <mat-icon>grade</mat-icon>{{ t('itemActions.condition') }}
+              </button>
+            }
+            @if (someChosen()) {
+              <button mat-flat-button (click)="approve(targets())" [disabled]="busy()">
+                <mat-icon>done_all</mat-icon
+                >{{ t(picked().size ? 'scan.review.approve' : 'scan.review.approveAll') }}
+              </button>
+            }
+            <mat-menu #tongues="matMenu">
+              @for (l of languages(); track l.code) {
+                <button mat-menu-item (click)="change(targets(), { language: l.code })">
+                  {{ l.name }}
+                </button>
+              }
+            </mat-menu>
+            <mat-menu #states="matMenu">
+              @for (c of conditions; track c) {
+                <button mat-menu-item (click)="change(targets(), { condition: c })">
+                  {{ t('itemActions.conditions.' + c) }}
+                </button>
+              }
+            </mat-menu>
+          </div>
+        }
         <div class="side">
           <hc-phone-camera [hobby]="hobby()" />
-          <ul>
-            @for (s of page(); track s.id) {
-              <li animate.leave="hc-leave-row" [class.choosing]="!s.item">
-                <mat-checkbox
-                  [checked]="picked().has(s.id)"
-                  (change)="pick(s.id, $event.checked)"
-                  [aria-label]="
-                    t('bulk.pick', { title: s.item?.title ?? t('scan.cards.state.choose') })
-                  "
-                />
-                @if (s.item; as i) {
-                  @if (i.coverUrl) {
-                    <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
+          @if (scans().length) {
+            <ul>
+              @for (s of page(); track s.id) {
+                <li animate.leave="hc-leave-row" [class.choosing]="!s.item">
+                  <mat-checkbox
+                    [checked]="picked().has(s.id)"
+                    (change)="pick(s.id, $event.checked)"
+                    [aria-label]="
+                      t('bulk.pick', { title: s.item?.title ?? t('scan.cards.state.choose') })
+                    "
+                  />
+                  @if (s.item; as i) {
+                    @if (i.coverUrl) {
+                      <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
+                    } @else {
+                      <span class="nocover"><mat-icon>style</mat-icon></span>
+                    }
+                    <div class="info">
+                      <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
+                      <small>{{ i.detail }}</small>
+                      @if (!s.sure) {
+                        <small class="doubt">{{ t('scan.cards.reprint') }}</small>
+                      }
+                    </div>
+                    <div class="edit">
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('cardLanguage.label') }}</mat-label>
+                        <mat-select
+                          [value]="s.language ?? null"
+                          (selectionChange)="change([s.id], { language: $event.value })"
+                        >
+                          @for (l of languages(); track l.code) {
+                            <mat-option [value]="l.code">{{ l.name }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('itemActions.condition') }}</mat-label>
+                        <mat-select
+                          [value]="s.condition ?? null"
+                          (selectionChange)="change([s.id], { condition: $event.value })"
+                        >
+                          @for (c of conditions; track c) {
+                            <mat-option [value]="c">{{
+                              t('itemActions.conditions.' + c)
+                            }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                    </div>
                   } @else {
-                    <span class="nocover"><mat-icon>style</mat-icon></span>
+                    <div class="info">
+                      <strong>{{ t('scan.cards.state.choose') }}</strong>
+                      <small>
+                        @if (s.read) {
+                          {{ t('scan.review.read', { text: s.read }) }} ·
+                        }
+                        {{ s.createdAt | date: 'd MMM, HH:mm' : undefined : ui.current() }}
+                      </small>
+                      <hc-card-options
+                        [cards]="s.alternatives"
+                        [disabled]="busy()"
+                        (choose)="change([s.id], { itemId: $event.id })"
+                      />
+                      <button mat-stroked-button class="none-of" (click)="other(s)">
+                        <mat-icon>search</mat-icon>{{ t('scan.review.noneOf') }}
+                      </button>
+                    </div>
                   }
-                  <div class="info">
-                    <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
-                    <small>{{ i.detail }}</small>
-                    @if (!s.sure) {
-                      <small class="doubt">{{ t('scan.cards.reprint') }}</small>
+                  <div class="acts">
+                    @if (s.item) {
+                      <button
+                        mat-icon-button
+                        (click)="other(s)"
+                        [attr.aria-label]="t('scan.cards.other')"
+                      >
+                        <mat-icon>search</mat-icon>
+                      </button>
+                    }
+                    <button
+                      mat-icon-button
+                      (click)="remove(s)"
+                      [attr.aria-label]="t('scan.review.remove')"
+                    >
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                    @if (s.item) {
+                      <button
+                        mat-icon-button
+                        (click)="approve([s.id])"
+                        [attr.aria-label]="t('scan.review.ok')"
+                      >
+                        <mat-icon>check</mat-icon>
+                      </button>
                     }
                   </div>
-                  <div class="edit">
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('cardLanguage.label') }}</mat-label>
-                      <mat-select
-                        [value]="s.language ?? null"
-                        (selectionChange)="change([s.id], { language: $event.value })"
-                      >
-                        @for (l of languages(); track l.code) {
-                          <mat-option [value]="l.code">{{ l.name }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('itemActions.condition') }}</mat-label>
-                      <mat-select
-                        [value]="s.condition ?? null"
-                        (selectionChange)="change([s.id], { condition: $event.value })"
-                      >
-                        @for (c of conditions; track c) {
-                          <mat-option [value]="c">{{
-                            t('itemActions.conditions.' + c)
-                          }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                } @else {
-                  <div class="info">
-                    <strong>{{ t('scan.cards.state.choose') }}</strong>
-                    <small>
-                      @if (s.read) {
-                        {{ t('scan.review.read', { text: s.read }) }} ·
-                      }
-                      {{ s.createdAt | date: 'd MMM, HH:mm' : undefined : ui.current() }}
-                    </small>
-                    <hc-card-options
-                      [cards]="s.alternatives"
-                      [disabled]="busy()"
-                      (choose)="change([s.id], { itemId: $event.id })"
-                    />
-                    <button mat-stroked-button class="none-of" (click)="other(s)">
-                      <mat-icon>search</mat-icon>{{ t('scan.review.noneOf') }}
-                    </button>
-                  </div>
-                }
-                <div class="acts">
-                  @if (s.item) {
-                    <button
-                      mat-icon-button
-                      (click)="other(s)"
-                      [attr.aria-label]="t('scan.cards.other')"
-                    >
-                      <mat-icon>search</mat-icon>
-                    </button>
-                  }
-                  <button
-                    mat-icon-button
-                    (click)="remove(s)"
-                    [attr.aria-label]="t('scan.review.remove')"
-                  >
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                  @if (s.item) {
-                    <button
-                      mat-icon-button
-                      (click)="approve([s.id])"
-                      [attr.aria-label]="t('scan.review.ok')"
-                    >
-                      <mat-icon>check</mat-icon>
-                    </button>
-                  }
-                </div>
-              </li>
-            }
-          </ul>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="none">
+              <mat-icon>task_alt</mat-icon>
+              <p>{{ t('scan.review.empty') }}</p>
+              <a mat-flat-button [routerLink]="['/h', hobby(), 'scan']">
+                <mat-icon>photo_camera</mat-icon>{{ t('scan.review.goOn') }}
+              </a>
+            </div>
+          }
         </div>
         @if (page().length < shown().length) {
           <div class="more">
@@ -366,7 +368,7 @@ const PAGE = 60;
         display: flex;
         align-items: flex-start;
         gap: 24px;
-        > ul {
+        > :is(ul, .none) {
           flex: 1;
           min-width: 0;
         }

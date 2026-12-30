@@ -30,6 +30,7 @@ import {
   requestCamera,
 } from './camera-permission';
 import { CameraMirror, Film } from './camera-mirror';
+import { LENS } from './lens';
 
 /** Una marca sobre la imagen: sus esquinas, de 0 a 1 en lo que se ve. */
 export interface CameraMark {
@@ -64,6 +65,7 @@ const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
         [class.on]="on()"
         [class.off]="!on() && !full()"
         [class.card]="portrait()"
+        [class.lens]="on() && !full()"
       >
         <video #video playsinline muted autoplay [attr.aria-label]="t('scan.camera')"></video>
         @if (on()) {
@@ -105,91 +107,94 @@ const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
       }
     </ng-container>
   `,
-  styles: `
-    :host {
-      display: block;
-      scroll-margin-top: 72px;
-    }
-    .camera {
-      position: relative;
-      max-width: 560px;
-      aspect-ratio: 4 / 3;
-      border-radius: var(--hc-radius);
-      overflow: hidden;
-      background: var(--mat-sys-surface-container-high);
-      video {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+  styles: [
+    LENS,
+    `
+      :host {
         display: block;
-        /* Nunca con «display: none»: hay móviles que no arrancan un vídeo que no está en la página */
-        opacity: 0;
+        scroll-margin-top: 72px;
       }
-      &.on video {
-        opacity: 1;
+      .camera {
+        position: relative;
+        max-width: 560px;
+        aspect-ratio: 4 / 3;
+        border-radius: var(--hc-radius);
+        overflow: hidden;
+        background: var(--mat-sys-surface-container-high);
+        video {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          /* Nunca con «display: none»: hay móviles que no arrancan un vídeo que no está en la página */
+          opacity: 0;
+        }
+        &.on video {
+          opacity: 1;
+        }
+        &.card.on {
+          /* Que debajo quepan los botones y la última carta */
+          max-width: min(440px, max(240px, (100dvh - 300px) * 0.75));
+          margin-inline: auto;
+          aspect-ratio: 3 / 4;
+        }
       }
-      &.card.on {
-        /* Que debajo quepan los botones y la última carta */
-        max-width: min(440px, max(240px, (100dvh - 300px) * 0.75));
-        margin-inline: auto;
-        aspect-ratio: 3 / 4;
+      /* Cerrada no deja un hueco vacío; sin «display: none», para que el vídeo arranque */
+      .camera.off {
+        height: 0;
+        aspect-ratio: auto;
       }
-    }
-    /* Cerrada no deja un hueco vacío; sin «display: none», para que el vídeo arranque */
-    .camera.off {
-      height: 0;
-      aspect-ratio: auto;
-    }
-    .placeholder {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      color: var(--mat-sys-on-surface-variant);
-      mat-icon {
-        font-size: 48px;
+      .placeholder {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--mat-sys-on-surface-variant);
+        mat-icon {
+          font-size: 48px;
+          width: 48px;
+          height: 48px;
+        }
+      }
+      .close {
+        position: fixed;
+        z-index: 1;
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        left: 8px;
         width: 48px;
         height: 48px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: rgb(255 255 255 / 16%);
+        color: inherit;
+        cursor: pointer;
       }
-    }
-    .close {
-      position: fixed;
-      z-index: 1;
-      top: calc(8px + env(safe-area-inset-top, 0px));
-      left: 8px;
-      width: 48px;
-      height: 48px;
-      display: grid;
-      place-items: center;
-      border: 0;
-      border-radius: 50%;
-      background: rgb(255 255 255 / 16%);
-      color: inherit;
-      cursor: pointer;
-    }
-    .torch {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      border: 0;
-      border-radius: 50%;
-      background: rgb(0 0 0 / 60%);
-      color: #fff;
-      cursor: pointer;
-    }
-    .seen {
-      left: 8px;
-      right: auto;
-      color: var(--hc-spark);
-    }
-    .notice.error {
-      color: var(--mat-sys-error);
-    }
-  `,
+      .torch {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: rgb(0 0 0 / 60%);
+        color: #fff;
+        cursor: pointer;
+      }
+      .seen {
+        left: 8px;
+        right: auto;
+        color: var(--hc-spark);
+      }
+      .notice.error {
+        color: var(--mat-sys-error);
+      }
+    `,
+  ],
 })
 export class ScanCamera {
   private readonly dialogs = inject(Dialogs);

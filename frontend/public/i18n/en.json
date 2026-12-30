@@ -3570,7 +3570,8 @@
       "phoneDenied": "For smoother video, allow “Local network” on your phone: Settings > App.",
       "dark": "Low light. More light, or the phone’s torch, makes it smoother.",
       "lost": "Camera not connected",
-      "lostHint": "Open Scan on your phone to see it again."
+      "lostHint": "Open Scan on your phone to see it again.",
+      "empty": "Cards will show up here"
     },
     "preparing": "Getting the reader ready…",
     "popup": {
@@ -3587,7 +3588,6 @@
       "nothing": "There's no card like that in the catalogue."
     },
     "title": "Scan",
-    "lead": "A card, or the barcode of a game, a LEGO set or a book.",
     "mode": "What to scan",
     "modes": {
       "code": "Barcode",
@@ -3648,7 +3648,6 @@
     "pending": "{count, plural, one {1 scanned card to review} other {# scanned cards to review}}",
     "reviewThem": "Review",
     "cards": {
-      "hint": "Frame the card and take the photo. To scan many in a row, turn off “Confirm each card”. Photos are not saved.",
       "anyLanguage": "Read it on the card",
       "looking": "Put the card in the frame",
       "far": "Move a little closer",
@@ -5410,7 +5409,6 @@
   "fair": {
     "title": "Fair mode",
     "lead": "If you are selling or buying, leave one side empty and enter the money.",
-    "fromScan": "Trading, selling or buying? Fair mode",
     "side": "What you are scanning now",
     "today": "{count, plural, one {Today: 1 deal} other {Today: # deals}}",
     "scan": "Scan cards",

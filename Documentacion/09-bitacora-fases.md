@@ -13,13 +13,21 @@ Plantilla:
 
 ---
 
+## Dashboards sin huecos y la mesa de escanear (0.37.0) — 2026-12-30
+
+**Hecho** (V173, solo las novedades): los bloques de un dashboard llenan siempre el rectángulo ([ADR-373](08-registro-decisiones.md#adr-373)); la cámara del móvil a pantalla completa va arriba y las cartas debajo, con un marco propio que comparten todas las cámaras, y Escanear se reparte entre lo que enfoca y lo que sale ([ADR-374](08-registro-decisiones.md#adr-374)).
+
+**Arreglado de paso:** a pantalla completa, la primera carta de una tanda echaba de ella en «En directo» y en «Revisar».
+
+**Pendiente:** verlo con el móvil y las cartas del propietario.
+
 ## La cámara por el servidor, en su propio hilo (0.36.1) — 2026-12-30
 
 **Hecho** (V172, solo las novedades; [ADR-372](08-registro-decisiones.md#adr-372)): el móvil recorta, comprime y envía la cámara fuera del hilo de la página. En local, frenado hasta dar lo que registró el móvil, pasa de 10 a 30 imágenes por segundo. Se avisa si falta luz.
 
 **Arreglado de paso:** con una cámara lenta, el contorno de la carta no llegaba al ordenador, y «Cámara no conectada» tardaba hasta 16 s en salir. «Hacer foto» antes de la primera imagen de la cámara no hacía nada; ahora la foto sale con ella. Las novedades de la 0.36.0 no enseñaban los controles de la cámara, por un tipo que la pantalla no conoce; ahora una prueba lo vigila.
 
-**Pendiente:** confirmarlo en un móvil de verdad.
+**Confirmado** por el propietario en su móvil: ya va fluida.
 
 ## Dashboards que se ajustan solos y la cámara a tu gusto (0.36.0) — 2026-12-30
 

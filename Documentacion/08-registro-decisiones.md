@@ -4070,6 +4070,8 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 
 ### ADR-370 · Dashboards que se ajustan a los datos <a id="adr-370"></a>
 
+> Cómo se reparten los bloques lo sustituye el [ADR-373](#adr-373): ya no queda ningún hueco.
+
 - **Contexto:** petición del propietario: que los bloques midan lo que piden sus datos, sin que cada persona elija tamaños y sin crecer hasta el infinito. Con tamaños a mano ([ADR-039](#adr-039), [ADR-196](#adr-196), [ADR-253](#adr-253)) quedaban huecos en blanco o contenido cortado, y un importe largo se partía con el «€» en otra línea.
 - **Decisión:**
   - Nadie elige tamaños. El ancho sale de lo que hay (`spanOf` en `pages/dashboard/layout.ts`: tres items caben en una columna, doce piden tres) y el alto es el del contenido.
@@ -4110,3 +4112,26 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - El móvil dice cuántas imágenes da su cámara, por las dos vías. Con poca luz, Chrome en Android la deja bajar (a unas 15) para que no salga oscura: por debajo de 20, el ordenador dice que falta luz. También sale al pasar el ratón y en el registro del servidor («camera 15 fps»).
 - **Descartado:** enseñar las imágenes sin el lienzo intermedio o elegirlas en cada refresco de la pantalla del ordenador: medido, no cambia nada. Y fijar la exposición para mantener 30 imágenes a oscuras: la carta saldría con ruido o con la luz mal al moverse, y es la misma imagen que se lee.
 - **Consecuencias:** lo del hilo (`film-sender.ts`, `film.worker.ts`) no puede usar Angular ni la página. No hace falta instalar otra app.
+
+### ADR-373 · Dashboards sin huecos <a id="adr-373"></a>
+
+- **Contexto:** petición del propietario, con una captura de su ordenador: bajo un bloque corto quedaba un hueco de 400 × 460 px, porque un bloque ancho solo se estiraba hacia la derecha ([ADR-370](#adr-370)). Dentro de los bloques también sobraba sitio: doce portadas en filas de nueve y tres, o una gráfica pequeña en un bloque alto.
+- **Decisión:**
+  - Los bloques van en filas que ocupan siempre todo el ancho y acaban a la vez. Una fila son de uno a cinco bloques seguidos, en uno o varios montones. Se calculan todas las maneras de repartirlos y se queda la que menos sitio desaprovecha: lo que habría que estirar, lo que quedaría tras «Ver más», las portadas que faltarían en la última fila y cuánto se aparta del ancho y del orden que pide cada uno.
+  - Para compararlas, cada bloque se mide con todos los anchos posibles de una vez, antes de pintarlo.
+  - Lo que sobra de alto lo llena el contenido: crecen la gráfica y las portadas, y las listas se reparten. Un valor sin nada con que compararse sale en grande y en el centro; una sola portada, con su nombre al lado.
+  - Las portadas por fila se eligen para que ninguna fila quede a medias (doce donde caben nueve son dos de seis); si no puede ser, la última se estira.
+- **Descartado:** dejar huecos pequeños y estirar solo los grandes: el límite siempre acaba viéndose.
+- **Consecuencias:** al cambiar los datos, un bloque puede cambiar de ancho o de sitio. `layout.spec.ts` comprueba con 300 repartos al azar que no se pisan ni dejan hueco, y `e2e/personalize.spec.ts`, en la pantalla con tres anchos.
+
+### ADR-374 · La cámara a pantalla completa y la mesa de escanear <a id="adr-374"></a>
+
+- **Contexto:** petición del propietario: la pantalla completa dejaba la cámara del móvil entre dos barras negras. La quiere partida en dos, con la cámara muy grande arriba y las cartas que van saliendo debajo, con un marco propio, y la pantalla de escanear con el mismo estilo.
+- **Decisión:**
+  - A pantalla completa, arriba la cámara, tan grande como quepa sin cortar la carta; debajo, las cartas numeradas, con la última delante y su precio. Las que no caben, bajando.
+  - A los lados, en vez de negro: la luz de lo que se está viendo, la última carta en grande y los controles. Esa luz son 12 × 8 puntos que se copian del vídeo cada 0,4 s y se estiran, sin desenfoque: no le quita fluidez.
+  - Un solo marco para todo lo que enfoca una cámara, la de aquí o la del móvil (`LENS`, en `shared/scan/lens.ts`): filo con la chispa, esquinas de visor y halo. Se enciende con cada carta nueva.
+  - Escanear es una mesa (`DESK`): lo que enfoca a un lado y lo que sale al otro, a la vista las dos cosas. Con el móvil enlazado, sus cartas salen ahí mismo, sin ir a otra pantalla (`LiveScan`). Lo mismo en «En directo».
+  - Con la cámara apagada, el marco se queda con lo que se puede hacer: encenderla, elegir fotos o buscar a mano. Se quitan los dos textos que explicaban la pantalla.
+- **Descartado:** llenar todo el ancho con la imagen: el móvil la envía de pie, y cortaría la carta. Para verla más ancha están «Girar» y «Acercar».
+- **Consecuencias:** hay una sola `hc-camera-view` por pantalla, fuera de las partes que cambian al llegar una carta: si se volviera a crear, el navegador saldría de la pantalla completa.

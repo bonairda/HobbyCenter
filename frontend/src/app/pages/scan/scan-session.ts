@@ -19,7 +19,6 @@ import { deleteScanSession } from '../../api/fn/scan-sessions-controller/delete-
 import { editScanSession } from '../../api/fn/scan-sessions-controller/edit-scan-session';
 import { getScanSession } from '../../api/fn/scan-sessions-controller/get-scan-session';
 import { getPublicSettings } from '../../api/fn/public-config-controller/get-public-settings';
-import { listScanSessions } from '../../api/fn/scan-sessions-controller/list-scan-sessions';
 import { ScanSessionCardView } from '../../api/models/scan-session-card-view';
 import { ScanSessionDetail } from '../../api/models/scan-session-detail';
 import { problemKey } from '../../core/errors/problem';
@@ -33,11 +32,11 @@ import { money } from '../../shared/money';
 import { MoneyDelta } from '../../shared/money-delta';
 import { CameraMirror, CameraPicture } from '../../shared/scan/camera-mirror';
 import { CameraView } from '../../shared/scan/camera-view';
+import { DESK } from '../../shared/scan/lens';
+import { LastCard, lastCard } from '../../shared/scan/live-cards';
+import { currentScan, LIVE_MS } from '../../shared/scan/live-scan';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
 import { SmallImage } from '../../shared/small-image';
-
-/** Sin cartas nuevas en este tiempo, ya no se está escaneando. */
-const LIVE_MS = 3 * 60_000;
 
 /**
  * Una tanda del escáner (ADR-357): qué salió en cada sobre y lo que valía y vale. Se pone al día sola
@@ -49,6 +48,7 @@ const LIVE_MS = 3 * 60_000;
     BackLink,
     CameraView,
     DatePipe,
+    LastCard,
     Loading,
     MatButtonModule,
     MatIconModule,
@@ -76,291 +76,247 @@ const LIVE_MS = 3 * 60_000;
         <p class="muted">
           {{ d.session.startedAt | date: 'd MMM y, HH:mm' : undefined : lang() }}
         </p>
-        <div class="now-seen" [class.with-camera]="image() || lost()">
-          @if (image() || lost()) {
-            <hc-camera-view [view]="image()" />
-          }
-          @if (live() && last(); as c) {
-            <section class="last" aria-live="polite">
-              @if (c.item; as i) {
-                @if (i.coverUrl) {
-                  @for (one of [c]; track one.id) {
-                    <img [src]="i.coverUrl" alt="" animate.enter="hc-swap-in" />
-                  }
-                }
-                <div>
-                  <strong>{{ i.title }}</strong>
-                  <span>{{ i.detail }}</span>
-                  @if (c.nowCents; as cents) {
-                    <b>{{ euros(cents) }}</b>
-                  }
-                </div>
-              } @else {
-                <strong>{{ t('scan.history.unknown') }}</strong>
-              }
-            </section>
-          }
-        </div>
-        <dl>
-          @if (d.session.opening) {
-            <div>
-              <dt>{{ t('scan.history.packCount') }}</dt>
-              <dd>{{ d.session.packs }}</dd>
-            </div>
-          }
-          <div>
-            <dt>{{ t('scan.history.cardCount') }}</dt>
-            <dd>{{ d.session.cards }}</dd>
-          </div>
-          <div>
-            <dt>{{ t('scan.history.then') }}</dt>
-            <dd>{{ euros(d.session.valueCents) }}</dd>
-          </div>
-          <div>
-            <dt>{{ t('scan.history.today') }}</dt>
-            <dd>{{ euros(today()) }}</dd>
-          </div>
-          @if (d.session.costCents; as cost) {
-            <div>
-              <dt>{{ t('scan.history.cost') }}</dt>
-              <dd>
-                {{ euros(cost) }}
-                @if (today()) {
-                  <hc-money-delta gain [before]="cost" [now]="today()" currency="EUR" />
-                }
-              </dd>
-            </div>
-          }
-        </dl>
-        <div class="acts">
-          @if (d.session.opening) {
-            <button mat-stroked-button (click)="cost(d)">
-              <mat-icon>euro</mat-icon>{{ t('scan.history.setCost') }}
-            </button>
-          }
-          <button mat-stroked-button (click)="rename(d)">
-            <mat-icon>edit</mat-icon>{{ t('scan.history.rename') }}
-          </button>
-          <button mat-stroked-button (click)="remove(d)">
-            <mat-icon>delete</mat-icon>{{ t('common.delete') }}
-          </button>
-        </div>
-        @if (error(); as e) {
-          <p class="notice error" role="alert">{{ t(e) }}</p>
-        }
-
-        @for (p of packs(); track p.n) {
-          @if (d.session.opening) {
-            <h2>
-              {{ t('scan.packs.pack', { n: p.n }) }}
-              <small
-                >{{ t('scan.packs.cards', { count: p.cards.length }) }} ·
-                {{ euros(p.value) }}</small
-              >
-            </h2>
-          }
-          <ul>
-            @for (c of p.cards; track c.id) {
-              <li animate.enter="hc-swap-in" [class.best]="c.id === best()">
-                @if (c.item; as i) {
-                  <a [routerLink]="['/h', i.hobby, 'items', i.id]">
-                    @if (i.coverUrl) {
-                      <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
-                    } @else {
-                      <span class="nocover"><mat-icon>style</mat-icon></span>
-                    }
-                    <span class="name">{{ i.title }}</span>
-                    <small>{{ i.detail }}</small>
-                    @if (c.nowCents; as cents) {
-                      <b>{{ euros(cents) }}</b>
-                    }
-                  </a>
-                } @else {
-                  <a [routerLink]="['/h', hobby(), 'scan', 'review']">
-                    <span class="nocover"><mat-icon>help</mat-icon></span>
-                    <span class="name">{{ t('scan.history.unknown') }}</span>
-                  </a>
-                }
-              </li>
-            }
-          </ul>
-        }
-      } @else if (error(); as e) {
-        <p class="notice error" role="alert">
-          {{ t(e) }}
-          <button mat-button (click)="reload()">{{ t('common.retry') }}</button>
-        </p>
-      } @else if (waiting()) {
-        <div class="wait">
-          <h1 class="page-title">{{ t('scan.live.withPhone') }}</h1>
-          @if (image() || lost()) {
-            <hc-camera-view [view]="image()" />
-          } @else if (qr(); as svg) {
-            <div
-              class="qr"
-              role="img"
-              [attr.aria-label]="t('scan.live.qr')"
-              [innerHTML]="svg"
-            ></div>
-          }
-          @if (!image() && !lost()) {
-            <p>{{ t(qr() ? 'scan.live.waitQr' : 'scan.live.wait') }}</p>
-          }
-          <hc-loading small />
-        </div>
-      } @else {
-        <hc-loading />
+      } @else if (waiting() && !error()) {
+        <h1 class="page-title">{{ t('scan.live.withPhone') }}</h1>
       }
+      <!-- Una sola, haya ya cartas o no: a pantalla completa, la primera no puede sacar de ella -->
+      <div [class.desk]="image() || lost()">
+        @if (image() || lost()) {
+          <div class="eye">
+            <hc-camera-view [view]="image()" [hobby]="hobby()" [scan]="detail()" />
+          </div>
+        }
+        <div class="out">
+          @if (live() && last(); as c) {
+            <hc-last-card [card]="c" />
+          }
+          @if (detail(); as d) {
+            <dl>
+              @if (d.session.opening) {
+                <div>
+                  <dt>{{ t('scan.history.packCount') }}</dt>
+                  <dd>{{ d.session.packs }}</dd>
+                </div>
+              }
+              <div>
+                <dt>{{ t('scan.history.cardCount') }}</dt>
+                <dd>{{ d.session.cards }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('scan.history.then') }}</dt>
+                <dd>{{ euros(d.session.valueCents) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('scan.history.today') }}</dt>
+                <dd>{{ euros(today()) }}</dd>
+              </div>
+              @if (d.session.costCents; as cost) {
+                <div>
+                  <dt>{{ t('scan.history.cost') }}</dt>
+                  <dd>
+                    {{ euros(cost) }}
+                    @if (today()) {
+                      <hc-money-delta gain [before]="cost" [now]="today()" currency="EUR" />
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+            <div class="acts">
+              @if (d.session.opening) {
+                <button mat-stroked-button (click)="cost(d)">
+                  <mat-icon>euro</mat-icon>{{ t('scan.history.setCost') }}
+                </button>
+              }
+              <button mat-stroked-button (click)="rename(d)">
+                <mat-icon>edit</mat-icon>{{ t('scan.history.rename') }}
+              </button>
+              <button mat-stroked-button (click)="remove(d)">
+                <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+              </button>
+            </div>
+            @if (error(); as e) {
+              <p class="notice error" role="alert">{{ t(e) }}</p>
+            }
+
+            @for (p of packs(); track p.n) {
+              @if (d.session.opening) {
+                <h2>
+                  {{ t('scan.packs.pack', { n: p.n }) }}
+                  <small
+                    >{{ t('scan.packs.cards', { count: p.cards.length }) }} ·
+                    {{ euros(p.value) }}</small
+                  >
+                </h2>
+              }
+              <ul>
+                @for (c of p.cards; track c.id) {
+                  <li animate.enter="hc-swap-in" [class.best]="c.id === best()">
+                    @if (c.item; as i) {
+                      <a [routerLink]="['/h', i.hobby, 'items', i.id]">
+                        @if (i.coverUrl) {
+                          <img [src]="i.coverUrl | smallImage" alt="" loading="lazy" />
+                        } @else {
+                          <span class="nocover"><mat-icon>style</mat-icon></span>
+                        }
+                        <span class="name">{{ i.title }}</span>
+                        <small>{{ i.detail }}</small>
+                        @if (c.nowCents; as cents) {
+                          <b>{{ euros(cents) }}</b>
+                        }
+                      </a>
+                    } @else {
+                      <a [routerLink]="['/h', hobby(), 'scan', 'review']">
+                        <span class="nocover"><mat-icon>help</mat-icon></span>
+                        <span class="name">{{ t('scan.history.unknown') }}</span>
+                      </a>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          } @else if (error(); as e) {
+            <p class="notice error" role="alert">
+              {{ t(e) }}
+              <button mat-button (click)="reload()">{{ t('common.retry') }}</button>
+            </p>
+          } @else if (waiting()) {
+            @if (image() || lost()) {
+              <p class="none"><mat-icon>style</mat-icon>{{ t('scan.live.empty') }}</p>
+            } @else {
+              <div class="wait">
+                @if (qr(); as svg) {
+                  <div
+                    class="qr"
+                    role="img"
+                    [attr.aria-label]="t('scan.live.qr')"
+                    [innerHTML]="svg"
+                  ></div>
+                }
+                <p>{{ t(qr() ? 'scan.live.waitQr' : 'scan.live.wait') }}</p>
+                <hc-loading small />
+              </div>
+            }
+          } @else {
+            <hc-loading />
+          }
+        </div>
+      </div>
     </ng-container>
   `,
-  styles: `
-    .muted {
-      margin: 0 0 12px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 12px;
-    }
-    .now {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 10px;
-      border-radius: var(--hc-control-radius);
-      background: var(--mat-sys-error-container);
-      color: var(--mat-sys-on-error-container);
-      font: var(--mat-sys-label-medium);
-      i {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: currentColor;
-      }
-    }
-    dl {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px 28px;
-      margin: 0 0 12px;
-      dt {
+  styles: [
+    DESK,
+    `
+      .muted {
+        margin: 0 0 12px;
         color: var(--mat-sys-on-surface-variant);
-        font: var(--mat-sys-label-medium);
       }
-      dd {
-        margin: 0;
-        font: var(--mat-sys-title-large);
-      }
-    }
-    .acts {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .last {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      padding: 16px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius);
-      background: var(--mat-sys-surface-container-low);
-      img {
-        flex: none;
-        width: min(40%, 230px);
-        aspect-ratio: 63 / 88;
-        object-fit: contain;
-      }
-      div {
+      .head {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-        overflow-wrap: anywhere;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
       }
-      strong {
-        font: var(--mat-sys-headline-small);
-      }
-      b {
-        font: var(--mat-sys-title-large);
-      }
-    }
-    .now-seen:not(:empty) {
-      margin-bottom: 16px;
-    }
-    .now-seen {
-      display: grid;
-      gap: 16px;
-      @media (min-width: 768px) {
-        &.with-camera {
-          /* La cámara mide lo que se elige en ella, sin dejar a las cartas sin sitio */
-          grid-template-columns: minmax(0, auto) minmax(220px, 1fr);
+      .now {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px;
+        border-radius: var(--hc-control-radius);
+        background: var(--mat-sys-error-container);
+        color: var(--mat-sys-on-error-container);
+        font: var(--mat-sys-label-medium);
+        i {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: currentColor;
         }
       }
-    }
-    h2 {
-      margin: 20px 0 8px;
-      font: var(--mat-sys-title-medium);
-      small {
-        margin-left: 8px;
+      dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 28px;
+        margin: 0 0 12px;
+        dt {
+          color: var(--mat-sys-on-surface-variant);
+          font: var(--mat-sys-label-medium);
+        }
+        dd {
+          margin: 0;
+          font: var(--mat-sys-title-large);
+        }
       }
-    }
-    small {
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-small);
-    }
-    ul {
-      list-style: none;
-      margin: 12px 0 0;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-      gap: 12px;
-    }
-    li a {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      color: inherit;
-      text-decoration: none;
-    }
-    li img,
-    .nocover {
-      width: 100%;
-      aspect-ratio: 63 / 88;
-      object-fit: contain;
-      border-radius: var(--hc-radius-sm);
-    }
-    .best img {
-      outline: 3px solid var(--hc-spark);
-      outline-offset: 2px;
-    }
-    .nocover {
-      display: grid;
-      place-items: center;
-      background: var(--mat-sys-surface-container);
-    }
-    .name {
-      overflow-wrap: anywhere;
-      font: var(--mat-sys-label-large);
-    }
-    .wait {
-      display: grid;
-      justify-items: center;
-      gap: 8px;
-      padding: 16px;
-      text-align: center;
-    }
-    .qr {
-      padding: 8px;
-      border-radius: var(--hc-radius);
-      background: #fff;
-      line-height: 0;
-    }
-  `,
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      hc-last-card {
+        margin-bottom: 16px;
+      }
+      h2 {
+        margin: 20px 0 8px;
+        font: var(--mat-sys-title-medium);
+        small {
+          margin-left: 8px;
+        }
+      }
+      small {
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-body-small);
+      }
+      ul {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+        gap: 12px;
+      }
+      li a {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: inherit;
+        text-decoration: none;
+      }
+      li img,
+      .nocover {
+        width: 100%;
+        aspect-ratio: 63 / 88;
+        object-fit: contain;
+        border-radius: var(--hc-radius-sm);
+      }
+      .best img {
+        outline: 3px solid var(--hc-spark);
+        outline-offset: 2px;
+      }
+      .nocover {
+        display: grid;
+        place-items: center;
+        background: var(--mat-sys-surface-container);
+      }
+      .name {
+        overflow-wrap: anywhere;
+        font: var(--mat-sys-label-large);
+      }
+      .wait {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        padding: 16px;
+        text-align: center;
+      }
+      .qr {
+        padding: 8px;
+        border-radius: var(--hc-radius);
+        background: #fff;
+        line-height: 0;
+      }
+    `,
+  ],
 })
 export class ScanSession {
   private readonly api = inject(Api);
@@ -404,12 +360,7 @@ export class ScanSession {
   protected readonly today = computed(
     () => this.detail()?.cards.reduce((sum, c) => sum + (c.nowCents ?? 0), 0) ?? 0,
   );
-  protected readonly last = computed(() =>
-    this.detail()?.cards.reduce<ScanSessionCardView | null>(
-      (a, b) => (!a || b.createdAt >= a.createdAt ? b : a),
-      null,
-    ),
-  );
+  protected readonly last = computed(() => lastCard(this.detail()?.cards));
   protected readonly best = computed(() => {
     const cards = this.detail()?.cards ?? [];
     const top = cards.reduce<ScanSessionCardView | null>(
@@ -514,15 +465,9 @@ export class ScanSession {
   }
 
   /** La que se está haciendo ahora mismo, si hay alguna. */
-  private async current(): Promise<string | null> {
+  private current(): Promise<string | null> {
     const hobby = this.hobby();
-    const [last] = (
-      await this.api.invoke(listScanSessions, {
-        hobby,
-        section: this.sections.current(hobby)?.code,
-      })
-    ).content;
-    return last && Date.now() - Date.parse(last.lastAt) < LIVE_MS ? last.id : null;
+    return currentScan(this.api, { hobby, section: this.sections.current(hobby)?.code });
   }
 
   /** Para abrir el escáner en el móvil. En la propia máquina la dirección no le sirve al móvil. */

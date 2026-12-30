@@ -192,7 +192,7 @@ Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
 3. **Mi colección** — misma rejilla con filtros + totales (nº items, valor estimado), acciones masivas, export CSV.
 4. **Seguimiento** — vista kanban por estados configurados y vista lista; cambio de estado arrastrando.
 5. **Editor de schema (admin)** — lista ordenable de atributos, panel de propiedades, vista previa en vivo del formulario resultante, aviso de versión al publicar.
-6. **Dashboard** — widgets del catálogo `widget_definitions`, en una a cuatro columnas según el ancho. Cada uno mide lo que piden sus datos, con un tope y «Ver más» ([ADR-370](08-registro-decisiones.md#adr-370)); en edición se ordenan arrastrando (Angular CDK).
+6. **Dashboard** — widgets del catálogo `widget_definitions`, en una a cuatro columnas según el ancho. Cada uno mide lo que piden sus datos, con un tope y «Ver más» ([ADR-370](08-registro-decisiones.md#adr-370)), y entre todos no dejan huecos ([ADR-373](08-registro-decisiones.md#adr-373)); en edición se ordenan arrastrando (Angular CDK).
 7. **Onboarding** — 3 pasos: hobbies → privacidad → «Tu colección»: por cada hobby seguido, sus items populares con «Lo tengo» y «Lo quiero»; el botón final cuenta los añadidos (Fase 20).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
@@ -478,6 +478,13 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/collection`**: «Inventario en PDF» ([ADR-339](08-registro-decisiones.md#adr-339)) y, al seleccionar, «Anunciar en el mercado» ([ADR-338](08-registro-decisiones.md#adr-338)).
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
+
+### 0.37.0
+
+- **Dashboards** en el ordenador: los bloques llenan siempre todo el rectángulo, sin huecos ([ADR-373](08-registro-decisiones.md#adr-373)).
+- **Cámara del móvil a pantalla completa**: la cámara arriba, casi toda la pantalla, y debajo las cartas según salen ([ADR-374](08-registro-decisiones.md#adr-374)).
+- **`/h/:hobby/scan`**: la cámara en su marco a un lado y las cartas al otro; en estrecho, debajo. Con el móvil enlazado, también las suyas. «Modo feria», arriba junto al historial.
+- **`/h/:hobby/scan/history/live`**: igual, con la cámara siempre a la vista mientras se bajan las cartas.
 
 ### 0.36.1
 

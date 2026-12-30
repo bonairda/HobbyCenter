@@ -178,6 +178,8 @@ test('el catálogo de una sección pide los filtros una sola vez', async ({ page
   await expect(page.getByRole('heading').first()).toBeVisible();
   const asked: string[] = [];
   page.on('request', (r) => {
+    // Solo las del catálogo: las últimas de la portada del hobby pueden salir todavía
+    if (!page.url().includes('/catalog')) return;
     if (/\/api\/v1\/items(\/facets)?\?/.test(r.url())) asked.push(new URL(r.url()).pathname);
   });
   const counts = page.waitForResponse((r) => r.url().includes('/items/type-counts'));
