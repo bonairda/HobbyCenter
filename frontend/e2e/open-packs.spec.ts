@@ -257,6 +257,18 @@ for (const way of ['directa', 'por el servidor'])
       // A pantalla completa, los menús siguen a mano
       await press('Pantalla completa');
       await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+      // La cámara ocupa casi todo y debajo salen las cartas (ADR-374)
+      const strip = page.locator('.full hc-live-cards');
+      await expect(strip.getByRole('listitem')).toContainText('Carta MAGIC E2E', {
+        timeout: 45_000,
+      });
+      await expect(page.locator('.full .last')).toContainText('Carta MAGIC E2E');
+      const whole = await page.evaluate(() => innerHeight);
+      await expect.poll(async () => (await size()).height).toBeGreaterThan(whole * 0.6);
+      const seen = await size();
+      const below = (await strip.boundingBox())!;
+      expect(seen.y + seen.height).toBeLessThanOrEqual(below.y);
+      expect(below.y + below.height).toBeLessThanOrEqual(whole + 1);
       await press('Acercar');
       const option = page.getByRole('menuitemradio', { name: '2×' });
       await option.click();
@@ -400,6 +412,7 @@ test('con el ordenador en Escanear, la cámara del móvil se abre sola y sin QR 
     .toBe(true);
   // Con la misma forma que en el móvil, y el contorno encima
   await expect(page.locator('hc-camera-view polygon')).toBeAttached({ timeout: 15_000 });
+  await expect(page.getByText('Las cartas saldrán aquí')).toBeVisible();
   await page.screenshot({ path: 'test-results/phone-linked.png' });
   // Al salir en el móvil no vuelve a abrirse sola…
   await phone.goto('/');

@@ -20,7 +20,11 @@ export class ScanWatch {
   tell(scan: ScanNews): void {
     if (this.sessions.isHere(scan.session) || this.told.has(scan.session)) return;
     this.told.add(scan.session);
-    if (this.router.url.includes('/scan/history/')) return;
+    // En esas pantallas ya se está viendo; en Escanear, solo desde un ordenador (ADR-374)
+    const { url } = this.router;
+    const atDesk = !matchMedia('(pointer: coarse)').matches;
+    if (url.includes('/scan/history/') || (atDesk && url.startsWith(`/h/${scan.hobby}/scan`)))
+      return;
     this.snack
       .open(this.i18n.translate('scan.live.elsewhere'), this.i18n.translate('scan.live.see'), {
         duration: 12_000,

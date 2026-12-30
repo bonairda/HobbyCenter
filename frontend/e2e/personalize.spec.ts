@@ -145,11 +145,26 @@ test('un dashboard se ajusta a sus datos', async ({ page, request }) => {
     );
   };
   await expect.poll(apart).toBe(true);
+  // Entre todos llenan el rectángulo: ni un hueco (ADR-373)
+  const filled = () =>
+    page.locator('hc-widget-grid').evaluate((grid) => {
+      const box = grid.getBoundingClientRect();
+      const used = [...grid.querySelectorAll('.widget')]
+        .map((e) => e.getBoundingClientRect())
+        .reduce((sum, r) => sum + (r.width + 16) * (r.height + 16), 0);
+      return used / ((box.width + 16) * (box.height + 16));
+    });
+  for (const width of [1900, 1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(filled).toBeCloseTo(1, 2);
+    await expect.poll(apart).toBe(true);
+  }
   // Nadie elige tamaños: solo se despliega lo que no cabe
   await more.click();
   await expect(long.getByRole('button', { name: 'Ver menos' })).toBeVisible();
   await expect.poll(height).toBeGreaterThan(900);
   await expect.poll(apart).toBe(true);
+  await expect.poll(filled).toBeCloseTo(1, 2);
   await page.goto('/dashboards/' + id);
   await expect(page.locator('.widget')).toHaveCount(5);
   await expect(page.getByRole('button', { name: 'Tamaño' })).toHaveCount(0);

@@ -378,7 +378,9 @@ import { Loading } from '../../shared/loading';
       list-style: none;
       padding: 0;
       margin: 0;
+      display: grid;
       li {
+        align-content: center;
         padding: 4px 0;
         border-bottom: 1px solid var(--mat-sys-outline-variant);
         overflow-wrap: anywhere;
@@ -390,15 +392,34 @@ import { Loading } from '../../shared/loading';
     }
     /* Mide lo que tiene (ADR-370); lo que cambia con el sitio va por el ancho del bloque */
     :host {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
       container-type: inline-size;
+    }
+    /* Y si a su bloque le sobra alto, lo llena (ADR-373) */
+    .stats,
+    .bars,
+    .activity,
+    .goals,
+    .badges,
+    .items,
+    .press,
+    .press ul {
+      flex: 1;
+    }
+    :host > .muted,
+    .note,
+    .chips,
+    .center {
+      margin-block: auto;
     }
     :host > .muted {
       padding: 8px;
       text-align: center;
     }
     hc-money-chart {
-      height: 112px;
+      flex: 1 0 112px;
       margin-top: 8px;
     }
     .center {
@@ -419,8 +440,21 @@ import { Loading } from '../../shared/loading';
         font: var(--mat-sys-headline-small);
         white-space: nowrap;
       }
+      /* Sin gráfica, el importe es lo que hay que ver */
+      &:last-child {
+        margin-block: auto;
+        justify-content: center;
+        text-align: center;
+        strong {
+          flex: 1 0 100%;
+          font: var(--mat-sys-display-small);
+          letter-spacing: -0.02em;
+        }
+      }
     }
     .goals {
+      align-content: space-evenly;
+      display: grid;
       list-style: none;
       padding: 0;
       margin: 0 0 8px;
@@ -443,8 +477,9 @@ import { Loading } from '../../shared/loading';
       margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(var(--hc-cols, auto-fill), minmax(72px, 1fr));
+      align-content: space-evenly;
+      gap: 12px;
       li {
         display: flex;
         flex-direction: column;
@@ -487,6 +522,7 @@ import { Loading } from '../../shared/loading';
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+      align-content: space-evenly;
       gap: 14px 12px;
       div {
         container-type: inline-size;
@@ -509,12 +545,18 @@ import { Loading } from '../../shared/loading';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    /* Cuatro, dos y dos: no tres y uno */
+    @container (max-width: 480px) {
+      .stats:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
     .items {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
       gap: 6px 12px;
       li {
         display: flex;
@@ -686,15 +728,17 @@ import { Loading } from '../../shared/loading';
     }
     /* Estantería: la portada manda y el título va debajo */
     .shelf {
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      /* Cuántas por fila lo dice la rejilla de bloques; la última fila se estira hasta llenarse */
+      --each: calc((100% - (var(--hc-cols, 5) - 1) * 12px) / var(--hc-cols, 5) - 0.1px);
+      display: flex;
+      flex-wrap: wrap;
       gap: 12px;
-      /* Con unos cuantos, se reparten el ancho; uno solo no se estira */
-      &:has(> li:nth-child(4)) {
-        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      }
       li {
         position: relative;
-        display: block;
+        flex: 1 0 var(--each);
+        min-width: min(92px, 100%);
+        display: flex;
+        align-items: stretch;
       }
       a {
         flex-direction: column;
@@ -704,8 +748,10 @@ import { Loading } from '../../shared/loading';
       }
       img,
       .cover {
+        flex: 1 0 var(--hc-cover, 150px);
         width: 100%;
-        height: 164px;
+        height: 0;
+        min-height: 0;
         background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 70%, transparent);
       }
       .title {
@@ -716,6 +762,26 @@ import { Loading } from '../../shared/loading';
         display: flex;
         align-items: center;
         gap: 6px;
+      }
+      /* Una sola: la portada a un lado y lo que es al otro */
+      > li:only-child a {
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+        :is(img, .cover) {
+          flex: none;
+          align-self: stretch;
+          width: auto;
+          height: auto;
+          min-height: var(--hc-cover, 150px);
+          max-height: 220px;
+          aspect-ratio: 5 / 7;
+        }
+        .title {
+          flex: 1;
+          font: var(--mat-sys-title-medium);
+          white-space: normal;
+        }
       }
       hc-quick-add {
         position: absolute;
@@ -741,21 +807,12 @@ import { Loading } from '../../shared/loading';
         background: var(--hc-accent, var(--mat-sys-primary));
       }
     }
-    @container (max-width: 479.98px) {
-      .shelf,
-      .shelf:has(> li:nth-child(4)) {
-        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-        img,
-        .cover {
-          height: 130px;
-        }
-      }
-    }
     .bars {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
+      align-content: space-evenly;
       gap: 8px;
       li {
         display: grid;

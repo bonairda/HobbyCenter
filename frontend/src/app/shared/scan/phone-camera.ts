@@ -1,18 +1,31 @@
-import { booleanAttribute, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { CameraMirror, CameraPicture } from './camera-mirror';
 import { CameraView } from './camera-view';
+import { LiveScan } from './live-scan';
 
 /** Lo que enfoca el móvil, en las pantallas de escanear del ordenador (ADR-361). Sin cámara no ocupa. */
 @Component({
   selector: 'hc-phone-camera',
   imports: [CameraView, MatIconModule, TranslocoDirective],
+  providers: [LiveScan],
   template: `
-    @if (image() || had()) {
+    @if (seen()) {
       <hc-camera-view
         *transloco="let t"
         [view]="image()"
+        [hobby]="hobby()"
+        [scan]="detail()"
         [link]="['/h', hobby(), 'scan', 'history', 'live']"
       >
         <span class="now"><mat-icon inline>smartphone</mat-icon>{{ t('scan.live.now') }}</span>
@@ -44,10 +57,20 @@ export class PhoneCamera {
   readonly section = input<string | null>(null);
   protected readonly image = signal<CameraPicture | null>(null);
   /** Ya se ha visto: si se para, se dice en vez de desaparecer (ADR-365). */
-  protected readonly had = signal(false);
+  private readonly had = signal(false);
+  readonly seen = computed(() => !!this.image() || this.had());
+  private readonly live = inject(LiveScan);
+  /** Las cartas que va leyendo el móvil. */
+  readonly detail = this.live.detail;
 
   constructor() {
     const mirror = inject(CameraMirror);
+    const sections = inject(HobbySections);
+    effect(() => {
+      const hobby = this.hobby();
+      const section = this.section() ?? sections.current(hobby)?.code;
+      this.live.place.set(this.seen() ? { hobby, section } : null);
+    });
     // El propio móvil no se mira a sí mismo
     const phone = matchMedia('(pointer: coarse)').matches;
     effect((stop) => {
