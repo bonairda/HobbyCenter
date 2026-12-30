@@ -29,6 +29,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
 import { NativePhoto } from '../../shared/native-photo';
 import { loadImage } from '../../shared/scan/barcode';
+import { CameraMirror } from '../../shared/scan/camera-mirror';
 import { CardCamera, TakeCard } from '../../shared/scan/card-camera';
 import {
   CardCondition,
@@ -45,7 +46,8 @@ import { photoShot } from '../../shared/scan/card-shot';
 import { ScanSessions } from '../../shared/scan/scan-sessions';
 import { money } from '../../shared/money';
 import { CardConfirm, CardConfirmData } from './card-confirm';
-import { openCardSearch } from './card-result';
+import { CardChoice } from '../../shared/scan/card-choice';
+import { openCardSearch } from '../../shared/scan/card-result';
 import { Loading } from '../../shared/loading';
 
 export const CARD_CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
@@ -71,6 +73,7 @@ interface Choices {
   imports: [
     SmallImage,
     CardCamera,
+    CardChoice,
     LiveCards,
     PhoneCamera,
     RouterLink,
@@ -142,26 +145,42 @@ interface Choices {
               [section]="section()"
               [auto]="auto() || !!opening()"
               [paused]="!!asking()"
+              [confirm]="confirm() && !opening()"
               [take]="push"
             >
               @if (entries()[0]; as last) {
-                <button
-                  type="button"
-                  class="last"
-                  [class.ok]="last.state === 'added'"
-                  [disabled]="!canAsk(last)"
-                  (click)="ask(last)"
-                >
-                  @if (last.state === 'waiting' || last.state === 'reading') {
-                    <hc-loading small />
-                  } @else {
-                    <mat-icon>{{ icon(last) }}</mat-icon>
+                <div class="last" [class.ok]="last.state === 'added'">
+                  <button type="button" [disabled]="!canAsk(last)" (click)="ask(last)">
+                    @if (last.state === 'waiting' || last.state === 'reading') {
+                      <hc-loading small />
+                    } @else {
+                      <mat-icon>{{ icon(last) }}</mat-icon>
+                    }
+                    <span>{{
+                      last.card?.title ??
+                        t(
+                          last.state === 'choose' && mirror.watched()
+                            ? 'scan.cards.onComputer'
+                            : 'scan.cards.state.' + last.state
+                        )
+                    }}</span>
+                    @if (last.copies > 1) {
+                      <b>×{{ last.copies }}</b>
+                    } @else if (last.card?.detail; as d) {
+                      <small>{{ d }}</small>
+                    }
+                  </button>
+                  @if (last.state === 'added' || last.state === 'repeated') {
+                    <button
+                      type="button"
+                      class="more"
+                      (click)="scans.another(last)"
+                      [attr.aria-label]="t('scan.cards.another', { title: last.card?.title })"
+                    >
+                      +1
+                    </button>
                   }
-                  <span>{{ last.card?.title ?? t('scan.cards.state.' + last.state) }}</span>
-                  @if (last.card?.detail; as d) {
-                    <small>{{ d }}</small>
-                  }
-                </button>
+                </div>
               }
             </hc-card-camera>
 
@@ -257,6 +276,9 @@ interface Choices {
         </section>
         <section class="out">
           @if (phone.detail(); as d) {
+            @if (!phone.full()) {
+              <hc-card-choice [hobby]="hobby()" [scan]="d" [all]="phone.all()" />
+            }
             <hc-live-cards [hobby]="hobby()" [detail]="d" />
           } @else if (!toReview() && !entries().length) {
             <p class="none"><mat-icon>style</mat-icon>{{ t('scan.live.empty') }}</p>
@@ -421,14 +443,30 @@ interface Choices {
         right: 8px;
         bottom: 8px;
         display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 12px;
-        border: 0;
-        text-align: start;
-        cursor: pointer;
-        &:disabled {
-          cursor: default;
+        overflow: hidden;
+        button {
+          flex: 1;
+          min-width: 0;
+          min-height: 44px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 12px;
+          border: 0;
+          background: none;
+          color: inherit;
+          font: inherit;
+          text-align: start;
+          cursor: pointer;
+          &:disabled {
+            cursor: default;
+          }
+        }
+        .more {
+          flex: none;
+          padding-inline: 18px;
+          border-left: 1px solid rgb(255 255 255 / 25%);
+          font-weight: 700;
         }
         span,
         small {
@@ -656,6 +694,7 @@ export class CardScan {
   private readonly preferences = inject(RecordPreferences);
   protected readonly scans = inject(CardScans);
   protected readonly sessions = inject(ScanSessions);
+  protected readonly mirror = inject(CameraMirror);
   private readonly router = inject(Router);
   private readonly news = inject(NotificationService);
 
@@ -714,11 +753,20 @@ export class CardScan {
     });
     effect(() => {
       if (this.asking()) return;
+      // Con el ordenador delante se elige allí, y aquí se sigue escaneando (ADR-377)
+      if (this.mirror.watched()) {
+        // Si se cierra, solo se pregunta aquí por la que se tiene delante
+        if (this.toAsk().length > 1) this.toAsk.update((all) => all.slice(-1));
+        return;
+      }
       const entries = this.entries();
       const next = this.toAsk()
         .map((id) => entries.find((e) => e.id === id))
         .find(
-          (e) => e && (this.settled(e) || (e.state === 'reading' && e.alternatives.length > 0)),
+          (e) =>
+            e &&
+            !e.confirmed &&
+            (this.settled(e) || (e.state === 'reading' && e.alternatives.length > 0)),
         );
       if (!next) return;
       // Sin saber qué ha visto y sin que nadie se lo pidiera: se queda en la lista, sin interrumpir
@@ -792,13 +840,14 @@ export class CardScan {
   }
 
   /** Una foto, de la cámara o de la galería. @returns false si hay demasiadas esperando */
-  protected readonly push: TakeCard = (shot, auto, known) => {
+  protected readonly push: TakeCard = (shot, auto, known, another = false) => {
     const id = this.scans.push(
       shot,
       {
         hobby: this.hobby(),
         section: this.section(),
-        auto,
+        // Abriendo sobres, la misma otra vez es otra copia, no la que ya se ha leído (ADR-376)
+        auto: auto && !(another && this.opening()),
         language: this.language(),
         condition: this.condition() ?? undefined,
       },

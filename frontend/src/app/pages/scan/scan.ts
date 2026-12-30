@@ -1,6 +1,11 @@
 import { SmallImage } from '../../shared/small-image';
 import { keepSignals } from '../../core/navigation/back.service';
-import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
+import {
+  CardResult,
+  CardResultAnswer,
+  CardResultData,
+  footerOf,
+} from '../../shared/scan/card-result';
 import { MatDialog } from '@angular/material/dialog';
 import { printOf } from '../../shared/distinction';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';

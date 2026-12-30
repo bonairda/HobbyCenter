@@ -8,6 +8,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -30,8 +31,9 @@ import { Dialogs } from '../../shared/dialogs';
 import { Loading } from '../../shared/loading';
 import { money } from '../../shared/money';
 import { MoneyDelta } from '../../shared/money-delta';
-import { CameraMirror, CameraPicture } from '../../shared/scan/camera-mirror';
+import { asksAll, CameraMirror, CameraPicture } from '../../shared/scan/camera-mirror';
 import { CameraView } from '../../shared/scan/camera-view';
+import { CardChoice } from '../../shared/scan/card-choice';
 import { DESK } from '../../shared/scan/lens';
 import { LastCard, lastCard } from '../../shared/scan/live-cards';
 import { currentScan, LIVE_MS } from '../../shared/scan/live-scan';
@@ -47,6 +49,7 @@ import { SmallImage } from '../../shared/small-image';
   imports: [
     BackLink,
     CameraView,
+    CardChoice,
     DatePipe,
     LastCard,
     Loading,
@@ -87,6 +90,9 @@ import { SmallImage } from '../../shared/small-image';
           </div>
         }
         <div class="out">
+          @if (live() && !eye()?.full()) {
+            <hc-card-choice [hobby]="hobby()" [scan]="detail()" [all]="all()" />
+          }
           @if (live() && last(); as c) {
             <hc-last-card [card]="c" />
           }
@@ -290,7 +296,7 @@ import { SmallImage } from '../../shared/small-image';
         border-radius: var(--hc-radius-sm);
       }
       .best img {
-        outline: 3px solid var(--hc-spark);
+        outline: 3px solid var(--hc-spark-from);
         outline-offset: 2px;
       }
       .nocover {
@@ -340,6 +346,8 @@ export class ScanSession {
   protected readonly qr = signal<SafeHtml | null>(null);
   /** Lo que ve ahora la cámara del móvil (ADR-359). */
   protected readonly image = signal<CameraPicture | null>(null);
+  protected readonly eye = viewChild(CameraView);
+  protected readonly all = computed(() => asksAll(this.image()));
   private readonly had = signal(false);
   private readonly now = signal(Date.now());
   /** La que se está viendo, también cuando se sigue la de ahora. */

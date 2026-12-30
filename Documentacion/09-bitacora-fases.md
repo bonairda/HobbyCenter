@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## Todo a pantalla llena (0.38.0) — 2026-12-30
+
+**Hecho** (V174, solo las novedades): en el ordenador, un dashboard que cabe llena justo la pantalla ([ADR-375](08-registro-decisiones.md#adr-375)); con el ordenador delante, la carta que lee el móvil se elige en él ([ADR-377](08-registro-decisiones.md#adr-377)); la cámara a pantalla completa toma los colores de la carta y enseña cómo va la tanda ([ADR-378](08-registro-decisiones.md#adr-378)).
+
+**Arreglado:** abriendo sobres, una carta repetida se leía y no se añadía ([ADR-376](08-registro-decisiones.md#adr-376)). Entre 768 y 900 px, con el menú abierto, el nombre del juego de la barra de arriba no se leía: ahí se quita el logo.
+
+**Pendiente:** verlo con el móvil y las cartas del propietario.
+
 ## Dashboards sin huecos y la mesa de escanear (0.37.0) — 2026-12-30
 
 **Hecho** (V173, solo las novedades): los bloques de un dashboard llenan siempre el rectángulo ([ADR-373](08-registro-decisiones.md#adr-373)); la cámara del móvil a pantalla completa va arriba y las cartas debajo, con un marco propio que comparten todas las cámaras, y Escanear se reparte entre lo que enfoca y lo que sale ([ADR-374](08-registro-decisiones.md#adr-374)).

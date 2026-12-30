@@ -6,11 +6,12 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
-import { CameraMirror, CameraPicture } from './camera-mirror';
+import { asksAll, CameraMirror, CameraPicture } from './camera-mirror';
 import { CameraView } from './camera-view';
 import { LiveScan } from './live-scan';
 
@@ -59,6 +60,10 @@ export class PhoneCamera {
   /** Ya se ha visto: si se para, se dice en vez de desaparecer (ADR-365). */
   private readonly had = signal(false);
   readonly seen = computed(() => !!this.image() || this.had());
+  private readonly view = viewChild(CameraView);
+  /** A pantalla completa, todo sale dentro de ella. */
+  readonly full = computed(() => !!this.view()?.full());
+  readonly all = computed(() => asksAll(this.image()));
   private readonly live = inject(LiveScan);
   /** Las cartas que va leyendo el móvil. */
   readonly detail = this.live.detail;

@@ -1,5 +1,20 @@
 import { WidgetDataView } from '../../api/models/widget-data-view';
-import { Box, CAP, Cell, GAP, OPEN_CAP, columnsFor, fit, pack, spanOf, tile } from './layout';
+import {
+  Box,
+  CAP,
+  Cell,
+  GAP,
+  OPEN_CAP,
+  columnsFor,
+  endOfCells,
+  fit,
+  growOf,
+  pack,
+  spanOf,
+  tile,
+  tileIn,
+  widens,
+} from './layout';
 
 const box = (span: number, height: number): Box => ({ span, height: () => height });
 const end = (c: Cell) => c.top + c.height;
@@ -55,13 +70,45 @@ describe('dashboards que se ajustan a sus datos (ADR-370)', () => {
     expect(pack([news, box(1, 380)], 3)[0].span).toBe(2);
   });
 
+  it('si sobra pantalla la llena justo, y lo gana lo que lo aprovecha (ADR-375)', () => {
+    const news = { ...box(2, 300), grow: () => 4 };
+    const empty = { ...box(1, 120), grow: () => 0 };
+    const cells = pack([box(1, 300), news, empty, box(1, 164)], 4, 900);
+    expect(endOfCells(cells)).toBe(900);
+    expect(cells[1].height).toBeGreaterThan(2 * cells[2].height);
+    // Si no cabe, mide lo de siempre
+    expect(endOfCells(pack([box(1, 500), box(1, 500)], 1, 900))).toBe(1000 + GAP);
+  });
+
+  it('las portadas se reparten para salir lo más grandes posible (ADR-375)', () => {
+    expect(tileIn(5, 104, 700, 280).cols).toBe(5);
+    expect(tileIn(5, 104, 700, 620).cols).toBe(3);
+    expect(tileIn(6, 104, 700, 620)).toMatchObject({ cols: 3, tall: false });
+    expect(tileIn(1, 104, 300, 460).tall).toBe(true);
+    expect(tileIn(1, 104, 300, 160).tall).toBe(false);
+    // Ya ocupan todo el ancho: estirarlas sería dejar un hueco
+    expect(widens(3, 104, 400, 200)).toBe(false);
+    expect(widens(3, 104, 1100, 200)).toBe(true);
+  });
+
+  it('un bloque sin nada que enseñar no crece (ADR-375)', () => {
+    const data = (d: object) => ({ state: 'OK', ...d }) as unknown as WidgetDataView;
+    expect(growOf('NEWS', data({ news: [{}] }))).toBeGreaterThan(
+      growOf('GOALS', data({ goals: [{}] })),
+    );
+    expect(growOf('NEWS', data({ news: [] }))).toBe(0);
+    expect(growOf('WISHLIST_TOP', { state: 'PRIVATE' } as WidgetDataView)).toBe(0);
+  });
+
   it('nunca se pisan ni dejan un hueco', () => {
     let seed = 7;
     const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (let round = 0; round < 300; round++) {
       const columns = 2 + next(3);
       const boxes = Array.from({ length: 1 + next(12) }, () => box(1 + next(3), 90 + next(350)));
-      const cells = pack(boxes, columns);
+      const room = round % 2 ? 1600 : 0;
+      const cells = pack(boxes, columns, room);
+      if (endOfCells(pack(boxes, columns)) <= room) expect(endOfCells(cells)).toBe(room);
       cells.forEach((c, i) => expect(c.height).toBeGreaterThanOrEqual(boxes[i].height(c.span)!));
       const bottom = Math.max(...cells.map(end));
       for (let column = 0; column < columns; column++) {

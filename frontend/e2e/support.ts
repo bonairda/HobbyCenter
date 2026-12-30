@@ -96,6 +96,8 @@ export async function fakeCamera(
         const paint = () => {
           c.fillStyle = '#6b5a48';
           c.fillRect(0, 0, 1440, 2560);
+          // Con la mesa vacía: se ha retirado la carta
+          if ((window as { noCard?: boolean }).noCard) return;
           // La carta ocupa el recuadro que se ve en pantalla
           c.save();
           c.translate(place.x, place.y);

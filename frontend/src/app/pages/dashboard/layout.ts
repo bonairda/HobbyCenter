@@ -45,11 +45,46 @@ export function spanOf(widget: string, data: WidgetDataView | null): number {
   }
 }
 
+/**
+ * Cuánto gana un bloque con más alto (ADR-375): una foto o una portada, mucho; una lista, algo; un «Nada
+ * por aquí todavía», nada.
+ */
+export function growOf(widget: string, data: WidgetDataView | null): number {
+  if (!data) return 1;
+  if (data.state !== 'OK') return 0;
+  switch (widget) {
+    case 'COLLECTION_SUMMARY':
+      return 1;
+    case 'SPENDING':
+      return data.money?.points.some((p) => p.spentCents) ? 2 : 0.5;
+    case 'COLLECTION_VALUE':
+      return (data.money?.points.filter((p) => p.valueCents != null).length ?? 0) > 1 ? 2 : 0.5;
+    case 'TRACKING_STATS':
+      return data.statuses?.some((s) => s.count) ? 1 : 0;
+    case 'MY_ACTIVITY':
+      return data.activities?.length ? 1 : 0;
+    case 'GOALS':
+      return data.goals?.length ? 1 : 0;
+    case 'NOTE':
+      return 0.5;
+    case 'NEWS':
+      return data.news?.length ? 4 : 0;
+    case 'MY_HOBBIES':
+      return data.hobbies?.length ? 0.5 : 0;
+    case 'MY_COMMUNITIES':
+      return data.communities?.length ? 1 : 0;
+    case 'ACHIEVEMENTS':
+      return data.achievements?.length ? 1 : 0;
+    default:
+      return data.items?.length ? 4 : 0;
+  }
+}
+
 /** Alto con el que se enseña algo que mide {@code natural}, y si se recoge. */
-export function fit(natural: number, open: boolean): { height: number; over: boolean } {
-  const over = natural > CAP + SPARE;
+export function fit(natural: number, open: boolean, cap = CAP): { height: number; over: boolean } {
+  const over = natural > cap + SPARE;
   if (!over) return { height: natural, over };
-  return { height: open ? Math.min(natural, OPEN_CAP) : CAP, over };
+  return { height: open ? Math.min(natural, Math.max(cap, OPEN_CAP)) : cap, over };
 }
 
 /** Lo que va en rejilla dentro de un bloque: portadas, o insignias. */
@@ -73,15 +108,54 @@ export function tile(count: number, min: number, width: number): { cols: number;
   return { cols, cover: Math.round(Math.min(200, Math.max(120, each * 1.38))) };
 }
 
+/** Título de una portada y, si lo lleva, lo de debajo. */
+const CAPTION = 46;
+
+/**
+ * Lo mismo cuando el alto ya está dado (ADR-375): el reparto con el que las portadas salen más grandes.
+ * {@code tall}: una sola, encima de su título y no a su lado.
+ */
+export function tileIn(
+  count: number,
+  min: number,
+  width: number,
+  height: number,
+): { cols: number; cover: number; tall: boolean; size: number; spare: number } {
+  const most = Math.max(1, Math.floor((width + TILE_GAP) / (min + TILE_GAP)));
+  let best = { ...tile(count, min, width), tall: false, size: 0, spare: 0 };
+  for (let cols = 1; cols <= Math.min(most, count); cols++) {
+    const rows = Math.ceil(count / cols);
+    const wide = (width - TILE_GAP * (cols - 1)) / cols;
+    const high = (height - TILE_GAP * (rows - 1)) / rows - CAPTION;
+    const cover = Math.floor(Math.min(high, wide * 1.4));
+    const spare = Math.max(0, rows * (high - cover));
+    // Con la última fila a medias, algo peor; con aire encima y debajo, también
+    const size = cover * (count % cols ? 0.97 : 1) * (1 - (0.2 * spare) / height);
+    if (cover >= 80 && size > best.size) best = { cols, cover, tall: false, size, spare };
+  }
+  if (count === 1) best.tall = best.size > 1.15 * Math.min(height, width * 0.7);
+  return best;
+}
+
+/** Si con más alto las portadas salen más grandes; si ya no dan más de ancho, estirarlas es dejar un hueco. */
+export function widens(count: number, min: number, width: number, height: number): boolean {
+  const size = (high: number) => tileIn(count, min, width, high).size;
+  return size(height + 150) > size(height) * 1.2;
+}
+
 export interface Box {
   /** Columnas que aprovecha. */
   span: number;
+  /** Cuánto gana con más alto ({@link growOf}); 1 si no se dice. */
+  grow?: (span: number) => number;
   /** Lo que mide con ese ancho; undefined mientras no se ha visto. */
   height: (span: number) => number | undefined;
   /** De eso, lo que se quedaría sin enseñar. */
   hidden?: (span: number) => number;
   /** Portadas que le faltan a su última fila. */
   short?: (span: number) => number;
+  /** De ese alto, lo que no aprovecharía: unas portadas no crecen más que su columna. */
+  waste?: (span: number, height: number) => number;
 }
 
 export interface Cell {
@@ -96,48 +170,114 @@ const ROW = 5;
 const GUESS = 180;
 
 interface Row {
+  /** Lo que queda feo, sin contar lo que ocupa. */
   cost: number;
   height: number;
   /** Montones, de izquierda a derecha: los bloques de cada uno y su ancho. */
   stacks: { boxes: number[]; span: number }[];
+  /** Lo que cuesta estirarla {@code x} píxeles: {@code (a·x² + 2·b·x) / STRETCH}. */
+  a: number;
+  b: number;
 }
+
+const STRETCH = 150;
+/** Lo que se gana estirando ese bloque; hasta uno vacío se estira si no hay otro. */
+const gain = (box: Box, span: number) => Math.max(0.25, box.grow?.(span) ?? 1);
 
 /**
  * Coloca los bloques en filas que ocupan siempre todo el ancho y acaban a la vez (ADR-373). Una fila son
  * uno o varios montones de bloques; de todas las maneras de repartirlos se queda la que menos sitio
- * desaprovecha, respetando el orden elegido.
+ * desaprovecha, respetando el orden elegido. Si caben en {@code room} píxeles de alto, los llenan justo
+ * (ADR-375).
  */
-export function pack(boxes: Box[], columns: number): Cell[] {
+export function pack(boxes: Box[], columns: number, room = 0): Cell[] {
+  const short = rowsOf(boxes, columns, 1);
+  if (endOf(short) > room) return place(boxes, short);
+  // Sobra alto: puede salir mejor en más filas y con los bloques más anchos
+  let best = { cost: Infinity, cells: [] as Cell[] };
+  for (const rows of [short, ...[0, -1, -3].map((height) => rowsOf(boxes, columns, height))]) {
+    if (endOf(rows) > room) continue;
+    const { cost, more } = stretch(rows, room - endOf(rows));
+    const cells = place(boxes, rows, more);
+    const wasted = cells.map(
+      ({ span, height }, i) =>
+        ((boxes[i].waste?.(span, height) ?? 0) ** 2 * span) / columns / STRETCH,
+    );
+    const all = wasted.reduce((sum, w) => sum + w, cost);
+    if (all < best.cost) best = { cost: all, cells };
+  }
+  return best.cells;
+}
+
+/** Lo que miden de alto esos bloques, colocados. */
+export const endOfCells = (cells: Cell[]) => Math.max(0, ...cells.map((c) => c.top + c.height));
+
+const endOf = (rows: Row[]) => total(rows.map((r) => r.height));
+
+/** Las mejores filas, si cada píxel de alto cuesta {@code height}. */
+function rowsOf(boxes: Box[], columns: number, height: number): Row[] {
   const best: { cost: number; row: Row | null; size: number }[] = [];
   best[boxes.length] = { cost: 0, row: null, size: 0 };
   for (let from = boxes.length - 1; from >= 0; from--) {
     best[from] = { cost: Infinity, row: null, size: 0 };
     for (let size = 1; size <= Math.min(ROW, boxes.length - from); size++) {
-      const row = rowOf(boxes, from, size, columns);
-      const cost = row.cost + best[from + size].cost;
+      const row = rowOf(boxes, from, size, columns, height);
+      const cost = row.cost + height * (row.height + GAP) + best[from + size].cost;
       if (cost < best[from].cost) best[from] = { cost, row, size };
     }
   }
+  const rows: Row[] = [];
+  for (let from = 0; from < boxes.length; from += best[from].size) rows.push(best[from].row!);
+  return rows;
+}
+
+/** Reparte {@code spare} píxeles entre las filas, cada vez a la que menos le cuesta. */
+function stretch(rows: Row[], spare: number): { cost: number; more: number[] } {
+  const more = rows.map(() => 0);
+  const step = spare / 60;
+  for (let i = 0; i < 60; i++) {
+    let least = 0;
+    rows.forEach((r, k) => {
+      if (r.a * more[k] + r.b < rows[least].a * more[least] + rows[least].b) least = k;
+    });
+    more[least] += step;
+  }
+  const cost = rows.reduce(
+    (sum, r, k) => sum + r.cost + (r.a * more[k] ** 2 + 2 * r.b * more[k]) / STRETCH,
+    0,
+  );
+  return { cost, more };
+}
+
+function place(boxes: Box[], rows: Row[], more: number[] = []): Cell[] {
   const cells: Cell[] = [];
   let top = 0;
-  for (let from = 0; from < boxes.length; from += best[from].size) {
-    const { height, stacks } = best[from].row!;
+  let extra = 0;
+  rows.forEach(({ height, stacks }, r) => {
+    // Al píxel: entre todas suman justo lo que falta
+    const before = Math.round(extra);
+    extra += more[r] ?? 0;
+    const high = height + Math.round(extra) - before;
     let column = 0;
     for (const { boxes: stack, span } of stacks) {
       const natural = stack.map((i) => boxes[i].height(span) ?? GUESS);
-      const spare = height - total(natural);
+      const spare = high - total(natural);
+      const grow = stack.map((i) => boxes[i].grow?.(span) ?? 1);
+      if (!grow.some((g) => g)) grow.fill(1);
+      const all = grow.reduce((sum, g) => sum + g, 0);
       let y = top;
+      let given = 0;
       stack.forEach((i, k) => {
-        // Al píxel: entre todos suman justo lo que falta
-        const more =
-          Math.floor((spare * (k + 1)) / stack.length) - Math.floor((spare * k) / stack.length);
-        cells[i] = { column, span, top: y, height: natural[k] + more };
-        y += cells[i].height + GAP;
+        const start = Math.round((spare * given) / all);
+        given += grow[k];
+        const height = natural[k] + Math.round((spare * given) / all) - start;
+        cells[i] = { column, span, top: y, height };
+        y += height + GAP;
       });
       column += span;
     }
-    top += height + GAP;
-  }
+    top += high + GAP;
+  });
   return cells;
 }
 
@@ -145,32 +285,39 @@ const total = (heights: number[]) =>
   heights.reduce((sum, h) => sum + h, 0) + GAP * (heights.length - 1);
 
 /** La mejor fila con esos bloques. */
-function rowOf(boxes: Box[], from: number, size: number, columns: number): Row {
+function rowOf(boxes: Box[], from: number, size: number, columns: number, height: number): Row {
   let best: Row | null = null;
+  let least = Infinity;
   for (const groups of splits(size, columns)) {
     for (const spans of shares(columns, groups.length)) {
       const stacks = groups.map((g, k) => ({ boxes: g.map((i) => from + i), span: spans[k] }));
       const row = weigh(boxes, stacks, columns);
-      if (!best || row.cost < best.cost) best = row;
+      const cost = row.cost + height * row.height;
+      if (!best || cost < least) [best, least] = [row, cost];
     }
   }
   return best!;
 }
 
-/** Lo que cuesta una fila: lo que ocupa y, encima, lo que queda feo. */
+/** Lo que cuesta una fila, además de lo que ocupa: lo que queda feo. */
 function weigh(boxes: Box[], stacks: Row['stacks'], columns: number): Row {
   const heights = stacks.map((s) => total(s.boxes.map((i) => boxes[i].height(s.span) ?? GUESS)));
   const height = Math.max(...heights);
-  let cost = height + GAP;
+  let cost = 0;
+  let a = 0;
+  let b = 0;
   let last = -1;
   stacks.forEach((s, k) => {
-    // Un hueco grande molesta más que varios pequeños
-    const spare = (height - heights[k]) / s.boxes.length;
+    const part = s.span / columns;
+    // Un hueco grande molesta más que varios pequeños, y menos donde se aprovecha
+    const spare = height - heights[k];
+    const each = part / s.boxes.reduce((sum, i) => sum + gain(boxes[i], s.span), 0);
+    a += each;
+    b += each * spare;
+    cost += (each * spare * spare) / STRETCH;
     for (const i of s.boxes) {
       const box = boxes[i];
-      const part = s.span / columns;
       const hidden = box.hidden?.(s.span) ?? 0;
-      cost += (part * spare * spare) / 150;
       cost += (0.6 * Math.max(0, s.span - box.span) * (box.height(s.span) ?? GUESS)) / columns;
       cost += 15 * Math.max(0, box.span - s.span);
       cost += hidden && 60 + part * hidden;
@@ -179,7 +326,7 @@ function weigh(boxes: Box[], stacks: Row['stacks'], columns: number): Row {
       last = i;
     }
   });
-  return { cost, height, stacks };
+  return { cost, height, stacks, a, b };
 }
 
 const SPLITS = new Map<string, number[][][]>();

@@ -10,8 +10,16 @@ import { discard, frameShot, glance, GUIDE, Shot } from './card-shot';
 import { framing, LiveCard } from './live-card';
 import { ScanCamera } from './scan-camera';
 
-/** Qué se hace con una foto, y lo que ya se sabe de ella. @returns false si no se puede coger ahora */
-export type TakeCard = (shot: Shot, auto: boolean, known: ScanTextView | null) => boolean;
+/**
+ * Qué se hace con una foto, y lo que ya se sabe de ella; {@code another}, la de antes ya se ha retirado.
+ * @returns false si no se puede coger ahora
+ */
+export type TakeCard = (
+  shot: Shot,
+  auto: boolean,
+  known: ScanTextView | null,
+  another?: boolean,
+) => boolean;
 
 /**
  * La cámara para cartas (ADR-213 a 218): dibuja su contorno, verde cuando se ve bien, y va diciendo
@@ -27,6 +35,7 @@ export type TakeCard = (shot: Shot, auto: boolean, known: ScanTextView | null) =
       [portrait]="true"
       [autoOpen]="autoOpen()"
       [mark]="mark()"
+      [confirm]="confirm()"
       (opened)="watch()"
     >
       @if (outline(); as points) {
@@ -130,6 +139,8 @@ export class CardCamera {
   readonly auto = input(false);
   /** En un móvil, encenderla al entrar. */
   readonly autoOpen = input(true);
+  /** Se pide confirmar cada carta. */
+  readonly confirm = input(false);
   /** Hay una ventana delante: no mira. */
   readonly paused = input(false);
   readonly take = input.required<TakeCard>();
@@ -237,7 +248,7 @@ export class CardCamera {
     if (!camera || !video) return;
     const seen = this.found();
     const shot = frameShot(video, camera.crop(), seen && quadBox(seen.corners));
-    if (!this.take()(shot, auto, this.live.known)) return;
+    if (!this.take()(shot, auto, this.live.known, this.live.gone)) return;
     if (this.pixels) this.live.take(glance(this.pixels, seen?.corners ?? boxQuad(GUIDE)));
     this.seen.set(null);
     this.flash.set(true);

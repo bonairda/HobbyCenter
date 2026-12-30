@@ -4,6 +4,8 @@ import { sameGlance } from './card-shot';
 
 /** Sin carta delante todo este tiempo, la siguiente que aparezca es otra. */
 const GONE_MS = 350;
+/** Y sin verse nada parecido este otro, la misma es otra copia: un reflejo o la mano la tapan menos. */
+const AWAY_MS = 600;
 /** Entre una pregunta al servidor y la siguiente; sin bordes a la vista, con menos prisa. */
 const ASK_MS = 200;
 const ASK_BLIND_MS = 600;
@@ -34,7 +36,11 @@ export type LiveStep = 'idle' | 'ask' | 'known' | 'late';
 export class LiveCard {
   /** Lo reconocido, mientras siga delante. */
   known: ScanTextView | null = null;
+  /** La última que se cogió ya se ha retirado: si ahora sale igual, es otra (ADR-376). */
+  gone = true;
 
+  private before: Float32Array | null = null;
+  private hereAt = -Infinity;
   private knownGlance: Float32Array | null = null;
   private taken: { glance: Float32Array; id: string | null } | null = null;
   private seenAt: number | null = null;
@@ -47,6 +53,8 @@ export class LiveCard {
   /** @param found la carta por sus bordes; null si no se ven @param glance lo que hay ahora */
   look(found: FoundQuad | null, glance: Float32Array, now: number): LiveStep {
     const good = framing(found) === 'good';
+    if (good || (this.before && sameGlance(this.before, glance, 0.75))) this.hereAt = now;
+    else if (now - this.hereAt >= AWAY_MS) this.gone = true;
     if (good) {
       if (this.lostAt !== null && now - this.lostAt >= GONE_MS) this.taken = null;
       this.lostAt = null;
@@ -104,6 +112,8 @@ export class LiveCard {
   /** Ya se ha cogido lo que hay delante, solo o con el botón. */
   take(glance: Float32Array): void {
     this.taken = { glance, id: this.known?.exactItemId ?? null };
+    this.before = glance;
+    this.gone = false;
     this.known = null;
     this.votes = [];
     this.seenAt = null;

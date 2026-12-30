@@ -102,6 +102,48 @@ test('balance del día en compras y ventas', async ({ page, request }) => {
   await expect(report).toContainText('Nada comprado ni vendido');
 });
 
+/** ADR-375: en el ordenador llena la pantalla justa, sin desplazarse ni cortar nada. */
+test('un dashboard llena la pantalla', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  const headers = await memberHeaders(request, me);
+  const name = 'Entera ' + Date.now().toString(36);
+  const { id } = await (
+    await request.post('/api/v1/me/dashboards', { headers, data: { name } })
+  ).json();
+  const widgets = ['NOTE', 'COLLECTION_SUMMARY', 'TRACKING_STATS', 'WISHLIST_TOP', 'GOALS'].map(
+    (widget) => ({ widget, config: widget === 'NOTE' ? { text: 'Pendiente' } : {} }),
+  );
+  const data = { name, visibility: 'PRIVATE', widgets };
+  await request.put('/api/v1/me/dashboards/' + id, { headers, data });
+  await login(page, me);
+  await page.goto('/d/' + id);
+  await expect(page.locator('hc-widget-grid .widget')).toHaveCount(5);
+  for (const [width, height] of [
+    [1900, 950],
+    [1440, 800],
+    [2256, 1200],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const view = document.querySelector('main')!.parentElement!;
+          const grid = document.querySelector('hc-widget-grid')!.getBoundingClientRect();
+          const cut = [...document.querySelectorAll('.widget')].some(
+            (w) => w.scrollHeight > w.clientHeight + 1,
+          );
+          const under = Math.round(view.getBoundingClientRect().bottom - grid.bottom);
+          return {
+            under: under >= 0 && under < 40,
+            scroll: view.scrollHeight - view.clientHeight,
+            cut,
+          };
+        }),
+      )
+      .toEqual({ under: true, scroll: 0, cut: false });
+  }
+});
+
 /** ADR-370: cada bloque mide lo que tiene, no se pisan, y uno muy largo se recoge con «Ver más». */
 test('un dashboard se ajusta a sus datos', async ({ page, request }) => {
   const me = await registerVerified(request);

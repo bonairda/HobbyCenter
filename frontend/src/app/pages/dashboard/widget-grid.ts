@@ -18,7 +18,21 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { DashboardWidgetView } from '../../api/models/dashboard-widget-view';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { widthOf } from '../../shared/width';
-import { GAP, columnsFor, fit, pack, spanOf, tile, tilesOf } from './layout';
+import {
+  CAP,
+  Cell,
+  GAP,
+  columnsFor,
+  endOfCells,
+  fit,
+  growOf,
+  pack,
+  spanOf,
+  tile,
+  tileIn,
+  tilesOf,
+  widens,
+} from './layout';
 import { widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 
@@ -33,6 +47,10 @@ interface Placed {
   /** Portadas o insignias por fila, y lo alta que va cada portada. */
   cols: number | null;
   cover: number | null;
+  /** Una sola portada, encima de su título. */
+  tall: boolean;
+  /** Cuánto pueden crecer las cifras. */
+  grow: number | null;
 }
 
 const LOOSE: Placed = {
@@ -44,12 +62,46 @@ const LOOSE: Placed = {
   over: false,
   cols: null,
   cover: null,
+  tall: false,
+  grow: null,
 };
+
+/** Lo que mide entero cada bloque, por ancho («id|columnas»), viéndose todo a {@code zoom}. */
+interface Seen {
+  zoom: number;
+  /** Ancho del panel, en los píxeles de dentro. */
+  at: number;
+  /** De ese ancho, lo que se va en los lados de cada bloque; y de su alto, en la cabecera. */
+  around: number;
+  above: number;
+  heights: Record<string, number>;
+}
+
+const UNSEEN: Seen = { zoom: 1, at: 0, around: 0, above: 0, heights: {} };
+/** Si sobra pantalla, todo más grande; hasta aquí. */
+const ZOOMS = [1.1, 1.2, 1.3];
+/** Tope de un bloque cuando se busca que todo quepa justo. */
+const LEAST_CAP = 320;
+
+const NONE: ReadonlySet<string> = new Set();
+
+/** Ancho de lo que enseña un bloque de esas columnas. */
+const inner = (seen: Seen, columns: number, span: number) =>
+  ((seen.at + GAP) / columns) * span - GAP - seen.around;
+
+const same = (a: Seen, b: Seen) =>
+  a.zoom === b.zoom &&
+  a.at === b.at &&
+  a.around === b.around &&
+  a.above === b.above &&
+  Object.keys(a.heights).length === Object.keys(b.heights).length &&
+  Object.entries(b.heights).every(([key, height]) => a.heights[key] === height);
 
 /**
  * Los bloques de un dashboard, cada uno del tamaño de lo que enseña (ADR-370): se mide su contenido con
- * cada ancho posible y se colocan con {@link pack}, en filas llenas (ADR-373). En una columna van uno
- * debajo de otro.
+ * cada ancho posible y se colocan con {@link pack}, en filas llenas (ADR-373). Si caben en {@code room},
+ * llenan justo ese alto: primero se ve todo más grande y luego crece quien más lo aprovecha (ADR-375). En
+ * una columna van uno debajo de otro.
  */
 @Component({
   selector: 'hc-widget-grid',
@@ -61,6 +113,7 @@ const LOOSE: Placed = {
       [class.flow]="columns() === 1"
       [class.moving]="moving()"
       [style.height.px]="end()"
+      [style.zoom]="zoom()"
     >
       <ng-container *transloco="let t">
         @for (w of widgets(); track w.id) {
@@ -84,9 +137,11 @@ const LOOSE: Placed = {
               <div
                 #fit
                 class="fit"
+                [class.tall]="c.tall"
                 [attr.data-id]="w.id"
                 [style.--hc-cols]="c.cols"
                 [style.--hc-cover.px]="c.cover"
+                [style.--hc-grow]="c.grow"
               >
                 <hc-widget-body
                   [data]="data()[w.id] ?? null"
@@ -232,6 +287,9 @@ export class WidgetGrid {
   readonly data = input.required<Record<string, WidgetDataView>>();
   /** De qué enseña cada uno. */
   readonly scope = input.required<(w: DashboardWidgetView) => { hobby?: string; part?: string }>();
+  /** Alto que hay para llenar; 0, ninguno. */
+  readonly room = input(0);
+  readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly icon = widgetIcon;
   protected readonly loose = LOOSE;
@@ -239,76 +297,129 @@ export class WidgetGrid {
 
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
   private readonly fits = viewChildren<ElementRef<HTMLElement>>('fit');
-  private readonly width = widthOf(this.box);
-  protected readonly columns = computed(() => columnsFor(this.width()));
-  /** Lo que mide entero cada uno, por ancho («id|columnas»), con el panel de {@code at} píxeles. */
-  private readonly seen = signal<{ at: number; around: number; heights: Record<string, number> }>({
-    at: 0,
-    around: 0,
-    heights: {},
-  });
+  private readonly width = widthOf(signal(new ElementRef(this.element)));
+  /** Sin aumentar, y como se ve. */
+  private readonly plain = signal(UNSEEN);
+  private readonly seen = signal(UNSEEN);
+  private readonly current = computed(() =>
+    this.plain().at === this.width() ? this.seen() : { ...UNSEEN, at: this.width() },
+  );
+  protected readonly columns = computed(() => columnsFor(this.current().at));
+  protected readonly zoom = computed(() =>
+    this.current().zoom === 1 ? null : this.current().zoom,
+  );
+  /** Lo que mediría sin llenar nada. */
+  readonly natural = computed(() => endOfCells(this.arrange(this.plain(), CAP)));
 
   /** Se está desplegando o recogiendo uno. */
   protected readonly moving = signal(false);
   private moved: ReturnType<typeof setTimeout> | undefined;
 
+  /** Los bloques colocados según lo medido, cada uno hasta {@code cap} de alto. */
+  private arrange(seen: Seen, cap: number, room = 0, open: ReadonlySet<string> = NONE): Cell[] {
+    const columns = columnsFor(seen.at);
+    const boxes = this.widgets().map((w) => {
+      const data = this.data()[w.id] ?? null;
+      const tiles = seen.at ? tilesOf(data) : null;
+      const grow = growOf(w.widget, data);
+      const spans = Array.from({ length: columns }, (_, i) => {
+        const natural = seen.heights[w.id + '|' + (i + 1)] as number | undefined;
+        if (natural === undefined) return { height: undefined, hidden: 0, short: 0, grow };
+        const { height } = fit(natural, open.has(w.id), cap);
+        const wide = inner(seen, columns, i + 1);
+        const cols = tiles ? tile(tiles.count, tiles.min, wide).cols : 1;
+        const count = data?.items?.length ?? 0;
+        return {
+          height,
+          hidden: Math.max(0, natural - height),
+          short: (cols - (count % cols)) % cols,
+          grow: count && !widens(count, tiles!.min, wide, height - seen.above) ? 1 : grow,
+        };
+      });
+      return {
+        span: spanOf(w.widget, data),
+        grow: (span: number) => spans[span - 1].grow,
+        height: (span: number) => spans[span - 1].height,
+        hidden: (span: number) => spans[span - 1].hidden,
+        short: (span: number) => spans[span - 1].short,
+        waste: (span: number, height: number) =>
+          tiles && tiles.count > 1
+            ? tileIn(tiles.count, tiles.min, inner(seen, columns, span), height - seen.above).spare
+            : 0,
+      };
+    });
+    return pack(boxes, columns, boxes.some((b) => b.grow(1)) ? room : 0);
+  }
+
+  /** El tope de alto de cada bloque: el mayor con el que cabe todo; si no cabe, el de siempre. */
+  private readonly cap = computed(() => {
+    const seen = this.current();
+    const room = Math.floor(this.room() / seen.zoom);
+    if (!room || !seen.at || this.columns() === 1) return { cap: CAP, room: 0 };
+    const fits = (cap: number) => endOfCells(this.arrange(seen, cap)) <= room;
+    if (fits(room)) return { cap: room, room };
+    let least = fits(CAP) ? CAP : fits(LEAST_CAP) ? LEAST_CAP : 0;
+    if (!least) return { cap: CAP, room: 0 };
+    for (let most = room; most - least > 24;) {
+      const cap = Math.round((least + most) / 2);
+      if (fits(cap)) least = cap;
+      else most = cap;
+    }
+    return { cap: least, room };
+  });
+
   private readonly layout = computed(() => {
+    const seen = this.current();
     const columns = this.columns();
-    const { at, heights } = this.seen();
-    const known = at === this.width() ? heights : {};
+    const { cap, room } = this.cap();
+    const open = this.open();
     const widgets = this.widgets();
-    const natural = (id: string, span: number) => known[id + '|' + span];
-    const shown = (id: string, span: number) => {
-      const height = natural(id, span);
-      return height === undefined ? undefined : fit(height, this.open().has(id));
-    };
-    const inner = (span: number) => ((at + GAP) / columns) * span - GAP - this.seen().around;
-    const tiles = (id: string, span: number) => {
-      const t = at ? tilesOf(this.data()[id] ?? null) : null;
-      const { cols, cover } = t ? tile(t.count, t.min, inner(span)) : LOOSE;
-      return { cols, cover };
-    };
     const placed: Record<string, Placed> = {};
+    const whole = (id: string, span: number) => seen.heights[id + '|' + span] as number | undefined;
     if (columns === 1) {
       for (const w of widgets) {
-        const s = shown(w.id, 1);
+        const natural = whole(w.id, 1);
+        const s = natural === undefined ? null : fit(natural, open.has(w.id));
+        const tiles = natural === undefined ? null : tilesOf(this.data()[w.id] ?? null);
         placed[w.id] = {
           ...LOOSE,
-          ...tiles(w.id, 1),
+          ...(tiles ? tile(tiles.count, tiles.min, inner(seen, 1, 1)) : {}),
           height: s?.over ? s.height : null,
           over: !!s?.over,
         };
       }
       return { placed, end: null };
     }
-    const cells = pack(
-      widgets.map((w) => ({
-        span: spanOf(w.widget, this.data()[w.id] ?? null),
-        height: (span) => shown(w.id, span)?.height,
-        hidden: (span) =>
-          Math.max(0, (natural(w.id, span) ?? 0) - (shown(w.id, span)?.height ?? 0)),
-        short: (span) => {
-          const { cols } = tiles(w.id, span);
-          const count = this.data()[w.id]?.items?.length ?? 0;
-          return cols && count ? (cols - (count % cols)) % cols : 0;
-        },
-      })),
-      columns,
-    );
+    const cells = this.arrange(seen, cap, room, open);
     cells.forEach((c, i) => {
       const id = widgets[i].id;
       const column = `(100% + ${GAP}px) / ${columns}`;
+      const natural = whole(id, c.span);
+      const over =
+        natural !== undefined &&
+        fit(natural, false, cap).over &&
+        (open.has(id) || natural > c.height);
+      const tiles = natural === undefined ? null : tilesOf(this.data()[id] ?? null);
+      const high = c.height - seen.above;
       placed[id] = {
         span: c.span,
         left: `calc(${column} * ${c.column})`,
         width: `calc(${column} * ${c.span} - ${GAP}px)`,
         top: c.top,
         height: c.height,
-        over: !!shown(id, c.span)?.over && (this.open().has(id) || natural(id, c.span) > c.height),
-        ...tiles(id, c.span),
+        over,
+        ...(!tiles
+          ? { cols: null, cover: null, tall: false }
+          : over
+            ? { ...tile(tiles.count, tiles.min, inner(seen, columns, c.span)), tall: false }
+            : tileIn(tiles.count, tiles.min, inner(seen, columns, c.span), high)),
+        grow:
+          natural === undefined || over
+            ? null
+            : +Math.min(1.8, Math.max(1, high / (natural - seen.above))).toFixed(2),
       };
     });
-    return { placed, end: Math.max(0, ...cells.map((c) => c.top + c.height)) };
+    return { placed, end: endOfCells(cells) };
   });
   protected readonly placed = computed(() => this.layout().placed);
   protected readonly end = computed(() => this.layout().end);
@@ -320,6 +431,7 @@ export class WidgetGrid {
         this.data();
         this.widgets();
         this.width();
+        this.room();
         this.measure();
       },
     });
@@ -333,14 +445,39 @@ export class WidgetGrid {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.moved));
   }
 
-  /** Lo que mide cada bloque con cada ancho posible, todo de una vez y sin que se vea. */
+  /** Mide los bloques y, si sobra sitio, busca con cuánto aumento siguen cabiendo enteros. */
   private measure(): void {
     const box = this.box()?.nativeElement;
-    const fits = this.fits().map((f) => f.nativeElement);
-    const at = box?.clientWidth ?? 0;
-    if (!box || !at || !fits.length) return;
+    const width = this.element.clientWidth;
+    if (!box || !width || !this.fits().length) return;
+    const zoom = box.style.zoom;
+    box.classList.add('measuring');
+    const plain = this.look(box, width, 1);
+    let best = plain;
+    const room = untracked(this.room);
+    if (room && columnsFor(width) > 1 && this.wholeIn(plain, room)) {
+      for (const more of ZOOMS) {
+        const seen = this.look(box, width, more);
+        if (columnsFor(seen.at) === 1 || !this.wholeIn(seen, room)) break;
+        best = seen;
+      }
+    }
+    box.style.zoom = zoom;
+    box.classList.remove('measuring');
+    if (!same(untracked(this.plain), plain)) this.plain.set(plain);
+    if (!same(untracked(this.seen), best)) this.seen.set(best);
+  }
+
+  private wholeIn(seen: Seen, room: number): boolean {
+    return untracked(() => endOfCells(this.arrange(seen, Infinity)) * seen.zoom <= room);
+  }
+
+  /** Lo que mide cada bloque con cada ancho posible, todo de una vez y sin que se vea. */
+  private look(box: HTMLElement, width: number, zoom: number): Seen {
+    box.style.zoom = '' + zoom;
+    const at = Math.floor(width / zoom);
     const columns = columnsFor(at);
-    const parts = fits.map((el) => {
+    const parts = this.fits().map(({ nativeElement: el }) => {
       const card = el.parentElement!.parentElement!;
       const button = card.querySelector<HTMLElement>(':scope > .all');
       return {
@@ -348,33 +485,35 @@ export class WidgetGrid {
         id: el.dataset['id']!,
         tiles: tilesOf(untracked(this.data)[el.dataset['id']!] ?? null),
         style: el.getAttribute('style') ?? '',
+        tall: el.classList.contains('tall'),
         // La cabecera y los márgenes, sin contar el botón: si no, al salir el botón cambiaría lo que mide
         above: card.offsetHeight - el.parentElement!.offsetHeight - (button?.offsetHeight ?? 0),
       };
     });
-    const around = fits[0].closest<HTMLElement>('.widget')!.offsetWidth - fits[0].offsetWidth;
-    const heights: Record<string, number> = {};
-    box.classList.add('measuring');
+    const around =
+      parts[0].el.closest<HTMLElement>('.widget')!.offsetWidth - parts[0].el.offsetWidth;
+    const seen: Seen = { zoom, at, around, above: parts[0].above, heights: {} };
+    for (const { el } of parts) {
+      el.classList.remove('tall');
+      el.style.setProperty('--hc-grow', '1');
+    }
     for (let span = 1; span <= columns; span++) {
-      const width = ((at + GAP) / columns) * span - GAP - around;
+      const wide = inner(seen, columns, span);
       for (const { el, tiles } of parts) {
-        el.style.width = width + 'px';
+        el.style.width = wide + 'px';
         if (!tiles) continue;
-        const { cols, cover } = tile(tiles.count, tiles.min, width);
+        const { cols, cover } = tile(tiles.count, tiles.min, wide);
         el.style.setProperty('--hc-cols', '' + cols);
         el.style.setProperty('--hc-cover', cover + 'px');
       }
-      for (const { el, id, above } of parts) heights[id + '|' + span] = above + el.offsetHeight;
+      for (const { el, id, above } of parts)
+        seen.heights[id + '|' + span] = above + el.offsetHeight;
     }
-    for (const { el, style } of parts) el.setAttribute('style', style);
-    box.classList.remove('measuring');
-    const before = untracked(this.seen);
-    const same =
-      before.at === at &&
-      before.around === around &&
-      Object.keys(heights).length === Object.keys(before.heights).length &&
-      Object.entries(heights).every(([key, height]) => before.heights[key] === height);
-    if (!same) this.seen.set({ at, around, heights });
+    for (const { el, style, tall } of parts) {
+      el.setAttribute('style', style);
+      el.classList.toggle('tall', tall);
+    }
+    return seen;
   }
 
   protected toggle(id: string): void {

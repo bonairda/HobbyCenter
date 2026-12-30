@@ -37,7 +37,12 @@ import { keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { cardLanguageName } from '../../shared/card-language';
 import { CardCondition } from '../../shared/scan/card-scans.service';
-import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
+import {
+  CardResult,
+  CardResultAnswer,
+  CardResultData,
+  footerOf,
+} from '../../shared/scan/card-result';
 import { CARD_CONDITIONS } from './card-scan';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { CardOptions } from '../../shared/scan/card-options';

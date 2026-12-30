@@ -63,7 +63,7 @@ export function placeIn(hobby: Pick<HobbyNav, 'slug' | 'items'>, url: string): s
       min-width: 44px;
       margin-inline: 4px;
       @media (min-width: 768px) {
-        min-width: 124px;
+        min-width: 152px;
       }
     }
     :host:empty {

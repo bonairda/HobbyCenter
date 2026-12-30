@@ -6,6 +6,7 @@ import { changeCardScans } from '../../api/fn/card-scans-controller/change-card-
 import { reviewCardScans } from '../../api/fn/card-scans-controller/review-card-scans';
 import { undoCardScan } from '../../api/fn/card-scans-controller/undo-card-scan';
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
+import { getScanSession } from '../../api/fn/scan-sessions-controller/get-scan-session';
 import { CardScanRequest } from '../../api/models/card-scan-request';
 import { CardScanView } from '../../api/models/card-scan-view';
 import { ScanSessionRef } from '../../api/models/scan-session-ref';
@@ -13,6 +14,7 @@ import { ScanTextView } from '../../api/models/scan-text-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { problemKey } from '../../core/errors/problem';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { NewVersion } from '../../core/updates/new-version.service';
 import { CardReader } from './card-reader';
 import { discard, Shot } from './card-shot';
@@ -117,7 +119,17 @@ export class CardScans {
   /** De la que se está leyendo el idioma. */
   private readingText: string | null = null;
 
+  /** De las que se acaba de decir aquí cuál son: el aviso del servidor no trae nada nuevo. */
+  private readonly told = new Set<string>();
+
   constructor() {
+    const news = inject(NotificationService);
+    effect(() => {
+      const scan = news.scans();
+      if (scan?.chosen && !this.told.delete(scan.chosen)) {
+        untracked(() => void this.chosenElsewhere(scan.session, scan.chosen!));
+      }
+    });
     inject(NewVersion).waitFor(() => this.waiting() > 0);
     const auth = inject(AuthService);
     effect(() => {
@@ -195,6 +207,25 @@ export class CardScans {
     const ok = await this.change(id, { condition });
     if (ok) this.patch(id, { condition });
     return ok;
+  }
+
+  /** En el ordenador han dicho cuál es (ADR-377): aquí se da por buena. */
+  private async chosenElsewhere(session: string, id: string): Promise<void> {
+    if (!this.find(id)) return;
+    try {
+      const { cards } = await this.api.invoke(getScanSession, { id: session });
+      for (const { id: other, item } of cards) {
+        const entry = this.find(other);
+        // También las que se eligieron antes, si se perdió su aviso
+        if (!item || !entry || entry.confirmed || (other !== id && entry.state !== 'choose'))
+          continue;
+        this.patch(other, { state: 'added', card: item, sure: true, error: null });
+        if (item.id !== entry.card?.id) void this.mine.reload();
+        this.confirm(other);
+      }
+    } catch {
+      // Queda por revisar
+    }
   }
 
   /** Está bien. Si aún se está leyendo su idioma, se da por revisada al terminar. */
@@ -426,6 +457,7 @@ export class CardScans {
       this.patch(id, { language: change.language });
       return true;
     }
+    if (change.itemId) this.told.add(id);
     try {
       const [saved] = await this.api.invoke(changeCardScans, { body: { ids: [id], ...change } });
       if (!saved) return false;
@@ -436,6 +468,7 @@ export class CardScans {
       if (this.find(id)) this.saved(id, saved);
       return true;
     } catch (e) {
+      this.told.delete(id);
       this.patch(id, { error: problemKey(e) });
       return false;
     }
@@ -560,6 +593,7 @@ export class CardScans {
     this.bodies.clear();
     this.heard.clear();
     this.fixed.clear();
+    this.told.clear();
     this.entries.set([]);
   }
 }
