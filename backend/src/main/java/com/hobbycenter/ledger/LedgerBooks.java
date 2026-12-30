@@ -118,6 +118,8 @@ public interface LedgerBooks {
 	 * @param openValueCents lo que vale ahora lo que tiene precio, que costó {@code openValuedCostCents}
 	 * @param soldPricedCents lo cobrado por lo que se sabe que valía {@code soldValueCents}; igual lo comprado (ADR-295)
 	 * @param months los del año pedido o los últimos doce
+	 * @param openMoves lo que queda por vender que más ha cambiado desde que se compró, hasta 24 (ADR-380)
+	 * @param soldMoves lo vendido en lo que más se ha ganado o perdido, hasta 24
 	 * @param unlinked apuntes que no están enlazados con el catálogo (ADR-355)
 	 */
 	record LedgerStatsView(@Schema(requiredMode = REQUIRED) String currency,
@@ -129,8 +131,8 @@ public interface LedgerBooks {
 			@Schema(requiredMode = REQUIRED) int openUnits, @Schema(requiredMode = REQUIRED) long openCents,
 			@Schema(requiredMode = REQUIRED) long openValueCents, @Schema(requiredMode = REQUIRED) long openValuedCostCents,
 			@Schema(requiredMode = REQUIRED) List<LedgerMonthView> months,
-			@Schema(requiredMode = REQUIRED) List<LedgerLotView> best,
-			@Schema(requiredMode = REQUIRED) List<LedgerLotView> worst,
+			@Schema(requiredMode = REQUIRED) List<LedgerLotView> openMoves,
+			@Schema(requiredMode = REQUIRED) List<LedgerLotView> soldMoves,
 			@Schema(requiredMode = REQUIRED) long soldPricedCents, @Schema(requiredMode = REQUIRED) long soldValueCents,
 			@Schema(requiredMode = REQUIRED) long boughtPricedCents, @Schema(requiredMode = REQUIRED) long boughtValueCents,
 			@Schema(requiredMode = REQUIRED) int unlinked) {
@@ -167,6 +169,17 @@ public interface LedgerBooks {
 
 	/** @param currency null = la que más se usa; {@code hobby} y {@code year}, null = todo */
 	LedgerStatsView stats(Owner owner, String hobby, Integer year, String currency);
+
+	/** Un día: lo que costó lo que se tenía por vender y lo que valía. */
+	record LedgerWorthPointView(@Schema(requiredMode = REQUIRED) LocalDate day, @Schema(requiredMode = REQUIRED) long paidCents,
+			@Schema(requiredMode = REQUIRED) long valueCents) {
+	}
+
+	/**
+	 * Lo pagado y lo que vale, día a día, del último año (ADR-380). Solo cuenta lo que tiene precio de
+	 * compra y de mercado; empieza cuando hay precios apuntados.
+	 */
+	List<LedgerWorthPointView> worth(Owner owner, String hobby, String currency);
 
 	LedgerLotView add(Owner owner, LedgerLotRequest request);
 

@@ -4175,3 +4175,28 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
   - Siempre en oscuro, con cualquier tema: encima van colores vivos.
   - Si hay algo que elegir, tiene sitio reservado aunque la cámara vaya a lo ancho.
 - **Descartado:** el lienzo que copiaba el vídeo cada 0,4 s: sobra.
+
+### ADR-379 · La administración cambia las expansiones y las series <a id="adr-379"></a>
+
+- **Contexto:** petición del propietario: poder modificar las listas originales; por ejemplo, en Pokémon faltan las promos. La fuente las trae, pero en su propia expansión («MEP Black Star Promos»), y no dice con cuál salió cada una.
+- **Decisión:**
+  - Quien tiene `content.item.write` edita desde la página de la expansión («Editar lista»): añade cartas buscándolas o abriendo otra expansión y marcando todas o unas cuantas por sus números, quita las que sobran y las devuelve.
+  - Se guarda solo la diferencia con la fuente, en `set_edits`: una importación no la borra, y lo nuevo de la fuente sigue entrando solo.
+  - Una carta añadida está en las dos expansiones y cuenta en las dos. Va al final, con el código de la suya delante del número («MEP103»), para no confundirse con el de la expansión.
+  - Solo entra lo del mismo tipo y juego. Tiene que quedar al menos una de las suyas (`set-empty`): sin ninguna, la expansión dejaría de existir.
+  - Vale igual para las series (el juego base y sus expansiones), y cada cambio queda en la auditoría.
+- **Descartado:** cambiar el atributo «expansión» de la carta: la siguiente importación lo devolvería, y perdería la suya. Y adivinar la expansión de cada promo por la fecha: se equivocaría y habría que repasarlas igual.
+- **Consecuencias:** `ItemCatalog.catalogSetOf` sigue diciendo la expansión original de una carta; `catalogSetsOf`, todas en las que está. El filtro por expansión del catálogo usa el atributo, así que no enseña las añadidas. Al unir dos items, los cambios pasan al que queda.
+
+### ADR-380 · Compras y ventas en gráficas, con el antes y el ahora <a id="adr-380"></a>
+
+- **Contexto:** petición del propietario: gráficas más visuales en compras y ventas; lo de «valor anterior» y «valor actual» se había quedado atrás. Eran barras de lo ganado cada mes, dos listas de texto y una tabla.
+- **Decisión:**
+  - «Antes y ahora»: lo pagado y lo que vale hoy lo que queda por vender, y su línea día a día, con lo ganado en verde y lo perdido en rojo entre las dos (`/me/ledger/worth`). Sale de los precios guardados de cada día.
+  - «Lo que más ha cambiado», de lo que queda y de lo vendido, en lugar de lo que más y lo que menos ha dejado: así se ve también lo que aún no se ha vendido.
+  - «Mes a mes»: lo comprado y lo vendido, la ganancia y el acumulado.
+  - Un importe que cambia se dibuja siempre igual (`hc-money-move`): antes, ahora, diferencia, y dos puntos en una regla que comparten las filas de la lista. También en «Gastos y valor».
+  - Un intercambio, con lo dado y lo recibido enfrentados, ese día y hoy.
+  - Los mismos colores en todas: naranja lo que se pone, azul lo que se recibe o vale (`--hc-money-out`, `--hc-money-in`), comprobados para quien no distingue bien los colores; ganar y perder llevan además signo y flecha. Los números están también en una tabla.
+- **Descartado:** una biblioteca de gráficas: son dos formas, y pesaría más que toda la página.
+- **Consecuencias:** la línea empieza el día en que se empezaron a guardar precios, no el de la primera compra. Lo que no está en el catálogo no tiene precio de hoy y no cuenta en «Antes y ahora».

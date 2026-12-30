@@ -693,7 +693,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/me/ledger/lots?sold=&hobby=&q=&year=&unlinked=&page=&size=` | 🔐 | Mis apuntes. Los importes son del lote entero. `unlinked`, solo lo que no está en el catálogo; `match`, lo que hay ya con ese nombre |
-| GET | `/me/ledger/stats?hobby=&year=&currency=` | 🔐 | Ganado o perdido, comprado, vendido, sin vender, por meses, y lo mejor y lo peor |
+| GET | `/me/ledger/stats?hobby=&year=&currency=` | 🔐 | Ganado o perdido, comprado, vendido, sin vender, por meses, y lo que más ha cambiado, sin vender (`openMoves`) y vendido (`soldMoves`) |
 | POST · PUT · DELETE | `/me/ledger/lots`, `/me/ledger/lots/{id}` | 🔐 | Apuntar, corregir o borrar. Sin fecha de compra, hoy. 400 `ledger-date` y `ledger-date-order` |
 | POST | `/me/ledger/lots/{id}/sell` · `/reopen` | 🔐 | Vender (todo o parte) y deshacer la venta. 409 `ledger-sold` |
 | GET · POST | `/me/ledger/from-collection?hobby=&estimated=` | 🔐 | Cuánto hay por traer (`{paid, estimated}`) y traerlo: `{added}`. Con `estimated`, también lo que no tiene precio de compra, con lo que vale hoy ([ADR-324](08-registro-decisiones.md#adr-324)) |
@@ -872,3 +872,13 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | DELETE | `/me/scan-sessions/{id}` | 🔐 | La quita del historial; la colección no cambia |
 
 - `POST /me/scans` admite `session` `{id, section, pack}`: en qué tanda entra. Sin `pack`, son cartas sueltas.
+
+### 0.39.0
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| PUT | `/admin/sets/{key}/items` `{itemIds, included}` | `content.item.write` | Añade a una expansión o serie, o quita de ella ([ADR-379](08-registro-decisiones.md#adr-379)). 400 si son de otro tipo o juego; 422 `set-empty` si no quedaría ninguna de las suyas |
+| GET | `/admin/sets/{key}/removed` | `content.item.write` | Lo quitado, para devolverlo |
+| GET | `/me/ledger/worth?hobby=&currency=` | 🔐 | Lo pagado y lo que valía cada día lo que estaba sin vender: `[{day, paidCents, valueCents}]`, hasta un año ([ADR-380](08-registro-decisiones.md#adr-380)). También en las cuentas de una tienda |
+
+- `GET /hobbies/{hobby}/sets/{key}`: cada carta dice si la ha añadido la administración (`added`).

@@ -723,3 +723,7 @@ Sin tablas nuevas. `refresh_tokens`: una sola familia abierta por `user_id` y `d
 ### 0.36.0 (V171)
 
 - **dashboard_widgets** — sin `x`, `y`, `w`, `h`; **widget_definitions** — sin `default_w`, `default_h`, `min_w`, `min_h`; las plantillas, sin tamaños ([ADR-370](08-registro-decisiones.md#adr-370)).
+
+### 0.39.0 (V175)
+
+- **set_edits** (Content, [ADR-379](08-registro-decisiones.md#adr-379)) — lo que la administración cambia en una expansión o una serie: `scope_id` (el tipo de contenido, o el item base de la serie), `set_value` (la expansión; vacío en las series), `item_id` (se borra con él), `included` (añadida o quitada), `edited_by`, `edited_at`. Clave: los tres primeros. Solo hay fila si se aparta de la fuente.

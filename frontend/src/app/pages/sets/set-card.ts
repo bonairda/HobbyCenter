@@ -20,7 +20,8 @@ export function memberNumber(m: { number?: string | null }, index: number): stri
 
 /**
  * Lee «1-20, 35, 10a» y devuelve los números de la lista que encajan: los rangos comparan los dígitos
- * del principio («10a» entra en 1-20; «TG01», no) y lo demás se compara tal cual (sin mayúsculas).
+ * del principio («10a» entra en 1-20; «TG01» y «30C12», no) y lo demás se compara tal cual (sin
+ * mayúsculas).
  */
 export function pickNumbers(text: string, numbers: string[]): Set<string> {
   return new Set(readNumbers(text, numbers).picks.keys());
@@ -37,7 +38,7 @@ export function readNumbers(
   const out = new Map<string, number>();
   const unknown: string[] = [];
   const lead = (n: string): number | null => {
-    const m = /^(\d+)/.exec(n);
+    const m = /^(\d+)(?!\d|[a-z]+\d)/i.exec(n);
     return m ? Number(m[1]) : null;
   };
   // «1 - 20» y «14 x 3» son un solo trozo; «#12» es el 12

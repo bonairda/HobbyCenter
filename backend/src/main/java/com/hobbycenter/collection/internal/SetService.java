@@ -36,11 +36,13 @@ import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.CatalogSet;
-import com.hobbycenter.content.ItemCatalog.CatalogSetRef;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.content.ItemCatalog.SetMember;
+import com.hobbycenter.content.SetEdits;
+import com.hobbycenter.content.SetEdits.SetScope;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.admin.AdminActionRecorded;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.web.ApiException;
 
@@ -192,8 +194,9 @@ public class SetService {
 	record Rarity(String code, String label, int total, int owned) {
 	}
 
+	/** @param added lo que ha añadido el equipo a mano (ADR-379) */
 	record Detail(Progress progress, Map<UUID, ItemSummary> items, Mine mine, List<Rarity> rarities,
-			Map<String, String> rarityLabels) {
+			Map<String, String> rarityLabels, Set<UUID> added) {
 	}
 
 	private final JdbcClient jdbc;
@@ -218,9 +221,13 @@ public class SetService {
 
 	private final Clock clock;
 
+	private final SetEdits edits;
+
 	SetService(JdbcClient jdbc, ItemCatalog catalog, HobbyCatalog hobbies, ItemRefs refs, HobbyRules rules,
 			CollectionService collection, UserItemRepository userItems, UserDirectory users,
-			ApplicationEventPublisher events, Clock clock, ListSharing sharing) {
+			ApplicationEventPublisher events, Clock clock, ListSharing sharing,
+			SetEdits edits) {
+		this.edits = edits;
 		this.sharing = sharing;
 		this.jdbc = jdbc;
 		this.catalog = catalog;
@@ -383,11 +390,11 @@ public class SetService {
 	/** Sin pedir las cartas de cada expansión: por la de cada carta mía. */
 	private CardCounts cardCounts(Mine mine) {
 		CardCounts out = new CardCounts(new HashMap<>(), new HashMap<>());
-		catalog.catalogSetOf(mine.quantities().keySet()).forEach((itemId, ref) -> {
+		catalog.catalogSetsOf(mine.quantities().keySet()).forEach((itemId, refs) -> refs.forEach(ref -> {
 			String key = SetKey.card(ref.contentTypeId(), ref.value()).format();
 			out.owned().merge(key, 1, Integer::sum);
 			out.duplicates().merge(key, Math.max(0, mine.quantities().get(itemId) - 1), Integer::sum);
-		});
+		}));
 		return out;
 	}
 
@@ -633,7 +640,8 @@ public class SetService {
 			.map(e -> new Rarity(e.getKey(), rarityLabels.getOrDefault(e.getKey(), e.getKey()), e.getValue()[0],
 					e.getValue()[1]))
 			.toList();
-		return new Detail(progress(set, viewer, mine, follows), items, mine, rarities, rarityLabels);
+		return new Detail(progress(set, viewer, mine, follows), items, mine, rarities, rarityLabels,
+				set.key().official() ? edits.added(scope(set.key())) : Set.of());
 	}
 
 	/** Etiqueta del grupo de un set de cartas (p. ej. el nombre del juego). */
@@ -669,6 +677,39 @@ public class SetService {
 						.collect(Collectors.toMap(AttributeDef.Option::value, o -> I18n.resolve(o.label()),
 								(a, b) -> a, LinkedHashMap::new)))
 			.orElse(Map.of());
+	}
+
+	// --- Cambiar una lista del catálogo (ADR-379) ----------------------------------------------
+
+	private static SetScope scope(SetKey key) {
+		return key.kind() == Kind.CARD ? SetScope.card(key.id(), key.value()) : SetScope.series(key.id());
+	}
+
+	/** Una expansión o una serie; las listas de la gente las cambia su dueño. */
+	private SetInfo requireOfficial(String rawKey) {
+		SetInfo set = require(SetKey.parse(rawKey), null);
+		if (!set.key().official()) {
+			throw ApiException.notFound("Set");
+		}
+		return set;
+	}
+
+	/** El equipo añade items a una expansión o a una serie, o los quita. */
+	void editItems(UUID adminId, String rawKey, Collection<UUID> itemIds, boolean included) {
+		SetInfo set = requireOfficial(rawKey);
+		int changed = edits.edit(scope(set.key()), itemIds, included, adminId);
+		if (changed > 0) {
+			events.publishEvent(new AdminActionRecorded(adminId, included ? "admin.set.items-added" : "admin.set.items-removed",
+					"SET", set.key().id(), Map.of("set", set.name(), "count", changed)));
+		}
+	}
+
+	/** Lo que se ha quitado a mano, para poder devolverlo. */
+	@Transactional(readOnly = true)
+	List<ItemSummary> removedItems(String rawKey) {
+		List<UUID> ids = edits.removed(scope(requireOfficial(rawKey).key()));
+		Map<UUID, ItemSummary> items = refs.summaries(ids);
+		return ids.stream().map(items::get).filter(Objects::nonNull).toList();
 	}
 
 	// --- Seguir, marcar y completar ------------------------------------------------------------
@@ -843,10 +884,9 @@ public class SetService {
 	@Transactional(readOnly = true)
 	public Set<String> keysOf(UUID itemId) {
 		Set<String> keys = new LinkedHashSet<>();
-		CatalogSetRef card = catalog.catalogSetOf(List.of(itemId)).get(itemId);
-		if (card != null) {
-			keys.add(SetKey.card(card.contentTypeId(), card.value()).format());
-		}
+		catalog.catalogSetsOf(List.of(itemId))
+			.getOrDefault(itemId, List.of())
+			.forEach(s -> keys.add(SetKey.card(s.contentTypeId(), s.value()).format()));
 		catalog.seriesOf(List.of(itemId))
 			.getOrDefault(itemId, Set.of())
 			.forEach(s -> keys.add(SetKey.series(s).format()));

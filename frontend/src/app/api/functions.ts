@@ -103,6 +103,8 @@ export type { ReopenShopLedgerLot$Params as ReopenShopLedgerLot$Params } from '.
 export { reopenShopLedgerLot as reopenShopLedgerLot } from './fn/shop-ledger-controller/reopen-shop-ledger-lot';
 export type { LinkShopLedger$Params as LinkShopLedger$Params } from './fn/shop-ledger-controller/link-shop-ledger';
 export { linkShopLedger as linkShopLedger } from './fn/shop-ledger-controller/link-shop-ledger';
+export type { GetShopLedgerWorth$Params as GetShopLedgerWorth$Params } from './fn/shop-ledger-controller/get-shop-ledger-worth';
+export { getShopLedgerWorth as getShopLedgerWorth } from './fn/shop-ledger-controller/get-shop-ledger-worth';
 export type { GetShopLedgerTradeHistory$Params as GetShopLedgerTradeHistory$Params } from './fn/shop-ledger-controller/get-shop-ledger-trade-history';
 export { getShopLedgerTradeHistory as getShopLedgerTradeHistory } from './fn/shop-ledger-controller/get-shop-ledger-trade-history';
 export type { GetShopLedgerTradeStats$Params as GetShopLedgerTradeStats$Params } from './fn/shop-ledger-controller/get-shop-ledger-trade-stats';
@@ -325,6 +327,8 @@ export type { FollowSet$Params as FollowSet$Params } from './fn/sets-controller/
 export { followSet as followSet } from './fn/sets-controller/follow-set';
 export type { UnfollowSet$Params as UnfollowSet$Params } from './fn/sets-controller/unfollow-set';
 export { unfollowSet as unfollowSet } from './fn/sets-controller/unfollow-set';
+export type { EditSetItems$Params as EditSetItems$Params } from './fn/sets-controller/edit-set-items';
+export { editSetItems as editSetItems } from './fn/sets-controller/edit-set-items';
 export type { WishlistSetMissing$Params as WishlistSetMissing$Params } from './fn/sets-controller/wishlist-set-missing';
 export { wishlistSetMissing as wishlistSetMissing } from './fn/sets-controller/wishlist-set-missing';
 export type { MarkSetItems$Params as MarkSetItems$Params } from './fn/sets-controller/mark-set-items';
@@ -337,6 +341,8 @@ export type { ExploreSets$Params as ExploreSets$Params } from './fn/sets-control
 export { exploreSets as exploreSets } from './fn/sets-controller/explore-sets';
 export type { GetSet$Params as GetSet$Params } from './fn/sets-controller/get-set';
 export { getSet as getSet } from './fn/sets-controller/get-set';
+export type { ListRemovedSetItems$Params as ListRemovedSetItems$Params } from './fn/sets-controller/list-removed-set-items';
+export { listRemovedSetItems as listRemovedSetItems } from './fn/sets-controller/list-removed-set-items';
 export type { GetScanSession$Params as GetScanSession$Params } from './fn/scan-sessions-controller/get-scan-session';
 export { getScanSession as getScanSession } from './fn/scan-sessions-controller/get-scan-session';
 export type { EditScanSession$Params as EditScanSession$Params } from './fn/scan-sessions-controller/edit-scan-session';
@@ -545,6 +551,8 @@ export type { PreviewMyLedgerImport$Params as PreviewMyLedgerImport$Params } fro
 export { previewMyLedgerImport as previewMyLedgerImport } from './fn/ledger-controller/preview-my-ledger-import';
 export type { FillMyLedgerFromCollection$Params as FillMyLedgerFromCollection$Params } from './fn/ledger-controller/fill-my-ledger-from-collection';
 export { fillMyLedgerFromCollection as fillMyLedgerFromCollection } from './fn/ledger-controller/fill-my-ledger-from-collection';
+export type { GetMyLedgerWorth$Params as GetMyLedgerWorth$Params } from './fn/ledger-controller/get-my-ledger-worth';
+export { getMyLedgerWorth as getMyLedgerWorth } from './fn/ledger-controller/get-my-ledger-worth';
 export type { GetMyLedgerTradeHistory$Params as GetMyLedgerTradeHistory$Params } from './fn/ledger-controller/get-my-ledger-trade-history';
 export { getMyLedgerTradeHistory as getMyLedgerTradeHistory } from './fn/ledger-controller/get-my-ledger-trade-history';
 export type { GetMyLedgerTradeStats$Params as GetMyLedgerTradeStats$Params } from './fn/ledger-controller/get-my-ledger-trade-stats';

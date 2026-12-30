@@ -360,6 +360,112 @@ class SetsTests {
 			.hasStatus(422);
 	}
 
+	/** El equipo mete una promo en la expansión y quita una carta suya; la fuente no manda (ADR-379). */
+	@Test
+	void theTeamCanChangeTheCardsOfAnExpansion() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn admin = auth.admin(jdbc);
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		UUID one = card("Uno " + tag, "X" + tag, "Aniversario " + tag, "1", "COMMON");
+		UUID two = card("Dos " + tag, "X" + tag, "Aniversario " + tag, "2", "COMMON");
+		UUID promo = card("Promo " + tag, "P" + tag, "Promos " + tag, "1", "SPECIAL");
+		UUID other = card("Otra " + tag, "O" + tag, "Otra " + tag, "1", "COMMON");
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"game\": \"POKEMON\"}' WHERE id = :id").param("id", other).update();
+		String set = key("MAGIC~X" + tag + "~Aniversario " + tag);
+		String promos = key("MAGIC~P" + tag + "~Promos " + tag);
+		String url = "/api/v1/admin/sets/" + set + "/items";
+		String page = "/api/v1/hobbies/tcg/sets/" + set;
+
+		assertThat(send(ana, "PUT", url, edit(true, promo))).hasStatus(403);
+		assertThat(send(ana, "GET", "/api/v1/admin/sets/" + set + "/removed", null)).hasStatus(403);
+		// Ni cartas de otro juego ni algo que no es una carta
+		assertThat(send(admin, "PUT", url, edit(true, other))).hasStatus(400);
+		assertThat(send(admin, "PUT", url, edit(true, item("Juego " + tag)))).hasStatus(400);
+
+		// La promo va detrás, con su código para no confundirse con la 1 de la expansión, y sigue en la suya
+		assertThat(send(admin, "PUT", url, edit(true, promo, one))).hasStatus(204);
+		assertThat(send(ana, "GET", page, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.members[*].item.id")
+				.isEqualTo(List.of(one.toString(), two.toString(), promo.toString()));
+			assertThat(json).extractingPath("$.members[*].number").isEqualTo(List.of("1", "2", "P" + tag + "1"));
+			assertThat(json).extractingPath("$.members[*].added").isEqualTo(List.of(false, false, true));
+			assertThat(json).extractingPath("$.set.total").isEqualTo(3);
+		});
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets/" + promos, null)).bodyJson()
+			.extractingPath("$.set.total")
+			.isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/items/" + promo + "/sets", null)).bodyJson()
+			.extractingPath("$[*].key")
+			.asArray()
+			.containsExactlyInAnyOrder(set, promos);
+
+		// Tener la promo cuenta en las dos, también en «Mis listas»
+		send(ana, "POST", "/api/v1/me/sets/" + set + "/marks", "{\"itemIds\":[\"" + promo + "\"],\"owned\":true}");
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].key").asArray().contains(set, promos);
+			assertThat(json).extractingPath("$[?(@.key == '" + set + "')].owned").isEqualTo(List.of(1));
+			assertThat(json).extractingPath("$[?(@.key == '" + set + "')].total").isEqualTo(List.of(3));
+		});
+
+		// Quitar una suya y devolverla
+		assertThat(send(admin, "PUT", url, edit(false, two))).hasStatus(204);
+		assertThat(send(ana, "GET", page, null)).bodyJson().extractingPath("$.members[*].item.id")
+			.isEqualTo(List.of(one.toString(), promo.toString()));
+		assertThat(send(ana, "GET", "/api/v1/items/" + two + "/sets", null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+		assertThat(send(admin, "GET", "/api/v1/admin/sets/" + set + "/removed", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.isEqualTo(List.of(two.toString()));
+		// Sin ninguna suya, la expansión desaparecería
+		assertThat(send(admin, "PUT", url, edit(false, one))).hasStatus(422);
+		assertThat(send(admin, "PUT", url, edit(true, two))).hasStatus(204);
+
+		// Al unir la promo con otra repetida, la que queda sigue en la expansión
+		UUID better = card("Promo buena " + tag, "P" + tag, "Promos " + tag, "2", "SPECIAL");
+		assertThat(send(admin, "POST", "/api/v1/admin/items/" + promo + "/merge", "{\"targetId\":\"" + better + "\"}"))
+			.hasStatusOk();
+		assertThat(send(ana, "GET", page, null)).bodyJson().extractingPath("$.members[*].item.id")
+			.isEqualTo(List.of(one.toString(), two.toString(), better.toString()));
+		assertThat(send(admin, "PUT", url, edit(false, better))).hasStatus(204);
+		assertThat(send(ana, "GET", page, null)).bodyJson().extractingPath("$.set.total").isEqualTo(2);
+		assertThat(jdbc.sql("SELECT count(*) FROM set_edits WHERE set_value LIKE :v").param("v", "%" + tag).query(Long.class).single())
+			.isZero();
+	}
+
+	/** Con las series, igual: lo añadido va al final y lo quitado no vuelve (ADR-379). */
+	@Test
+	void theTeamCanChangeASeries() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn admin = auth.admin(jdbc);
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		UUID series = item("Serie " + tag);
+		UUID first = item("A1 " + tag);
+		UUID second = item("A2 " + tag);
+		UUID film = item("A0 película " + tag);
+		relation(first, series, "PART_OF", 1);
+		relation(second, series, "PART_OF", 2);
+		String url = "/api/v1/admin/sets/series:" + series + "/items";
+		assertThat(send(admin, "PUT", url, edit(true, film))).hasStatus(204);
+		assertThat(send(admin, "PUT", url, edit(false, first))).hasStatus(204);
+		String hobby = jdbc.sql("SELECT h.slug FROM hobbies h JOIN items i ON i.hobby_id = h.id WHERE i.id = :i")
+			.param("i", series)
+			.query(String.class)
+			.single();
+		assertThat(send(ana, "GET", "/api/v1/hobbies/" + hobby + "/sets/series:" + series, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.members[*].item.id").isEqualTo(List.of(second.toString(), film.toString()));
+			assertThat(json).extractingPath("$.members[*].added").isEqualTo(List.of(false, true));
+		});
+		assertThat(send(ana, "GET", "/api/v1/items/" + film + "/sets", null)).bodyJson().extractingPath("$[*].key")
+			.isEqualTo(List.of("series:" + series));
+		assertThat(send(admin, "PUT", url, edit(true, card("Carta " + tag, "Z", "Z", "1", "COMMON")))).hasStatus(400);
+	}
+
+	private static String edit(boolean included, UUID... ids) {
+		return "{\"included\":" + included + ",\"itemIds\":[" + java.util.Arrays.stream(ids).map(i -> "\"" + i + "\"")
+			.collect(java.util.stream.Collectors.joining(",")) + "]}";
+	}
+
 	/** El código no basta (ADR-185): la misma clave de antes abre la más grande, y cada una cuenta lo suyo. */
 	@Test
 	void expansionsSharingACodeAreNotMixed() {

@@ -22,6 +22,7 @@ import com.hobbycenter.ledger.LedgerBooks.LedgerLotView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerReportView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerSaleRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerStatsView;
+import com.hobbycenter.ledger.LedgerBooks.LedgerWorthPointView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerPurchaseRequest;
 import com.hobbycenter.ledger.TradeBooks;
 import com.hobbycenter.ledger.TradeBooks.LedgerLinkRequest;
@@ -79,6 +80,13 @@ class ShopLedgerController {
 	LedgerStatsView getShopLedgerStats(@PathVariable UUID shopId, @RequestParam(required = false) String hobby,
 			@RequestParam(required = false) Integer year, @RequestParam(required = false) String currency) {
 		return ledger.stats(shop(shopId, false), hobby, year, currency);
+	}
+
+	/** Lo pagado y lo que vale lo que queda por vender, día a día (ADR-380). */
+	@GetMapping("/worth")
+	List<LedgerWorthPointView> getShopLedgerWorth(@PathVariable UUID shopId, @RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String currency) {
+		return ledger.worth(shop(shopId, false), hobby, currency);
 	}
 
 	/** El balance de un día o de varios (sin fechas, hoy) con todo lo comprado y vendido. */

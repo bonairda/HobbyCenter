@@ -100,9 +100,12 @@ class ItemService {
 
 	private final CardSets cardSets;
 
+	private final SetEditService setEdits;
+
 	ItemService(ItemRepository items, ItemRelationRepository relations, ItemSearch search, ItemViews views,
 			HobbyCatalog catalog, AttributeValidator validator, FileCatalog files, EntitlementService entitlements,
-			ApplicationEventPublisher events, JdbcClient jdbc, Clock clock, CardSets cardSets) {
+			ApplicationEventPublisher events, JdbcClient jdbc, Clock clock, CardSets cardSets,
+			SetEditService setEdits) {
 		this.items = items;
 		this.relations = relations;
 		this.search = search;
@@ -115,6 +118,7 @@ class ItemService {
 		this.jdbc = jdbc;
 		this.clock = clock;
 		this.cardSets = cardSets;
+		this.setEdits = setEdits;
 	}
 
 	// --- Lectura pública --------------------------------------------------------
@@ -589,6 +593,7 @@ class ItemService {
 				                  AND lower(t.label) = lower(e.label))
 				""").param("target", target.getId()).param("source", item.getId()).update();
 		cardSets.coverMerged(item.getId(), target.getId());
+		setEdits.itemMerged(item.getId(), target.getId());
 		events.publishEvent(new ItemMerged(item.getId(), target.getId(), moderator));
 		return detailOf(item);
 	}

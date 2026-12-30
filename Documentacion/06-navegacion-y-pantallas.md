@@ -479,6 +479,12 @@ Menos cosas en cada pantalla ([ADR-306](08-registro-decisiones.md#adr-306)):
 - **`/h/:hobby/releases`**: enlace para verlo en el calendario del móvil ([ADR-340](08-registro-decisiones.md#adr-340)).
 - **`/messages`**: buscar por persona o por lo dicho; `/messages/:id?m=` abre el chat en ese mensaje ([ADR-341](08-registro-decisiones.md#adr-341)).
 
+### 0.39.0
+
+- **`/ledger`** (y las cuentas de una tienda): «Antes y ahora», «Mes a mes» y «Lo que más ha cambiado»; cada apunte, con su antes y su ahora ([ADR-380](08-registro-decisiones.md#adr-380)).
+- **`/ledger/trades`**: lo dado y lo recibido enfrentados, ese día y hoy. **`/money`**: lo que sube y lo que baja, en la misma escala.
+- **`/h/:hobby/lists/:key`**, para el equipo: «Editar lista» en una expansión o una serie ([ADR-379](08-registro-decisiones.md#adr-379)).
+
 ### 0.38.0
 
 - **Dashboards** en el ordenador: si caben, llenan justo la pantalla ([ADR-375](08-registro-decisiones.md#adr-375)).

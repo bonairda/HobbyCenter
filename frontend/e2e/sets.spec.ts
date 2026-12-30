@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, registerVerified } from './support';
+import { Account, login, memberHeaders, registerVerified } from './support';
 
 const ITEM_ID = process.env['E2E_ITEM_ID']!;
 const ITEM_TITLE = process.env['E2E_ITEM_TITLE']!;
@@ -64,6 +64,85 @@ test('sets: marcar con su botón, abrir la ficha, completar y lo que falta a la 
   await page.goto('/h/gaming/lists');
   await expect(page.getByRole('heading', { name: 'Mis objetivos' })).toBeVisible();
   await expect(page.locator('hc-set-card', { hasText: ITEM_TITLE })).toContainText('Objetivo');
+});
+
+/** ADR-379: el equipo añade a una expansión las promos que la fuente trae aparte, quita una carta y la devuelve. */
+test('expansiones: la administración cambia sus cartas', async ({ page, request }) => {
+  const admin = {
+    email: process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test',
+    username: '',
+  } as Account;
+  const headers = await memberHeaders(request, admin);
+  const id = Date.now().toString(36);
+  const card = async (title: string, set: string, setCode: string, collectorNumber: string) => {
+    const res = await request.post('/api/v1/admin/items', {
+      headers,
+      data: {
+        hobby: 'tcg',
+        type: 'CARD',
+        title: `${title} ${id}`,
+        attributes: { game: 'POKEMON', set: `${set} ${id}`, setCode, collectorNumber },
+      },
+    });
+    expect(res.ok()).toBeTruthy();
+    return (await res.json()).id as string;
+  };
+  const first = await card('Primera', 'Base', `B${id}`, '1');
+  await card('Segunda', 'Base', `B${id}`, '2');
+  const promo = await card('Promo 101', 'Promos', `P${id}`, '101');
+  for (const n of ['102', '103']) await card(`Promo ${n}`, 'Promos', `P${id}`, n);
+  const sets = await request.get(`/api/v1/items/${first}/sets`, { headers });
+  const key = (await sets.json())[0].key as string;
+  // La primera, sin pantalla: así la web vuelve a contar las expansiones y ya sabe de estas dos
+  const added = await request.put(`/api/v1/admin/sets/${key}/items`, {
+    headers,
+    data: { itemIds: [promo], included: true },
+  });
+  expect(added.ok()).toBeTruthy();
+
+  await login(page, admin);
+  await page.goto('/h/tcg/catalog');
+  await page.locator('hc-section-picker a', { hasText: 'Pokémon' }).click();
+  await expect(page).toHaveURL(/\/h\/tcg\/catalog/);
+  await page.goto(`/h/tcg/lists/${key}`);
+  await page.getByRole('button', { name: 'Editar lista' }).click();
+  const editor = page.locator('hc-set-editor');
+  await expect(editor).toContainText('3 en la lista');
+
+  // Se abre la expansión de promos y se marcan dos por su número
+  await editor.getByRole('button', { name: 'Añadir' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nombre, número o expansión').fill(`Promos ${id}`);
+  await dialog.getByRole('button', { name: new RegExp(`Promos ${id} · 3`) }).click();
+  await expect(dialog.locator('.pick')).toHaveCount(3);
+  await expect(dialog.locator('.pick', { hasText: 'Ya está' })).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Marcar por números' }).fill('101-103');
+  await dialog.getByRole('button', { name: 'Marcar por números' }).click();
+  await page.screenshot({ path: 'test-results/set-add.png' });
+  await dialog.getByRole('button', { name: 'Añadir 2' }).click();
+  await expect(editor).toContainText('5 en la lista');
+  await expect(editor.locator('li', { hasText: `Promo 103 ${id}` })).toContainText('Añadida');
+
+  // Quitar una de las suyas y devolverla
+  await editor.getByRole('button', { name: `Quitar Segunda ${id}` }).click();
+  await expect(editor).toContainText('4 en la lista');
+  await page.screenshot({ path: 'test-results/set-editor.png', fullPage: true });
+  await editor.getByRole('button', { name: `Devolver Segunda ${id} a la lista` }).click();
+  await expect(editor).toContainText('5 en la lista');
+  await editor.getByRole('button', { name: 'Terminar' }).click();
+  await expect(page.locator('li.tile')).toHaveCount(5);
+
+  // Quien no es del equipo la ve completa, sin poder cambiarla
+  const member = await registerVerified(request);
+  const seen = await request.get(`/api/v1/hobbies/tcg/sets/${key}`, {
+    headers: await memberHeaders(request, member),
+  });
+  expect((await seen.json()).members).toHaveLength(5);
+  const denied = await request.put(`/api/v1/admin/sets/${key}/items`, {
+    headers: await memberHeaders(request, member),
+    data: { itemIds: [first], included: false },
+  });
+  expect(denied.status()).toBe(403);
 });
 
 test('listas: crear una para completar y añadirle algo', async ({ page, request }) => {
